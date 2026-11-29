@@ -123,7 +123,7 @@ begin
   if nullif(p_config->>'sandbox_test_msisdn','') is not null
      and (p_config->>'sandbox_test_msisdn') !~ '^2588[2-9][0-9]{7}$' then raise exception 'INVALID_TEST_MSISDN'; end if;
   if p_api_key is not null and p_api_key <> '' and length(p_api_key) <> 32 then raise exception 'INVALID_MPESA_API_KEY_LENGTH'; end if;
-  if p_public_key is not null and p_public_key <> '' and length(regexp_replace(p_public_key,'\\s','','g')) < 100 then raise exception 'INVALID_MPESA_PUBLIC_KEY'; end if;
+  if p_public_key is not null and p_public_key <> '' and length(regexp_replace(p_public_key,'\s','','g')) < 100 then raise exception 'INVALID_MPESA_PUBLIC_KEY'; end if;
 
   select * into v_old from private.mpesa_gateway_config where singleton=true for update;
   v_api_id := v_old.api_key_secret_id;
@@ -138,9 +138,9 @@ begin
   end if;
   if p_public_key is not null and p_public_key <> '' then
     if v_public_id is null then
-      v_public_id := vault.create_secret(regexp_replace(p_public_key,'\\s','','g'),'mozempresas_mpesa_public_key','M-Pesa X.509 RSA Public Key; secret, never return to clients');
+      v_public_id := vault.create_secret(regexp_replace(p_public_key,'\s','','g'),'mozempresas_mpesa_public_key','M-Pesa X.509 RSA Public Key; secret, never return to clients');
     else
-      perform vault.update_secret(v_public_id,regexp_replace(p_public_key,'\\s','','g'),'mozempresas_mpesa_public_key','M-Pesa X.509 RSA Public Key; secret, never return to clients');
+      perform vault.update_secret(v_public_id,regexp_replace(p_public_key,'\s','','g'),'mozempresas_mpesa_public_key','M-Pesa X.509 RSA Public Key; secret, never return to clients');
     end if;
     v_fields := array_append(v_fields,'public_key');
   end if;
