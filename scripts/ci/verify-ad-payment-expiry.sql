@@ -103,6 +103,8 @@ begin
   -- Refund/cancel path: eligible only after 24h from settlement and uses external reference.
   update public.financial_payments set confirmed_at=now()-interval '25 hours',verified_at=now()-interval '25 hours'
     where id=v_live_payment;
+  update public.partner_ad_campaigns set starts_at=now()+interval '2 days',ends_at=now()+interval '9 days'
+    where id=v_live_campaign;
   v_result:=public.admin_cancel_partner_ad_campaign(v_live_campaign,'CI refund lifecycle verification','CI-REFUND-1234');
   if (select status from public.partner_ad_payment_orders where id=(select id from public.partner_ad_payment_orders where campaign_id=v_live_campaign))<>'REFUNDED'
     or (select status from public.financial_payments where id=v_live_payment)<>'REFUNDED'
