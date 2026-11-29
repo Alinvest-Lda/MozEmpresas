@@ -105,7 +105,7 @@ export default function MpesaSandboxTestPanel() {
         <div>
           <span className={styles.eyebrow}>Integração de pagamentos · Sandbox</span>
           <h2 id="mpesa-sandbox-title">Teste controlado M-Pesa</h2>
-          <p>Pedido único de 500 MZN para o número de teste autorizado. A execução usa a sessão autenticada do Super Administrador e as credenciais guardadas no Supabase Vault.</p>
+          <p>Pedido único para o MSISDN e montante definidos na configuração manual do Super Administrador. A execução usa a sessão autenticada do Super Administrador e as credenciais guardadas no Supabase Vault.</p>
         </div>
         <span className={styles.environment}>SANDBOX</span>
       </div>
