@@ -5,11 +5,6 @@ import { constants, createPublicKey, publicEncrypt } from "node:crypto";
 
 const PROJECT_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const TEST_KEY = "mpesa-sandbox-c2b-500-258842553641-v1";
-const MSISDN = "258842553641";
-const AMOUNT = "500";
-const SHORTCODE = "902809";
-const ORIGIN = Deno.env.get("MPESA_ORIGIN") ?? "developer.mpesa.vm.co.mz";
 
 const admin = createClient(PROJECT_URL, SERVICE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -62,21 +57,35 @@ async function authorize(req: Request) {
 }
 
 async function loadConfig() {
-  if (required("MPESA_ENVIRONMENT") !== "sandbox") throw new Error("Only M-Pesa Sandbox is permitted.");
-  const base = new URL(required("MPESA_API_BASE_URL"));
-  if (base.protocol !== "https:" || base.hostname !== "api.sandbox.vm.co.mz") {
+  const { data, error } = await admin.rpc("get_mpesa_gateway_runtime_config");
+  if (error || !data) throw new Error("Manual M-Pesa configuration is unavailable.");
+  const cfg = data as Record<string, unknown>;
+  if (cfg.environment !== "sandbox" || cfg.sandbox_test_enabled !== true) {
+    throw new Error("Sandbox test is disabled or the active environment is not Sandbox.");
+  }
+  const base = new URL(String(cfg.api_base_url ?? ""));
+  if (base.hostname !== "api.sandbox.vm.co.mz" || !["https:","http:"].includes(base.protocol)) {
     throw new Error("M-Pesa Sandbox gateway mismatch.");
   }
-  const apiKey = required("MPESA_API_KEY");
-  const publicKey = required("MPESA_PUBLIC_KEY");
-  const origin = required("MPESA_ORIGIN") || ORIGIN;
-  const c2bPort = required("MPESA_C2B_PORT");
-  const statusPort = required("MPESA_STATUS_PORT");
-  const serviceProviderCode = required("MPESA_SERVICE_PROVIDER_CODE");
-  if (serviceProviderCode !== SHORTCODE || c2bPort !== "18352" || statusPort !== "18353") {
-    throw new Error("M-Pesa Sandbox routing configuration mismatch.");
+  const apiKey = String(cfg.api_key ?? "");
+  const publicKey = String(cfg.public_key ?? "");
+  const origin = String(cfg.origin ?? "");
+  const c2bPort = String(cfg.c2b_port ?? "");
+  const statusPort = String(cfg.status_port ?? "");
+  const serviceProviderCode = String(cfg.service_provider_code ?? "");
+  const msisdn = String(cfg.sandbox_test_msisdn ?? "");
+  const amount = String(cfg.sandbox_test_amount ?? "");
+  if (!apiKey || !publicKey || !origin || !serviceProviderCode || !/^2588[2-9][0-9]{7}$/.test(msisdn) || !/^\\d+(\\.\\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
+    throw new Error("M-Pesa credentials, shortcode or test parameters are incomplete.");
   }
-  return { base, apiKey, publicKey, origin, c2bPort, statusPort, serviceProviderCode };
+  for (const port of [c2bPort,statusPort]) {
+    if (!/^\\d{1,5}$/.test(port) || Number(port)<1 || Number(port)>65535) throw new Error("M-Pesa port configuration is invalid.");
+  }
+  return {
+    base, apiKey, publicKey, origin, c2bPort, statusPort, serviceProviderCode,
+    c2bPath:String(cfg.c2b_path), statusPath:String(cfg.status_path),
+    timeoutMs:Number(cfg.timeout_ms ?? 15000), msisdn, amount,
+  };
 }
 
 async function providerRequest<T>(cfg: Awaited<ReturnType<typeof loadConfig>>, path: string, port: string, method: "GET" | "POST", payload?: Record<string, string>): Promise<T> {
@@ -93,7 +102,7 @@ async function providerRequest<T>(cfg: Awaited<ReturnType<typeof loadConfig>>, p
       origin: cfg.origin,
     },
     ...(method === "POST" && payload ? { body: JSON.stringify(payload) } : {}),
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(cfg.timeoutMs),
   });
   const raw = await response.text();
   let data: Record<string, unknown>;
@@ -107,13 +116,11 @@ Deno.serve(async (req: Request) => {
   try {
     const user = await authorize(req);
     if (!user) return json({ error: "Unauthorized" }, 401);
+    const cfg = await loadConfig();
+    const testKey = "mpesa-sandbox-c2b-" + cfg.serviceProviderCode + "-" + cfg.msisdn + "-" + cfg.amount;
     if (req.method === "POST") {
-      if (Deno.env.get("MPESA_SANDBOX_TEST_ENABLED") !== "true") {
-        return json({ error: "Sandbox test is disabled until the server-side enable flag is configured." }, 503);
-      }
-      const cfg = await loadConfig();
       const { data: existing, error: readError } = await admin
-        .from("mpesa_sandbox_test_runs").select("*").eq("test_key", TEST_KEY).maybeSingle();
+        .from("mpesa_sandbox_test_runs").select("*").eq("test_key", testKey).maybeSingle();
       if (readError) throw new Error("Unable to read test ledger.");
       if (existing) return json({ result: "already_attempted", payment_request_sent_previously: true, test: existing }, 409);
 
@@ -121,18 +128,18 @@ Deno.serve(async (req: Request) => {
       const thirdPartyReference = "METEST" + suffix;
       const transactionReference = "MTEST" + suffix;
       const { data: inserted, error: insertError } = await admin.from("mpesa_sandbox_test_runs").insert({
-        test_key: TEST_KEY, user_id: user.id, customer_msisdn: MSISDN, amount: 500,
+        test_key: testKey, user_id: user.id, customer_msisdn: cfg.msisdn, amount: Number(cfg.amount),
         third_party_reference: thirdPartyReference, transaction_reference: transactionReference, status: "REQUESTING",
       }).select("*").single();
       if (insertError || !inserted) return json({ error: "Test already reserved or ledger unavailable; no duplicate request sent." }, 409);
 
       try {
-        const result = await providerRequest<Record<string, unknown>>(cfg, "/ipg/v1x/c2bPayment/singleStage/", cfg.c2bPort, "POST", {
+        const result = await providerRequest<Record<string, unknown>>(cfg, cfg.c2bPath, cfg.c2bPort, "POST", {
           input_TransactionReference: transactionReference,
-          input_CustomerMSISDN: MSISDN,
-          input_Amount: AMOUNT,
+          input_CustomerMSISDN: cfg.msisdn,
+          input_Amount: cfg.amount,
           input_ThirdPartyReference: thirdPartyReference,
-          input_ServiceProviderCode: SHORTCODE,
+          input_ServiceProviderCode: cfg.serviceProviderCode,
         });
         const code = String(result.output_ResponseCode ?? "");
         const accepted = code === "INS-0";
@@ -144,7 +151,7 @@ Deno.serve(async (req: Request) => {
           updated_at: new Date().toISOString(),
         }).eq("id", inserted.id);
         return json({ result: accepted ? "request_accepted_by_gateway" : "gateway_response_received", test: {
-          msisdn: MSISDN, amount_mzn: 500, third_party_reference: thirdPartyReference,
+          msisdn: cfg.msisdn, amount_mzn: Number(cfg.amount), third_party_reference: thirdPartyReference,
           conversation_id: result.output_ConversationID ?? null, response_code: code,
           response_description: result.output_ResponseDesc ?? null, status: accepted ? "ACCEPTED" : "REJECTED",
         }});
@@ -157,15 +164,14 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const cfg = await loadConfig();
     const { data: test, error: testError } = await admin.from("mpesa_sandbox_test_runs")
       .select("*").eq("test_key", TEST_KEY).maybeSingle();
     if (testError) throw new Error("Unable to load test record.");
     if (!test) return json({ error: "No Sandbox test request exists yet." }, 404);
-    const result = await providerRequest<Record<string, unknown>>(cfg, "/ipg/v1x/queryTransactionStatus/", cfg.statusPort, "GET", {
+    const result = await providerRequest<Record<string, unknown>>(cfg, cfg.statusPath, cfg.statusPort, "GET", {
       input_ThirdPartyReference: test.third_party_reference,
-      input_QueryReference: test.transaction_reference,
-      input_ServiceProviderCode: SHORTCODE,
+      input_QueryReference: test.third_party_reference,
+      input_ServiceProviderCode: cfg.serviceProviderCode,
     });
     const returnedRef = String(result.output_ThirdPartyReference ?? "");
     if (returnedRef !== test.third_party_reference) return json({ error: "Provider reference mismatch; status not applied." }, 409);
