@@ -87,6 +87,11 @@ begin
  if length(trim(coalesce(p_reason,''))) not between 8 and 1000 then raise exception 'INVALID_CANCELLATION_REASON'; end if;
  select * into v_campaign from public.partner_ad_campaigns where id=p_campaign_id for update;
  if not found then raise exception 'CAMPAIGN_NOT_FOUND'; end if;
+ -- Idempotency takes precedence over the terminal campaign-state guard:
+ -- a repeated refund must return the stable already-refunded outcome.
+ if exists(select 1 from public.partner_ad_payment_adjustments where campaign_id=p_campaign_id) then
+   raise exception 'CAMPAIGN_ALREADY_REFUNDED';
+ end if;
  if v_campaign.status not in ('APPROVED','ACTIVE','PAUSED') then raise exception 'CANCELLATION_NOT_ALLOWED'; end if;
  select * into v_order from public.partner_ad_payment_orders where campaign_id=p_campaign_id for update;
  if not found or v_order.status<>'PAID' then raise exception 'CAMPAIGN_NOT_SETTLED'; end if;
