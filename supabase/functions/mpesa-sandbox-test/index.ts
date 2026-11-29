@@ -17,12 +17,6 @@ function json(body: unknown, status = 200) {
   });
 }
 
-function required(name: string): string {
-  const value = Deno.env.get(name)?.trim();
-  if (!value) throw new Error("Missing server configuration: " + name);
-  return value;
-}
-
 function bearerToken(apiKey: string, publicKeyBase64: string): string {
   if (apiKey.length !== 32) throw new Error("Invalid M-Pesa API key configuration.");
   const der = Buffer.from(publicKeyBase64.replace(/\s+/g, ""), "base64");
@@ -165,7 +159,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: test, error: testError } = await admin.from("mpesa_sandbox_test_runs")
-      .select("*").eq("test_key", TEST_KEY).maybeSingle();
+      .select("*").eq("test_key", testKey).maybeSingle();
     if (testError) throw new Error("Unable to load test record.");
     if (!test) return json({ error: "No Sandbox test request exists yet." }, 404);
     const result = await providerRequest<Record<string, unknown>>(cfg, cfg.statusPath, cfg.statusPort, "GET", {
