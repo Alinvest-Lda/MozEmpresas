@@ -16,6 +16,7 @@ begin
   values(v_expired_campaign,'Expired campaign',v_account,1200,'REQUESTED'),
         (v_live_campaign,'Live pending campaign',v_account,1300,'REQUESTED');
   insert into public.partner_account_members(account_id,user_id,active) values(v_account,v_user,true);
+  insert into public.platform_members(user_id,active,role) values(v_user,true,'super_admin');
   insert into public.financial_documents(id,amount_mzn,status,partner_account_id)
   values(v_expired_doc,1200,'ISSUED',v_account),(v_live_doc,1300,'ISSUED',v_account);
 
