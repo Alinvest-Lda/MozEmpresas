@@ -214,3 +214,63 @@ begin
  end if;
 end
 $f401$;
+
+
+-- B6.1 negative confirmation checks: amount/order mismatch and campaign/account mismatch
+-- must fail without settling or activating the campaign.
+do $f401_negative$
+declare
+ v_user uuid:='20000000-0000-4000-8000-000000000001';
+ v_account uuid:='10000000-0000-4000-8000-000000000010';
+ v_other_account uuid:='10000000-0000-4000-8000-000000000011';
+ v_campaign_amount uuid:='30000000-0000-4000-8000-000000000010';
+ v_campaign_account uuid:='30000000-0000-4000-8000-000000000011';
+ v_payment_amount uuid:='50000000-0000-4000-8000-000000000010';
+ v_payment_account uuid:='50000000-0000-4000-8000-000000000011';
+ v_order_amount uuid:='60000000-0000-4000-8000-000000000010';
+ v_order_account uuid:='60000000-0000-4000-8000-000000000011';
+ v_blocked boolean;
+begin
+ perform set_config('request.jwt.claim.sub',v_user::text,true);
+
+ -- Amount mismatch: the order amount must match the financial payment exactly.
+ insert into public.partner_ad_campaigns(id,title,account_id,price_mzn,status)
+ values(v_campaign_amount,'CI amount mismatch',v_account,900,'REQUESTED');
+ insert into public.financial_payments(id,partner_account_id,user_id,campaign_id,amount_mzn,currency,method,status,created_at,expires_at)
+ values(v_payment_amount,v_account,v_user,v_campaign_amount,1000,'MZN','BANK_TRANSFER','PENDING',now(),now()+interval '24 hours');
+ insert into public.partner_ad_payment_orders(id,campaign_id,payment_method,status,financial_payment_id,amount_mzn,account_id)
+ values(v_order_amount,v_campaign_amount,'BANK_TRANSFER','PENDING',v_payment_amount,900,v_account);
+ v_blocked:=false;
+ begin
+   perform public.admin_confirm_partner_bank_transfer(v_payment_amount,'negative test amount mismatch');
+ exception when check_violation then
+   v_blocked:=sqlerrm='CAMPAIGN_PAYMENT_ORDER_MISMATCH';
+ end;
+ if not v_blocked then raise exception 'B6.1 accepted campaign payment order amount mismatch'; end if;
+ if (select status from public.financial_payments where id=v_payment_amount)<>'PENDING'
+    or (select status from public.partner_ad_payment_orders where id=v_order_amount)<>'PENDING'
+    or (select status from public.partner_ad_campaigns where id=v_campaign_amount)<>'REQUESTED' then
+   raise exception 'B6.1 amount mismatch changed settlement/campaign state';
+ end if;
+
+ -- Campaign/account mismatch: settlement is rolled back when the payment belongs to another partner.
+ insert into public.partner_ad_campaigns(id,title,account_id,price_mzn,status)
+ values(v_campaign_account,'CI partner mismatch',v_account,1100,'REQUESTED');
+ insert into public.financial_payments(id,partner_account_id,user_id,campaign_id,amount_mzn,currency,method,status,created_at,expires_at)
+ values(v_payment_account,v_other_account,v_user,v_campaign_account,1100,'MZN','BANK_TRANSFER','PENDING',now(),now()+interval '24 hours');
+ insert into public.partner_ad_payment_orders(id,campaign_id,payment_method,status,financial_payment_id,amount_mzn,account_id)
+ values(v_order_account,v_campaign_account,'BANK_TRANSFER','PENDING',v_payment_account,1100,v_account);
+ v_blocked:=false;
+ begin
+   perform public.admin_confirm_partner_bank_transfer(v_payment_account,'negative test partner mismatch');
+ exception when check_violation then
+   v_blocked:=sqlerrm='CAMPAIGN_PARTNER_MISMATCH';
+ end;
+ if not v_blocked then raise exception 'B6.1 accepted campaign/payment partner mismatch'; end if;
+ if (select status from public.financial_payments where id=v_payment_account)<>'PENDING'
+    or (select status from public.partner_ad_payment_orders where id=v_order_account)<>'PENDING'
+    or (select status from public.partner_ad_campaigns where id=v_campaign_account)<>'REQUESTED' then
+   raise exception 'B6.1 partner mismatch changed settlement/campaign state';
+ end if;
+end
+$f401_negative$;
