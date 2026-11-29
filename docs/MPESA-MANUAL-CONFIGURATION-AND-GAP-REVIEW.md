@@ -7,7 +7,7 @@ Fonte técnica de referência: `Guia_Configuracao_C2B_MPesa.pdf`, Sandbox, Novem
 
 A implementação existente já seguia parte do contrato C2B: geração do Bearer a partir de API Key/Public Key, pedido Single Stage, referências de correlação, consulta de estado e prevenção de reenvio após resultado incerto. Contudo, vários parâmetros estavam presos ao código ou às variáveis de ambiente do Supabase, e o painel de teste apresentava MSISDN, montante e shortcode fixos.
 
-A nova página de Super Admin permite configurar manualmente ambiente, URL base, portas, caminhos, Origin, shortcode, Response URL, timeout e parâmetros do teste Sandbox. API Key e Public Key são guardadas no Supabase Vault; a interface só recebe indicadores de presença e nunca recebe os valores secretos de volta.
+A nova página de Super Admin permite configurar manualmente ambiente, URL base, portas, caminhos, Origin, shortcode, Response URL, timeout e parâmetros do teste Sandbox. O checkout dos serviços da plataforma e a reconciliação de estado passam a obter a configuração de runtime através de RPC restrito ao service_role; a função de teste Sandbox também usa os mesmos parâmetros guardados. API Key e Public Key são guardadas no Supabase Vault; a interface só recebe indicadores de presença e nunca recebe os valores secretos de volta.
 
 ## 2. Matriz de alinhamento com o guia
 
