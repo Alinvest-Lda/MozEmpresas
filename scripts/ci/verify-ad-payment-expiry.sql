@@ -87,7 +87,13 @@ begin
   end if;
 
   -- B6.2: duplicate confirmation is blocked without reapplying settlement.
-  v_result:=public.admin_confirm_partner_bank_transfer(v_live_payment,'repeat confirmation should be rejected');
+  v_failed:=false;
+  begin
+    v_result:=public.admin_confirm_partner_bank_transfer(v_live_payment,'repeat confirmation should be rejected');
+  exception when others then
+    v_failed:=sqlerrm='PAYMENT_NOT_PENDING';
+  end;
+  if not v_failed then raise exception 'B6.2 duplicate confirmation was not rejected'; end if;
   if (select count(*) from public.notifications where resource_id=v_live_campaign and title='Transferência bancária confirmada')<>1 then
     raise exception 'B6.2 duplicate confirmation created duplicate notifications';
   end if;
