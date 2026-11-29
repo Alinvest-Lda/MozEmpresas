@@ -243,7 +243,7 @@ begin
  v_blocked:=false;
  begin
    perform public.admin_confirm_partner_bank_transfer(v_payment_amount,'negative test amount mismatch');
- exception when check_violation then
+ exception when others then
    v_blocked:=sqlerrm='CAMPAIGN_PAYMENT_ORDER_MISMATCH';
  end;
  if not v_blocked then raise exception 'B6.1 accepted campaign payment order amount mismatch'; end if;
@@ -263,7 +263,7 @@ begin
  v_blocked:=false;
  begin
    perform public.admin_confirm_partner_bank_transfer(v_payment_account,'negative test partner mismatch');
- exception when check_violation then
+ exception when others then
    v_blocked:=sqlerrm='CAMPAIGN_PARTNER_MISMATCH';
  end;
  if not v_blocked then raise exception 'B6.1 accepted campaign/payment partner mismatch'; end if;
