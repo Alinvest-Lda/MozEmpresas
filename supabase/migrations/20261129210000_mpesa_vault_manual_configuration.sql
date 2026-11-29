@@ -8,7 +8,7 @@ grant usage on schema private to service_role;
 create table if not exists private.mpesa_gateway_config (
   singleton boolean primary key default true check (singleton),
   environment text not null default 'sandbox' check (environment in ('sandbox','production')),
-  api_base_url text not null default 'https://api.sandbox.vm.co.mz',
+  api_base_url text not null default 'http://api.sandbox.vm.co.mz',
   c2b_port integer not null default 18352 check (c2b_port between 1 and 65535),
   status_port integer not null default 18353 check (status_port between 1 and 65535),
   c2b_path text not null default '/ipg/v1x/c2bPayment/singleStage/',
@@ -62,7 +62,7 @@ begin
   select * into v_cfg from private.mpesa_gateway_config where singleton=true;
   if not found then
     return jsonb_build_object('configured',false,'environment','sandbox',
-      'api_base_url','https://api.sandbox.vm.co.mz','c2b_port',18352,'status_port',18353,
+      'api_base_url','http://api.sandbox.vm.co.mz','c2b_port',18352,'status_port',18353,
       'c2b_path','/ipg/v1x/c2bPayment/singleStage/','status_path','/ipg/v1x/queryTransactionStatus/',
       'origin','developer.mpesa.vm.co.mz','service_provider_code','171717',
       'timeout_ms',15000,'sandbox_test_enabled',false,'sandbox_test_amount',10,
@@ -184,7 +184,7 @@ set search_path = public, private, vault, pg_temp
 as $function$
 declare v_cfg private.mpesa_gateway_config%rowtype;
 begin
-  if coalesce(auth.role(),'') <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  if coalesce(current_setting('request.jwt.claim.role', true),'') <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
   select * into v_cfg from private.mpesa_gateway_config where singleton=true and configured=true;
   if not found then raise exception 'MPESA_NOT_CONFIGURED'; end if;
   return jsonb_build_object(
