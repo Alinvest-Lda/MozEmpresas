@@ -15,6 +15,9 @@ export type MpesaConfig = {
   statusPort: string;
   serviceProviderCode: string;
   timeoutMs?: number;
+  c2bPath: string;
+  statusPath: string;
+  environment: "sandbox" | "production";
 };
 
 export type MpesaC2BInput = {
@@ -94,32 +97,10 @@ export function createMpesaBearerToken(apiKey: string, publicKeyBase64: string):
   }
 }
 
-function required(value: string | undefined, name: string): string {
-  const normalized = value?.trim();
-  if (!normalized) throw new Error(`M-Pesa configuration ${name} is missing.`);
-  return normalized;
-}
-
-export function getMpesaConfigFromEnv(): MpesaConfig {
-  const environment = required(process.env.MPESA_ENVIRONMENT, "MPESA_ENVIRONMENT");
-  const baseUrl = required(process.env.MPESA_API_BASE_URL, "MPESA_API_BASE_URL");
-  if (environment !== "sandbox" || new URL(baseUrl).hostname !== "api.sandbox.vm.co.mz") {
-    throw new Error("M-Pesa checkout is locked to the Sandbox gateway until Production is explicitly enabled in a separate release.");
-  }
-  return {
-    apiKey: required(process.env.MPESA_API_KEY, "MPESA_API_KEY"),
-    publicKey: required(process.env.MPESA_PUBLIC_KEY, "MPESA_PUBLIC_KEY"),
-    baseUrl,
-    origin: required(process.env.MPESA_ORIGIN, "MPESA_ORIGIN"),
-    c2bPort: required(process.env.MPESA_C2B_PORT, "MPESA_C2B_PORT"),
-    statusPort: required(process.env.MPESA_STATUS_PORT, "MPESA_STATUS_PORT"),
-    serviceProviderCode: required(process.env.MPESA_SERVICE_PROVIDER_CODE, "MPESA_SERVICE_PROVIDER_CODE"),
-  };
-}
 
 function operationUrl(baseUrl: string, port: string, path: string): URL {
   const url = new URL(baseUrl);
-  if (url.protocol !== "https:") throw new Error("M-Pesa API must use HTTPS.");
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && url.hostname === "api.sandbox.vm.co.mz")) throw new Error("M-Pesa API protocol is not permitted for this environment.");
   if (!/^\d{1,5}$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
     throw new Error("M-Pesa operation port is invalid.");
   }
@@ -218,10 +199,10 @@ function validateC2BInput(input: MpesaC2BInput): Record<string, string> {
   return values;
 }
 
-export function createMpesaClient(config = getMpesaConfigFromEnv()) {
+export function createMpesaClient(config: MpesaConfig) {
   return {
     initiateC2B(input: MpesaC2BInput) {
-      const url = operationUrl(config.baseUrl, config.c2bPort, C2B_PATH);
+      const url = operationUrl(config.baseUrl, config.c2bPort, config.c2bPath || C2B_PATH);
       return send<MpesaC2BResponse>(config, url, "POST", validateC2BInput(input));
     },
 
@@ -234,7 +215,7 @@ export function createMpesaClient(config = getMpesaConfigFromEnv()) {
       if (Object.values(values).some((value) => !value)) {
         throw new Error("All M-Pesa transaction-status parameters are required.");
       }
-      const url = operationUrl(config.baseUrl, config.statusPort, STATUS_PATH);
+      const url = operationUrl(config.baseUrl, config.statusPort, config.statusPath || STATUS_PATH);
       return send<MpesaStatusResponse>(config, url, "GET", values);
     },
   };
