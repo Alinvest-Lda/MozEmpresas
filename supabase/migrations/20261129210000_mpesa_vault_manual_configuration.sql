@@ -64,7 +64,7 @@ begin
     return jsonb_build_object('configured',false,'environment','sandbox',
       'api_base_url','http://api.sandbox.vm.co.mz','c2b_port',18352,'status_port',18353,
       'c2b_path','/ipg/v1x/c2bPayment/singleStage/','status_path','/ipg/v1x/queryTransactionStatus/',
-      'origin','developer.mpesa.vm.co.mz','service_provider_code','171717',
+      'origin','developer.mpesa.vm.co.mz','service_provider_code','',
       'timeout_ms',15000,'sandbox_test_enabled',false,'sandbox_test_amount',10,
       'has_api_key',false,'has_public_key',false);
   end if;
