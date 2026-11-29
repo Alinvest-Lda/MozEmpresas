@@ -9,6 +9,10 @@ export const adEventSchema = z.object({
   slot: z.enum(["HERO", "BILLBOARD", "EXCLUSIVE", "FEATURED", "INFEED", "CONTEXT"]),
   eventType: z.enum(["IMPRESSION", "CLICK"]),
   context: z.record(z.string().max(80), z.string().max(160)).refine((value) => Object.keys(value).length <= 20).optional(),
+}).superRefine((payload, context) => {
+  if (!isValidAdSurfaceSlot(payload.surface, payload.slot)) {
+    context.addIssue({ code: "custom", path: ["slot"], message: "The advertising slot is not available on this surface." });
+  }
 });
 
 export type AdEventPayload = z.infer<typeof adEventSchema>;
