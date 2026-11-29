@@ -37,7 +37,7 @@ export default function MpesaSandboxTestPanel() {
 
   async function sendTest() {
     if (busy || attempted) return;
-    if (!window.confirm("Confirmar o envio de um pedido M-Pesa Sandbox de 500 MZN para 258842553641? Esta acção irá gerar uma única tentativa e não deve ser repetida.")) return;
+    if (!window.confirm("Confirmar o envio de um único pedido M-Pesa Sandbox para os parâmetros actualmente guardados? Esta acção não deve ser repetida.")) return;
     setBusy(true);
     setNotice("");
     setResult(null);
