@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adEventSchema, isEligibleCampaign, type AdEventPayload, type CampaignEligibility } from "../lib/advertising/event-validation";
+import { adEventSchema, isEligibleCampaign, isValidAdSurfaceSlot, type AdEventPayload, type CampaignEligibility } from "../lib/advertising/event-validation";
 
 const validPayload: AdEventPayload = {
   visitorKey: "visitor-key-123456789",
