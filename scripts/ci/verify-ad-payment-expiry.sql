@@ -10,6 +10,7 @@ declare
   v_expired_payment uuid:='50000000-0000-4000-8000-000000000001';
   v_live_payment uuid:='50000000-0000-4000-8000-000000000002';
   v_result jsonb;
+  v_failed boolean:=false;
 begin
   insert into public.partner_ad_campaigns(id,title,account_id,price_mzn,status)
   values(v_expired_campaign,'Expired campaign',v_account,1200,'REQUESTED'),
