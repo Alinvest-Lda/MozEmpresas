@@ -1,0 +1,52 @@
+-- Verify atomic eligibility, impression-before-click and deduplication.
+do $verify$
+declare
+  v boolean;
+  v_count integer;
+begin
+  -- First impression is persisted; a repeat within five minutes is deduplicated.
+  v:=public.record_ad_delivery_event_f370('visitor-000000000001',null,'business','78000000-0000-4000-8000-000000000001','HOME','HERO','IMPRESSION','{"source":"ci"}');
+  if v is distinct from true then raise exception 'First impression was not recorded'; end if;
+  v:=public.record_ad_delivery_event_f370('visitor-000000000001',null,'business','78000000-0000-4000-8000-000000000001','HOME','HERO','IMPRESSION','{}');
+  if v is distinct from false then raise exception 'Duplicate impression was not suppressed'; end if;
+
+  -- Click requires a recent impression and only one click per 30-second window.
+  v:=public.record_ad_delivery_event_f370('visitor-000000000001',null,'business','78000000-0000-4000-8000-000000000001','HOME','HERO','CLICK','{}');
+  if v is distinct from true then raise exception 'Click after impression was not recorded'; end if;
+  v:=public.record_ad_delivery_event_f370('visitor-000000000001',null,'business','78000000-0000-4000-8000-000000000001','HOME','HERO','CLICK','{}');
+  if v is distinct from false then raise exception 'Duplicate click was not suppressed'; end if;
+
+  begin
+    perform public.record_ad_delivery_event_f370('visitor-000000000002',null,'business','78000000-0000-4000-8000-000000000001','HOME','HERO','CLICK','{}');
+    raise exception 'Click without impression unexpectedly succeeded';
+  exception when check_violation then
+    if sqlerrm not like '%AD_CLICK_WITHOUT_IMPRESSION%' then raise; end if;
+  end;
+
+  -- Eligibility is checked in the same transaction as persistence.
+  foreach v_count in array array[2,3] loop
+    begin
+      perform public.record_ad_delivery_event_f370('visitor-000000000003',null,'business',
+        case when v_count=2 then '78000000-0000-4000-8000-000000000002'::uuid else '78000000-0000-4000-8000-000000000003'::uuid end,
+        'HOME','HERO','IMPRESSION','{}');
+      raise exception 'Inactive or expired campaign unexpectedly accepted';
+    exception when check_violation then
+      if sqlerrm not like '%AD_CAMPAIGN_NOT_ELIGIBLE%' then raise; end if;
+    end;
+  end loop;
+
+  begin
+    perform public.record_ad_delivery_event_f370('visitor-000000000004',null,'business','78000000-0000-4000-8000-000000000004','HOME','HERO','IMPRESSION','{}');
+    raise exception 'Surface/slot mismatch unexpectedly accepted';
+  exception when check_violation then
+    if sqlerrm not like '%AD_CAMPAIGN_NOT_ELIGIBLE%' then raise; end if;
+  end;
+
+  -- Partner campaign uses its own surface field and is independently eligible.
+  v:=public.record_ad_delivery_event_f370('visitor-000000000005',null,'partner','78100000-0000-4000-8000-000000000001','MARKETPLACE','EXCLUSIVE','IMPRESSION','{}');
+  if v is distinct from true then raise exception 'Eligible partner impression was not recorded'; end if;
+
+  select count(*) into v_count from public.ad_delivery_events;
+  if v_count<>3 then raise exception 'Unexpected persisted event count: %',v_count; end if;
+end
+$verify$;
