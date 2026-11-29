@@ -85,6 +85,29 @@ begin
   if not exists(select 1 from public.notifications where resource_id=v_live_campaign and title='Transferência bancária confirmada') then
     raise exception 'F398 did not notify partner after confirmation';
   end if;
+
+  -- B6.2: duplicate confirmation is blocked without reapplying settlement.
+  v_result:=public.admin_confirm_partner_bank_transfer(v_live_payment,'repeat confirmation should be rejected');
+  if (select count(*) from public.notifications where resource_id=v_live_campaign and title='Transferência bancária confirmada')<>1 then
+    raise exception 'B6.2 duplicate confirmation created duplicate notifications';
+  end if;
+
+  -- Refund/cancel path: eligible only after 24h from settlement and uses external reference.
+  update public.financial_payments set confirmed_at=now()-interval '25 hours',verified_at=now()-interval '25 hours'
+    where id=v_live_payment;
+  v_result:=public.admin_cancel_partner_ad_campaign(v_live_campaign,'CI refund lifecycle verification','CI-REFUND-1234');
+  if (select status from public.partner_ad_payment_orders where id=(select id from public.partner_ad_payment_orders where campaign_id=v_live_campaign))<>'REFUNDED'
+    or (select status from public.financial_payments where id=v_live_payment)<>'REFUNDED'
+    or (select status from public.financial_documents where id=v_live_doc)<>'VOID'
+    or not exists(select 1 from public.partner_ad_payment_adjustments where campaign_id=v_live_campaign and external_refund_reference='CI-REFUND-1234') then
+    raise exception 'B6.2 refund/cancellation did not reconcile linked financial records';
+  end if;
+  begin
+    perform public.admin_cancel_partner_ad_campaign(v_live_campaign,'duplicate cancellation attempt','CI-REFUND-5678');
+    raise exception 'B6.2 allowed a duplicate refund';
+  exception when others then
+    if sqlerrm<>'CAMPAIGN_ALREADY_REFUNDED' then raise; end if;
+  end;
 end
 $test$;
 
