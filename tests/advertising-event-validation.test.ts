@@ -61,6 +61,32 @@ describe("isEligibleCampaign", () => {
     expect(isEligibleCampaign(eligibleCampaign, { ...validPayload, surface: "HOME", slot: "CONTEXT" }, now)).toBe(false);
   });
 
+  it("enforces the complete canonical surface-to-slot inventory", () => {
+    const allowed = {
+      HOME: ["HERO", "BILLBOARD", "EXCLUSIVE"],
+      DIRECTORY: ["BILLBOARD", "FEATURED", "INFEED", "CONTEXT"],
+      MARKETPLACE: ["BILLBOARD", "FEATURED", "EXCLUSIVE", "INFEED"],
+      OPPORTUNITIES: ["BILLBOARD", "FEATURED", "INFEED"],
+    } as const;
+    const surfaces = ["HOME", "DIRECTORY", "MARKETPLACE", "OPPORTUNITIES"] as const;
+    const slots = ["HERO", "BILLBOARD", "EXCLUSIVE", "FEATURED", "INFEED", "CONTEXT"] as const;
+
+    for (const surface of surfaces) {
+      for (const slot of slots) {
+        expect(isValidAdSurfaceSlot(surface, slot)).toBe(
+          (allowed[surface] as readonly string[]).includes(slot),
+        );
+      }
+    }
+  });
+
+  it("rejects malformed event context with excessive keys or oversized values", () => {
+    const tooManyKeys = Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`k${i}`, "v"]));
+    expect(adEventSchema.safeParse({ ...validPayload, context: tooManyKeys }).success).toBe(false);
+    expect(adEventSchema.safeParse({ ...validPayload, context: { page: "x".repeat(161) } }).success).toBe(false);
+    expect(adEventSchema.safeParse({ ...validPayload, visitorKey: "v".repeat(121) }).success).toBe(false);
+  });
+
   it("rejects campaigns without a canonical slot or surface", () => {
     expect(isEligibleCampaign({ ...eligibleCampaign, slot: null, surface: null }, validPayload, now)).toBe(false);
     expect(isEligibleCampaign({ ...eligibleCampaign, slot: null }, validPayload, now)).toBe(false);
