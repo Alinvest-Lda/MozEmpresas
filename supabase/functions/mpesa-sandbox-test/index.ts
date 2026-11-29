@@ -69,11 +69,11 @@ async function loadConfig() {
   const serviceProviderCode = String(cfg.service_provider_code ?? "");
   const msisdn = String(cfg.sandbox_test_msisdn ?? "");
   const amount = String(cfg.sandbox_test_amount ?? "");
-  if (!apiKey || !publicKey || !origin || !serviceProviderCode || !/^2588[2-9][0-9]{7}$/.test(msisdn) || !/^\\d+(\\.\\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
+  if (!apiKey || !publicKey || !origin || !serviceProviderCode || !/^2588[2-9][0-9]{7}$/.test(msisdn) || !/^\d+(\\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
     throw new Error("M-Pesa credentials, shortcode or test parameters are incomplete.");
   }
   for (const port of [c2bPort,statusPort]) {
-    if (!/^\\d{1,5}$/.test(port) || Number(port)<1 || Number(port)>65535) throw new Error("M-Pesa port configuration is invalid.");
+    if (!/^\d{1,5}$/.test(port) || Number(port)<1 || Number(port)>65535) throw new Error("M-Pesa port configuration is invalid.");
   }
   return {
     base, apiKey, publicKey, origin, c2bPort, statusPort, serviceProviderCode,
