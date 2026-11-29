@@ -569,3 +569,27 @@ Applied successfully to production: `f381_business_ad_payment_settlement`, `f392
 **CI:** GitHub Actions runs 2872–2878 all completed successfully, including validate, migration-hardening and advertising-lifecycle jobs. The latest run for commit `096a3e4e9416f206f149a299cfc8d453f6d4b77d` is https://github.com/Alinvest-Lda/MozEmpresas/actions/runs/46146554301.
 
 **Remaining B6 gates:** isolated CI integration fixtures must exercise F392/F412 expiry, F395 issuance, F396 reissue, F398 notification and F405 renewal with expired and unexpired synthetic records; authenticated super-admin E2E must verify the complete campaign issue → proof/confirmation → activation → cancellation/refund path and idempotency; M-Pesa/credit/document transversal reconciliation and browser responsive/accessibility checks remain open. Production financial rows were not fabricated to satisfy these tests.
+
+
+### B6 closure batch — payment integrity, delivery validation and accessibility foundations (29/11/2026)
+
+#### B6.2 — payment lifecycle and refund idempotency
+- Corrected the partner campaign cancellation/refund RPC so a repeated refund is recognised by its existing adjustment record before the terminal campaign-state guard. A retry after a successful refund now returns the stable `CAMPAIGN_ALREADY_REFUNDED` outcome instead of the misleading `CANCELLATION_NOT_ALLOWED`. No authorization or payment-settlement guard was relaxed. Commit `b468e906bcd9191d80262d651bbdbaff36084074`.
+- The isolated PostgreSQL CI scenario now passes the complete bank-transfer expiry and partner settlement/refund sequence, including linked order/document/campaign reconciliation, duplicate confirmation protection, refund reference, and duplicate refund rejection.
+- GitHub Actions run [46290359669](https://github.com/Alinvest-Lda/MozEmpresas/actions/runs/46290359669) completed successfully: validate, advertising-bank-transfer-lifecycle, migration-hardening and advertising-lifecycle all passed. This is isolated CI evidence, not a live financial transaction or provider callback test.
+
+#### B6.3 — placement contract and telemetry input integrity
+- The shared event schema now rejects incompatible surface/slot pairs before campaign lookup; the event route cannot accept a structurally valid but impossible public placement. The canonical matrix is covered across all four surfaces and six slot identifiers, including visitor-key and context bounds. Commits `9a08827c41ffbb4a33adfb102e655ee0c2414b6b` and `a841f7ee78c107bbe2f9a32846ea2371a42c8d73`.
+- Existing atomic persistence remains the authoritative event writer: campaign eligibility is rechecked under row lock, visitor/campaign/surface/slot deduplication is serialized, clicks require a recent impression, and API responses distinguish deduplication from persistence failure.
+- The placement and event-validation unit suite passed in run 46290359669. Full browser/runtime telemetry attribution and production reporting reconciliation remain open.
+
+#### B6.4 — accessibility implementation batch
+- Purchase selectors now expose their selected state through `aria-pressed`; the placement selector is correctly represented as a labelled button group rather than an incomplete tablist. Commit `c371defcde4120c1d5a252004a3828b0082109da`.
+- Every public advertising request field now has an explicit label-to-control association, the request form has an accessible name, and successful submission is announced through a polite live status region. Commit `69c2eb1aa107dfd4d592d406aef716a18b2e210f`.
+- These are accessibility code improvements, not a completed WCAG audit. Keyboard-only browser traversal, screen-reader verification, responsive viewport checks and authenticated user-journey testing remain required.
+
+#### Current release boundary
+- B6.1 and the isolated B6.2 financial lifecycle CI gate are passing.
+- B6.3 source and unit-test validation has been strengthened; production telemetry attribution and complete metric reconciliation remain open.
+- B6.4 has received an accessibility implementation batch; browser-level accessibility and responsive verification remain open.
+- No Vercel deployment was performed as part of this batch.
