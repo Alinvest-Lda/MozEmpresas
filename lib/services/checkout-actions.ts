@@ -101,7 +101,7 @@ export async function purchasePlatformService(formData: FormData) {
     privileged = createServiceRoleClient();
     mpesaConfig = await loadMpesaConfig(privileged);
   } catch {
-    return { error: "O ambiente M-Pesa Sandbox ainda não está totalmente configurado. Contacte o suporte." };
+    return { error: "A configuração M-Pesa ainda não está completa ou disponível. Contacte o suporte." };
   }
 
   const { error: profileUpdateError } = await s
