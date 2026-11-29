@@ -193,6 +193,9 @@ function validateC2BInput(input: MpesaC2BInput): Record<string, string> {
   if (!/^\d+(\.\d{1,2})?$/.test(values.input_Amount) || Number(values.input_Amount) <= 0) {
     throw new Error("M-Pesa amount must be a positive value with up to two decimals.");
   }
+  if (values.input_TransactionReference.length < 1 || values.input_TransactionReference.length > 20) {
+    throw new Error("M-Pesa TransactionReference must contain between 1 and 20 characters.");
+  }
   if (values.input_ThirdPartyReference.length > 20) {
     throw new Error("M-Pesa ThirdPartyReference must not exceed 20 characters.");
   }
@@ -200,6 +203,13 @@ function validateC2BInput(input: MpesaC2BInput): Record<string, string> {
 }
 
 export function createMpesaClient(config: MpesaConfig) {
+  const gateway = new URL(config.baseUrl);
+  if (config.environment === "production" && gateway.protocol !== "https:") {
+    throw new Error("M-Pesa Production gateway must use HTTPS.");
+  }
+  if (config.environment === "sandbox" && gateway.hostname !== "api.sandbox.vm.co.mz") {
+    throw new Error("M-Pesa Sandbox gateway host is invalid.");
+  }
   return {
     initiateC2B(input: MpesaC2BInput) {
       const url = operationUrl(config.baseUrl, config.c2bPort, config.c2bPath || C2B_PATH);
