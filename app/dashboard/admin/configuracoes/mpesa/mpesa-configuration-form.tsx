@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import styles from "./mpesa-configuration.module.css";
 
 type Config = {
@@ -11,7 +12,7 @@ type Config = {
   sandbox_test_amount: number; has_api_key: boolean; has_public_key: boolean; updated_at?: string;
 };
 const initial: Config = {
-  configured:false, environment:"sandbox", api_base_url:"https://api.sandbox.vm.co.mz",
+  configured:false, environment:"sandbox", api_base_url:"http://api.sandbox.vm.co.mz",
   c2b_port:18352,status_port:18353,c2b_path:"/ipg/v1x/c2bPayment/singleStage/",
   status_path:"/ipg/v1x/queryTransactionStatus/",origin:"developer.mpesa.vm.co.mz",
   service_provider_code:"",response_url:null,timeout_ms:15000,sandbox_test_enabled:false,
@@ -44,7 +45,7 @@ export default function MpesaConfigurationForm() {
     return () => { active=false; };
   },[]);
   function update<K extends keyof Config>(key:K,value:Config[K]) { setConfig(current=>({...current,[key]:value})); }
-  async function save(event: React.FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setNotice(""); setError("");
     try {
       const response=await fetch("/api/admin/integrations/mpesa",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({
@@ -66,7 +67,7 @@ export default function MpesaConfigurationForm() {
     <form className={styles.form} onSubmit={save}>
       <section className={styles.section}><h2>1. Ambiente e gateway</h2><p>O guia anexado documenta apenas Sandbox. Só seleccione Produção depois de obter host, portas e parâmetros oficiais da Vodafone.</p>
         <label>Ambiente<select value={config.environment} onChange={e=>update("environment",e.target.value as Config["environment"])}><option value="sandbox">Sandbox</option><option value="production">Produção</option></select></label>
-        <label>URL base do gateway<input required value={config.api_base_url} onChange={e=>update("api_base_url",e.target.value)} placeholder="https://api.sandbox.vm.co.mz"/></label>
+        <label>URL base do gateway<input required value={config.api_base_url} onChange={e=>update("api_base_url",e.target.value)} placeholder="http://api.sandbox.vm.co.mz"/></label>
         <div className={styles.grid}><label>Porta C2B<input type="number" min="1" max="65535" required value={config.c2b_port} onChange={e=>update("c2b_port",Number(e.target.value))}/></label><label>Porta Query Status<input type="number" min="1" max="65535" required value={config.status_port} onChange={e=>update("status_port",Number(e.target.value))}/></label></div>
         <label>Origin<input required value={config.origin} onChange={e=>update("origin",e.target.value)}/></label>
         <div className={styles.grid}><label>Caminho C2B<input required value={config.c2b_path} onChange={e=>update("c2b_path",e.target.value)}/></label><label>Caminho Query Status<input required value={config.status_path} onChange={e=>update("status_path",e.target.value)}/></label></div>
