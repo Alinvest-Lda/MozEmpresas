@@ -80,6 +80,12 @@ describe("isEligibleCampaign", () => {
     }
   });
 
+  it("rejects incompatible surface and slot pairs before campaign lookup", () => {
+    expect(adEventSchema.safeParse({ ...validPayload, surface: "HOME", slot: "CONTEXT" }).success).toBe(false);
+    expect(adEventSchema.safeParse({ ...validPayload, surface: "OPPORTUNITIES", slot: "EXCLUSIVE" }).success).toBe(false);
+    expect(adEventSchema.safeParse({ ...validPayload, surface: "MARKETPLACE", slot: "HERO" }).success).toBe(false);
+  });
+
   it("rejects malformed event context with excessive keys or oversized values", () => {
     const tooManyKeys = Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`k${i}`, "v"]));
     expect(adEventSchema.safeParse({ ...validPayload, context: tooManyKeys }).success).toBe(false);
