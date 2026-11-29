@@ -5,10 +5,29 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { randomBytes } from "node:crypto";
-import { createMpesaClient, getMpesaConfigFromEnv } from "@/lib/payments/mpesa-client";
+import { createMpesaClient, type MpesaConfig } from "@/lib/payments/mpesa-client";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
+
+async function loadMpesaConfig(privileged: ReturnType<typeof createServiceRoleClient>): Promise<MpesaConfig> {
+  const { data, error } = await privileged.rpc("get_mpesa_gateway_runtime_config");
+  if (error || !data || typeof data !== "object") throw new Error("MPESA_CONFIGURATION_UNAVAILABLE");
+  const value = data as Record<string, unknown>;
+  return {
+    apiKey: String(value.api_key ?? ""),
+    publicKey: String(value.public_key ?? ""),
+    baseUrl: String(value.api_base_url ?? ""),
+    origin: String(value.origin ?? ""),
+    c2bPort: String(value.c2b_port ?? ""),
+    statusPort: String(value.status_port ?? ""),
+    serviceProviderCode: String(value.service_provider_code ?? ""),
+    timeoutMs: Number(value.timeout_ms ?? 15000),
+    c2bPath: String(value.c2b_path ?? ""),
+    statusPath: String(value.status_path ?? ""),
+    environment: value.environment === "production" ? "production" : "sandbox",
+  };
+}
 
 async function access(s: SupabaseClient, uid: string, bid: string) {
   const { data: owner } = await s.from("businesses").select("id").eq("id", bid).eq("owner_id", uid).maybeSingle();
@@ -76,11 +95,11 @@ export async function purchasePlatformService(formData: FormData) {
     return { error: "Introduza um número M-Pesa moçambicano válido no formato 258XXXXXXXXX." };
   }
 
-  let mpesaConfig: ReturnType<typeof getMpesaConfigFromEnv>;
+  let mpesaConfig: MpesaConfig;
   let privileged: ReturnType<typeof createServiceRoleClient>;
   try {
-    mpesaConfig = getMpesaConfigFromEnv();
     privileged = createServiceRoleClient();
+    mpesaConfig = await loadMpesaConfig(privileged);
   } catch {
     return { error: "O ambiente M-Pesa Sandbox ainda não está totalmente configurado. Contacte o suporte." };
   }
@@ -198,11 +217,11 @@ export async function reconcileMpesaServicePayment(formData: FormData) {
     redirect("/dashboard/financeiro");
   }
 
-  let config: ReturnType<typeof getMpesaConfigFromEnv>;
+  let config: MpesaConfig;
   let privileged: ReturnType<typeof createServiceRoleClient>;
   try {
-    config = getMpesaConfigFromEnv();
     privileged = createServiceRoleClient();
+    config = await loadMpesaConfig(privileged);
   } catch {
     redirect("/dashboard/financeiro");
   }
