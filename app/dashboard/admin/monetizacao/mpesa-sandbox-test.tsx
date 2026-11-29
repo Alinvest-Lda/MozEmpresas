@@ -105,16 +105,11 @@ export default function MpesaSandboxTestPanel() {
         <div>
           <span className={styles.eyebrow}>Integração de pagamentos · Sandbox</span>
           <h2 id="mpesa-sandbox-title">Teste controlado M-Pesa</h2>
-          <p>Pedido único de 500 MZN para o número de teste autorizado. A execução usa a sessão autenticada do Super Administrador e as credenciais guardadas nos Secrets do Supabase.</p>
+          <p>Pedido único de 500 MZN para o número de teste autorizado. A execução usa a sessão autenticada do Super Administrador e as credenciais guardadas no Supabase Vault.</p>
         </div>
         <span className={styles.environment}>SANDBOX</span>
       </div>
-      <div className={styles.details}>
-        <div><span>MSISDN de teste</span><strong>258 842 553 641</strong></div>
-        <div><span>Valor</span><strong>500,00 MZN</strong></div>
-        <div><span>Shortcode</span><strong>902809</strong></div>
-        <div><span>Gateway</span><strong>api.sandbox.vm.co.mz</strong></div>
-      </div>
+      <p className={styles.notice}>MSISDN, montante, shortcode, gateway e portas são obtidos da configuração manual protegida do Super Administrador. Configure-os em <a href="/dashboard/admin/configuracoes/mpesa">Configuração M-Pesa</a>.</p>
       <div className={styles.actions}>
         <button type="button" onClick={sendTest} disabled={busy || attempted} className={styles.primary}>
           {busy ? "A processar…" : attempted ? "Tentativa já registada" : "Enviar pedido de teste"}
