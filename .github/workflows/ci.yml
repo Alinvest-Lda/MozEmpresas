@@ -162,6 +162,11 @@ jobs:
           psql "$B8_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261125124000_f361_support_reasoned_admin_mutations.sql
           psql "$B8_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204190000_b8_t07_support_priority_triage.sql
           psql "$B8_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-t04-storage-governance.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_notification_failure_ci"
+          B8_NOTIFICATION_DATABASE_URL="${DATABASE_URL%/*}/b8_notification_failure_ci"
+          psql "$B8_NOTIFICATION_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-notification-failure.sql
+          psql "$B8_NOTIFICATION_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204200000_b8_t07_notification_failure_ledger.sql
+          psql "$B8_NOTIFICATION_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-notification-failure.sql
 
   advertising-lifecycle:
     runs-on: ubuntu-latest
