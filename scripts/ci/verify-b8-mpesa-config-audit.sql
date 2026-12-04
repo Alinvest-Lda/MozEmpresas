@@ -17,6 +17,7 @@ begin
 
   update private.mpesa_gateway_config
   set environment='production',api_base_url='https://gateway.example.test',
+      api_key_secret_id=gen_random_uuid(),
       updated_by='00000000-0000-4000-8000-000000000002',updated_at=now()
   where singleton=true;
 
@@ -29,6 +30,7 @@ begin
      or v_audit.before_config->>'environment' <> 'sandbox'
      or v_audit.after_config->>'environment' <> 'production'
      or not ('environment'=any(v_audit.changed_fields))
+     or not ('api_key'=any(v_audit.changed_fields))
      or v_audit.before_config ? 'api_key_secret_id'
      or v_audit.before_config ? 'public_key_secret_id'
      or v_audit.after_config ? 'api_key_secret_id'
