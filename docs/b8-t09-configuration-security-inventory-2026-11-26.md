@@ -90,7 +90,7 @@ No Storage policy was changed in this tranche. Public visibility for `listing-me
 5. Verify deployment environment-variable names with the deployment owner through authorized configuration metadata; no secret values are to be read or copied.
 6. Execute controlled non-production upload/download/delete tests before declaring Storage governance closed.
 
-Commit `799041431465e9acfcd265a4ec928f367550de3c` contains the API proof-download rate-limit correction. CI for the preceding source snapshot `8eb11af74aefcfd0106959b548dafc38d1c44733` passed all five jobs (advertising bank-transfer lifecycle, migration hardening, validate/build, advertising lifecycle and advertising event atomicity). The new rate-limit commit requires its own CI run before its validation can be claimed.
+Validation evidence: CI run `47370477728` passed all five jobs for the proof-download rate-limit commit `799041431465e9acfcd265a4ec928f367550de3c`; CI run `47371227638` passed all five jobs for the M-Pesa before/after audit migration and its isolated PostgreSQL test (`4906369abaf5636fdbe0b53f5d8ec440f8c91ae9`); CI run `47371889723` passed all five jobs for the bounded contact JSON parser and its unit tests (`d20cbf7abd547d02de13755e283653cb22165a4e`); and CI run `47371967661` passed all five jobs for the current documentation snapshot (`0d791e5bd3d39d097e307d4460d4be0f0db54cfd`). The 16 KiB contact-body helper's unit tests, TypeScript check, lint and production build all passed. These are CI checks only; they do not substitute for non-production Supabase Storage/Vault verification.
 
 ### M-Pesa configuration audit implementation
 
@@ -107,3 +107,13 @@ The route inventory and Storage findings above remain unchanged. The proof-downl
 ### Public contact request body bound
 
 The public contact endpoint previously parsed JSON without a byte limit. It now uses `lib/security/request-body.ts` to reject declared or streamed bodies above 16 KiB before JSON schema validation. The helper has unit coverage for valid JSON, malformed/empty input, declared oversize and actual streamed oversize (`tests/request-body.test.ts`). This closes the request-body bound for the contact endpoint without changing its existing 5 requests / 60 seconds rate limit.
+
+### Server-action guard review (source-level sample)
+
+The tree contains 27 action modules under `lib/**`. A focused review of privileged and tenant-facing modules found:
+- All 22 exported operations in `lib/admin/partner-institutional-actions.ts` call the shared `adminContext()`, which independently calls `getSuperAdminContext()` and redirects unless the actor is an active Super Admin.
+- Account status, platform-staff status, partner access revocation, partner billing/catalogue changes, credit-purchase decisions and wallet adjustments repeat Super Admin authorization and validate identifiers/decision inputs before calling guarded RPCs.
+- Business membership and invitation operations use `requireNormalAccount()`, verify ownership/management membership and use RLS-backed writes; audit-write failures are surfaced as warnings in the action result rather than silently presented as successful audit.
+- Partner opportunity transitions delegate to partner-specific guarded RPCs; service checkout actions verify the authenticated user/business relationship and use guarded payment/order RPCs. Admin cancellation delegates to a privileged RPC that must retain its database-side Super Admin check.
+- This is a source-level review of the named modules, not yet a complete per-export/per-RPC matrix. Remaining work includes exhaustive function-to-RPC mapping, direct-table-write audit guarantees, and a non-production verification of effective grants/RLS.
+
