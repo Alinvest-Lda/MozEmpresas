@@ -24,7 +24,7 @@ export function getSupportFirstResponseMetrics(input: {
   } as const;
 }
 
-export function formatSlaHours(hours: number): string {
+export function formatElapsedHours(hours: number): string {
   if (hours < 1) return `${Math.max(1, Math.ceil(hours * 60))} min`;
   if (hours < 24) return `${Math.ceil(hours)} h`;
   const days = Math.floor(hours / 24);
