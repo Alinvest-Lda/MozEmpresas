@@ -131,6 +131,14 @@ export async function POST(request: Request) {
       });
     }
 
+    const { error: startAuditError } = await admin.from("audit_logs").insert({
+      actor_id: user.id,
+      action: "PUBLICATION_ATTACHMENT_ORPHAN_CLEANUP_REQUESTED",
+      resource_type: "STORAGE_BUCKET",
+      before_data: { bucket: BUCKET, candidate_count: safePaths.length, storage_paths: safePaths },
+    });
+    if (startAuditError) return unavailable();
+
     const { data, error } = await admin.storage.from(BUCKET).remove(safePaths);
     if (error) return NextResponse.json({ error: "STORAGE_CLEANUP_FAILED" }, { status: 502 });
 
@@ -139,8 +147,8 @@ export async function POST(request: Request) {
       actor_id: user.id,
       action: "PUBLICATION_ATTACHMENT_ORPHANS_REMOVED",
       resource_type: "STORAGE_BUCKET",
-      before_data: { bucket: BUCKET, candidate_count: safePaths.length, storage_paths: safePaths },
-      after_data: { deleted_count: deletedPaths.length },
+      before_data: { bucket: BUCKET, candidate_count: safePaths.length },
+      after_data: { deleted_count: deletedPaths.length, storage_paths: deletedPaths },
     });
     if (auditError) {
       return NextResponse.json({ error: "CLEANUP_COMPLETED_AUDIT_FAILED", deleted: deletedPaths.length }, {
