@@ -62,6 +62,24 @@ The canonical support notification trigger is `notify_support_message_recipient_
 ### Notification inbox access and resource links
 The notification inbox reads at most 100 rows with an explicit `user_id = auth.uid()` filter. Single-item and bulk read actions also constrain updates to the authenticated recipient and unread rows. Resource slugs/IDs are resolved through the recipient's normal Supabase client and therefore remain subject to each resource table's RLS; missing or inaccessible resources do not gain a privileged lookup path. Support links are role-routed to the user's own support area or the Super Admin queue. Partner service execution links are shown only to active Super Admins; partner campaign links route active partner-account users to `/parceiro/publicidade` and Super Admins to the administrative campaign review. Business promotion notifications route to the authenticated business advertising workspace. The inbox does not expose a global recipient list or aggregate notification bodies.
 
+### Event-to-recipient-to-resource matrix (reviewed 04/12/2026)
+
+| Event family | Intended recipient(s) | Resource reference | Authenticated destination |
+|---|---|---|---|
+| Account governance | Affected account user | Account lifecycle | `/dashboard/conta` |
+| Business ownership/visibility/archive | Relevant business owner(s) | `BUSINESS` | Resolved business slug at `/empresas/[slug]` |
+| Listing moderation | Listing owner | `LISTING` | `/marketplace/[id]` |
+| Opportunity application status | Applicant | `OPPORTUNITY_APPLICATION` | Parent opportunity at `/oportunidades/[slug]` |
+| Saved-search match | Saved-search owner | `BUSINESS`, `LISTING`, or `OPPORTUNITY` | Resolved resource page |
+| Support conversation | Ticket owner; assigned active Super Admin or active Super Admin queue | `SUPPORT_TICKET` | User support area or Super Admin support queue |
+| Platform service request | Requester | `SERVICE_REQUEST` | `/dashboard/servicos` |
+| Commerce order | Authenticated order participant | `ORDER` | `/dashboard/marketplace?tab=negociacoes` |
+| Business advertising/payment | Business owner and eligible business members | `BUSINESS_PROMOTION` | `/dashboard/publicidade` |
+| Partner advertising/payment | Active partner-account members | `PARTNER_AD_CAMPAIGN` | `/parceiro/publicidade`; Super Admin review at `/dashboard/admin/parceiros/gestao#campanhas` |
+| Partner backoffice assignment/status | Assigned active platform staff | `PARTNER_SERVICE_ENGAGEMENT` or `PARTNER_AD_CAMPAIGN` | Super Admin partner operations workspace |
+
+The inbox now also routes account and payment notification types to the authenticated account/finance areas. Resource lookup uses the recipient's normal Supabase client and remains subject to table RLS. A missing or inaccessible resource does not trigger a service-role fallback. This matrix covers the currently identified notification families; newly introduced resource types must add an explicit recipient and route mapping before release.
+
 ### Durable notification failure review (B8-T07/T08)
 The `notification_delivery_failures` ledger records best-effort in-app notification insert failures for the F404 partner M-Pesa failure path, F413 business M-Pesa confirmation path and F414 business/partner campaign status paths. It stores only module/function, resource type/ID, SQLSTATE and timestamp; no recipient identifier, notification body, payment data or raw exception text. The write helper catches its own failures and emits a warning, so telemetry cannot reverse the underlying payment/status mutation. The Super Admin review page is protected by a server-side gate and RLS; review acknowledgement requires a reason and records reviewer/time. This is operational review, not a generic retry queue.
 Support message notifications remain part of the support-message transaction and are recipient-scoped; a failed insert prevents the message transaction from committing, allowing the caller to see and retry the message operation. No email, SMS or push delivery provider is currently represented by this ledger.
