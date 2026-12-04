@@ -130,3 +130,9 @@ This inconsistency is now removed:
 - Supabase-managed infrastructure variables (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) remain Edge Function runtime dependencies; no service-role value is copied into the repository.
 
 This reconciles the repository's declared variable names and operator documentation. It does not verify the actual Vercel/Supabase deployment environment metadata; that remains an authorised release-owner check. No secret value was read or changed.
+
+### Route handlers outside `app/api` and Supabase Edge Function
+
+The repository also has one route handler outside `app/api`: `app/auth/confirm/route.ts`. It delegates OTP verification/code exchange to Supabase Auth, only permits the fixed `/redefinir-password` destination (otherwise redirects to the dashboard), and upserts only the authenticated user's own profile. No separate application rate limiter is present on this callback; token verification and expiry are delegated to Supabase Auth.
+
+The only Supabase Edge Function in the tree is `supabase/functions/mpesa-sandbox-test/index.ts`. It requires a valid Supabase user JWT plus an active Super Admin membership, loads all gateway values from the service_role-only Vault runtime RPC, hard-restricts the host/environment to Sandbox, and uses a unique test-key ledger to prevent a second C2B POST for the same configured test tuple. GET status queries are not separately rate-limited at the function layer; they are Super Admin-only and do not initiate a payment. A query-rate limit remains a possible hardening item if operational usage warrants it.
