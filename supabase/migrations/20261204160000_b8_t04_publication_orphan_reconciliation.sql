@@ -29,7 +29,7 @@ begin
     raise exception 'INVALID_RATE_LIMIT' using errcode = '22023';
   end if;
 
-  v_key_hash := encode(digest('admin-storage:' || v_actor::text || ':' || p_scope, 'sha256'), 'hex');
+  v_key_hash := encode(extensions.digest('admin-storage:' || v_actor::text || ':' || p_scope, 'sha256'), 'hex');
 
   insert into public.public_rate_limits(key_hash, window_started_at, request_count, updated_at)
   values (v_key_hash, now(), 1, now())
@@ -109,7 +109,7 @@ begin
     raise exception 'FORBIDDEN' using errcode = '42501';
   end if;
 
-  if p_action not in ('PUBLICATION_ATTACHMENT_ORPHAN_CLEANUP_REQUESTED', 'PUBLICATION_ATTACHMENT_ORPHANS_REMOVED')
+  if p_action is null or p_action not in ('PUBLICATION_ATTACHMENT_ORPHAN_CLEANUP_REQUESTED', 'PUBLICATION_ATTACHMENT_ORPHANS_REMOVED')
     or coalesce(array_length(p_storage_paths, 1), 0) > 100
     or p_deleted_count not between 0 and 100 then
     raise exception 'INVALID_CLEANUP_AUDIT' using errcode = '22023';
