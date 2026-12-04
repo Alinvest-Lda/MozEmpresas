@@ -17,7 +17,7 @@ begin
   if v_actor is null then
     raise exception 'UNAUTHENTICATED' using errcode = '42501';
   end if;
-  if p_request_id is null or p_decision not in ('ACCEPT','DECLINE') then
+  if p_request_id is null or p_decision is null or p_decision not in ('ACCEPT','DECLINE') then
     raise exception 'INVALID_SERVICE_QUOTE_DECISION' using errcode = '22023';
   end if;
 
