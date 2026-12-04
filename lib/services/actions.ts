@@ -109,3 +109,28 @@ export async function respondToPlatformServiceQuote(formData: FormData): Promise
   revalidatePath("/dashboard/admin");
   redirect("/dashboard/servicos?quote=" + (decision === "ACCEPT" ? "accepted" : "declined"));
 }
+
+
+export async function assignPlatformServiceRequest(formData: FormData): Promise<void> {
+  const requestId = String(formData.get("requestId") || "");
+  const assigneeValue = String(formData.get("assigneeId") || "").trim();
+  const reason = String(formData.get("assignmentReason") || "").trim();
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (!uuidPattern.test(requestId) || (assigneeValue && !uuidPattern.test(assigneeValue))
+    || reason.length < 8 || reason.length > 500) {
+    redirect("/dashboard/admin?result=error&action=service");
+  }
+
+  const { supabase, authorized } = await getSuperAdminContext();
+  if (!authorized) redirect("/dashboard/admin?result=error&action=service");
+
+  const { error } = await supabase.rpc("admin_assign_service_request", {
+    p_request_id: requestId,
+    p_assignee_id: assigneeValue || null,
+    p_reason: reason,
+  });
+  if (error) redirect("/dashboard/admin?result=error&action=service");
+  revalidatePath("/dashboard/admin");
+  revalidatePath("/dashboard/servicos");
+  redirect("/dashboard/admin?result=success&action=service");
+}
