@@ -30,3 +30,8 @@ Updated 26/11/2026. This is a source inventory, not a claim that every event has
 ## 04/12/2026 reconciliation
 
 Business governance has immutable administrative audit and reason-required Super Admin RPCs, but the F3.56 migration does not emit an affected-owner notification. Do not add notifications until recipient semantics are explicit: ownership transfer should distinguish previous and new owner; visibility/archive/restore should notify the current owner. Keep internal reasons private unless product policy explicitly authorizes disclosure. Attachment cleanup remains best-effort; durable recovery is an open implementation item. This matrix remains an inventory, not delivery verification.
+
+
+## 04/12/2026 — business governance owner notifications (B8-T04)
+
+Migration `20261204150000_b8_t04_business_governance_owner_notifications.sql` adds an after-insert trigger on the existing immutable F3.56 audit log. Ownership transfers notify both the former and new owner; visibility/archive/restore notify the current owner. Notifications are recipient-scoped in-app records and intentionally omit the internal administrative reason. The insert is transactionally coupled to the governance audit event. Apply and verify the migration before treating delivery as operationally closed; no migration has been applied in this implementation tranche.
