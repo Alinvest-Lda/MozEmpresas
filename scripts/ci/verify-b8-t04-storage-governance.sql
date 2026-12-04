@@ -39,6 +39,15 @@ insert into storage.objects(bucket_id,name,created_at,metadata) values
  ('listing-media','00000000-0000-4000-8000-000000000020/00000000-0000-4000-8000-000000000023/00000000-0000-4000-8000-000000000024-linked.pdf',now()-interval '25 hours','{"size":"100"}'),
  ('listing-media','00000000-0000-4000-8000-000000000020/00000000-0000-4000-8000-000000000028/00000000-0000-4000-8000-000000000029-recent.pdf',now()-interval '1 hour','{"size":"50"}');
 
+insert into public.businesses(id,name,owner_id)
+values ('00000000-0000-4000-8000-000000000030','Empresa de serviço','00000000-0000-4000-8000-000000000002');
+insert into public.business_members(business_id,user_id,role)
+values ('00000000-0000-4000-8000-000000000030','00000000-0000-4000-8000-000000000004','operator');
+insert into public.service_requests(id,service_id,requester_user_id,requester_business_id,status,requested_price,currency)
+values
+ ('00000000-0000-4000-8000-000000000031','00000000-0000-4000-8000-000000000032','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000030','QUOTED',15000,'MZN'),
+ ('00000000-0000-4000-8000-000000000033','00000000-0000-4000-8000-000000000032','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000030','QUOTED',9000,'MZN');
+
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 set role authenticated;
 
@@ -69,15 +78,6 @@ where bucket_id='publication-media'
 delete from storage.objects
 where bucket_id='listing-media'
   and name='00000000-0000-4000-8000-000000000020/00000000-0000-4000-8000-000000000026/00000000-0000-4000-8000-000000000027-orphan.pdf';
-insert into public.businesses(id,name,owner_id)
-values ('00000000-0000-4000-8000-000000000030','Empresa de serviço','00000000-0000-4000-8000-000000000002');
-insert into public.business_members(business_id,user_id,role)
-values ('00000000-0000-4000-8000-000000000030','00000000-0000-4000-8000-000000000004','operator');
-insert into public.service_requests(id,service_id,requester_user_id,requester_business_id,status,requested_price,currency)
-values
- ('00000000-0000-4000-8000-000000000031','00000000-0000-4000-8000-000000000032','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000030','QUOTED',15000,'MZN'),
- ('00000000-0000-4000-8000-000000000033','00000000-0000-4000-8000-000000000032','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000030','QUOTED',9000,'MZN');
-
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',false);
 
 do $quote_acceptance$
