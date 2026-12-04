@@ -304,3 +304,12 @@ The prior open-item wording incorrectly described company/profile reasoned gover
 ### B8-T09 update — 04/12/2026
 
 M-Pesa Super Admin configuration GET/PUT now have distinct rate limits (60 reads and 20 writes per minute), fail-closed handling when trusted proxy/rate-limit infrastructure is unavailable, and a 16 KiB body cap. See `docs/b8-t09-configuration-security-inventory-2026-11-26.md`. This is a route-specific closure only; T09 remains open until all administrative routes/actions and Storage/configuration controls are inventoried and reconciled. No tests or deploy were performed.
+
+
+### B8-T04 update — 04/12/2026 (owner notification implementation)
+
+Added migration `20261204150000_b8_t04_business_governance_owner_notifications.sql`. The immutable F3.56 business governance audit now emits in-app notifications in the same database transaction: ownership transfer notifies both previous and new owners; visibility, archive and restore notify the current owner. Notifications disclose the resulting action only; internal administrative reasons are deliberately excluded. This is implementation evidence only until the migration is applied to the intended Supabase environment and delivery/RLS behavior is verified. B8-T04 remains open for durable attachment recovery and the remaining duplicate/invalid entry-point review. No database migration was applied and no deployment was performed.
+
+### Deployment discipline — milestone-only publication
+
+Work continues on `closure/m1-b8`; this branch is not the production branch. Vercel Preview Deployments have been disabled for the project to prevent ordinary feature-branch pushes from creating preview deployments. Production deployment remains associated with the configured production branch (`main`); therefore, no changes are to be merged or pushed to `main` except as part of an explicitly approved milestone release. Vercel Deployment Policies could not be enabled because the project is on Hobby and that feature requires Pro/Enterprise. This is a controlled workflow, not a hard technical lock on production pushes.
