@@ -39,8 +39,8 @@ Migration `20261204150000_b8_t04_business_governance_owner_notifications.sql` ad
 
 ## 04/12/2026 — B8-T07/T08 evidence reconciliation
 
-### Support SLA and ageing
-The Super Admin queue calculates first-response ageing from ticket creation to the first `BACKOFFICE` message. Internal triage targets are Urgent 4 elapsed hours, High 8, Medium 24, Normal 48 and Low 72. The UI shows target, remaining/overdue time and active-ticket breach count. These are internal operational targets only; they are not a published customer-facing response guarantee. No duplicate mutable SLA state is stored.
+### Support first-response ageing
+The Super Admin queue calculates factual first-response ageing from ticket creation to the first `BACKOFFICE` message, and actual response duration once answered. No target hours, remaining/overdue time or SLA breach indicator is configured. No response target has been approved; do not imply an internal or customer-facing response commitment. Metrics are derived from existing ticket/message records without duplicate mutable timer state.
 
 ### Support priority and SLA
 Priority changes now use the Super Admin-only `admin_set_support_ticket_priority` RPC, with a mandatory reason and row lock. The existing `support_ticket_events` trigger captures actor and before/after priority in the same transaction. The queue calculates factual first-response ageing from the first BACKOFFICE message; no response target or SLA breach is configured until a service-level policy is approved.
