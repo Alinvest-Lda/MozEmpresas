@@ -118,8 +118,8 @@ Tasks are executed as cohesive batches; individual micro-interventions are not r
 1. canonical audit writer inventory; 2. critical-action reason; 3. actor attribution; 4. before/after state; 5. event integrity; 6. recipient matrix; 7. message/link privacy; 8. dedupe; 9. failed delivery/retry visibility; 10. history and admin review surfaces.
 
 **B8-T09 — Configuration and security control surfaces (10/10):**
-- Implementation evidence: the Super Admin route has a server-side fail-closed gate; sensitive account and staff directory RPCs enforce Super Admin identity and restrict execution grants; secrets are not rendered by these surfaces. Payment and Partner access controls remain separately governed by dedicated RPCs.
-- Task remains open pending environment/config inventory, route/action consistency, rate limits, storage controls, configuration audit and removal/labeling of unsafe controls.
+- Implementation evidence: the Super Admin route has a server-side fail-closed gate; sensitive account and staff directory RPCs enforce Super Admin identity and restrict execution grants; secrets are not rendered by these surfaces. Payment and Partner access controls remain separately governed by dedicated RPCs. On 04/12/2026, the M-Pesa configuration API added separate 60-read/20-write per-minute rate limits, trusted-proxy-only client identification with fail-closed behavior, and a 16 KiB JSON write-body limit (commit `3c35555`).
+- Task remains open pending full route/action inventory and coverage, remaining rate-limit controls, storage policy review, configuration audit, system error reporting and removal/labeling of unsafe controls. The M-Pesa API hardening closes only that route's bounded-write/rate-limit items.
 1. environment/secret state (without exposing secrets); 2. payment configuration; 3. feature/catalog settings; 4. role/RBAC source; 5. route/action guard consistency; 6. rate-limit settings; 7. storage access governance; 8. system-level error reporting; 9. auditability of configuration changes; 10. remove or clearly label unsafe/unimplemented controls.
 
 **B8-T10 — Admin UX and consolidation (10/10):**
@@ -299,3 +299,8 @@ Migration SQL/ledger history, old account roles stored in historical rows, finan
 ### B8-T04 reconciliation — 04/12/2026
 
 The prior open-item wording incorrectly described company/profile reasoned governance as unimplemented. The source now records the existing F3.56 business governance and F3.49 account lifecycle controls, and narrows the remaining work to owner notification semantics, durable attachment recovery, and the duplicate/invalid submission review. No anonymous abuse-report workflow is to be added without an explicit product/retention policy. This reconciliation does not close B8-T04 or change the 89% control baseline.
+
+
+### B8-T09 update — 04/12/2026
+
+M-Pesa Super Admin configuration GET/PUT now have distinct rate limits (60 reads and 20 writes per minute), fail-closed handling when trusted proxy/rate-limit infrastructure is unavailable, and a 16 KiB body cap. See `docs/b8-t09-configuration-security-inventory-2026-11-26.md`. This is a route-specific closure only; T09 remains open until all administrative routes/actions and Storage/configuration controls are inventoried and reconciled. No tests or deploy were performed.
