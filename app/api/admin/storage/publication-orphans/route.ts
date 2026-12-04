@@ -23,13 +23,23 @@ async function consumeLimit(supabase: Awaited<ReturnType<typeof getSuperAdminCon
     p_limit: limit,
     p_window_seconds: 60,
   });
-  return !error && data === true;
+  if (error || typeof data !== "boolean") return null;
+  return data;
+}
+
+function rateLimited() {
+  return NextResponse.json({ error: "TOO_MANY_REQUESTS" }, {
+    status: 429,
+    headers: { "Retry-After": "60", "Cache-Control": "no-store" },
+  });
 }
 
 export async function GET() {
   const { supabase, authorized } = await getSuperAdminContext();
   if (!authorized) return NextResponse.json({ error: "SUPER_ADMIN_REQUIRED" }, { status: 403 });
-  if (!(await consumeLimit(supabase, "publication-orphan-scan", 20))) return unavailable();
+  const allowed = await consumeLimit(supabase, "publication-orphan-scan", 20);
+  if (allowed === null) return unavailable();
+  if (!allowed) return rateLimited();
 
   const { data, error } = await supabase.rpc("admin_list_publication_attachment_orphans", {
     p_limit: MAX_SCAN + 1,
@@ -50,7 +60,9 @@ export async function GET() {
 export async function POST(request: Request) {
   const { supabase, authorized } = await getSuperAdminContext();
   if (!authorized) return NextResponse.json({ error: "SUPER_ADMIN_REQUIRED" }, { status: 403 });
-  if (!(await consumeLimit(supabase, "publication-orphan-cleanup", 5))) return unavailable();
+  const allowed = await consumeLimit(supabase, "publication-orphan-cleanup", 5);
+  if (allowed === null) return unavailable();
+  if (!allowed) return rateLimited();
 
   const declaredLength = Number(request.headers.get("content-length") ?? 0);
   if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
