@@ -1,0 +1,55 @@
+# B8-T09 — Server action inventory (04/12/2026)
+
+## Scope and method
+
+A recursive tree review of `lib/**/actions.ts` on `closure/m1-b8` found **27 action modules and 94 exported async server actions**. Each module was read at source level to identify the principal session/role guard, validation pattern and persistence boundary. This is a file-level inventory; it is not yet a complete one-row-per-action-to-RPC map and does not prove effective production RLS/grants.
+
+## Module inventory
+
+| Module | Exported actions | Primary guard / boundary |
+|---|---:|---|
+| `lib/account/actions.ts` | 3 | Supabase authenticated user; active-profile check for profile/password changes; own-account status RPC |
+| `lib/admin/account-management-actions.ts` | 2 | Active Super Admin context; account status/password recovery RPCs |
+| `lib/admin/actions.ts` | 1 | Active Super Admin context; listing moderation RPC |
+| `lib/admin/advertising-actions.ts` | 8 | Active Super Admin context; advertising, partner campaign and payment RPCs |
+| `lib/admin/business-governance-actions.ts` | 4 | Active Super Admin context in shared runner; UUID/state validation and 8–500 character reason; guarded governance RPCs |
+| `lib/admin/opportunity-actions.ts` | 1 | Active Super Admin context; opportunity moderation RPC |
+| `lib/admin/partner-access-actions.ts` | 1 | Active Super Admin context; reasoned partner-access revocation RPC |
+| `lib/admin/partner-billing-actions.ts` | 2 | Active Super Admin context; partner-business linkage and catalogue price RPCs |
+| `lib/admin/partner-institutional-actions.ts` | 22 | Every export calls shared `adminContext()`, which repeats active Super Admin authorization; Zod/UUID/date/amount validation; guarded RPCs plus RLS-backed writes |
+| `lib/admin/platform-staff-actions.ts` | 1 | Active Super Admin context; reasoned platform-staff status RPC |
+| `lib/advertising/actions.ts` | 2 | `requireNormalAccount()`; business access check; atomic credit/M-Pesa purchase RPCs |
+| `lib/auth/actions.ts` | 3 | Public authentication flows; Zod validation, Supabase Auth, constrained post-login destination and role-aware routing |
+| `lib/auth/recovery-actions.ts` | 2 | Public reset request with non-enumerating response; recovered-password update requires a valid Supabase user session |
+| `lib/businesses/access-actions.ts` | 2 | `requireNormalAccount()`; business membership/ownership checks; RLS-backed writes and access-audit insert |
+| `lib/businesses/actions.ts` | 4 | `requireNormalAccount()`; ownership and RLS-backed business writes |
+| `lib/businesses/invitation-actions.ts` | 1 | `requireNormalAccount()`; owner/admin membership check; invitation and access-audit writes |
+| `lib/commerce/actions.ts` | 11 | `requireNormalAccount()`; per-business management checks; RLS-backed listing/order writes and state-transition RPCs; attachment validation |
+| `lib/credit-purchases/actions.ts` | 1 | `requireNormalAccount()`; business management check; 10 MiB/type/signature validation; owner-folder upload; partial unique index as concurrency guard |
+| `lib/credit-purchases/admin-actions.ts` | 2 | Active Super Admin context; guarded purchase-decision and wallet-adjustment RPCs |
+| `lib/notifications/actions.ts` | 2 | Authenticated user; own-notification updates under RLS |
+| `lib/notifications/admin-actions.ts` | 1 | Active Super Admin context; reasoned failure-acknowledgement RPC |
+| `lib/opportunities/actions.ts` | 3 | `requireNormalAccount()`; opportunity/application RPC and RLS-backed writes |
+| `lib/opportunities/partner-actions.ts` | 2 | `requirePartnerAccount()`; partner-scoped opportunity/application status RPCs |
+| `lib/services/actions.ts` | 4 | Normal-account checks for requester actions; active Super Admin context for admin updates/assignment; guarded RPCs |
+| `lib/services/checkout-actions.ts` | 3 | Authenticated user and business-role check; Vault runtime RPC for M-Pesa; admin cancellation has a database-side active Super Admin check |
+| `lib/support/actions.ts` | 2 | `requireNormalAccount()`; ticket/message creation RPCs |
+| `lib/support/admin-actions.ts` | 4 | Active Super Admin context; assignment/status/reply/priority RPCs |
+
+## Cross-cutting findings
+
+- Privileged action modules consistently use `getSuperAdminContext()` directly or through `adminContext()`; the business-governance helper repeats the Super Admin check before every RPC call.
+- Tenant-facing actions generally use `requireNormalAccount()`, `requirePartnerAccount()`, explicit business membership checks, Supabase Auth identity and/or RLS.
+- The administrative service-order cancellation action is authenticated at the action layer and relies on the database RPC for role enforcement. The migration source confirms the RPC checks for an active `platform_members` row with role `super_admin`, requires a reason and records the actor and adjustment.
+- Business access/invitation actions write access-audit rows separately from the primary mutation. The UI surfaces an audit warning if that insert fails, but the primary mutation is not rolled back. This is an explicit remaining consistency risk for a future transactional audit RPC.
+- Some normal-account profile/business/listing writes are direct table writes under RLS rather than dedicated audit RPCs. Whether every such write has an appropriate database trigger/audit event must be checked against the complete migration history.
+- Server actions do not each have a separate IP rate limiter. Public API handlers have route-level limits; auth throttling is delegated to Supabase Auth; state-changing financial operations rely on guarded RPCs, idempotency keys, unique constraints and transaction locks. Sensitive action-specific abuse controls still need an explicit policy review.
+- The M-Pesa Edge Function is separately inventoried in the T09 configuration-security inventory. Its GET status query is Super Admin-only but has no separate per-user query throttle.
+
+## Remaining work to close this inventory
+
+1. Produce the exhaustive one-row-per-export matrix with exact RPC/table targets, validation bounds, role guard, audit event, idempotency and failure semantics.
+2. Verify every referenced privileged RPC has a database-side active-role check, safe `search_path`, explicit execute grants and row locking where needed.
+3. Reconcile direct table writes with RLS policies and audit triggers, especially profile, business, business-membership, partner-account and partner-document operations.
+4. Decide whether access-role/invitation mutations must be transaction-coupled to audit rather than returning a warning after a successful mutation.
+5. Verify effective grants and RLS in the intended non-production Supabase project. No production query, migration, merge or deployment was performed for this source inventory.
