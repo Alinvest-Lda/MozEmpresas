@@ -152,10 +152,12 @@ jobs:
               -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
               postgres:16 psql "$@"
           }
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-t04-storage-governance.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204150000_b8_t04_business_governance_owner_notifications.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204160000_b8_t04_publication_orphan_reconciliation.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-t04-storage-governance.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_t04_ci"
+          B8_DATABASE_URL="${DATABASE_URL%/*}/b8_t04_ci"
+          psql "$B8_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-t04-storage-governance.sql
+          psql "$B8_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204150000_b8_t04_business_governance_owner_notifications.sql
+          psql "$B8_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204160000_b8_t04_publication_orphan_reconciliation.sql
+          psql "$B8_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-t04-storage-governance.sql
 
   advertising-lifecycle:
     runs-on: ubuntu-latest
