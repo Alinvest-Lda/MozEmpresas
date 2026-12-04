@@ -30,14 +30,19 @@ export async function GET(request: Request, context: RouteContext) {
 
   const { data: purchase, error: purchaseError } = await supabase
     .from("credit_purchase_requests")
-    .select("proof_path")
+    .select("proof_path,requester_user_id")
     .eq("id", id)
     .maybeSingle();
 
   if (purchaseError) {
     return NextResponse.json({ error: "Não foi possível consultar o pedido." }, { status: 500 });
   }
-  if (!purchase?.proof_path || typeof purchase.proof_path !== "string") {
+  if (!purchase?.proof_path || typeof purchase.proof_path !== "string" || typeof purchase.requester_user_id !== "string") {
+    return NextResponse.json({ error: "Este pedido não tem comprovativo disponível." }, { status: 404 });
+  }
+  const [proofOwner, proofFile, ...extraPathParts] = purchase.proof_path.split("/");
+  const proofFileId = proofFile?.replace(/\\.(jpg|png|webp|pdf)$/i, "");
+  if (proofOwner !== purchase.requester_user_id || extraPathParts.length > 0 || !proofFileId || !UUID.test(proofFileId)) {
     return NextResponse.json({ error: "Este pedido não tem comprovativo disponível." }, { status: 404 });
   }
 
