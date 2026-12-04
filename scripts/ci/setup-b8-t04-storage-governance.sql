@@ -41,7 +41,28 @@ create table public.audit_logs (
   created_at timestamptz not null default now()
 );
 create table public.profiles (id uuid primary key, full_name text);
-create table public.businesses (id uuid primary key, name text not null);
+create table public.businesses (
+  id uuid primary key,
+  name text not null,
+  owner_id uuid,
+  archived_at timestamptz
+);
+create table public.business_members (
+  business_id uuid not null,
+  user_id uuid not null,
+  role text not null,
+  primary key (business_id,user_id)
+);
+create table public.service_requests (
+  id uuid primary key,
+  service_id uuid not null,
+  requester_user_id uuid not null,
+  requester_business_id uuid,
+  status text not null,
+  requested_price numeric(14,2),
+  currency text not null default 'MZN',
+  updated_at timestamptz not null default now()
+);
 create table public.business_admin_audit_log (
   id bigserial primary key,
   business_id uuid not null,
