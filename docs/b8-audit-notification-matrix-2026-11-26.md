@@ -5,7 +5,7 @@ Updated 26/11/2026. This is a source inventory, not a claim that every event has
 | Domain | Mutations | Audit source | User-facing notification ownership | Admin visibility |
 |---|---|---|---|
 | Accounts/staff | account state, staff access | account/staff governance audit | users/access surfaces |
-| Business directory governance | ownership transfer, visibility, archive/restore | business_admin_audit_log (F3.56, reasoned immutable history) | **Not wired yet** — define affected-owner recipients for transfer/visibility/archive/restore before implementation | Admin company governance page |
+| Business directory governance | ownership transfer, visibility, archive/restore | business_admin_audit_log (F3.56, reasoned immutable history) | Implemented in migration `20261204150000_b8_t04_business_governance_owner_notifications.sql` (pending application and delivery verification): transfer notifies previous and new owner; visibility/archive/restore notify current owner; administrative reasons are not disclosed | Admin company governance page |
 | Account/profile state | account activation, suspension, deletion request | account_admin_audit_log (F3.49) | account governance notification wiring (F3.40) | account/staff governance surfaces |
 | Listings | moderation state | listing lifecycle notification trigger (F3.57/F3.62) | listing owner notification trigger (F3.58), with moderation reason where available | offers moderation |
 | Opportunities | moderation; application submit/status | opportunity/application event triggers | opportunity moderation; owner history |
