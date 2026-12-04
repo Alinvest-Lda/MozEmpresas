@@ -1,5 +1,15 @@
+insert into auth.users(id) values
+ ('00000000-0000-4000-8000-000000000001'),
+ ('00000000-0000-4000-8000-000000000002'),
+ ('00000000-0000-4000-8000-000000000003'),
+ ('00000000-0000-4000-8000-000000000004'),
+ ('00000000-0000-4000-8000-000000000005'),
+ ('00000000-0000-4000-8000-000000000006');
 insert into public.platform_members(user_id,active,role)
-values ('00000000-0000-4000-8000-000000000001',true,'super_admin');
+values
+ ('00000000-0000-4000-8000-000000000001',true,'super_admin'),
+ ('00000000-0000-4000-8000-000000000005',true,'super_admin'),
+ ('00000000-0000-4000-8000-000000000006',false,'super_admin');
 insert into public.profiles(id,full_name) values
  ('00000000-0000-4000-8000-000000000002','Titular anterior'),
  ('00000000-0000-4000-8000-000000000003','Novo titular');
@@ -106,6 +116,46 @@ begin
   end if;
 end;
 $quote_acceptance$;
+
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+
+do $assignment$
+declare v_result jsonb; v_count integer;
+begin
+  v_result := public.admin_assign_service_request(
+    '00000000-0000-4000-8000-000000000031',
+    '00000000-0000-4000-8000-000000000005',
+    'Atribuição para execução'
+  );
+  if v_result->>'assigned_to' <> '00000000-0000-4000-8000-000000000005' then
+    raise exception 'Service request assignment did not persist: %',v_result;
+  end if;
+
+  select count(*) into v_count from public.service_request_admin_events
+  where service_request_id='00000000-0000-4000-8000-000000000031'
+    and event_type='ASSIGNEE_CHANGED'
+    and action_reason='Atribuição para execução';
+  if v_count <> 1 then raise exception 'Assignment was not written to immutable admin history'; end if;
+
+  v_result := public.admin_assign_service_request(
+    '00000000-0000-4000-8000-000000000031',null,'Remoção por redistribuição'
+  );
+  if v_result->>'assigned_to' is not null then
+    raise exception 'Service request unassignment did not persist';
+  end if;
+
+  begin
+    perform public.admin_assign_service_request(
+      '00000000-0000-4000-8000-000000000031',
+      '00000000-0000-4000-8000-000000000006',
+      'Responsável inactivo'
+    );
+    raise exception 'Inactive assignee unexpectedly accepted';
+  exception when sqlstate '23514' then
+    null;
+  end;
+end;
+$assignment$;
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000099',false);
 
