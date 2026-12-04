@@ -47,7 +47,7 @@ export async function GET() {
   if (error || !data) return unavailable();
 
   return NextResponse.json({
-    candidates: data.slice(0, MAX_SCAN).map((row) => ({
+    candidates: data.slice(0, MAX_SCAN).map((row: { storage_path: string; created_at: string; size_bytes: number | null }) => ({
       storage_path: row.storage_path,
       created_at: row.created_at,
       size_bytes: row.size_bytes === null ? null : Number(row.size_bytes),
