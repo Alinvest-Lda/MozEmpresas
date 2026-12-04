@@ -5,8 +5,8 @@ import { z } from "zod";
 import { requireNormalAccount } from "@/lib/auth/access";
 import { canManageBusiness } from "@/lib/businesses/permissions";
 const httpUrl = z.string().trim().url().refine((value) => {
-  const protocol = new URL(value).protocol;
-  return protocol === "http:" || protocol === "https:";
+  const protocol = value.slice(0, value.indexOf(":")).toLowerCase();
+  return protocol === "http" || protocol === "https";
 });
 const schema = z.object({ name:z.string().trim().min(2).max(160), description:z.string().trim().max(5000).optional(), categoryId:z.string().uuid().optional().or(z.literal("")), location:z.string().trim().max(160).optional(), phone:z.string().trim().max(40).optional(), email:z.string().trim().email().optional().or(z.literal("")), website:httpUrl.optional().or(z.literal("")), logoUrl:httpUrl.optional().or(z.literal("")), coverUrl:httpUrl.optional().or(z.literal("")), isPublic:z.enum(["true","false"]).default("true") });
 function slugify(value:string){return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,80)}
