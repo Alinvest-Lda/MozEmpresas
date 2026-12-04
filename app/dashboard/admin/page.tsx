@@ -161,6 +161,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
             <div className="admin-request-meta">
               <span>Valor proposto: <strong>{request.requested_price != null ? `${request.currency || "MZN"} ${Number(request.requested_price).toLocaleString("pt-MZ")}` : "Por definir"}</strong></span>
               <span>Última actualização: {new Date(request.updated_at || request.created_at).toLocaleDateString("pt-MZ")}</span>
+              <span>Responsável: <strong>{request.assigned_to ? staffNames.get(request.assigned_to) || "Responsável atribuído" : "Por atribuir"}</strong></span>
             </div>
             <p>{request.notes || "Sem observações adicionais."}</p>
             {serviceAdminEventsError ? <p className="notice" role="alert">O histórico administrativo deste pedido não está disponível.</p> : <details><summary>Histórico de decisões · {(serviceEventsByRequest.get(request.id) ?? []).length} evento(s)</summary>{(serviceEventsByRequest.get(request.id) ?? []).map((event) => <p key={event.id}>{event.event_type === "STATUS_CHANGED" ? `${event.old_status} → ${event.new_status}` : event.event_type === "ASSIGNEE_CHANGED" ? `Responsável: ${event.old_assigned_to ? staffNames.get(event.old_assigned_to) || "Anterior" : "Sem responsável"} → ${event.new_assigned_to ? staffNames.get(event.new_assigned_to) || "Novo responsável" : "Sem responsável"}` : "Orçamento actualizado"} · {new Date(event.created_at).toLocaleString("pt-MZ")}<br />Motivo: {event.action_reason}</p>)}</details>}
