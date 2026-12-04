@@ -1,26 +1,23 @@
 # M-Pesa Open API — Sandbox integration readiness
 
-**Checked:** 24 November 2026  
-**Repository:** `Alinvest-Lda/MozEmpresas`, branch `main`
+**Historical snapshot:** 24 November 2026  
+**Repository:** `Alinvest-Lda/MozEmpresas`  
+
+> **Current configuration model:** the environment-variable instructions in this historical readiness note were superseded by the Super Admin manual configuration and Supabase Vault flow. Do not follow any old `MPESA_*` hosting-secret instructions below. See `docs/MPESA-MANUAL-CONFIGURATION-AND-GAP-REVIEW.md` and `docs/MPESA-SANDBOX-EDGE-TEST.md` for the active model.
 
 ## Sandbox configuration
 
-The implementation is deliberately locked to Vodacom Sandbox. The server refuses to load M-Pesa configuration unless both conditions are true:
+The active runtime configuration is managed from **Super Admin → Configurações → M-Pesa**. Non-secret gateway settings are stored in the private `private.mpesa_gateway_config` table; API Key and Public Key are stored in Supabase Vault. The checkout and the `mpesa-sandbox-test` Edge Function load the same configuration through the service_role-only `get_mpesa_gateway_runtime_config` RPC.
 
-- `MPESA_ENVIRONMENT=sandbox`
-- `MPESA_API_BASE_URL=https://api.sandbox.vm.co.mz`
+Do not configure M-Pesa gateway values as hosting environment variables. The `.env.example` no longer lists the obsolete `MPESA_API_KEY`, `MPESA_PUBLIC_KEY`, URL, port, Origin or shortcode variables. Supabase infrastructure credentials used by the Edge Function remain managed by Supabase and are not gateway configuration.
 
-Sandbox routing values reflected in the supplied HTTP/API examples:
+The Super Admin form validates the Sandbox host against `api.sandbox.vm.co.mz`, stores the merchant Service Provider Code and routing paths, and exposes only credential-presence flags to the browser. Production requires an explicit environment selection and HTTPS, but must remain unused until the account's Production host/ports and provider approval are independently confirmed.
 
+Sandbox routing defaults documented in the supplied API material:
 - C2B Single Stage: `POST`, port `18352`, path `/ipg/v1x/c2bPayment/singleStage/`.
 - Query Transaction Status: `GET`, port `18353`, path `/ipg/v1x/queryTransactionStatus/`.
 - Origin: `developer.mpesa.vm.co.mz`.
-- Service Provider Code: `902809` (the Organization Shortcode supplied for this merchant account).
-- API Key and Public Key remain server-side secrets and must never be prefixed with `NEXT_PUBLIC_`.
-- `MPESA_SERVICE_PROVIDER_CODE` is the Open API routing identifier; it is not duplicated with a callback-only merchant field.
 - No `MPESA_WEBHOOK_SECRET` is assumed or fabricated.
-
-The Sandbox host/ports and request contract are based on the user's supplied Vodacom portal material and HTTP example. A successful mocked test validates our request construction, not the provider's acceptance of a live Sandbox request.
 
 ## Implemented in the repository
 
@@ -51,13 +48,15 @@ No callback listener is currently enabled. Until the provider confirms callback 
 
 ## What remains before a real Sandbox payment test
 
-1. Ensure the runtime that executes the server action has the Sandbox values for `MPESA_ENVIRONMENT`, `MPESA_API_KEY`, `MPESA_PUBLIC_KEY`, `MPESA_API_BASE_URL`, `MPESA_ORIGIN`, `MPESA_C2B_PORT`, `MPESA_STATUS_PORT`, and `MPESA_SERVICE_PROVIDER_CODE`.
-2. Confirm the target test MSISDN is enabled/eligible in Vodacom Sandbox and has test balance/credentials as required by the provider.
-3. Run the app from an environment with those Sandbox secrets; submit one M-Pesa checkout and record the returned Conversation ID / ThirdPartyReference.
-4. Open Gestão financeira and use **Consultar estado** on the pending M-Pesa payment. Verify the ThirdPartyReference returned by Vodacom matches the stored reference.
-5. For `Completed`, obtain the final provider transaction ID through a documented provider response or authenticated callback and then reconcile it with the existing settlement RPC. For `Cancelled` or `Expired`, the verified status check marks the pending payment/order as terminal. `N/A` remains pending.
-6. Confirm the provider's callback authenticity mechanism and synchronous/asynchronous account mode before registering a Response URL or enabling callback-driven settlement.
+1. Confirm that the Super Admin M-Pesa page shows the Sandbox environment, expected host/ports/paths, Service Provider Code, and both credentials as configured (without displaying their values).
+2. Confirm that the Sandbox test toggle is enabled only for the approved one-time test and that the configured MSISDN/amount match the approved test.
+3. Submit one controlled Sandbox request and record its Conversation ID / ThirdPartyReference from the result ledger.
+4. Use the authenticated status query to reconcile the request. A timeout is an unknown outcome; query status before any further action and do not blindly repeat the C2B POST.
+5. Do not treat an accepted C2B request or `Completed` status alone as final settlement unless the documented provider response supplies the transaction identifier and settlement mapping required by the relevant financial RPC.
+6. Keep callback-driven settlement disabled until Vodacom confirms callback authenticity and the account's synchronous/asynchronous mode.
 
 ## Scope of this intervention
 
-Changes were made on GitHub `main` and in the connected Supabase database only. No Vercel configuration, deployment, or live Production call was performed. No real or Sandbox charge has yet been executed from this session.
+Changes were made on GitHub `main` and in the connected Supabase database only. No Vercel configuration, deployment, or live Production call was performed. No real or Sandbox charge has yet been executed from this session.## Scope of this historical note
+
+This document records earlier implementation decisions and must not be used as a live deployment checklist. The active gateway configuration is maintained in the Super Admin interface and Supabase Vault. No claim of a successful live Sandbox charge or Production transaction is made by this document.

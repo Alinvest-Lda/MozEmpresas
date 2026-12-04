@@ -143,6 +143,48 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-partner-account-hardening.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261101111659_harden_partner_account_memberships.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-account-hardening.sql
+      - name: Verify B8-T04 governance notifications and attachment orphan cleanup
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql() {
+            docker run --rm -i --network host \
+              -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+              postgres:16 psql "$@"
+          }
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_t04_ci"
+          B8_DATABASE_URL="${DATABASE_URL%/*}/b8_t04_ci"
+          psql "$B8_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-t04-storage-governance.sql
+          psql "$B8_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204150000_b8_t04_business_governance_owner_notifications.sql
+          psql "$B8_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204160000_b8_t04_publication_orphan_reconciliation.sql
+          psql "$B8_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204170000_b8_t05_service_quote_acceptance.sql
+          psql "$B8_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204180000_b8_t05_service_request_assignment.sql
+          psql "$B8_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261125124000_f361_support_reasoned_admin_mutations.sql
+          psql "$B8_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204190000_b8_t07_support_priority_triage.sql
+          psql "$B8_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-t04-storage-governance.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_notification_failure_ci"
+          B8_NOTIFICATION_DATABASE_URL="${DATABASE_URL%/*}/b8_notification_failure_ci"
+          psql "$B8_NOTIFICATION_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-notification-failure.sql
+          psql "$B8_NOTIFICATION_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204200000_b8_t07_notification_failure_ledger.sql
+          psql "$B8_NOTIFICATION_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-notification-failure.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_mpesa_config_audit_ci"
+          B8_MPESA_AUDIT_DATABASE_URL="${DATABASE_URL%/*}/b8_mpesa_config_audit_ci"
+          psql "$B8_MPESA_AUDIT_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-mpesa-config-audit.sql
+          psql "$B8_MPESA_AUDIT_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204210000_b8_t09_mpesa_config_before_after_audit.sql
+          psql "$B8_MPESA_AUDIT_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204240000_b8_t09_mpesa_audit_read_rpc.sql
+          psql "$B8_MPESA_AUDIT_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204250000_b8_t09_mpesa_credential_rotation_audit.sql
+          psql "$B8_MPESA_AUDIT_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204260000_b8_t09_mpesa_configuration_reason.sql
+          psql "$B8_MPESA_AUDIT_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-mpesa-config-audit.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_partner_catalog_audit_ci"
+          B8_PARTNER_CATALOG_DATABASE_URL="${DATABASE_URL%/*}/b8_partner_catalog_audit_ci"
+          psql "$B8_PARTNER_CATALOG_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-partner-catalog-audit.sql
+          psql "$B8_PARTNER_CATALOG_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204220000_b8_t09_partner_ad_catalog_price_audit.sql
+          psql "$B8_PARTNER_CATALOG_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-partner-catalog-audit.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_partner_business_link_ci"
+          B8_PARTNER_LINK_DATABASE_URL="${DATABASE_URL%/*}/b8_partner_business_link_ci"
+          psql "$B8_PARTNER_LINK_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-partner-business-link.sql
+          psql "$B8_PARTNER_LINK_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204230000_b8_t09_partner_business_link_reason.sql
+          psql "$B8_PARTNER_LINK_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-partner-business-link.sql
 
   advertising-lifecycle:
     runs-on: ubuntu-latest

@@ -42,13 +42,14 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const [{ data: notifications }, { data: platformMember }] = await Promise.all([
+  const [{ data: notifications }, { data: platformMember }, { data: partnerAccountId }] = await Promise.all([
     supabase.from("notifications")
       .select("id,type,title,body,resource_type,resource_id,read_at,created_at")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .limit(100),
     supabase.from("platform_members").select("role,active").eq("user_id", user.id).maybeSingle(),
+    supabase.rpc("current_partner_account_id"),
   ]);
 
   const rawNotifications = (notifications ?? []) as Notification[];
@@ -166,6 +167,8 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                       {item.resource_type === "SERVICE_REQUEST" ? <Link className={styles.textAction} href="/dashboard/servicos">Abrir serviço <span aria-hidden="true">→</span></Link> : null}
                       {item.resource_type === "SUPPORT_TICKET" ? <Link className={styles.textAction} href={isSuperAdmin ? "/dashboard/admin/suporte" : "/dashboard/suporte#atendimentos"}>Abrir atendimento <span aria-hidden="true">→</span></Link> : null}
                       {item.resource_type === "ORDER" ? <Link className={styles.textAction} href="/dashboard/marketplace?tab=negociacoes">Abrir negociação <span aria-hidden="true">→</span></Link> : null}
+                      {item.type === "ACCOUNT" ? <Link className={styles.textAction} href="/dashboard/conta">Abrir conta <span aria-hidden="true">→</span></Link> : null}
+                      {item.type === "PAYMENT" ? <Link className={styles.textAction} href="/dashboard/financeiro">Abrir financeiro <span aria-hidden="true">→</span></Link> : null}
                       {resourceLink ? <Link className={styles.textAction} href={resourceLink}>Abrir registo <span aria-hidden="true">→</span></Link> : null}
                     </div>
                   </article>
