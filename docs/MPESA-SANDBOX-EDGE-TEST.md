@@ -16,23 +16,17 @@
 
 The endpoint does not accept a caller-supplied MSISDN, amount, shortcode, URL, or payment body. It requires a valid Supabase user JWT and an active `platform_members` row with role `super_admin`. A unique database test key is reserved before sending the provider request, so repeated POSTs cannot issue a second payment request. An ambiguous timeout is recorded as UNKNOWN and must be reconciled with GET; do not retry POST.
 
-## Required Edge Function secrets
+## Configuration source
 
-Set these under Supabase Dashboard → Project Settings → Edge Functions → Secrets (or Edge Functions → Secrets):
+The earlier environment-variable setup has been superseded by the Super Admin manual configuration page. **Do not create or maintain `MPESA_API_KEY`, `MPESA_PUBLIC_KEY`, gateway URL, port, Origin, shortcode or `MPESA_SANDBOX_TEST_ENABLED` Edge Function secrets.**
 
-| Name | Value |
-|---|---|
-| `MPESA_SANDBOX_TEST_ENABLED` | `true` (set only when ready to run the one-time test) |
-| `MPESA_ENVIRONMENT` | `sandbox` |
-| `MPESA_API_KEY` | Sandbox API Key |
-| `MPESA_PUBLIC_KEY` | Sandbox RSA public key, Base64 X.509 DER/SPKI |
-| `MPESA_API_BASE_URL` | `https://api.sandbox.vm.co.mz` |
-| `MPESA_ORIGIN` | `developer.mpesa.vm.co.mz` |
-| `MPESA_C2B_PORT` | `18352` |
-| `MPESA_STATUS_PORT` | `18353` |
-| `MPESA_SERVICE_PROVIDER_CODE` | `902809` |
+- Configure the gateway and test policy in Super Admin → Configurações → M-Pesa.
+- Non-secret settings are stored in the private `private.mpesa_gateway_config` table.
+- API Key and Public Key are stored in Supabase Vault; the browser receives only presence flags.
+- The Edge Function loads the same runtime configuration through the service_role-only `get_mpesa_gateway_runtime_config` RPC and refuses to run unless the stored environment is Sandbox and the Sandbox test toggle is enabled.
+- Supabase-provided `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` remain required infrastructure credentials for the Edge Function. Keep the service-role key server-side and do not duplicate it in browser configuration.
 
-Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions. Do not create duplicate values or expose them to the browser. Never commit M-Pesa keys to Git.
+No M-Pesa credential or gateway parameter should be copied into Vercel environment variables or this repository.
 
 ## Invocation
 
