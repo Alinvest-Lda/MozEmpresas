@@ -11,7 +11,7 @@ $roles$;
 create schema if not exists auth;
 create or replace function auth.uid()
 returns uuid language sql stable
-as $ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $;
+as $function$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $function$;
 create table public.platform_members(user_id uuid,role text,active boolean);
 insert into public.platform_members values
   ('00000000-0000-4000-8000-000000000001','super_admin',true),
