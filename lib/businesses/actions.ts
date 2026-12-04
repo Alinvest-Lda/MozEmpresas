@@ -19,8 +19,9 @@ export async function createBusiness(_state:BusinessState,formData:FormData):Pro
  const fingerprintInput=JSON.stringify([user.id,parsed.data.name,parsed.data.description||null,parsed.data.categoryId||null,parsed.data.location||null,parsed.data.phone||null,parsed.data.email||null,parsed.data.website||null,parsed.data.logoUrl||null,parsed.data.coverUrl||null,parsed.data.isPublic]);
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(fingerprintInput));
  const fingerprint=Array.from(new Uint8Array(digest),(byte)=>byte.toString(16).padStart(2,"0")).join("").slice(0,12);
- const submissionWindow=Math.floor(Date.now()/60_000);
- const slug=base+"-"+fingerprint+"-"+submissionWindow;
+ // Stable owner-scoped fingerprint makes retries idempotent across sessions and
+ // prevents a delayed retry from creating a second company after the one-minute window.
+ const slug=base+"-"+fingerprint;
  const {data:business,error}=await supabase.from("businesses").insert({owner_id:user.id,name:parsed.data.name,slug,description:parsed.data.description||null,category_id:parsed.data.categoryId||null,location:parsed.data.location||null,phone:parsed.data.phone||null,email:parsed.data.email||null,website:parsed.data.website||null,logo_url:parsed.data.logoUrl||null,cover_url:parsed.data.coverUrl||null,is_public:parsed.data.isPublic==="true"}).select("id").single();
  if(error||!business){
   if(error?.code==="23505"){
