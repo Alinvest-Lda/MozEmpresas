@@ -59,7 +59,7 @@ The recursive repository tree contains eight App Router API route handlers:
 
 | Route | Controls verified in source | Remaining note |
 |---|---|---|
-| `/api/admin/credit-purchases/[id]/proof` | Super Admin check; UUID validation; private Storage object signed for 60 seconds; private/no-store redirect | Added independent 20 reads / 60 seconds rate limit after authorization. Runtime provider verification remains pending. |
+| `/api/admin/credit-purchases/[id]/proof` | Super Admin check; UUID validation; requester-owned UUID filename/path validation; private Storage object signed for 60 seconds; private/no-store redirect; 20 reads / 60 seconds | Runtime provider verification remains pending. |
 | `/api/admin/financial-audit-actions` | Super Admin check; separate 60 read / 20 write limits per 60 seconds; 16 KiB declared write bound; strict identifiers/states and field lengths; reason/evidence required for terminal decisions | No separate application-level audit beyond the guarded financial-audit RPC/history. |
 | `/api/admin/integrations/mpesa` | Super Admin check; 60 reads / 20 writes per 60 seconds; 16 KiB write bound; shape validation; no-store; secret values not returned | Configuration audit must be verified in the underlying Vault/RPC path. |
 | `/api/admin/storage/publication-orphans` | Super Admin check; database-backed scan/cleanup limits (20 scans / 5 cleanups per window); bounded body and batch; bucket/path allowlist; fresh eligibility check; cleanup audit | The route is narrowly scoped to two buckets; it is not a general Storage administration interface. |
@@ -117,3 +117,4 @@ The tree contains 27 action modules under `lib/**`. A focused review of privileg
 - Partner opportunity transitions delegate to partner-specific guarded RPCs; service checkout actions verify the authenticated user/business relationship and use guarded payment/order RPCs. Admin cancellation delegates to a privileged RPC that must retain its database-side Super Admin check.
 - This is a source-level review of the named modules, not yet a complete per-export/per-RPC matrix. Remaining work includes exhaustive function-to-RPC mapping, direct-table-write audit guarantees, and a non-production verification of effective grants/RLS.
 
+The proof-download route now also validates that the stored object path is exactly one UUID filename beneath the requester's own UUID folder, with only the accepted proof extensions. This prevents an administrator-facing signing endpoint from issuing a signed URL for an object path belonging to another user or a nested/traversal path. The path validator is covered by `tests/credit-proof-path.test.ts`.
