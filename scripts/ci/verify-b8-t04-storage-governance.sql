@@ -58,8 +58,43 @@ values
  ('00000000-0000-4000-8000-000000000031','00000000-0000-4000-8000-000000000032','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000030','QUOTED',15000,'MZN'),
  ('00000000-0000-4000-8000-000000000033','00000000-0000-4000-8000-000000000032','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000030','QUOTED',9000,'MZN');
 
+insert into public.support_tickets(id,user_id,area,subject,status,priority)
+values ('00000000-0000-4000-8000-000000000040','00000000-0000-4000-8000-000000000002','Técnico','Pedido de suporte para triagem','OPEN','NORMAL');
+drop trigger if exists capture_support_ticket_event_trigger on public.support_tickets;
+create trigger capture_support_ticket_event_trigger
+after insert or update of status,priority,assigned_to
+on public.support_tickets for each row
+execute function public.capture_support_ticket_event();
+
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 set role authenticated;
+
+do $support_priority$
+declare v_count integer;
+begin
+  perform public.admin_set_support_ticket_priority(
+    '00000000-0000-4000-8000-000000000040','URGENT','Impacto operacional elevado'
+  );
+  if (select priority from public.support_tickets where id='00000000-0000-4000-8000-000000000040') <> 'URGENT' then
+    raise exception 'Support priority was not updated';
+  end if;
+  select count(*) into v_count from public.support_ticket_events
+  where ticket_id='00000000-0000-4000-8000-000000000040'
+    and event_type='PRIORITY_CHANGED'
+    and old_priority='NORMAL' and new_priority='URGENT'
+    and action_reason='Impacto operacional elevado';
+  if v_count <> 1 then raise exception 'Priority change missing from reasoned support history'; end if;
+
+  begin
+    perform public.admin_set_support_ticket_priority(
+      '00000000-0000-4000-8000-000000000040','INVALID','Alteração inválida'
+    );
+    raise exception 'Invalid priority unexpectedly accepted';
+  exception when raise_exception then
+    if sqlerrm <> 'INVALID_SUPPORT_PRIORITY' then raise; end if;
+  end;
+end;
+$support_priority$;
 
 do $orphans$
 declare v_count integer;
