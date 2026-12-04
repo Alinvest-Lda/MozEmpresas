@@ -15,7 +15,7 @@ A recursive tree review of `lib/**/actions.ts` on `closure/m1-b8` found **27 act
 | `lib/admin/business-governance-actions.ts` | 4 | Active Super Admin context in shared runner; UUID/state validation and 8–500 character reason; guarded governance RPCs |
 | `lib/admin/opportunity-actions.ts` | 1 | Active Super Admin context; opportunity moderation RPC |
 | `lib/admin/partner-access-actions.ts` | 1 | Active Super Admin context; reasoned partner-access revocation RPC |
-| `lib/admin/partner-billing-actions.ts` | 2 | Active Super Admin context; partner-business linkage and catalogue price RPCs |
+| `lib/admin/partner-billing-actions.ts` | 2 | Active Super Admin context; partner-business linkage RPC and reasoned catalogue-price RPC with immutable before/after audit |
 | `lib/admin/partner-institutional-actions.ts` | 22 | Every export calls shared `adminContext()`, which repeats active Super Admin authorization; Zod/UUID/date/amount validation; guarded RPCs plus RLS-backed writes |
 | `lib/admin/platform-staff-actions.ts` | 1 | Active Super Admin context; reasoned platform-staff status RPC |
 | `lib/advertising/actions.ts` | 2 | `requireNormalAccount()`; business access check; atomic credit/M-Pesa purchase RPCs |
