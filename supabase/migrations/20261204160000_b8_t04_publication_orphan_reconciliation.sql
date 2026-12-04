@@ -52,8 +52,8 @@ $function$;
 revoke all on function public.consume_admin_storage_rate_limit(text, integer, integer) from public, anon;
 grant execute on function public.consume_admin_storage_rate_limit(text, integer, integer) to authenticated;
 
-create or replace function public.admin_list_publication_attachment_orphans(p_limit integer default 500)
-returns table(storage_path text, created_at timestamptz, size_bytes bigint)
+create or replace function public.admin_list_publication_storage_orphans(p_limit integer default 500)
+returns table(bucket_id text, storage_path text, created_at timestamptz, size_bytes bigint)
 language plpgsql
 stable
 security definer
@@ -68,18 +68,104 @@ begin
   end if;
 
   return query
-  select o.name,
+  select o.bucket_id,
+         o.name,
          o.created_at,
-         case when coalesce(o.metadata ->> 'size', '') ~ '^[0-9]+$'
+         case when coalesce(o.metadata ->> 'size', '') ~ '^[0-9]+
+end;
+$function$;
+
+revoke all on function public.admin_list_publication_storage_orphans(integer) from public, anon;
+grant execute on function public.admin_list_publication_storage_orphans(integer) to authenticated;
+
+create or replace function public.admin_log_publication_attachment_cleanup(
+  p_bucket text,
+  p_action text,
+  p_storage_paths text[],
+  p_deleted_count integer default 0
+)
+returns void
+language plpgsql
+security definer
+set search_path = pg_catalog, public, auth, pg_temp
+as $function$
+declare
+  v_actor uuid := auth.uid();
+begin
+  if v_actor is null or not exists (
+    select 1 from public.platform_members pm
+    where pm.user_id = v_actor and pm.active = true and pm.role = 'super_admin'
+  ) then
+    raise exception 'FORBIDDEN' using errcode = '42501';
+  end if;
+
+  if p_bucket not in ('publication-media', 'listing-media')
+    or p_action is null or p_action not in ('PUBLICATION_ATTACHMENT_ORPHAN_CLEANUP_REQUESTED', 'PUBLICATION_ATTACHMENT_ORPHANS_REMOVED')
+    or coalesce(array_length(p_storage_paths, 1), 0) > 100
+    or p_deleted_count not between 0 and 100 then
+    raise exception 'INVALID_CLEANUP_AUDIT' using errcode = '22023';
+  end if;
+
+  insert into public.audit_logs(actor_id, action, resource_type, before_data, after_data)
+  values (
+    v_actor,
+    p_action,
+    'STORAGE_BUCKET',
+    jsonb_build_object('bucket', p_bucket, 'storage_paths', coalesce(to_jsonb(p_storage_paths), '[]'::jsonb)),
+    jsonb_build_object('deleted_count', p_deleted_count)
+  );
+end;
+$function$;
+
+revoke all on function public.admin_log_publication_attachment_cleanup(text, text, text[], integer) from public, anon;
+grant execute on function public.admin_log_publication_attachment_cleanup(text, text, text[], integer) to authenticated;
+
+drop policy if exists "publication media super admins can inspect objects" on storage.objects;
+create policy "publication media super admins can inspect objects"
+  on storage.objects for select to authenticated
+  using (
+    bucket_id in ('publication-media', 'listing-media')
+    and exists (
+      select 1 from public.platform_members pm
+      where pm.user_id = (select auth.uid()) and pm.active = true and pm.role = 'super_admin'
+    )
+  );
+
+drop policy if exists "publication media super admins can delete orphan objects" on storage.objects;
+create policy "publication media super admins can delete orphan objects"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id in ('publication-media', 'listing-media')
+    and created_at < now() - interval '24 hours'
+    and exists (
+      select 1 from public.platform_members pm
+      where pm.user_id = (select auth.uid()) and pm.active = true and pm.role = 'super_admin'
+    )
+    and (
+      (bucket_id = 'publication-media' and not exists (
+        select 1 from public.publication_attachments a where a.storage_path = storage.objects.name
+      ))
+      or
+      (bucket_id = 'listing-media' and not exists (
+        select 1 from public.listing_attachments a where a.storage_path = storage.objects.name
+      ))
+    )
+  );
+
            then (o.metadata ->> 'size')::bigint
            else null
          end
   from storage.objects o
-  where o.bucket_id = 'publication-media'
+  where o.bucket_id in ('publication-media', 'listing-media')
     and o.created_at < now() - interval '24 hours'
-    and not exists (
-      select 1 from public.publication_attachments a
-      where a.storage_path = o.name
+    and (
+      (o.bucket_id = 'publication-media' and not exists (
+        select 1 from public.publication_attachments a where a.storage_path = o.name
+      ))
+      or
+      (o.bucket_id = 'listing-media' and not exists (
+        select 1 from public.listing_attachments a where a.storage_path = o.name
+      ))
     )
   order by o.created_at asc
   limit greatest(1, least(coalesce(p_limit, 500), 501));
