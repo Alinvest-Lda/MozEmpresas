@@ -118,3 +118,15 @@ The tree contains 27 action modules under `lib/**`. A focused review of privileg
 - This is a source-level review of the named modules, not yet a complete per-export/per-RPC matrix. Remaining work includes exhaustive function-to-RPC mapping, direct-table-write audit guarantees, and a non-production verification of effective grants/RLS.
 
 The proof-download route now also validates that the stored object path is exactly one UUID filename beneath the requester's own UUID folder, with only the accepted proof extensions. This prevents an administrator-facing signing endpoint from issuing a signed URL for an object path belonging to another user or a nested/traversal path. The path validator is covered by `tests/credit-proof-path.test.ts`.
+
+### M-Pesa environment-variable inventory reconciliation
+
+The source review found that `.env.example` and two older M-Pesa guides still instructed operators to set gateway credentials and routing parameters as hosting/Edge Function environment variables, while the active checkout and Sandbox Edge Function already load the configuration through `get_mpesa_gateway_runtime_config` from the private configuration table and Supabase Vault.
+
+This inconsistency is now removed:
+- `.env.example` no longer lists gateway credentials, host, ports, Origin or shortcode as Vercel/hosting variables; it explicitly directs operators to the Super Admin configuration and Vault.
+- `docs/MPESA-INTEGRATION-READINESS.md` is marked as a historical snapshot and its active configuration instructions now point to the Vault-backed model.
+- `docs/MPESA-SANDBOX-EDGE-TEST.md` no longer asks for duplicate `MPESA_*` Edge Function secrets or publishes a fixed MSISDN/amount/shortcode; the test tuple and routing parameters are read from the protected manual configuration.
+- Supabase-managed infrastructure variables (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) remain Edge Function runtime dependencies; no service-role value is copied into the repository.
+
+This reconciles the repository's declared variable names and operator documentation. It does not verify the actual Vercel/Supabase deployment environment metadata; that remains an authorised release-owner check. No secret value was read or changed.
