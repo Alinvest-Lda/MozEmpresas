@@ -3,12 +3,24 @@ import { getSuperAdminContext } from "@/lib/auth/super-admin";
 
 export const dynamic = "force-dynamic";
 
-const BUCKET = "publication-media";
+const BUCKETS = ["publication-media", "listing-media"] as const;
+type ManagedBucket = (typeof BUCKETS)[number];
+type CleanupObject = { bucket_id: ManagedBucket; storage_path: string };
+
 const MAX_SCAN = 500;
 const MAX_DELETE = 100;
 const MAX_BODY_BYTES = 16 * 1024;
+const publicationPathPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/(?:opportunity|contest)\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12}-[A-Za-z0-9._-]{1,140}$/i;
+const listingPathPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}-[A-Za-z0-9._-]{1,140}$/i;
 
-const pathPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/(?:opportunity|contest)\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}-[A-Za-z0-9._-]{1,140}$/i;
+function isCleanupObject(value: unknown): value is CleanupObject {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const candidate = value as Record<string, unknown>;
+  if (typeof candidate.storage_path !== "string") return false;
+  if (candidate.bucket_id === "publication-media") return publicationPathPattern.test(candidate.storage_path);
+  if (candidate.bucket_id === "listing-media") return listingPathPattern.test(candidate.storage_path);
+  return false;
+}
 
 function unavailable() {
   return NextResponse.json({ error: "PUBLICATION_STORAGE_RECONCILIATION_UNAVAILABLE" }, {
@@ -41,13 +53,14 @@ export async function GET() {
   if (allowed === null) return unavailable();
   if (!allowed) return rateLimited();
 
-  const { data, error } = await supabase.rpc("admin_list_publication_attachment_orphans", {
+  const { data, error } = await supabase.rpc("admin_list_publication_storage_orphans", {
     p_limit: MAX_SCAN + 1,
   });
   if (error || !data) return unavailable();
 
   return NextResponse.json({
-    candidates: data.slice(0, MAX_SCAN).map((row: { storage_path: string; created_at: string; size_bytes: number | null }) => ({
+    candidates: data.slice(0, MAX_SCAN).map((row: { bucket_id: string; storage_path: string; created_at: string; size_bytes: number | null }) => ({
+      bucket_id: row.bucket_id,
       storage_path: row.storage_path,
       created_at: row.created_at,
       size_bytes: row.size_bytes === null ? null : Number(row.size_bytes),
@@ -90,53 +103,73 @@ export async function POST(request: Request) {
   }
 
   const input = body as Record<string, unknown>;
-  if (input.confirm !== true || !Array.isArray(input.storage_paths) ||
-      input.storage_paths.length < 1 || input.storage_paths.length > MAX_DELETE ||
-      !input.storage_paths.every((path) => typeof path === "string" && pathPattern.test(path))) {
+  if (input.confirm !== true || !Array.isArray(input.objects) ||
+      input.objects.length < 1 || input.objects.length > MAX_DELETE ||
+      !input.objects.every(isCleanupObject)) {
     return NextResponse.json({ error: "INVALID_CLEANUP_SELECTION" }, { status: 400 });
   }
 
-  const paths = [...new Set(input.storage_paths as string[])];
-  const { data: candidates, error: candidateError } = await supabase.rpc("admin_list_publication_attachment_orphans", {
+  const uniqueObjects = [...new Map((input.objects as CleanupObject[]).map((item) => [
+    item.bucket_id + ":" + item.storage_path,
+    item,
+  ])).values()];
+
+  const { data: candidates, error: candidateError } = await supabase.rpc("admin_list_publication_storage_orphans", {
     p_limit: MAX_SCAN,
   });
   if (candidateError || !candidates) return unavailable();
 
-  // The Storage RLS delete policy independently repeats the 24-hour and
-  // no-metadata checks, protecting against an upload completing after this scan.
-  const eligible = new Set<string>(candidates.map((row: { storage_path: string }) => row.storage_path));
-  const safePaths = paths.filter((path) => eligible.has(path));
-  if (!safePaths.length) {
-    return NextResponse.json({ deleted: 0, skipped: paths.length }, {
+  // The Storage RLS delete policy independently repeats the age and no-reference
+  // checks, protecting against a publication completing after this scan.
+  const eligible = new Set<string>(candidates.map((row: { bucket_id: string; storage_path: string }) =>
+    row.bucket_id + ":" + row.storage_path
+  ));
+  const safeObjects = uniqueObjects.filter((item) => eligible.has(item.bucket_id + ":" + item.storage_path));
+  if (!safeObjects.length) {
+    return NextResponse.json({ deleted: 0, skipped: uniqueObjects.length }, {
       headers: { "Cache-Control": "no-store" },
     });
   }
 
-  const { error: startAuditError } = await supabase.rpc("admin_log_publication_attachment_cleanup", {
-    p_action: "PUBLICATION_ATTACHMENT_ORPHAN_CLEANUP_REQUESTED",
-    p_storage_paths: safePaths,
-    p_deleted_count: 0,
-  });
-  if (startAuditError) return unavailable();
+  let deletedCount = 0;
+  for (const bucket of BUCKETS) {
+    const bucketPaths = safeObjects.filter((item) => item.bucket_id === bucket).map((item) => item.storage_path);
+    if (!bucketPaths.length) continue;
 
-  const { data, error } = await supabase.storage.from(BUCKET).remove(safePaths);
-  if (error) return NextResponse.json({ error: "STORAGE_CLEANUP_FAILED" }, { status: 502 });
-
-  const deletedPaths = (data ?? []).map((item) => item.name).filter(Boolean);
-  const { error: auditError } = await supabase.rpc("admin_log_publication_attachment_cleanup", {
-    p_action: "PUBLICATION_ATTACHMENT_ORPHANS_REMOVED",
-    p_storage_paths: deletedPaths,
-    p_deleted_count: deletedPaths.length,
-  });
-  if (auditError) {
-    return NextResponse.json({ error: "CLEANUP_COMPLETED_AUDIT_FAILED", deleted: deletedPaths.length }, {
-      status: 502,
-      headers: { "Cache-Control": "no-store" },
+    const { error: startAuditError } = await supabase.rpc("admin_log_publication_attachment_cleanup", {
+      p_bucket: bucket,
+      p_action: "PUBLICATION_ATTACHMENT_ORPHAN_CLEANUP_REQUESTED",
+      p_storage_paths: bucketPaths,
+      p_deleted_count: 0,
     });
+    if (startAuditError) return unavailable();
+
+    const { data, error } = await supabase.storage.from(bucket).remove(bucketPaths);
+    if (error) {
+      return NextResponse.json({ error: "STORAGE_CLEANUP_FAILED", deleted: deletedCount }, {
+        status: 502,
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
+
+    const deletedPaths = (data ?? []).map((item) => item.name).filter(Boolean);
+    const { error: auditError } = await supabase.rpc("admin_log_publication_attachment_cleanup", {
+      p_bucket: bucket,
+      p_action: "PUBLICATION_ATTACHMENT_ORPHANS_REMOVED",
+      p_storage_paths: deletedPaths,
+      p_deleted_count: deletedPaths.length,
+    });
+    deletedCount += deletedPaths.length;
+    if (auditError) {
+      return NextResponse.json({ error: "CLEANUP_COMPLETED_AUDIT_FAILED", deleted: deletedCount }, {
+        status: 502,
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
   }
 
   return NextResponse.json({
-    deleted: deletedPaths.length,
-    skipped: paths.length - deletedPaths.length,
+    deleted: deletedCount,
+    skipped: uniqueObjects.length - deletedCount,
   }, { headers: { "Cache-Control": "no-store" } });
 }
