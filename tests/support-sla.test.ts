@@ -29,6 +29,7 @@ describe("support first-response metrics", () => {
   });
 
   it("formats elapsed time consistently", () => {
+    expect(formatElapsedHours(0)).toBe("0 min");
     expect(formatElapsedHours(0.25)).toBe("15 min");
     expect(formatElapsedHours(2.1)).toBe("3 h");
     expect(formatElapsedHours(49)).toBe("2 d 1 h");
