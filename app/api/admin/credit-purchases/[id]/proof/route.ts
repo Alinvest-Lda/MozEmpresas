@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { enforceRateLimit, rateLimitResponse } from "@/lib/security/rate-limit";
+import { isOwnedCreditProofPath } from "@/lib/credit-purchases/proof-path";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SIGNED_URL_TTL_SECONDS = 60;
@@ -40,9 +41,7 @@ export async function GET(request: Request, context: RouteContext) {
   if (!purchase?.proof_path || typeof purchase.proof_path !== "string" || typeof purchase.requester_user_id !== "string") {
     return NextResponse.json({ error: "Este pedido não tem comprovativo disponível." }, { status: 404 });
   }
-  const [proofOwner, proofFile, ...extraPathParts] = purchase.proof_path.split("/");
-  const proofFileId = proofFile?.replace(/\.(jpg|png|webp|pdf)$/i, "");
-  if (proofOwner !== purchase.requester_user_id || extraPathParts.length > 0 || !proofFileId || !UUID.test(proofFileId)) {
+  if (!isOwnedCreditProofPath(purchase.proof_path, purchase.requester_user_id)) {
     return NextResponse.json({ error: "Este pedido não tem comprovativo disponível." }, { status: 404 });
   }
 
