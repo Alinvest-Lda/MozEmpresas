@@ -30,13 +30,14 @@ export async function updatePartnerAdCreditPrice(formData: FormData) {
   const productId=String(formData.get("product_id")||"");
   const raw=String(formData.get("credit_price")||"").trim();
   const creditPrice=raw===""?null:Number(raw);
-  if(!z.string().uuid().safeParse(productId).success || (creditPrice!==null && (!Number.isInteger(creditPrice)||creditPrice<=0))) {
+  const reason=String(formData.get("reason")||"").trim();
+  if(!z.string().uuid().safeParse(productId).success || (creditPrice!==null && (!Number.isInteger(creditPrice)||creditPrice<=0)) || reason.length<8 || reason.length>500) {
     redirect("/dashboard/admin/publicidade?result=credit-price-invalid");
   }
   const {supabase,authorized}=await getSuperAdminContext();
   if(!authorized) redirect("/login?next=/dashboard/admin/publicidade");
   const {error}=await supabase.rpc("admin_update_partner_ad_product_credit_price",{
-    p_product_id:productId,p_credit_price:creditPrice,
+    p_product_id:productId,p_credit_price:creditPrice,p_reason:reason,
   });
   if(error) redirect("/dashboard/admin/publicidade?result=credit-price-error");
   revalidatePath("/dashboard/admin/publicidade");
