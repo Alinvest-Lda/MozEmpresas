@@ -42,13 +42,14 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const [{ data: notifications }, { data: platformMember }] = await Promise.all([
+  const [{ data: notifications }, { data: platformMember }, { data: partnerAccountId }] = await Promise.all([
     supabase.from("notifications")
       .select("id,type,title,body,resource_type,resource_id,read_at,created_at")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .limit(100),
     supabase.from("platform_members").select("role,active").eq("user_id", user.id).maybeSingle(),
+    supabase.rpc("current_partner_account_id"),
   ]);
 
   const rawNotifications = (notifications ?? []) as Notification[];
