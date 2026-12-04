@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PlatformServicesCatalog } from "@/components/platform-services-catalog";
 import { getManagedBusinessIds } from "@/lib/businesses/permissions";
+import { respondToPlatformServiceQuote } from "@/lib/services/actions";
 
 function orderStatus(status: string) {
   const map: Record<string, string> = {
@@ -149,6 +150,21 @@ export default async function ServicesPage() {
                   <div className="service-order-meta">
                     <span className={request.status === "COMPLETED" ? "active" : ""}>{requestStatusLabels[request.status] || request.status}</span>
                     <small>Actualizado: {new Date(request.updated_at || request.created_at).toLocaleDateString("pt-MZ")}</small>
+                    {request.status === "QUOTED" && request.requested_price != null && Number(request.requested_price) > 0 ? (
+                      <div className="service-request-quote-actions">
+                        <p><small>A aceitação confirma apenas a sua concordância com a proposta. Não efectua pagamento nem activa automaticamente o serviço.</small></p>
+                        <form action={respondToPlatformServiceQuote}>
+                          <input type="hidden" name="requestId" value={request.id} />
+                          <input type="hidden" name="decision" value="ACCEPT" />
+                          <button type="submit">Aceitar proposta</button>
+                        </form>
+                        <form action={respondToPlatformServiceQuote}>
+                          <input type="hidden" name="requestId" value={request.id} />
+                          <input type="hidden" name="decision" value="DECLINE" />
+                          <button type="submit" className="button-secondary">Recusar</button>
+                        </form>
+                      </div>
+                    ) : null}
                   </div>
                 </article>
               ))}
