@@ -4,7 +4,7 @@ create or replace function public.notify_business_governance_owner()
 returns trigger
 language plpgsql
 security definer
-set search_path = pg_catalog, public
+set search_path = pg_catalog, public, pg_temp
 as $function$
 declare
   v_business_name text;
