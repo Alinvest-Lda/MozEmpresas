@@ -135,6 +135,10 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
           <span className="admin-alert-topline"><span>Pedidos sem actualização</span><span className="admin-alert-mark">7+ dias</span></span>
           <strong>{adminDataError ? "—" : staleServiceRequests ?? 0}</strong><span>Pedidos não concluídos nem cancelados, sem actualização há mais de 7 dias.</span><b>Rever pedidos <span aria-hidden="true">→</span></b>
         </a>
+        <a className="admin-alert-card" href="/dashboard/admin/notificacoes-falhadas">
+          <span className="admin-alert-topline"><span>Falhas de notificações</span><span className="admin-alert-mark">Auditoria</span></span>
+          <strong>Rever</strong><span>Consulte falhas registadas na entrega de notificações internas e documente o tratamento.</span><b>Abrir registo de falhas <span aria-hidden="true">→</span></b>
+        </a>
       </div>
     </section>
 
