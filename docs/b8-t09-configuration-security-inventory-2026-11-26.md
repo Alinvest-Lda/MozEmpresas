@@ -65,7 +65,7 @@ The recursive repository tree contains eight App Router API route handlers:
 | `/api/admin/storage/publication-orphans` | Super Admin check; database-backed scan/cleanup limits (20 scans / 5 cleanups per window); bounded body and batch; bucket/path allowlist; fresh eligibility check; cleanup audit | The route is narrowly scoped to two buckets; it is not a general Storage administration interface. |
 | `/api/ads/decision` | 30 requests / 60 seconds; 16 KiB actual and declared body bounds; schema, surface/slot validation; observability wrapper | Public/visitor endpoint; no user session required for ad selection. |
 | `/api/ads/event` | 60 requests / 60 seconds; 16 KiB actual and declared body bounds; schema and campaign eligibility validation; atomic/idempotent event RPC; observability wrapper | Public/visitor endpoint; no user session required for event capture. |
-| `/api/contactos` | 5 requests / 60 seconds; Zod validation; observability wrapper | Confirm actual body byte limit and abuse controls beyond IP rate limiting in a later route-level hardening pass. |
+| `/api/contactos` | 5 requests / 60 seconds; 16 KiB declared and streamed body limit; Zod validation; observability wrapper | Public lead intake; no user session required. |
 | `/api/publicidade` | 5 requests / 60 seconds; 16 KiB actual and declared body bounds; schema and targeting limits; observability wrapper | Public lead-intake endpoint; no user session required. |
 
 The proof-download endpoint previously had no route-level rate limit. Commit `799041431465e9acfcd265a4ec928f367550de3c` adds the independent `admin-credit-proof-read` limit (20 requests / 60 seconds), applied only after the Super Admin check. The signed URL remains short-lived and the redirect remains private/no-store.
