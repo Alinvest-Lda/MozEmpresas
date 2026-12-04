@@ -54,6 +54,43 @@ create table public.business_members (
   role text not null,
   primary key (business_id,user_id)
 );
+create or replace function public.is_super_admin()
+returns boolean language sql stable security definer
+set search_path = pg_catalog, public, auth, pg_temp
+as $function$
+  select exists(select 1 from public.platform_members pm
+    where pm.user_id=auth.uid() and pm.active=true and pm.role='super_admin');
+$function$;
+grant execute on function public.is_super_admin() to authenticated;
+
+create table public.support_tickets (
+  id uuid primary key,
+  user_id uuid not null,
+  business_id uuid,
+  area text not null,
+  subject text not null,
+  status text not null,
+  priority text not null,
+  assigned_to uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  closed_at timestamptz
+);
+create table public.support_ticket_events (
+  id uuid primary key default gen_random_uuid(),
+  ticket_id uuid not null references public.support_tickets(id) on delete cascade,
+  actor_user_id uuid,
+  event_type text not null,
+  old_status text,
+  new_status text,
+  old_priority text,
+  new_priority text,
+  old_assigned_to uuid,
+  new_assigned_to uuid,
+  action_reason text,
+  created_at timestamptz not null default now()
+);
+
 create table public.service_requests (
   id uuid primary key,
   service_id uuid not null,
