@@ -3,6 +3,7 @@ declare
   v_audit private.mpesa_gateway_config_change_audit%rowtype;
   v_count integer;
 begin
+  perform set_config('app.mpesa_config_change_reason','Configuração inicial de teste',true);
   insert into private.mpesa_gateway_config(
     singleton,environment,api_base_url,c2b_port,status_port,c2b_path,status_path,
     origin,service_provider_code,response_url,timeout_ms,sandbox_test_enabled,
@@ -15,6 +16,7 @@ begin
     gen_random_uuid(),gen_random_uuid(),true,'00000000-0000-4000-8000-000000000001'
   );
 
+  perform set_config('app.mpesa_config_change_reason','Actualização de ambiente e rotação de API Key',true);
   update private.mpesa_gateway_config
   set environment='production',api_base_url='https://gateway.example.test',
       api_key_secret_id=gen_random_uuid(),
@@ -31,6 +33,7 @@ begin
      or v_audit.after_config->>'environment' <> 'production'
      or not ('environment'=any(v_audit.changed_fields))
      or not ('api_key'=any(v_audit.changed_fields))
+     or v_audit.reason <> 'Actualização de ambiente e rotação de API Key'
      or v_audit.before_config ? 'api_key_secret_id'
      or v_audit.before_config ? 'public_key_secret_id'
      or v_audit.after_config ? 'api_key_secret_id'
@@ -54,6 +57,20 @@ begin
   exception when check_violation then
     if sqlerrm <> 'MPESA_CONFIGURATION_AUDIT_IMMUTABLE' then raise; end if;
   end;
+
+
+  begin
+    perform public.admin_save_mpesa_gateway_config(
+      '{}'::jsonb,null,null,'curto'
+    );
+    raise exception 'MPESA_CONFIG_SHORT_REASON_ALLOWED';
+  exception when others then
+    if sqlerrm <> 'INVALID_MPESA_CONFIGURATION_REASON' then raise; end if;
+  end;
+
+  if to_regprocedure('public.admin_save_mpesa_gateway_config(jsonb,text,text)') is not null then
+    raise exception 'MPESA_CONFIG_LEGACY_SAVE_RPC_STILL_EXISTS';
+  end if;
 
   perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
   select count(*) into v_count from public.admin_list_mpesa_gateway_config_changes(10);
