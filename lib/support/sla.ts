@@ -25,6 +25,7 @@ export function getSupportFirstResponseMetrics(input: {
 }
 
 export function formatElapsedHours(hours: number): string {
+  if (hours <= 0) return "0 min";
   if (hours < 1) return `${Math.max(1, Math.ceil(hours * 60))} min`;
   if (hours < 24) return `${Math.ceil(hours)} h`;
   const days = Math.floor(hours / 24);
