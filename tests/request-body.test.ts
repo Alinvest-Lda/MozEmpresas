@@ -35,7 +35,8 @@ describe("readBoundedJson", () => {
           controller.close();
         },
       }),
-    });
+      duplex: "half",
+    } as RequestInit);
     await expect(readBoundedJson(request, 64)).resolves.toEqual({
       ok: false,
       reason: "too_large",
