@@ -91,3 +91,15 @@ No Storage policy was changed in this tranche. Public visibility for `listing-me
 6. Execute controlled non-production upload/download/delete tests before declaring Storage governance closed.
 
 Commit `799041431465e9acfcd265a4ec928f367550de3c` contains the API proof-download rate-limit correction. CI for the preceding source snapshot `8eb11af74aefcfd0106959b548dafc38d1c44733` passed all five jobs (advertising bank-transfer lifecycle, migration hardening, validate/build, advertising lifecycle and advertising event atomicity). The new rate-limit commit requires its own CI run before its validation can be claimed.
+
+### M-Pesa configuration audit implementation
+
+The original M-Pesa configuration audit captured actor, environment and changed-field names, but did not retain before/after values and did not make the audit rows immutable. This tranche adds `private.mpesa_gateway_config_change_audit` through migration `20261204210000_b8_t09_mpesa_config_before_after_audit.sql`.
+
+- An AFTER INSERT/UPDATE trigger captures the actor from `updated_by`, operation, secret-free before/after JSON snapshots, changed-field names and timestamp.
+- Both Vault secret IDs are excluded from the snapshots; actual API key/public key values remain exclusively in Vault and are never copied to the audit ledger.
+- The audit table has RLS enabled and all direct privileges revoked, including service_role. A trigger rejects UPDATE and DELETE, making recorded entries immutable through ordinary SQL operations.
+- CI now creates an isolated PostgreSQL fixture, applies the migration and checks insert/update snapshots, actor, changed-field detection, absence of secret identifiers and rejection of update/delete mutations.
+- This ledger supplements the earlier metadata-only audit table; it does not expose secret values or add an administrative read UI. Runtime verification against the actual Supabase Vault deployment remains a release gate.
+
+The route inventory and Storage findings above remain unchanged. The proof-download rate-limit change and this audit migration are source changes only; they have not been applied to any shared or production database.
