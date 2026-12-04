@@ -17,9 +17,12 @@ export async function GET(request: Request) {
   });
   if (!rate.allowed) return rateLimitResponse(rate.unavailable);
 
-  const { data, error } = await supabase.rpc("admin_get_mpesa_gateway_config");
-  if (error) return NextResponse.json({ error: "MPESA_CONFIGURATION_UNAVAILABLE" }, { status: 503 });
-  return NextResponse.json({ config: data }, { headers: { "Cache-Control": "no-store" } });
+  const [{ data, error }, { data: audit, error: auditError }] = await Promise.all([
+    supabase.rpc("admin_get_mpesa_gateway_config"),
+    supabase.rpc("admin_list_mpesa_gateway_config_changes", { p_limit: 30 }),
+  ]);
+  if (error || auditError) return NextResponse.json({ error: "MPESA_CONFIGURATION_UNAVAILABLE" }, { status: 503 });
+  return NextResponse.json({ config: data, audit: audit ?? [] }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function PUT(request: Request) {
