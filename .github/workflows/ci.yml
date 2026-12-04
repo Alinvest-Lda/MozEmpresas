@@ -159,6 +159,7 @@ jobs:
           psql "$B8_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204160000_b8_t04_publication_orphan_reconciliation.sql
           psql "$B8_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204170000_b8_t05_service_quote_acceptance.sql
           psql "$B8_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204180000_b8_t05_service_request_assignment.sql
+          psql "$B8_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261125124000_f361_support_reasoned_admin_mutations.sql
           psql "$B8_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204190000_b8_t07_support_priority_triage.sql
           psql "$B8_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-t04-storage-governance.sql
 
