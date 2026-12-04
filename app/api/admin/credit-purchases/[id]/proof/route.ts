@@ -41,7 +41,7 @@ export async function GET(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Este pedido não tem comprovativo disponível." }, { status: 404 });
   }
   const [proofOwner, proofFile, ...extraPathParts] = purchase.proof_path.split("/");
-  const proofFileId = proofFile?.replace(/\\.(jpg|png|webp|pdf)$/i, "");
+  const proofFileId = proofFile?.replace(/\.(jpg|png|webp|pdf)$/i, "");
   if (proofOwner !== purchase.requester_user_id || extraPathParts.length > 0 || !proofFileId || !UUID.test(proofFileId)) {
     return NextResponse.json({ error: "Este pedido não tem comprovativo disponível." }, { status: 404 });
   }
