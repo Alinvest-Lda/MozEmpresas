@@ -5,7 +5,9 @@ Updated 26/11/2026. This is a source inventory, not a claim that every event has
 | Domain | Mutations | Audit source | User-facing notification ownership | Admin visibility |
 |---|---|---|---|
 | Accounts/staff | account state, staff access | account/staff governance audit | users/access surfaces |
-| Listings | moderation state | listing lifecycle notification trigger | offers moderation |
+| Business directory governance | ownership transfer, visibility, archive/restore | business_admin_audit_log (F3.56, reasoned immutable history) | **Not wired yet** — define affected-owner recipients for transfer/visibility/archive/restore before implementation | Admin company governance page |
+| Account/profile state | account activation, suspension, deletion request | account_admin_audit_log (F3.49) | account governance notification wiring (F3.40) | account/staff governance surfaces |
+| Listings | moderation state | listing lifecycle notification trigger (F3.57/F3.62) | listing owner notification trigger (F3.58), with moderation reason where available | offers moderation |
 | Opportunities | moderation; application submit/status | opportunity/application event triggers | opportunity moderation; owner history |
 | Partner ads | campaign lifecycle | partner campaign status events | partner advertising history |
 | Business ads | request/promotion status | advertising_admin_events | advertising history |
@@ -23,3 +25,8 @@ Updated 26/11/2026. This is a source inventory, not a claim that every event has
 - A failed source query must not be rendered as an empty queue, zero count, or complete audit history.
 - Payment and campaign activation must depend on verified settlement, not a provider request acknowledgement.
 - This matrix requires implementation review and eventual validation. It does not certify delivery, retries, RLS, or complete event coverage.
+
+
+## 04/12/2026 reconciliation
+
+Business governance has immutable administrative audit and reason-required Super Admin RPCs, but the F3.56 migration does not emit an affected-owner notification. Do not add notifications until recipient semantics are explicit: ownership transfer should distinguish previous and new owner; visibility/archive/restore should notify the current owner. Keep internal reasons private unless product policy explicitly authorizes disclosure. Attachment cleanup remains best-effort; durable recovery is an open implementation item. This matrix remains an inventory, not delivery verification.
