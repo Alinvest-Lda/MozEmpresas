@@ -69,18 +69,28 @@ where bucket_id='publication-media'
 delete from storage.objects
 where bucket_id='listing-media'
   and name='00000000-0000-4000-8000-000000000020/00000000-0000-4000-8000-000000000026/00000000-0000-4000-8000-000000000027-orphan.pdf';
-delete from storage.objects
-where name='00000000-0000-4000-8000-000000000029-recent.pdf';
-delete from storage.objects
-where name='00000000-0000-4000-8000-000000000024-linked.pdf';
-
 reset role;
 
 do $remaining$
 declare v_count integer;
 begin
   select count(*) into v_count from storage.objects;
-  if v_count <> 2 then raise exception 'Recent and referenced objects should remain; found %', v_count; end if;
+  if v_count <> 3 then raise exception 'Both referenced objects and the recent object should remain; found %', v_count; end if;
+  if not exists (
+    select 1 from storage.objects
+    where bucket_id='listing-media'
+      and name like '%00000000-0000-4000-8000-000000000029-recent.pdf'
+  ) then raise exception 'Recent object was incorrectly removed'; end if;
+  if not exists (
+    select 1 from storage.objects
+    where bucket_id='publication-media'
+      and name like '%00000000-0000-4000-8000-000000000022-linked.pdf'
+  ) then raise exception 'Referenced publication attachment was incorrectly removed'; end if;
+  if not exists (
+    select 1 from storage.objects
+    where bucket_id='listing-media'
+      and name like '%00000000-0000-4000-8000-000000000024-linked.pdf'
+  ) then raise exception 'Referenced listing attachment was incorrectly removed'; end if;
   if (select count(*) from public.audit_logs where action='PUBLICATION_ATTACHMENT_ORPHAN_CLEANUP_REQUESTED') <> 1 then
     raise exception 'Cleanup request was not audited';
   end if;
