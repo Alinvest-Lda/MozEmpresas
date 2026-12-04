@@ -10,6 +10,7 @@ create schema if not exists storage;
 create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
 
+create table if not exists auth.users (id uuid primary key);
 create or replace function auth.uid()
 returns uuid
 language sql
@@ -19,7 +20,7 @@ as $function$
 $function$;
 
 create table public.platform_members (
-  user_id uuid primary key,
+  user_id uuid primary key references auth.users(id),
   active boolean not null,
   role text not null
 );
@@ -81,6 +82,19 @@ create table public.notifications (
   resource_id uuid,
   created_at timestamptz not null default now()
 );
+create table public.service_request_admin_events (
+  id uuid primary key default gen_random_uuid(),
+  service_request_id uuid not null references public.service_requests(id) on delete cascade,
+  actor_user_id uuid references auth.users(id) on delete set null,
+  event_type text not null check (event_type in ('STATUS_CHANGED','QUOTE_UPDATED')),
+  old_status text,
+  new_status text,
+  old_requested_price numeric(14,2),
+  new_requested_price numeric(14,2),
+  action_reason text not null check (length(trim(action_reason)) between 8 and 500),
+  created_at timestamptz not null default now()
+);
+alter table public.service_request_admin_events enable row level security;
 create table storage.objects (
   bucket_id text not null,
   name text not null,
