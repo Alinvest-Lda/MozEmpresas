@@ -91,6 +91,8 @@ create table public.support_ticket_events (
   created_at timestamptz not null default now()
 );
 
+grant select on public.support_tickets, public.support_ticket_events to authenticated;
+
 create table public.service_requests (
   id uuid primary key,
   service_id uuid not null,
