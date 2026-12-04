@@ -17,6 +17,18 @@ insert into public.platform_members values
   ('00000000-0000-4000-8000-000000000001','super_admin',true),
   ('00000000-0000-4000-8000-000000000002','super_admin',true);
 
+create or replace function public.admin_save_mpesa_gateway_config(
+  p_config jsonb, p_api_key text default null, p_public_key text default null
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, private, auth, pg_temp
+as $function$
+begin
+  return coalesce(p_config, '{}'::jsonb);
+end;
+$function$;
+
 drop table if exists private.mpesa_gateway_config cascade;
 create table private.mpesa_gateway_config (
   singleton boolean primary key default true,
