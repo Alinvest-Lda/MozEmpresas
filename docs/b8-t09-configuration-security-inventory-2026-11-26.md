@@ -138,3 +138,15 @@ The repository also has one route handler outside `app/api`: `app/auth/confirm/r
 The only Supabase Edge Function in the tree is `supabase/functions/mpesa-sandbox-test/index.ts`. It requires a valid Supabase user JWT plus an active Super Admin membership, loads all gateway values from the service_role-only Vault runtime RPC, hard-restricts the host/environment to Sandbox, and uses a unique test-key ledger to prevent a second C2B POST for the same configured test tuple. GET status queries are not separately rate-limited at the function layer; they are Super Admin-only and do not initiate a payment. A query-rate limit remains a possible hardening item if operational usage warrants it.
 
 The file-level inventory of 27 `lib/**/actions.ts` modules and 94 exported async server actions is maintained in `docs/b8-t09-server-action-inventory-2026-12-04.md`. It records the principal auth boundary for each module and the remaining direct-write/RPC audit gaps. The exhaustive one-row-per-export/per-RPC matrix remains open.
+
+### Partner advertising catalogue price-change audit
+
+The configuration review found a direct catalogue mutation gap: `admin_update_partner_ad_product_credit_price(uuid, integer)` checked Super Admin membership but accepted no reason and created no before/after audit record. The old two-argument RPC has been removed.
+
+Migration `20261204220000_b8_t09_partner_ad_catalog_price_audit.sql` now:
+- Requires an active Super Admin, valid product ID, positive integer or null (to disable credit payment), and an 8–500 character reason.
+- Locks the product row, rejects no-op changes, updates the credit price and records actor, product, previous price, new price, reason and timestamp in `partner_ad_catalog_price_audit` in the same transaction.
+- Enables RLS, permits SELECT only to active Super Admins, denies direct writes to application roles and prevents UPDATE/DELETE through an immutability trigger.
+- Updates the Super Admin form to require a justification and displays the latest catalogue price changes with before/after values, actor and reason.
+
+An isolated PostgreSQL CI fixture now verifies the price transition, disabling transition, actor/reason capture, restricted table grants, immutable history and rejection of a non-Super-Admin caller. This migration has not been applied to a shared or production database.
