@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Input, Select } from "@/components/ui";
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
 import { getSupportTicketTransitions } from "@/lib/support/state-machine";
-import { formatSlaHours, getSupportFirstResponseMetrics } from "@/lib/support/sla";
+import { formatElapsedHours, getSupportFirstResponseMetrics } from "@/lib/support/sla";
 import { assignSupportTicket, replySupportAsStaff, updateSupportTicketPriority, updateSupportTicketStatus } from "@/lib/support/admin-actions";
 import styles from "./suporte.module.css";
 
@@ -86,7 +86,7 @@ export default async function AdminSupport({ searchParams }: { searchParams?: Se
           <article><span>Em atendimento</span><strong>{supportDataError ? "—" : activeCount}</strong><small>Em acompanhamento pelo backoffice</small></article>
           <article><span>A aguardar utilizador</span><strong>{supportDataError ? "—" : waitingCount}</strong><small>Resposta externa pendente</small></article>
           <article><span>Prioridade alta</span><strong>{supportDataError ? "—" : urgentCount}</strong><small>Alta ou urgente, não resolvidos</small></article>
-          <article><span>Sem primeira resposta</span><strong>{awaitingFirstResponse === null ? "—" : awaitingFirstResponse}</strong><small>Pedidos activos ainda sem resposta do backoffice</small></article>
+          <article><span>Sem primeira resposta nesta página</span><strong>{awaitingFirstResponse === null ? "—" : awaitingFirstResponse}</strong><small>Pedidos activos desta página ainda sem resposta do backoffice</small></article>
         </section>
 
         <section className={styles.panel} aria-labelledby="support-filters-title">
@@ -113,7 +113,7 @@ export default async function AdminSupport({ searchParams }: { searchParams?: Se
             return <article className={styles.ticket} key={t.id}>
               <div className={styles.ticketTop}>
                 <div className={styles.ticketIdentity}><div className={styles.ticketTitleLine}><span className={styles.areaTag}>{t.area || "Geral"}</span><span className={styles.ticketDate}>Actualizado {new Date(t.updated_at).toLocaleString("pt-MZ", { dateStyle: "medium", timeStyle: "short" })}</span></div><h3>{t.subject}</h3><p>{profile} <span>·</span> {business}</p><p className={styles.ticketAge}>Aberto há {Math.max(0, Math.floor((Date.now() - new Date(t.created_at).getTime()) / 86400000))} dia(s) · Última actualização há {Math.max(0, Math.floor((Date.now() - new Date(t.updated_at).getTime()) / 86400000))} dia(s)</p>
-                <p className={styles.ticketAge} aria-label="Tempo de primeira resposta">{firstResponseMetrics.completed ? "Primeira resposta após " + formatSlaHours(firstResponseMetrics.responseHours ?? 0) : "A aguardar primeira resposta · " + formatSlaHours(firstResponseMetrics.elapsedHours) + " desde a abertura"}</p></div>
+                <p className={styles.ticketAge} aria-label="Tempo de primeira resposta">{firstResponseMetrics.completed ? "Primeira resposta após " + formatElapsedHours(firstResponseMetrics.responseHours ?? 0) : "A aguardar primeira resposta · " + formatElapsedHours(firstResponseMetrics.elapsedHours) + " desde a abertura"}</p></div>
                 <div className={styles.badges}><span className={`${styles.status} ${styles["status" + statusKey] || ""}`}>{statusLabels[statusKey] || statusKey || "Sem estado"}</span><span className={`${styles.priority} ${["HIGH", "URGENT"].includes(priorityKey) ? styles.priorityHigh : ""}`}>{priorityLabels[priorityKey] || priorityKey}</span></div>
               </div>
               <details className={styles.conversation} open={thread.length > 0}><summary>{thread.length} {thread.length === 1 ? "mensagem" : "mensagens"} no histórico <span>Ver conversa</span></summary><div className={styles.thread}>{thread.length ? thread.map(m => { const isUser = m.sender_role === "USER"; return <div className={`${styles.message} ${isUser ? styles.messageUser : styles.messageStaff}`} key={m.id}><div className={styles.messageMeta}><strong>{isUser ? "Utilizador" : "Backoffice"}</strong><time>{new Date(m.created_at).toLocaleString("pt-MZ", { dateStyle: "medium", timeStyle: "short" })}</time></div><p>{m.body}</p></div>; }) : <p className={styles.noMessages}>Ainda não existem mensagens neste atendimento.</p>}</div></details>
