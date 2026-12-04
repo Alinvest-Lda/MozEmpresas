@@ -14,7 +14,9 @@ begin
   where b.id = new.business_id;
 
   if new.action = 'OWNERSHIP_TRANSFERRED' then
-    if new.old_owner_id is not null and new.old_owner_id is distinct from new.new_owner_id then
+    if new.old_owner_id is not null
+      and new.old_owner_id is distinct from new.new_owner_id
+      and exists (select 1 from public.profiles p where p.id = new.old_owner_id) then
       insert into public.notifications(user_id, type, title, body, resource_type, resource_id)
       values (
         new.old_owner_id,
@@ -26,7 +28,8 @@ begin
       );
     end if;
 
-    if new.new_owner_id is not null then
+    if new.new_owner_id is not null
+      and exists (select 1 from public.profiles p where p.id = new.new_owner_id) then
       insert into public.notifications(user_id, type, title, body, resource_type, resource_id)
       values (
         new.new_owner_id,
@@ -39,7 +42,8 @@ begin
     end if;
 
   elsif new.action in ('VISIBILITY_CHANGED', 'BUSINESS_ARCHIVED', 'BUSINESS_RESTORED')
-    and new.new_owner_id is not null then
+    and new.new_owner_id is not null
+    and exists (select 1 from public.profiles p where p.id = new.new_owner_id) then
     insert into public.notifications(user_id, type, title, body, resource_type, resource_id)
     values (
       new.new_owner_id,
