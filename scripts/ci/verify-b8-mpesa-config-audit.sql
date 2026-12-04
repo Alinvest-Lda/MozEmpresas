@@ -3,6 +3,7 @@ declare
   v_audit private.mpesa_gateway_config_change_audit%rowtype;
   v_count integer;
 begin
+  perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
   perform set_config('app.mpesa_config_change_reason','Configuração inicial de teste',true);
   insert into private.mpesa_gateway_config(
     singleton,environment,api_base_url,c2b_port,status_port,c2b_path,status_path,
