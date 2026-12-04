@@ -167,6 +167,8 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                       {item.resource_type === "SERVICE_REQUEST" ? <Link className={styles.textAction} href="/dashboard/servicos">Abrir serviço <span aria-hidden="true">→</span></Link> : null}
                       {item.resource_type === "SUPPORT_TICKET" ? <Link className={styles.textAction} href={isSuperAdmin ? "/dashboard/admin/suporte" : "/dashboard/suporte#atendimentos"}>Abrir atendimento <span aria-hidden="true">→</span></Link> : null}
                       {item.resource_type === "ORDER" ? <Link className={styles.textAction} href="/dashboard/marketplace?tab=negociacoes">Abrir negociação <span aria-hidden="true">→</span></Link> : null}
+                      {item.type === "ACCOUNT" ? <Link className={styles.textAction} href="/dashboard/conta">Abrir conta <span aria-hidden="true">→</span></Link> : null}
+                      {item.type === "PAYMENT" ? <Link className={styles.textAction} href="/dashboard/financeiro">Abrir financeiro <span aria-hidden="true">→</span></Link> : null}
                       {resourceLink ? <Link className={styles.textAction} href={resourceLink}>Abrir registo <span aria-hidden="true">→</span></Link> : null}
                     </div>
                   </article>
