@@ -47,7 +47,7 @@ export async function updateBusiness(_state:BusinessState,formData:FormData):Pro
  const portfolioInput=Array.from({length:5},(_,index)=>({url:String(formData.get("portfolioImage"+index)||"").trim(),title:String(formData.get("portfolioTitle"+index)||"").trim()})).filter((item)=>item.url);
  if(portfolioInput.some((item)=>!httpUrl.safeParse(item.url).success || item.title.length>120))return{error:"Verifique os endereços e títulos das imagens do portfólio."};
  const seenPortfolioUrls=new Set<string>();
- const portfolio=portfolioInput.filter((item)=>{const key=item.url.toLowerCase();if(seenPortfolioUrls.has(key))return false;seenPortfolioUrls.add(key);return true;});
+ const portfolio=portfolioInput.filter((item)=>{const key=new URL(item.url).toString();if(seenPortfolioUrls.has(key))return false;seenPortfolioUrls.add(key);return true;});
  const {data:previousMedia,error:mediaLoadError}=await supabase.from("business_portfolio_media").select("id").eq("business_id",id);
  if(mediaLoadError)return{error:"Não foi possível carregar o portfólio actual."};
  const {error}=await supabase.from("businesses").update({name:parsed.data.name,description:parsed.data.description||null,category_id:parsed.data.categoryId||null,location:parsed.data.location||null,phone:parsed.data.phone||null,email:parsed.data.email||null,website:parsed.data.website||null,logo_url:parsed.data.logoUrl||null,cover_url:parsed.data.coverUrl||null,is_public:parsed.data.isPublic==="true",updated_at:new Date().toISOString()}).eq("id",id);
