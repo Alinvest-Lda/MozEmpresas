@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 
-import { updatePlatformServiceRequest } from "@/lib/services/actions";
+import { assignPlatformServiceRequest, updatePlatformServiceRequest } from "@/lib/services/actions";
 import AdminAnalytics from "./admin-analytics";
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
 import { redirect } from "next/navigation";
@@ -29,7 +29,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
   const now = new Date();
   const nowIso = now.toISOString();
   const staleCutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-  let serviceRequestsQuery = supabase.from("service_requests").select("id,status,requested_price,currency,notes,created_at,updated_at,requester_user_id,requester_business_id,platform_services(name),businesses:requester_business_id(name)").order("created_at", { ascending: false }).limit(30);
+  let serviceRequestsQuery = supabase.from("service_requests").select("id,status,requested_price,currency,notes,created_at,updated_at,requester_user_id,requester_business_id,assigned_to,assigned_at,platform_services(name),businesses:requester_business_id(name)").order("created_at", { ascending: false }).limit(30);
   if (staleOnly) serviceRequestsQuery = serviceRequestsQuery.in("status", ["REQUESTED", "UNDER_REVIEW", "QUOTED", "ACCEPTED", "IN_PROGRESS"]).lt("updated_at", staleCutoff);
   const [
     requestsResult,
@@ -58,6 +58,8 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
     supabase.from("partner_ad_campaigns").select("id", { count: "exact", head: true }).eq("status", "ACTIVE").lt("ends_at", nowIso),
     supabase.from("service_requests").select("id", { count: "exact", head: true }).in("status", ["REQUESTED", "UNDER_REVIEW", "QUOTED", "ACCEPTED", "IN_PROGRESS"]).lt("updated_at", staleCutoff),
   ]);
+  const { data: platformStaff, error: platformStaffError } = await supabase.rpc("admin_list_platform_staff_governance");
+  const staffNames = new Map((platformStaff ?? []).map((staff) => [staff.user_id, staff.full_name]));
   const requests = requestsResult.data;
   const newRequests = newRequestsResult.count;
   const reviewRequests = reviewRequestsResult.count;
@@ -81,7 +83,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
   );
   const serviceRequestIds = (requests ?? []).map((request) => request.id);
   const { data: serviceAdminEvents, error: serviceAdminEventsError } = serviceRequestIds.length
-    ? await supabase.from("service_request_admin_events").select("id,service_request_id,event_type,old_status,new_status,old_requested_price,new_requested_price,action_reason,created_at").in("service_request_id", serviceRequestIds).order("created_at", { ascending: false })
+    ? await supabase.from("service_request_admin_events").select("id,service_request_id,event_type,old_status,new_status,old_requested_price,new_requested_price,old_assigned_to,new_assigned_to,action_reason,created_at").in("service_request_id", serviceRequestIds).order("created_at", { ascending: false })
     : { data: [], error: null };
   const serviceEventsByRequest = new Map<string, typeof serviceAdminEvents>();
   for (const event of serviceAdminEvents ?? []) {
@@ -161,7 +163,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
               <span>Última actualização: {new Date(request.updated_at || request.created_at).toLocaleDateString("pt-MZ")}</span>
             </div>
             <p>{request.notes || "Sem observações adicionais."}</p>
-            {serviceAdminEventsError ? <p className="notice" role="alert">O histórico administrativo deste pedido não está disponível.</p> : <details><summary>Histórico de decisões · {(serviceEventsByRequest.get(request.id) ?? []).length} evento(s)</summary>{(serviceEventsByRequest.get(request.id) ?? []).map((event) => <p key={event.id}>{event.event_type === "STATUS_CHANGED" ? `${event.old_status} → ${event.new_status}` : "Orçamento actualizado"} · {new Date(event.created_at).toLocaleString("pt-MZ")}<br />Motivo: {event.action_reason}</p>)}</details>}
+            {serviceAdminEventsError ? <p className="notice" role="alert">O histórico administrativo deste pedido não está disponível.</p> : <details><summary>Histórico de decisões · {(serviceEventsByRequest.get(request.id) ?? []).length} evento(s)</summary>{(serviceEventsByRequest.get(request.id) ?? []).map((event) => <p key={event.id}>{event.event_type === "STATUS_CHANGED" ? `${event.old_status} → ${event.new_status}` : event.event_type === "ASSIGNEE_CHANGED" ? `Responsável: ${event.old_assigned_to ? staffNames.get(event.old_assigned_to) || "Anterior" : "Sem responsável"} → ${event.new_assigned_to ? staffNames.get(event.new_assigned_to) || "Novo responsável" : "Sem responsável"}` : "Orçamento actualizado"} · {new Date(event.created_at).toLocaleString("pt-MZ")}<br />Motivo: {event.action_reason}</p>)}</details>}
             <form action={async (formData) => { "use server"; const outcome = await updatePlatformServiceRequest(formData); redirect(`/dashboard/admin?result=${"error" in outcome ? "error" : "success"}&action=service`); }} className="admin-request-form">
               <input type="hidden" name="requestId" value={request.id} />
               <Field label="Estado" htmlFor={`request-status-${request.id}`}>
@@ -174,6 +176,23 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
               <p className="muted wide">A descrição enviada pelo solicitante é preservada durante as actualizações de estado e orçamento.</p>
               <Button variant="primary" type="submit">Actualizar pedido</Button>
             </form>
+            {platformStaffError ? <p className="notice" role="alert">A lista de responsáveis não está disponível; a atribuição foi desactivada.</p> : (
+              <form action={assignPlatformServiceRequest} className="admin-request-form">
+                <input type="hidden" name="requestId" value={request.id} />
+                <Field label="Responsável interno" htmlFor={`request-assignee-${request.id}`}>
+                  <Select id={`request-assignee-${request.id}`} name="assigneeId" defaultValue={request.assigned_to ?? ""}>
+                    <option value="">Sem responsável</option>
+                    {(platformStaff ?? []).filter((staff) => staff.active && staff.role === "super_admin").map((staff) => (
+                      <option value={staff.user_id} key={staff.user_id}>{staff.full_name}</option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Justificação da atribuição (mín. 8 caracteres)" htmlFor={`request-assignment-reason-${request.id}`}>
+                  <Input id={`request-assignment-reason-${request.id}`} name="assignmentReason" required minLength={8} maxLength={500} placeholder="Motivo da atribuição ou remoção" />
+                </Field>
+                <Button variant="secondary" type="submit">Guardar responsável</Button>
+              </form>
+            )}
           </article>;
         }) : <div className="admin-request-empty"><strong>Nenhum pedido de serviço recebido.</strong><span>Quando uma empresa solicitar um add-on, o pedido aparecerá aqui.</span></div>}
       </div>
