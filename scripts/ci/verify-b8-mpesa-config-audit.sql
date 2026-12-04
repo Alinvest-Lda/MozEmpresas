@@ -88,7 +88,7 @@ begin
 
   perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
   select count(*) into v_count from public.admin_list_mpesa_gateway_config_changes(10);
-  if v_count <> 2 then raise exception 'MPESA_CONFIG_AUDIT_READ_RPC_INVALID'; end if;
+  if v_count <> 3 then raise exception 'MPESA_CONFIG_AUDIT_READ_RPC_INVALID'; end if;
 
   perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000099',true);
   begin
