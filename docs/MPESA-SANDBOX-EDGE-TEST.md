@@ -6,15 +6,13 @@
 **JWT verification:** enabled  
 **Scope:** one fixed Sandbox C2B test only.
 
-## Fixed test
+## Controlled Sandbox test
 
-- Customer MSISDN: `258842553641`
-- Amount: `500` MZN
-- Service Provider Code: `902809`
-- C2B Single Stage: `https://api.sandbox.vm.co.mz:18352/ipg/v1x/c2bPayment/singleStage/`
-- Query status: `https://api.sandbox.vm.co.mz:18353/ipg/v1x/queryTransactionStatus/`
+- Customer MSISDN, amount and Service Provider Code are read from the Super Admin M-Pesa configuration stored in the private database/Vault; they are not hard-coded in this function or supplied by the caller.
+- Gateway host is restricted to `api.sandbox.vm.co.mz`; ports and paths are read from the same manual configuration.
+- The Sandbox test toggle must be enabled in the Super Admin configuration before the function will run.
 
-The endpoint does not accept a caller-supplied MSISDN, amount, shortcode, URL, or payment body. It requires a valid Supabase user JWT and an active `platform_members` row with role `super_admin`. A unique database test key is reserved before sending the provider request, so repeated POSTs cannot issue a second payment request. An ambiguous timeout is recorded as UNKNOWN and must be reconciled with GET; do not retry POST.
+The endpoint does not accept a caller-supplied MSISDN, amount, shortcode, URL, or payment body. It requires a valid Supabase user JWT and an active `platform_members` row with role `super_admin`. A unique database test key is reserved before sending the provider request, so repeated POSTs cannot issue a second payment request for the same configured test tuple. An ambiguous timeout is recorded as UNKNOWN and must be reconciled with GET; do not retry POST.
 
 ## Configuration source
 
