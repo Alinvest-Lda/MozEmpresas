@@ -11,9 +11,24 @@ export async function createBusiness(_state:BusinessState,formData:FormData):Pro
  const parsed=schema.safeParse({name:formData.get("name"),description:formData.get("description")||undefined,categoryId:formData.get("categoryId")||"",location:formData.get("location")||undefined,phone:formData.get("phone")||undefined,email:formData.get("email")||"",website:formData.get("website")||"",logoUrl:formData.get("logoUrl")||"",coverUrl:formData.get("coverUrl")||"",isPublic:formData.get("isPublic")||"true"});
  if(!parsed.success)return{error:"Verifique os dados introduzidos."};
  const context=await requireNormalAccount(); const supabase=context.supabase; const user=context.user; if(!user)redirect("/login");
- let slug=slugify(parsed.data.name); const {data:existing}=await supabase.from("businesses").select("id").eq("slug",slug).maybeSingle(); if(existing)slug=slug+"-"+crypto.randomUUID().slice(0,8);
+ const base=slugify(parsed.data.name)||"empresa";
+ const fingerprintInput=JSON.stringify([user.id,parsed.data.name,parsed.data.description||null,parsed.data.categoryId||null,parsed.data.location||null,parsed.data.phone||null,parsed.data.email||null,parsed.data.website||null,parsed.data.logoUrl||null,parsed.data.coverUrl||null,parsed.data.isPublic]);
+ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(fingerprintInput));
+ const fingerprint=Array.from(new Uint8Array(digest),(byte)=>byte.toString(16).padStart(2,"0")).join("").slice(0,12);
+ const submissionWindow=Math.floor(Date.now()/60_000);
+ const slug=base+"-"+fingerprint+"-"+submissionWindow;
  const {data:business,error}=await supabase.from("businesses").insert({owner_id:user.id,name:parsed.data.name,slug,description:parsed.data.description||null,category_id:parsed.data.categoryId||null,location:parsed.data.location||null,phone:parsed.data.phone||null,email:parsed.data.email||null,website:parsed.data.website||null,logo_url:parsed.data.logoUrl||null,cover_url:parsed.data.coverUrl||null,is_public:parsed.data.isPublic==="true"}).select("id").single();
- if(error||!business)return{error:"Não foi possível criar a empresa."};
+ if(error||!business){
+  if(error?.code==="23505"){
+   const {data:existing}=await supabase.from("businesses").select("id").eq("owner_id",user.id).eq("slug",slug).maybeSingle();
+   if(existing){
+    const {error:recoveryError}=await supabase.from("business_members").upsert({business_id:existing.id,user_id:user.id,role:"owner"},{onConflict:"business_id,user_id"});
+    if(recoveryError)return{error:"A empresa já existe, mas não foi possível confirmar a associação do proprietário."};
+    revalidatePath("/empresas"); revalidatePath("/dashboard"); redirect("/dashboard/empresas");
+   }
+  }
+  return{error:"Não foi possível criar a empresa."};
+ }
  const {error:memberError}=await supabase.from("business_members").insert({business_id:business.id,user_id:user.id,role:"owner"});
  if(memberError)return{error:"A empresa foi criada, mas não foi possível concluir a associação do proprietário."};
  revalidatePath("/empresas"); revalidatePath("/dashboard"); redirect("/dashboard/empresas");
