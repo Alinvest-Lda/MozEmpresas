@@ -50,3 +50,44 @@ Source review on `closure/m1-b8` confirms the following implemented controls in 
 6. Obtain the deployment owner's environment-variable name inventory and verify deployment configuration through authorized provider controls; do not attempt to read or reproduce secret values.
 
 No production migration, configuration write, secret read, deployment or merge was performed during this source review.
+
+## T09 implementation tranche — API and Storage review (04/12/2026)
+
+### API route inventory reviewed
+
+The recursive repository tree contains eight App Router API route handlers:
+
+| Route | Controls verified in source | Remaining note |
+|---|---|---|
+| `/api/admin/credit-purchases/[id]/proof` | Super Admin check; UUID validation; private Storage object signed for 60 seconds; private/no-store redirect | Added independent 20 reads / 60 seconds rate limit after authorization. Runtime provider verification remains pending. |
+| `/api/admin/financial-audit-actions` | Super Admin check; separate 60 read / 20 write limits per 60 seconds; 16 KiB declared write bound; strict identifiers/states and field lengths; reason/evidence required for terminal decisions | No separate application-level audit beyond the guarded financial-audit RPC/history. |
+| `/api/admin/integrations/mpesa` | Super Admin check; 60 reads / 20 writes per 60 seconds; 16 KiB write bound; shape validation; no-store; secret values not returned | Configuration audit must be verified in the underlying Vault/RPC path. |
+| `/api/admin/storage/publication-orphans` | Super Admin check; database-backed scan/cleanup limits (20 scans / 5 cleanups per window); bounded body and batch; bucket/path allowlist; fresh eligibility check; cleanup audit | The route is narrowly scoped to two buckets; it is not a general Storage administration interface. |
+| `/api/ads/decision` | 30 requests / 60 seconds; 16 KiB actual and declared body bounds; schema, surface/slot validation; observability wrapper | Public/visitor endpoint; no user session required for ad selection. |
+| `/api/ads/event` | 60 requests / 60 seconds; 16 KiB actual and declared body bounds; schema and campaign eligibility validation; atomic/idempotent event RPC; observability wrapper | Public/visitor endpoint; no user session required for event capture. |
+| `/api/contactos` | 5 requests / 60 seconds; Zod validation; observability wrapper | Confirm actual body byte limit and abuse controls beyond IP rate limiting in a later route-level hardening pass. |
+| `/api/publicidade` | 5 requests / 60 seconds; 16 KiB actual and declared body bounds; schema and targeting limits; observability wrapper | Public lead-intake endpoint; no user session required. |
+
+The proof-download endpoint previously had no route-level rate limit. Commit `799041431465e9acfcd265a4ec928f367550de3c` adds the independent `admin-credit-proof-read` limit (20 requests / 60 seconds), applied only after the Super Admin check. The signed URL remains short-lived and the redirect remains private/no-store.
+
+This is a complete inventory of the eight `app/api/**/route.ts` handlers found in the current tree, not a complete inventory of every server action or database RPC. Server actions and privileged RPCs still need a separate exhaustive cross-reference.
+
+### Storage policy evidence reviewed
+
+- `listing-media` is explicitly configured as a **public** bucket. Its object insert/delete policies require the first folder segment to equal the authenticated user's ID. Listing attachment metadata is publicly readable; owner insert/delete policies are tied to ownership of the listing. A later migration adds a Super Admin SELECT policy and a DELETE policy restricted to objects older than 24 hours that have no matching attachment row.
+- `partner-documents` is explicitly configured as **private**, with a 10 MiB size limit and a MIME allowlist. Source policies permit Super Admin read/upload and deletion only when no matching partner-document row exists. Signed-link issuance is separately audited in `partner_document_access_audit`; the audit stores actor, document/account identifiers, event type, expiry duration and timestamp, and is immutable.
+- `payment-proofs` has a 10 MiB size limit and MIME allowlist in the upload-hardening migration. The admin proof route obtains a 60-second signed URL through the server-only service-role client. The bucket's complete read/insert/update/delete policy set still needs to be reconciled against its creation migration and current non-production Storage catalog.
+- `publication-media` is included in the Super Admin inspection and 24-hour orphan-delete policies. Its bucket visibility and full upload/read/update/delete policy set were not established by the migrations inspected in this tranche and remain open.
+
+No Storage policy was changed in this tranche. Public visibility for `listing-media` is intentional in the existing schema and must not be changed without an explicit product decision because published listing images depend on public delivery.
+
+### Still open after this tranche
+
+1. Complete a source-to-database inventory of every server action and privileged RPC, including role guard, input constraints, audit coverage and failure semantics.
+2. Reconcile the complete Storage policy matrix for all buckets, especially `publication-media` and `payment-proofs`, using the actual non-production Storage catalog as well as migration history.
+3. Verify configuration-write audit coverage for M-Pesa Vault settings, feature flags, catalogue rows and any remaining integration settings.
+4. Complete system-level error reporting and operational review; no telemetry vendor or automatic notification retry has been introduced.
+5. Verify deployment environment-variable names with the deployment owner through authorized configuration metadata; no secret values are to be read or copied.
+6. Execute controlled non-production upload/download/delete tests before declaring Storage governance closed.
+
+Commit `799041431465e9acfcd265a4ec928f367550de3c` contains the API proof-download rate-limit correction. CI for the preceding source snapshot `8eb11af74aefcfd0106959b548dafc38d1c44733` passed all five jobs (advertising bank-transfer lifecycle, migration hardening, validate/build, advertising lifecycle and advertising event atomicity). The new rate-limit commit requires its own CI run before its validation can be claimed.
