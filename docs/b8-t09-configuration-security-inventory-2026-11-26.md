@@ -103,3 +103,7 @@ The original M-Pesa configuration audit captured actor, environment and changed-
 - This ledger supplements the earlier metadata-only audit table; it does not expose secret values or add an administrative read UI. Runtime verification against the actual Supabase Vault deployment remains a release gate.
 
 The route inventory and Storage findings above remain unchanged. The proof-download rate-limit change and this audit migration are source changes only; they have not been applied to any shared or production database.
+
+### Public contact request body bound
+
+The public contact endpoint previously parsed JSON without a byte limit. It now uses `lib/security/request-body.ts` to reject declared or streamed bodies above 16 KiB before JSON schema validation. The helper has unit coverage for valid JSON, malformed/empty input, declared oversize and actual streamed oversize (`tests/request-body.test.ts`). This closes the request-body bound for the contact endpoint without changing its existing 5 requests / 60 seconds rate limit.
