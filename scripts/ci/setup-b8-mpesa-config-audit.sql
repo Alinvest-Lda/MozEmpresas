@@ -25,6 +25,9 @@ security definer
 set search_path = public, private, auth, pg_temp
 as $function$
 begin
+  update private.mpesa_gateway_config
+  set updated_by = auth.uid(), updated_at = now()
+  where singleton = true;
   return coalesce(p_config, '{}'::jsonb);
 end;
 $function$;
