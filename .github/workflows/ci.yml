@@ -173,6 +173,7 @@ jobs:
           psql "$B8_MPESA_AUDIT_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204210000_b8_t09_mpesa_config_before_after_audit.sql
           psql "$B8_MPESA_AUDIT_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204240000_b8_t09_mpesa_audit_read_rpc.sql
           psql "$B8_MPESA_AUDIT_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204250000_b8_t09_mpesa_credential_rotation_audit.sql
+          psql "$B8_MPESA_AUDIT_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204260000_b8_t09_mpesa_configuration_reason.sql
           psql "$B8_MPESA_AUDIT_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-mpesa-config-audit.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_partner_catalog_audit_ci"
           B8_PARTNER_CATALOG_DATABASE_URL="${DATABASE_URL%/*}/b8_partner_catalog_audit_ci"
