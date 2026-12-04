@@ -164,6 +164,7 @@ export default async function PartnerAccessAdmin({ searchParams }: { searchParam
                         <option value="">Sem associação (M-Pesa)</option>
                         {(businesses??[]).map((business:any)=><option key={business.id} value={business.id}>{business.name}</option>)}
                       </Select>
+                      <input name="reason" required minLength={8} maxLength={500} placeholder="Justificação obrigatória"/>
                       <button type="submit">Guardar</button>
                     </form>
                   </td>
