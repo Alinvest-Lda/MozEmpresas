@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 type Orphan = {
+  bucket_id: "publication-media" | "listing-media";
   storage_path: string;
   created_at: string;
   size_bytes: number | null;
@@ -45,22 +46,28 @@ export default function PublicationOrphanCleanup() {
 
   useEffect(() => { void scan(); }, [scan]);
 
-  const toggle = (path: string) => {
-    setSelected((current) => current.includes(path)
-      ? current.filter((item) => item !== path)
-      : [...current, path]);
+  const objectKey = (item: Orphan) => item.bucket_id + ":" + item.storage_path;
+
+  const toggle = (item: Orphan) => {
+    const key = objectKey(item);
+    setSelected((current) => current.includes(key)
+      ? current.filter((value) => value !== key)
+      : [...current, key]);
   };
 
   const clean = async () => {
     if (!selected.length || cleaning) return;
     if (!window.confirm("Eliminar definitivamente os " + selected.length + " ficheiro(s) seleccionado(s)? A operação será registada na auditoria.")) return;
+    const selectedObjects = items
+      .filter((item) => selected.includes(objectKey(item)))
+      .map(({ bucket_id, storage_path }) => ({ bucket_id, storage_path }));
     setCleaning(true);
     setMessage("");
     try {
       const response = await fetch("/api/admin/storage/publication-orphans", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ confirm: true, storage_paths: selected }),
+        body: JSON.stringify({ confirm: true, objects: selectedObjects }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Não foi possível concluir a limpeza.");
@@ -78,8 +85,8 @@ export default function PublicationOrphanCleanup() {
       <div className="dashboard-section-head">
         <div>
           <span className="dashboard-kicker">Integridade do armazenamento</span>
-          <h2>Anexos órfãos de oportunidades</h2>
-          <p>Compara os objectos do bucket de publicações com os registos da base de dados. Só apresenta ficheiros com mais de 24 horas e sem referência activa.</p>
+          <h2>Anexos órfãos de publicações e ofertas</h2>
+          <p>Compara os buckets de oportunidades e marketplace com os respectivos registos na base de dados. Só apresenta ficheiros com mais de 24 horas e sem referência activa.</p>
         </div>
         <button className="btn secondary" type="button" onClick={() => void scan()} disabled={loading || cleaning}>
           {loading ? "A consultar…" : "Actualizar consulta"}
@@ -93,10 +100,11 @@ export default function PublicationOrphanCleanup() {
         <>
           <div className="table-wrap">
             <table className="admin-table">
-              <thead><tr><th><span className="sr-only">Seleccionar</span></th><th>Ficheiro</th><th>Data de envio</th><th>Tamanho</th></tr></thead>
+              <thead><tr><th><span className="sr-only">Seleccionar</span></th><th>Armazenamento</th><th>Ficheiro</th><th>Data de envio</th><th>Tamanho</th></tr></thead>
               <tbody>{items.map((item) => (
-                <tr key={item.storage_path}>
-                  <td><input type="checkbox" checked={selected.includes(item.storage_path)} onChange={() => toggle(item.storage_path)} aria-label={"Seleccionar " + item.storage_path} /></td>
+                <tr key={objectKey(item)}>
+                  <td><input type="checkbox" checked={selected.includes(objectKey(item))} onChange={() => toggle(item)} aria-label={"Seleccionar " + item.storage_path} /></td>
+                  <td>{item.bucket_id}</td>
                   <td><code>{item.storage_path}</code></td>
                   <td>{new Date(item.created_at).toLocaleString("pt-MZ")}</td>
                   <td>{formatBytes(item.size_bytes)}</td>
