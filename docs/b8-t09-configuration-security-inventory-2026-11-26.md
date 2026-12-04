@@ -150,3 +150,9 @@ Migration `20261204220000_b8_t09_partner_ad_catalog_price_audit.sql` now:
 - Updates the Super Admin form to require a justification and displays the latest catalogue price changes with before/after values, actor and reason.
 
 An isolated PostgreSQL CI fixture now verifies the price transition, disabling transition, actor/reason capture, restricted table grants, immutable history and rejection of a non-Super-Admin caller. This migration has not been applied to a shared or production database.
+
+### Partner business/wallet association audit
+
+A second catalogue-adjacent configuration write was found in `admin_link_partner_business`: the function already required an active Super Admin and the partner-account lifecycle trigger captured before/after state, but the action did not require an operator reason, so the audit trigger fell back to a generic message.
+
+Migration `20261204230000_b8_t09_partner_business_link_reason.sql` replaces the two-argument RPC with a three-argument version, requires an 8–500 character reason, locks the partner-account row, rejects no-op changes and sets the transaction-local audit reason before updating the association. The existing immutable `partner_relationship_audit` trigger then captures actor, before/after state and the actual reason in the same transaction. The Super Admin form now requires the reason. An isolated PostgreSQL CI fixture verifies the audit record, short-reason rejection, no-op rejection, non-Super-Admin denial and removal of the legacy RPC signature.
