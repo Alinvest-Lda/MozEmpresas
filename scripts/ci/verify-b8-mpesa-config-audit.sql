@@ -1,0 +1,56 @@
+do $verify$
+declare
+  v_audit private.mpesa_gateway_config_change_audit%rowtype;
+  v_count integer;
+begin
+  insert into private.mpesa_gateway_config(
+    singleton,environment,api_base_url,c2b_port,status_port,c2b_path,status_path,
+    origin,service_provider_code,response_url,timeout_ms,sandbox_test_enabled,
+    sandbox_test_msisdn,sandbox_test_amount,api_key_secret_id,public_key_secret_id,
+    configured,updated_by
+  ) values (
+    true,'sandbox','http://api.sandbox.vm.co.mz',18352,18353,
+    '/ipg/v1x/c2bPayment/singleStage/','/ipg/v1x/queryTransactionStatus/',
+    'developer.mpesa.vm.co.mz','171717',null,15000,false,null,10,
+    gen_random_uuid(),gen_random_uuid(),true,'00000000-0000-4000-8000-000000000001'
+  );
+
+  update private.mpesa_gateway_config
+  set environment='production',api_base_url='https://gateway.example.test',
+      updated_by='00000000-0000-4000-8000-000000000002',updated_at=now()
+  where singleton=true;
+
+  select * into v_audit
+  from private.mpesa_gateway_config_change_audit
+  where operation='UPDATE'
+  order by id desc limit 1;
+
+  if v_audit.actor_user_id <> '00000000-0000-4000-8000-000000000002'
+     or v_audit.before_config->>'environment' <> 'sandbox'
+     or v_audit.after_config->>'environment' <> 'production'
+     or not ('environment'=any(v_audit.changed_fields))
+     or v_audit.before_config ? 'api_key_secret_id'
+     or v_audit.before_config ? 'public_key_secret_id'
+     or v_audit.after_config ? 'api_key_secret_id'
+     or v_audit.after_config ? 'public_key_secret_id' then
+    raise exception 'MPESA_CONFIG_BEFORE_AFTER_AUDIT_INVALID';
+  end if;
+
+  select count(*) into v_count from private.mpesa_gateway_config_change_audit;
+  if v_count <> 2 then raise exception 'MPESA_CONFIG_AUDIT_EVENT_COUNT_INVALID'; end if;
+
+  begin
+    update private.mpesa_gateway_config_change_audit set changed_fields='{}';
+    raise exception 'MPESA_CONFIG_AUDIT_UPDATE_WAS_ALLOWED';
+  exception when check_violation then
+    if sqlerrm <> 'MPESA_CONFIGURATION_AUDIT_IMMUTABLE' then raise; end if;
+  end;
+
+  begin
+    delete from private.mpesa_gateway_config_change_audit;
+    raise exception 'MPESA_CONFIG_AUDIT_DELETE_WAS_ALLOWED';
+  exception when check_violation then
+    if sqlerrm <> 'MPESA_CONFIGURATION_AUDIT_IMMUTABLE' then raise; end if;
+  end;
+end;
+$verify$;
