@@ -158,3 +158,41 @@ A second catalogue-adjacent configuration write was found in `admin_link_partner
 Migration `20261204230000_b8_t09_partner_business_link_reason.sql` replaces the two-argument RPC with a three-argument version, requires an 8–500 character reason, locks the partner-account row, rejects no-op changes and sets the transaction-local audit reason before updating the association. The existing immutable `partner_relationship_audit` trigger then captures actor, before/after state and the actual reason in the same transaction. The Super Admin form now requires the reason. An isolated PostgreSQL CI fixture verifies the audit record, short-reason rejection, no-op rejection, non-Super-Admin denial and removal of the legacy RPC signature.
 
 The M-Pesa audit is now operationally reviewable: `admin_list_mpesa_gateway_config_changes` returns at most 100 entries to active Super Admins, the API GET returns the latest 30, and the configuration page displays actor, timestamp, changed fields and secret-free before/after snapshots. A follow-up trigger change also records `api_key` / `public_key` rotation flags by comparing Vault secret identifiers internally, while keeping those identifiers and all credential values out of the audit snapshots and browser response. CI verifies the read-RPC role guard and that a Vault key rotation is represented only by a changed-field flag.
+
+### Live Supabase verification — read-only snapshot (04/12/2026)
+
+The connected Supabase project `MozEmpresas` (`zikjvjzbbfzrelbkaaci`) is `ACTIVE_HEALTHY`, PostgreSQL 17.6.1. The following checks were run read-only against the live project; no SQL mutation, migration application, credential read, or configuration write was performed.
+
+**Live Storage bucket catalogue**
+
+| Bucket | Public | Size limit | Effective object policies observed |
+|---|---:|---:|---|
+| `listing-media` | Yes | 10 MiB | Authenticated upload/delete restricted to first path segment = `auth.uid()`. Public downloads are expected because the bucket is public. |
+| `publication-media` | Yes | 10 MiB | Authenticated upload/delete restricted to first path segment = `auth.uid()`. Public downloads are expected because the bucket is public. |
+| `partner-documents` | No | 10 MiB | Active Super Admin read/upload; Super Admin delete only for objects without a matching `partner_documents.storage_path`. |
+| `payment-proofs` | No | 10 MiB | Authenticated read/upload restricted to the requester's UUID folder. No authenticated update/delete policy was present in the live policy catalogue. |
+
+The live bucket MIME allowlists were also read and match the repository's intended formats: image/document types for listing and publication media, PDF/Office/image for partner documents, and image/PDF for payment proofs. No object names, file contents, signed URLs or credentials were queried.
+
+**Storage governance discrepancy to reconcile before release**
+
+The live catalogue does not yet contain the new B8 T04 Super Admin Storage inspection/delete policies for `publication-media` and `listing-media`. Those policies are defined in branch migration `20261204160000_b8_t04_publication_orphan_reconciliation.sql`; the migration is not applied to the live project. The branch API's cleanup route uses the authenticated Super Admin Supabase client and expects those policies to permit bounded orphan deletion. Therefore the branch implementation must not be treated as operational in the live project until the migration is applied in the approved non-production/release process and verified. The existing public-bucket status is intentional; public delivery bypasses object SELECT RLS for public buckets, while upload/delete remain owner-scoped.
+
+**Live migration state**
+
+The latest migration recorded by the live project is `20261128140808_f415_harden_bank_transfer_confirmation_search_path`. All B8 migrations dated 04/12/2026 remain branch-only. This confirms that the new notification ledger, configuration audit tables/RPCs, catalogue audit and partner-link reason changes are not yet present in the live schema.
+
+**Live Supabase security advisor snapshot**
+
+- Security advisor check completed with **0 critical findings**.
+- Warning findings include 4 anonymous-executable `SECURITY DEFINER` functions and 64 authenticated-executable `SECURITY DEFINER` functions. The four anonymous functions are `get_ad_decision`, `home_ad_slots`, `partner_access_validate` and `record_ad_interest`. The first/last are called by the rate-limited advertising API route but are also directly callable via PostgREST; direct RPC calls can bypass route-level limits. This needs explicit abuse-control review, not blanket revocation, because these functions support public advertising.
+- The authenticated-executable set includes privileged RPCs that have their own active Super Admin checks, as well as tenant helper functions that scope data through `current_partner_account_id()`. Advisor warnings are not by themselves proof of an authorization bypass. The live function-source review confirmed active Super Admin checks in the reviewed admin operations; a full per-function grant/guard audit remains open.
+- Auth leaked-password protection is disabled in the live project. This is an account-level security setting and has not been changed in this code tranche; the project owner should decide whether to enable it.
+
+**Live migration drift and pending branch changes**
+
+The live project still exposes the old two-argument `admin_link_partner_business(uuid,uuid)` and old two-argument `admin_update_partner_ad_product_credit_price(uuid,integer)` RPCs, whereas the branch replaces them with reasoned signatures and immutable audit records. The live M-Pesa save RPC also remains the original three-argument signature until the new reason-enforcement migration is applied. Do not run the new branch UI against the live schema before the corresponding migrations are approved and applied; the updated app calls the new signatures.
+
+### M-Pesa configuration reason control
+
+Migration `20261204260000_b8_t09_mpesa_configuration_reason.sql` moves the original Vault-writing RPC into the private schema, exposes only a Super Admin-guarded wrapper requiring an 8–500 character reason, and records that reason alongside the immutable redacted before/after audit. The Super Admin configuration page now requires and displays the reason. The trigger blocks any configuration write that lacks the transaction-local reason. CI covers the wrapper's reason check, removal of the old public RPC signature, Vault rotation flags, audit visibility and immutability. This is branch-only until the release owner approves the migration.
