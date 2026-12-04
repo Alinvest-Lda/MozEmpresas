@@ -5,7 +5,7 @@ import { Input, Select } from "@/components/ui";
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
 import { getSupportTicketTransitions } from "@/lib/support/state-machine";
 import { formatSlaHours, getSupportFirstResponseSla } from "@/lib/support/sla";
-import { assignSupportTicket, replySupportAsStaff, updateSupportTicketStatus } from "@/lib/support/admin-actions";
+import { assignSupportTicket, replySupportAsStaff, updateSupportTicketPriority, updateSupportTicketStatus } from "@/lib/support/admin-actions";
 import styles from "./suporte.module.css";
 
 const areas = ["", "Técnico", "Comercial", "Conta e acessos", "Pagamentos e créditos", "Publicidade", "Serviços MozEmpresas"];
@@ -118,6 +118,14 @@ export default async function AdminSupport({ searchParams }: { searchParams?: Se
               </div>
               <details className={styles.conversation} open={thread.length > 0}><summary>{thread.length} {thread.length === 1 ? "mensagem" : "mensagens"} no histórico <span>Ver conversa</span></summary><div className={styles.thread}>{thread.length ? thread.map(m => { const isUser = m.sender_role === "USER"; return <div className={`${styles.message} ${isUser ? styles.messageUser : styles.messageStaff}`} key={m.id}><div className={styles.messageMeta}><strong>{isUser ? "Utilizador" : "Backoffice"}</strong><time>{new Date(m.created_at).toLocaleString("pt-MZ", { dateStyle: "medium", timeStyle: "short" })}</time></div><p>{m.body}</p></div>; }) : <p className={styles.noMessages}>Ainda não existem mensagens neste atendimento.</p>}</div></details>
               <form action={assignSupportTicket} className={styles.moderationForm}><input type="hidden" name="ticket_id" value={t.id} /><label><span>Responsável interno</span><Select name="assigned_to" defaultValue={t.assigned_to || ""}><option value="">Sem responsável atribuído</option>{staff.map(person => <option key={person.id} value={person.id}>{person.full_name || person.id.slice(0,8)}</option>)}</Select></label><label><span>Motivo da alteração (mín. 8 caracteres)</span><Input name="reason" required minLength={8} maxLength={500} placeholder="Justifique a atribuição ou remoção" /></label><button className="btn secondary" type="submit">Guardar responsável</button></form>
+              <form action={updateSupportTicketPriority} className={styles.moderationForm}>
+                <input type="hidden" name="ticket_id" value={t.id} />
+                <label><span>Prioridade</span><Select name="priority" defaultValue={priorityKey}>
+                  {["LOW","NORMAL","MEDIUM","HIGH","URGENT"].map(value => <option key={value} value={value}>{priorityLabels[value]}</option>)}
+                </Select></label>
+                <label><span>Motivo da alteração de prioridade (mín. 8 caracteres)</span><Input name="reason" required minLength={8} maxLength={500} placeholder="Justifique a prioridade seleccionada" /></label>
+                <button className="btn secondary" type="submit">Actualizar prioridade</button>
+              </form>
               <details className={styles.conversation}><summary>Histórico de alterações <span>{(events ?? []).filter(e => e.ticket_id === t.id).length} evento(s)</span></summary><div className={styles.thread}>{(events ?? []).filter(e => e.ticket_id === t.id).map(e => <div className={styles.message} key={e.id}><div className={styles.messageMeta}><strong>{e.event_type === "CREATED" ? "Atendimento criado" : e.event_type === "STATUS_CHANGED" ? "Estado alterado" : e.event_type === "PRIORITY_CHANGED" ? "Prioridade alterada" : e.event_type === "ASSIGNED" ? "Responsável atribuído" : "Responsável removido"}</strong><time>{new Date(e.created_at).toLocaleString("pt-MZ", { dateStyle: "medium", timeStyle: "short" })}</time></div><p>{e.action_reason ? "Motivo: " + e.action_reason + " · " : ""}{e.event_type === "STATUS_CHANGED" ? (statusLabels[e.old_status] || e.old_status) + " → " + (statusLabels[e.new_status] || e.new_status) : e.event_type === "ASSIGNED" || e.event_type === "UNASSIGNED" ? (staff.find(s => s.id === (e.new_assigned_to || e.old_assigned_to))?.full_name || "Equipa interna") : e.event_type === "PRIORITY_CHANGED" ? (priorityLabels[e.old_priority] || e.old_priority) + " → " + (priorityLabels[e.new_priority] || e.new_priority) : "Registo inicial"}</p></div>)}</div></details>
               {getSupportTicketTransitions(statusKey).length ? <form action={updateSupportTicketStatus} className={styles.moderationForm}>
                 <input type="hidden" name="ticket_id" value={t.id} />
