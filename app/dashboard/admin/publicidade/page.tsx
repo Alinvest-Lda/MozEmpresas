@@ -248,6 +248,7 @@ export default async function AdminAdvertisingPage({ searchParams }: { searchPar
           <form action={updatePartnerAdCreditPrice} className={styles.moderationForm}>
             <input type="hidden" name="product_id" value={product.id}/>
             <label><span>Preço em créditos</span><Input name="credit_price" type="number" min={1} step={1} defaultValue={product.credit_price??""} placeholder="Não configurado"/></label>
+            <label><span>Justificação obrigatória</span><Input name="reason" minLength={8} maxLength={500} required placeholder="Motivo da alteração do catálogo"/></label>
             <button className="btn primary" type="submit">Guardar preço</button>
           </form>
           <small>Deixe vazio para impedir pagamentos deste formato por créditos. O pagamento M-Pesa continua disponível.</small>
