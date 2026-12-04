@@ -42,6 +42,9 @@ Migration `20261204150000_b8_t04_business_governance_owner_notifications.sql` ad
 ### Support SLA and ageing
 The Super Admin queue calculates first-response ageing from ticket creation to the first `BACKOFFICE` message. Internal triage targets are Urgent 4 elapsed hours, High 8, Medium 24, Normal 48 and Low 72. The UI shows target, remaining/overdue time and active-ticket breach count. These are internal operational targets only; they are not a published customer-facing response guarantee. No duplicate mutable SLA state is stored.
 
+### Support priority and SLA
+Priority changes now use the Super Admin-only `admin_set_support_ticket_priority` RPC, with a mandatory reason and row lock. The existing `support_ticket_events` trigger captures actor and before/after priority in the same transaction. First-response SLA is calculated in the queue from the first BACKOFFICE message; it is derived operational data, not a separate audit mutation or customer-facing guarantee.
+
 ### Support notification privacy and ownership
 The canonical support notification trigger is `notify_support_message_recipient_trigger`, installed by F3.38. F3.38 explicitly removes the duplicate F3.73 trigger/function. F3.64 replaces the canonical recipient function so notifications contain no private message excerpts; only a subject-level activity notice and a link to the authenticated ticket are emitted. Delivery is in-app and transaction-coupled to message insertion. There is no durable external delivery queue, provider retry worker, delivery attempt ledger or administrator retry surface.
 
