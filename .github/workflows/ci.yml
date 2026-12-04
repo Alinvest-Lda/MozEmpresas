@@ -177,6 +177,11 @@ jobs:
           psql "$B8_PARTNER_CATALOG_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-partner-catalog-audit.sql
           psql "$B8_PARTNER_CATALOG_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204220000_b8_t09_partner_ad_catalog_price_audit.sql
           psql "$B8_PARTNER_CATALOG_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-partner-catalog-audit.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_partner_business_link_ci"
+          B8_PARTNER_LINK_DATABASE_URL="${DATABASE_URL%/*}/b8_partner_business_link_ci"
+          psql "$B8_PARTNER_LINK_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-partner-business-link.sql
+          psql "$B8_PARTNER_LINK_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204230000_b8_t09_partner_business_link_reason.sql
+          psql "$B8_PARTNER_LINK_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-partner-business-link.sql
 
   advertising-lifecycle:
     runs-on: ubuntu-latest
