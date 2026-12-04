@@ -95,6 +95,13 @@ create table public.service_request_admin_events (
   created_at timestamptz not null default now()
 );
 alter table public.service_request_admin_events enable row level security;
+grant select on public.service_request_admin_events to authenticated;
+create policy service_request_admin_events_test_admin_read
+  on public.service_request_admin_events for select to authenticated
+  using (exists (
+    select 1 from public.platform_members pm
+    where pm.user_id = (select auth.uid()) and pm.active = true and pm.role = 'super_admin'
+  ));
 create table storage.objects (
   bucket_id text not null,
   name text not null,
