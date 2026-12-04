@@ -69,6 +69,59 @@ where bucket_id='publication-media'
 delete from storage.objects
 where bucket_id='listing-media'
   and name='00000000-0000-4000-8000-000000000020/00000000-0000-4000-8000-000000000026/00000000-0000-4000-8000-000000000027-orphan.pdf';
+insert into public.businesses(id,name,owner_id)
+values ('00000000-0000-4000-8000-000000000030','Empresa de serviço','00000000-0000-4000-8000-000000000002');
+insert into public.business_members(business_id,user_id,role)
+values ('00000000-0000-4000-8000-000000000030','00000000-0000-4000-8000-000000000004','operator');
+insert into public.service_requests(id,service_id,requester_user_id,requester_business_id,status,requested_price,currency)
+values
+ ('00000000-0000-4000-8000-000000000031','00000000-0000-4000-8000-000000000032','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000030','QUOTED',15000,'MZN'),
+ ('00000000-0000-4000-8000-000000000033','00000000-0000-4000-8000-000000000032','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000030','QUOTED',9000,'MZN');
+
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',false);
+
+do $quote_acceptance$
+declare v_result jsonb;
+begin
+  v_result := public.respond_to_service_request_quote(
+    '00000000-0000-4000-8000-000000000031','ACCEPT'
+  );
+  if v_result->>'status' <> 'ACCEPTED' or v_result->>'already_processed' <> 'false'
+    or v_result->>'payment_required_separately' <> 'true' then
+    raise exception 'Quote acceptance did not return the expected non-payment outcome: %',v_result;
+  end if;
+
+  v_result := public.respond_to_service_request_quote(
+    '00000000-0000-4000-8000-000000000031','ACCEPT'
+  );
+  if v_result->>'already_processed' <> 'true' then
+    raise exception 'Repeated quote acceptance was not idempotent: %',v_result;
+  end if;
+
+  v_result := public.respond_to_service_request_quote(
+    '00000000-0000-4000-8000-000000000033','DECLINE'
+  );
+  if v_result->>'status' <> 'CANCELLED' then
+    raise exception 'Quote decline did not cancel the request: %',v_result;
+  end if;
+end;
+$quote_acceptance$;
+
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000099',false);
+
+do $quote_authorization$
+begin
+  begin
+    perform public.respond_to_service_request_quote(
+      '00000000-0000-4000-8000-000000000031','ACCEPT'
+    );
+    raise exception 'Unauthorized quote response unexpectedly succeeded';
+  exception when sqlstate '42501' then
+    null;
+  end;
+end;
+$quote_authorization$;
+
 reset role;
 
 do $remaining$
