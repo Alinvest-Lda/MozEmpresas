@@ -14,7 +14,7 @@ begin
   if auth.uid() is null or not public.is_super_admin() then
     raise exception 'FORBIDDEN' using errcode = '42501';
   end if;
-  if p_ticket_id is null
+  if p_ticket_id is null or p_priority is null
     or p_priority not in ('LOW','NORMAL','MEDIUM','HIGH','URGENT')
     or length(trim(coalesce(p_reason,''))) < 8
     or length(trim(p_reason)) > 500 then
