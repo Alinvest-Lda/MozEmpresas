@@ -1,4 +1,4 @@
-select public.fail_mpesa_partner_ad_payment('','','','');
+select public.fail_mpesa_partner_ad_payment(null,null,0,null);
 select public.admin_confirm_business_promotion_mpesa_payment(null,'',0,'');
 insert into public.business_promotions(id) values ('00000000-0000-4000-8000-000000000103');
 insert into public.partner_ad_campaigns(id) values ('00000000-0000-4000-8000-000000000104');
