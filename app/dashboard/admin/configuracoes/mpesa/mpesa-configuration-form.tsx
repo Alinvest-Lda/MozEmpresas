@@ -11,7 +11,7 @@ type Config = {
   timeout_ms: number; sandbox_test_enabled: boolean; sandbox_test_msisdn: string | null;
   sandbox_test_amount: number; has_api_key: boolean; has_public_key: boolean; updated_at?: string;
 };
-type AuditEntry = { id:number|string; actor_user_id:string|null; operation:string; before_config:Record<string,unknown>|null; after_config:Record<string,unknown>; changed_fields:string[]; changed_at:string };
+type AuditEntry = { id:number|string; actor_user_id:string|null; operation:string; before_config:Record<string,unknown>|null; after_config:Record<string,unknown>; changed_fields:string[]; reason:string; changed_at:string };
 const initial: Config = {
   configured:false, environment:"sandbox", api_base_url:"http://api.sandbox.vm.co.mz",
   c2b_port:18352,status_port:18353,c2b_path:"/ipg/v1x/c2bPayment/singleStage/",
@@ -25,6 +25,7 @@ const messages: Record<string,string> = {
   PRODUCTION_REQUIRES_HTTPS:"O ambiente de produção exige HTTPS.",
   INVALID_MPESA_API_KEY_LENGTH:"A API Key deve ter exactamente 32 caracteres.",
   INVALID_MPESA_PUBLIC_KEY:"A Public Key não parece estar no formato esperado.",
+  INVALID_MPESA_CONFIGURATION_REASON:"A justificação é obrigatória e deve ter entre 8 e 500 caracteres.",
   INVALID_TEST_MSISDN:"O MSISDN de teste deve estar no formato internacional 2588XXXXXXXX.",
 };
 
@@ -33,6 +34,7 @@ export default function MpesaConfigurationForm() {
   const [audit,setAudit] = useState<AuditEntry[]>([]);
   const [apiKey,setApiKey] = useState("");
   const [publicKey,setPublicKey] = useState("");
+  const [reason,setReason] = useState("");
   const [loading,setLoading] = useState(true);
   const [saving,setSaving] = useState(false);
   const [notice,setNotice] = useState("");
@@ -52,11 +54,11 @@ export default function MpesaConfigurationForm() {
     try {
       const response=await fetch("/api/admin/integrations/mpesa",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({
         config:{...config,response_url:config.response_url || null,sandbox_test_msisdn:config.sandbox_test_msisdn || null},
-        api_key:apiKey,public_key:publicKey,
+        api_key:apiKey,public_key:publicKey,reason,
       })});
       const data=await response.json();
       if(!response.ok) throw new Error(messages[data.error] || data.error || "SAVE_FAILED");
-      setConfig({...initial,...data.config}); setApiKey(""); setPublicKey("");
+      setConfig({...initial,...data.config}); setApiKey(""); setPublicKey(""); setReason("");
       const refreshed=await fetch("/api/admin/integrations/mpesa",{cache:"no-store"});
       if(refreshed.ok) { const history=await refreshed.json(); setAudit(Array.isArray(history.audit)?history.audit:[]); }
       setNotice("Configuração guardada. As credenciais foram armazenadas no Supabase Vault e não são devolvidas ao browser.");
@@ -87,14 +89,15 @@ export default function MpesaConfigurationForm() {
         <label className={styles.toggle}><input type="checkbox" checked={config.sandbox_test_enabled} onChange={e=>update("sandbox_test_enabled",e.target.checked)}/> Permitir pedido de teste Sandbox</label>
         <div className={styles.grid}><label>MSISDN de teste<input value={config.sandbox_test_msisdn || ""} onChange={e=>update("sandbox_test_msisdn",e.target.value)} placeholder="2588XXXXXXXX"/></label><label>Montante de teste (MZN)<input type="number" min="0.01" step="0.01" value={config.sandbox_test_amount} onChange={e=>update("sandbox_test_amount",Number(e.target.value))}/></label></div>
       </section>
-      <footer className={styles.footer}><span>{config.updated_at ? "Última actualização: "+new Date(config.updated_at).toLocaleString("pt-MZ") : "Ainda não configurado"}</span><button disabled={saving}>{saving ? "A guardar…" : "Guardar configuração"}</button></footer>
+      <section className={styles.section}><h2>4. Controlo de alterações</h2><p>Indique a razão da alteração antes de guardar. A justificação ficará associada ao registo imutável, sem incluir credenciais.</p><label>Justificação obrigatória<textarea rows={3} minLength={8} maxLength={500} required value={reason} onChange={e=>setReason(e.target.value)} placeholder="Descreva o motivo da configuração ou rotação de credenciais"/></label></section>
+      <footer className={styles.footer}><span>{config.updated_at ? "Última actualização: "+new Date(config.updated_at).toLocaleString("pt-MZ") : "Ainda não configurado"}</span><button disabled={saving || reason.trim().length<8}>{saving ? "A guardar…" : "Guardar configuração"}</button></footer>
     </form>
     <section className={styles.section}>
-      <h2>4. Histórico de alterações</h2>
+      <h2>5. Histórico de alterações</h2>
       <p>Registo imutável das alterações de configuração, com responsável, campos modificados e valores anteriores/novos. As credenciais e os identificadores do Vault nunca são incluídos.</p>
       {audit.length ? <div className={styles.auditList}>{audit.map(entry=><article className={styles.auditCard} key={entry.id}>
         <header><strong>{entry.changed_fields.some(field=>field==="api_key"||field==="public_key")?"Credenciais actualizadas":entry.operation==="INSERT"?"Configuração inicial":"Configuração actualizada"}</strong><time>{new Date(entry.changed_at).toLocaleString("pt-MZ")}</time></header>
-        <p>Responsável: {entry.actor_user_id?entry.actor_user_id.slice(0,8):"—"} · Campos: {entry.changed_fields.join(", ")||"—"}</p>
+        <p>Responsável: {entry.actor_user_id?entry.actor_user_id.slice(0,8):"—"} · Campos: {entry.changed_fields.join(", ")||"—"}</p><p>Justificação: {entry.reason}</p>
         <details><summary>Ver valores antes/depois</summary><div className={styles.auditSnapshots}>
           <div><h3>Antes</h3><pre>{entry.before_config?JSON.stringify(entry.before_config,null,2):"Sem configuração anterior"}</pre></div>
           <div><h3>Depois</h3><pre>{JSON.stringify(entry.after_config,null,2)}</pre></div>
