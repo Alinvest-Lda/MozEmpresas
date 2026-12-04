@@ -1,0 +1,88 @@
+insert into public.platform_members(user_id,active,role)
+values ('00000000-0000-4000-8000-000000000001',true,'super_admin');
+insert into public.profiles(id,full_name) values
+ ('00000000-0000-4000-8000-000000000002','Titular anterior'),
+ ('00000000-0000-4000-8000-000000000003','Novo titular');
+insert into public.businesses(id,name)
+values ('00000000-0000-4000-8000-000000000010','Empresa de teste');
+
+insert into public.business_admin_audit_log(business_id,action,old_owner_id,new_owner_id,reason)
+values
+ ('00000000-0000-4000-8000-000000000010','OWNERSHIP_TRANSFERRED','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000003','RAZAO_INTERNA_NAO_PUBLICAR'),
+ ('00000000-0000-4000-8000-000000000010','VISIBILITY_CHANGED','00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000003','RAZAO_INTERNA_NAO_PUBLICAR'),
+ ('00000000-0000-4000-8000-000000000010','BUSINESS_ARCHIVED','00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000003','RAZAO_INTERNA_NAO_PUBLICAR'),
+ ('00000000-0000-4000-8000-000000000010','BUSINESS_RESTORED','00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000003','RAZAO_INTERNA_NAO_PUBLICAR');
+
+do $notifications$
+declare v_count integer;
+begin
+  select count(*) into v_count from public.notifications;
+  if v_count <> 5 then raise exception 'Expected five governance notifications, got %', v_count; end if;
+  if exists (select 1 from public.notifications where body like '%RAZAO_INTERNA_NAO_PUBLICAR%') then
+    raise exception 'Administrative reason leaked into owner notification';
+  end if;
+  if (select count(*) from public.notifications where user_id='00000000-0000-4000-8000-000000000002') <> 1 then
+    raise exception 'Previous owner did not receive exactly one transfer notification';
+  end if;
+end;
+$notifications$;
+
+insert into public.publication_attachments(storage_path)
+values ('00000000-0000-4000-8000-000000000020/opportunity/00000000-0000-4000-8000-000000000021/00000000-0000-4000-8000-000000000022-linked.pdf');
+insert into public.listing_attachments(storage_path)
+values ('00000000-0000-4000-8000-000000000020/00000000-0000-4000-8000-000000000023/00000000-0000-4000-8000-000000000024-linked.pdf');
+
+insert into storage.objects(bucket_id,name,created_at,metadata) values
+ ('publication-media','00000000-0000-4000-8000-000000000020/opportunity/00000000-0000-4000-8000-000000000021/00000000-0000-4000-8000-000000000025-orphan.pdf',now()-interval '25 hours','{"size":"1234"}'),
+ ('publication-media','00000000-0000-4000-8000-000000000020/opportunity/00000000-0000-4000-8000-000000000021/00000000-0000-4000-8000-000000000022-linked.pdf',now()-interval '25 hours','{"size":"100"}'),
+ ('listing-media','00000000-0000-4000-8000-000000000020/00000000-0000-4000-8000-000000000026/00000000-0000-4000-8000-000000000027-orphan.pdf',now()-interval '25 hours','{"size":"4321"}'),
+ ('listing-media','00000000-0000-4000-8000-000000000020/00000000-0000-4000-8000-000000000023/00000000-0000-4000-8000-000000000024-linked.pdf',now()-interval '25 hours','{"size":"100"}'),
+ ('listing-media','00000000-0000-4000-8000-000000000020/00000000-0000-4000-8000-000000000028/00000000-0000-4000-8000-000000000029-recent.pdf',now()-interval '1 hour','{"size":"50"}');
+
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+set role authenticated;
+
+do $orphans$
+declare v_count integer;
+begin
+  select count(*) into v_count from public.admin_list_publication_storage_orphans(500);
+  if v_count <> 2 then raise exception 'Expected two eligible orphan objects, got %', v_count; end if;
+end;
+$orphans$;
+
+do $rate$
+begin
+  if public.consume_admin_storage_rate_limit('publication-orphan-scan',2,60) is not true then raise exception 'First rate-limit request should pass'; end if;
+  if public.consume_admin_storage_rate_limit('publication-orphan-scan',2,60) is not true then raise exception 'Second rate-limit request should pass'; end if;
+  if public.consume_admin_storage_rate_limit('publication-orphan-scan',2,60) is not false then raise exception 'Third rate-limit request should be denied'; end if;
+end;
+$rate$;
+
+select public.admin_log_publication_attachment_cleanup(
+  'publication-media','PUBLICATION_ATTACHMENT_ORPHAN_CLEANUP_REQUESTED',
+  array['00000000-0000-4000-8000-000000000020/opportunity/00000000-0000-4000-8000-000000000021/00000000-0000-4000-8000-000000000025-orphan.pdf'],0
+);
+
+delete from storage.objects
+where bucket_id='publication-media'
+  and name='00000000-0000-4000-8000-000000000020/opportunity/00000000-0000-4000-8000-000000000021/00000000-0000-4000-8000-000000000025-orphan.pdf';
+delete from storage.objects
+where bucket_id='listing-media'
+  and name='00000000-0000-4000-8000-000000000020/00000000-0000-4000-8000-000000000026/00000000-0000-4000-8000-000000000027-orphan.pdf';
+delete from storage.objects
+where name='00000000-0000-4000-8000-000000000029-recent.pdf';
+delete from storage.objects
+where name='00000000-0000-4000-8000-000000000024-linked.pdf';
+
+reset role;
+
+do $remaining$
+declare v_count integer;
+begin
+  select count(*) into v_count from storage.objects;
+  if v_count <> 2 then raise exception 'Recent and referenced objects should remain; found %', v_count; end if;
+  if (select count(*) from public.audit_logs where action='PUBLICATION_ATTACHMENT_ORPHAN_CLEANUP_REQUESTED') <> 1 then
+    raise exception 'Cleanup request was not audited';
+  end if;
+end;
+$remaining$;
