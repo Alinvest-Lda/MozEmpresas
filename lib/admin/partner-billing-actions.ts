@@ -8,7 +8,8 @@ import { getSuperAdminContext } from "@/lib/auth/super-admin";
 export async function linkPartnerBusiness(formData: FormData) {
   const accountId=String(formData.get("account_id")||"");
   const businessId=String(formData.get("business_id")||"");
-  if(!z.string().uuid().safeParse(accountId).success || (businessId && !z.string().uuid().safeParse(businessId).success)) {
+  const reason=String(formData.get("reason")||"").trim();
+  if(!z.string().uuid().safeParse(accountId).success || (businessId && !z.string().uuid().safeParse(businessId).success) || reason.length<8 || reason.length>500) {
     redirect("/dashboard/admin/parceiros?billing=invalid");
   }
   const {supabase,authorized}=await getSuperAdminContext();
@@ -16,6 +17,7 @@ export async function linkPartnerBusiness(formData: FormData) {
   const {error}=await supabase.rpc("admin_link_partner_business",{
     p_account_id:accountId,
     p_business_id:businessId||null,
+    p_reason:reason,
   });
   if(error) {
     const code=["BUSINESS_ALREADY_LINKED_TO_PARTNER","BUSINESS_NOT_AVAILABLE","PARTNER_ACCOUNT_NOT_FOUND"].find(x=>error.message.includes(x))||"error";
