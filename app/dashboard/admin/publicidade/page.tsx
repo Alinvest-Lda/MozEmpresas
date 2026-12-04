@@ -120,6 +120,7 @@ export default async function AdminAdvertisingPage({ searchParams }: { searchPar
     { data: requests, error: requestError, count: requestTotalCount },
     { count: impressionEvents, error: impressionEventsError }, { count: clickEvents, error: clickEventsError },
     { data: partnerProducts, error: partnerProductsError },
+    { data: partnerPriceAudit, error: partnerPriceAuditError },
   ] = await Promise.all([
     businessQueueQuery,
     partnerQueueQuery,
@@ -127,6 +128,7 @@ export default async function AdminAdvertisingPage({ searchParams }: { searchPar
     supabase.from("ad_delivery_events").select("id", { count: "exact", head: true }).eq("event_type", "IMPRESSION"),
     supabase.from("ad_delivery_events").select("id", { count: "exact", head: true }).eq("event_type", "CLICK"),
     supabase.from("partner_ad_products").select("id,name,price_mzn,credit_price,active").order("name").limit(100),
+    supabase.from("partner_ad_catalog_price_audit").select("id,product_id,actor_user_id,before_credit_price,after_credit_price,reason,created_at").order("created_at",{ascending:false}).limit(100),
   ]);
 
   const allBusiness = (businessCampaigns ?? []) as Campaign[];
@@ -255,6 +257,8 @@ export default async function AdminAdvertisingPage({ searchParams }: { searchPar
         </article>)}
         {!partnerProducts?.length ? <div className={styles.emptyState}>Não existem produtos de publicidade para parceiros.</div> : null}
       </div>}
+      <div className={styles.sectionHead}><div><span className={styles.sectionKicker}>Rastreabilidade</span><h3>Histórico de alterações do catálogo</h3><p>Registo imutável do responsável, preço anterior, preço novo e justificação.</p></div></div>
+      {partnerPriceAuditError ? <div className={styles.resultNotice + " " + styles.resultError}>Não foi possível carregar o histórico do catálogo.</div> : (partnerPriceAudit??[]).length ? <div className={styles.tableWrap}><table><thead><tr><th>Produto</th><th>Preço anterior</th><th>Preço novo</th><th>Justificação</th><th>Responsável</th><th>Data</th></tr></thead><tbody>{(partnerPriceAudit??[]).map((entry:any)=><tr key={entry.id}><td>{(partnerProducts??[]).find((product:any)=>product.id===entry.product_id)?.name||entry.product_id.slice(0,8)}</td><td>{entry.before_credit_price==null?"Não configurado":fmtNumber(entry.before_credit_price)+" créditos"}</td><td>{entry.after_credit_price==null?"Não configurado":fmtNumber(entry.after_credit_price)+" créditos"}</td><td>{entry.reason}</td><td>{String(entry.actor_user_id).slice(0,8)}</td><td>{new Date(entry.created_at).toLocaleString("pt-MZ")}</td></tr>)}</tbody></table></div> : <div className={styles.emptyState}>Ainda não existem alterações de preço registadas.</div>}
     </section>
     <section className={styles.section}>
       <div className={styles.sectionHead}><div><span className={styles.sectionKicker}>Gestão operacional</span><h2>Fila de publicidade</h2><p>Pesquise anunciantes, filtre por origem, estado e prazo e actualize os estados permitidos em cada fluxo.</p></div><span className={styles.resultsSummary}><strong>{filteredCampaigns.length + filteredRequests.length}</strong><span>resultados</span></span></div>
