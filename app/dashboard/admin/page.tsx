@@ -17,6 +17,7 @@ const statuses = [
 ] as const;
 
 type SearchParams = Promise<{ result?: string; action?: string; alerta?: string }>;
+type PlatformStaffRow = { user_id: string; full_name: string; role: string; active: boolean };
 
 export default async function AdminPage({ searchParams }: { searchParams?: SearchParams }) {
   const params = await searchParams;
@@ -59,7 +60,8 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
     supabase.from("service_requests").select("id", { count: "exact", head: true }).in("status", ["REQUESTED", "UNDER_REVIEW", "QUOTED", "ACCEPTED", "IN_PROGRESS"]).lt("updated_at", staleCutoff),
   ]);
   const { data: platformStaff, error: platformStaffError } = await supabase.rpc("admin_list_platform_staff_governance");
-  const staffNames = new Map((platformStaff ?? []).map((staff) => [staff.user_id, staff.full_name]));
+  const platformStaffRows = (platformStaff ?? []) as PlatformStaffRow[];
+  const staffNames = new Map(platformStaffRows.map((staff) => [staff.user_id, staff.full_name]));
   const requests = requestsResult.data;
   const newRequests = newRequestsResult.count;
   const reviewRequests = reviewRequestsResult.count;
@@ -183,7 +185,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
                 <Field label="Responsável interno" htmlFor={`request-assignee-${request.id}`}>
                   <Select id={`request-assignee-${request.id}`} name="assigneeId" defaultValue={request.assigned_to ?? ""}>
                     <option value="">Sem responsável</option>
-                    {(platformStaff ?? []).filter((staff) => staff.active && staff.role === "super_admin").map((staff) => (
+                    {platformStaffRows.filter((staff) => staff.active && staff.role === "super_admin").map((staff) => (
                       <option value={staff.user_id} key={staff.user_id}>{staff.full_name}</option>
                     ))}
                   </Select>
