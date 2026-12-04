@@ -73,6 +73,19 @@ begin
     raise exception 'MPESA_CONFIG_LEGACY_SAVE_RPC_STILL_EXISTS';
   end if;
 
+  perform public.admin_save_mpesa_gateway_config(
+    '{}'::jsonb,null,null,'Aprovação de configuração de teste'
+  );
+  select * into v_audit
+  from private.mpesa_gateway_config_change_audit
+  order by id desc limit 1;
+  if v_audit.actor_user_id <> '00000000-0000-4000-8000-000000000001'
+     or v_audit.reason <> 'Aprovação de configuração de teste' then
+    raise exception 'MPESA_CONFIG_REASONED_WRAPPER_AUDIT_INVALID';
+  end if;
+  select count(*) into v_count from private.mpesa_gateway_config_change_audit;
+  if v_count <> 3 then raise exception 'MPESA_CONFIG_REASONED_WRAPPER_EVENT_MISSING'; end if;
+
   perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
   select count(*) into v_count from public.admin_list_mpesa_gateway_config_changes(10);
   if v_count <> 2 then raise exception 'MPESA_CONFIG_AUDIT_READ_RPC_INVALID'; end if;
