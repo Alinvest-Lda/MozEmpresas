@@ -1,7 +1,7 @@
 # MozEmpresas — Bulk Closure Programme (canonical, 25 Nov 2026)
 
 ## Governing decisions
-Canonical execution order. Work on main; no deployment during implementation. Do not repeat closed interventions or increase closure percentage without evidence.
+Canonical execution order. Work on `closure/m1-b8` for M1 implementation; do not merge to `main` or publish outside an explicitly approved milestone. Do not repeat closed interventions or increase closure percentage without evidence.
 
 ## Product/business baseline
 - MozEmpresas is a Mozambican business discovery directory and digital marketplace for companies, products, services and opportunities.
