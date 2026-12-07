@@ -402,6 +402,7 @@ Migration `20261207210000_b8_t09_credit_purchase_request_insert_policy.sql` rest
 - package must be active and amount/credit volume must match the current catalogue;
 - M-Pesa requests must start in `PAYMENT_PENDING` without a proof path;
 - bank-transfer requests must start in `REQUESTED` and reference an existing `payment-proofs` object owned by the same user;
-- payment reference and notes are bounded by their expected format/length.
+- payment reference and notes are bounded by their expected format/length;
+- the initial request cannot inject a provider transaction ID or payment-confirmation timestamp, and caller-supplied creation/update timestamps must equal the transaction timestamp, preventing backdating around the 24-hour bank-transfer confirmation window.
 
 Existing write lockdown remains: authenticated users cannot update purchase requests, and state/credit decisions continue through the Super Admin and payment callback RPCs. The isolated PostgreSQL fixture exercises valid owner and manager submissions plus rejection of forged prices, unauthorized businesses, inactive packages and missing or unowned proof objects. The migration is branch-only and has not been applied to the connected Supabase project.
