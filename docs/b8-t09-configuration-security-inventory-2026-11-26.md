@@ -258,3 +258,25 @@ This read-only matrix closes the evidence-gathering portion of the Storage revie
 The server-mediated advertising boundary now uses dedicated `get_ad_decision_server` and `record_ad_interest_server` SECURITY DEFINER wrappers. This is necessary because the original decision/interest functions derive the visitor's authenticated identity through `auth.uid()`; a service-role client alone would otherwise make authenticated requests appear anonymous. The wrappers set the transaction-local JWT subject from the user ID obtained by the route's verified `auth.getUser()` call, then invoke the internal routines. The internal routines have no EXECUTE grant for `public`, `anon`, `authenticated` or `service_role`; only the two wrappers are executable by `service_role`. The wrapper's search path is fixed to `pg_catalog, public, auth, pg_temp`.
 
 An isolated PostgreSQL fixture and verification script now assert that the internal RPCs are not directly executable by any API role, wrappers are executable only by `service_role`, and the PUBLIC pseudo-role has no EXECUTE grant. The CI migration-hardening job applies the migration and runs these assertions. A non-production Supabase end-to-end check remains required before rollout.
+
+
+## Complete live `anon` EXECUTE inventory — 07/12/2026 (read-only)
+
+The linked database was queried for every function in schema `public` on which role `anon` currently has EXECUTE. Eight functions were returned:
+
+| Function | SECURITY DEFINER | Assessment |
+|---|---:|---|
+| `get_ad_decision` | Yes | Stateful ad selection; identified as an HTTP rate-limit bypass. Branch migration now revokes direct execution and provides a service-role-only wrapper. Live database remains unchanged pending approved migration. |
+| `record_ad_interest` | Yes | Stateful visitor preference write; same bypass and same branch remediation as above. |
+| `home_ad_slots` | Yes | Read-only public catalogue of at most two currently active home campaigns; public delivery is an intentional product surface. |
+| `partner_access_validate(text)` | Yes | Public token-claim validation; accepts only a 64-character lowercase hex token hash and returns the pending grant email/expiry. The hash is a secret-derived lookup value. Retain public access for the claim flow, but add/verify rate limiting at its public entry point and avoid exposing raw tokens or hashes in logs. |
+| `partner_relationship_action_history_immutable_f365()` | No | Trigger-only function; not a callable business RPC. Branch migration revokes direct API-role grants. |
+| `prevent_partner_ad_adjustment_mutation()` | No | Trigger-only function; branch migration revokes direct API-role grants. |
+| `prevent_platform_service_adjustment_mutation()` | No | Trigger-only function; branch migration revokes direct API-role grants. |
+| `validate_ad_delivery_campaign_reference()` | No | Trigger-only function; branch migration revokes direct API-role grants. |
+
+The four trigger functions are attached to table operations and do not require direct API-role EXECUTE grants for normal trigger execution. The new isolated CI fixture verifies that no API role retains direct execution on them. The public `home_ad_slots` and `partner_access_validate` functions are intentionally retained for separate product reasons and are not covered by the ad-decision RPC revocation.
+
+### Remaining public RPC follow-up
+
+The partner access token-claim entry point remains the only other public SECURITY DEFINER function in this live inventory. Its 64-hex token-hash requirement reduces guessing feasibility but does not replace request throttling. The next source review must locate its exact route/server-action caller, confirm rate limits and failure behavior, and then decide whether the same server-mediated pattern is required. No live grant was changed.
