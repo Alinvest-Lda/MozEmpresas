@@ -107,11 +107,13 @@ begin
     return new;
   end if;
 
-  if new.user_id is distinct from old.user_id
-     or new.created_at is distinct from old.created_at then
+  if new.user_id is distinct from old.user_id then
     raise exception 'PAYMENT_SETTINGS_IDENTITY_IMMUTABLE' using errcode = '42501';
   end if;
 
+  -- Preserve the original creation timestamp even for INSERT ... ON CONFLICT
+  -- DO UPDATE (the BEFORE INSERT trigger has already populated NEW.created_at).
+  new.created_at := old.created_at;
   new.updated_at := transaction_timestamp();
   return new;
 end;
