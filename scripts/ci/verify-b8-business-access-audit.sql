@@ -4,6 +4,20 @@ select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002'
 do $test$
 begin
   begin
+    update public.businesses set owner_id='20000000-0000-4000-8000-000000000002'
+    where id='10000000-0000-4000-8000-000000000001';
+    raise exception 'Direct business ownership transfer unexpectedly succeeded';
+  exception when others then
+    if sqlerrm='Direct business ownership transfer unexpectedly succeeded' then raise; end if;
+  end;
+  begin
+    update public.listings set owner_id='20000000-0000-4000-8000-000000000002'
+    where id='30000000-0000-4000-8000-000000000001';
+    raise exception 'Direct listing ownership transfer unexpectedly succeeded';
+  exception when others then
+    if sqlerrm='Direct listing ownership transfer unexpectedly succeeded' then raise; end if;
+  end;
+  begin
     update public.business_members set role='owner'
     where business_id='10000000-0000-4000-8000-000000000001' and user_id='20000000-0000-4000-8000-000000000005';
     raise exception 'Privilege escalation to owner unexpectedly succeeded';
@@ -66,6 +80,9 @@ do $owner$
 begin
   if not exists(select 1 from public.business_members where business_id='10000000-0000-4000-8000-000000000001' and user_id='20000000-0000-4000-8000-000000000003' and role='owner') then
     raise exception 'Super Admin ownership transfer path was blocked';
+  end if;
+  if not exists(select 1 from public.businesses where id='10000000-0000-4000-8000-000000000001' and owner_id='20000000-0000-4000-8000-000000000003') then
+    raise exception 'Super Admin business owner transfer was blocked';
   end if;
 end;
 $owner$;
