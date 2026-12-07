@@ -63,3 +63,6 @@ A recursive tree review of `lib/**/actions.ts` on `closure/m1-b8` found **27 act
 - AFTER triggers write ROLE_CHANGED, ACCESS_REVOKED and INVITE_SENT into access_audit_log in the same transaction as the underlying write. If audit insertion fails, the membership/invitation mutation is rolled back. The server actions have been simplified to rely on this database transaction rather than a follow-up audit request.
 - Isolated PostgreSQL CI passed for the new migration and verifies the owner escalation, membership identity mutation, owner deletion, owner invitation, transactional audit events and Super Admin transfer path.
 - The migration has not been applied to the connected Supabase project. Its live RLS policies remain unchanged until an approved non-production rollout.
+
+
+- Direct RLS policy review also identified mutable owner_id fields on businesses and listings. Migration 20261207160000_b8_t09_business_access_invariants_and_atomic_audit.sql now blocks direct business owner changes except through the existing reasoned Super Admin ownership-transfer RPC, and makes listing owner_id immutable after creation. CI verifies both direct-write denials and the privileged transfer path.
