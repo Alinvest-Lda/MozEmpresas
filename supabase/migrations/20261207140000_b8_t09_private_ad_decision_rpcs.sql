@@ -43,3 +43,10 @@ grant execute on function public.record_ad_interest_server(text,uuid,text[],json
 
 -- The public slot catalogue is intentionally read-only and remains public.
 -- Delivery-event writes already remain behind the server-side service role.
+
+-- Trigger functions are invoked by their attached triggers; API roles do not
+-- need EXECUTE privileges to cause normal table operations to fire them.
+revoke all on function public.partner_relationship_action_history_immutable_f365() from public, anon, authenticated, service_role;
+revoke all on function public.prevent_partner_ad_adjustment_mutation() from public, anon, authenticated, service_role;
+revoke all on function public.prevent_platform_service_adjustment_mutation() from public, anon, authenticated, service_role;
+revoke all on function public.validate_ad_delivery_campaign_reference() from public, anon, authenticated, service_role;
