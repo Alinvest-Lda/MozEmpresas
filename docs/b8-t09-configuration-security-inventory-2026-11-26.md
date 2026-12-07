@@ -501,3 +501,22 @@ The action inventory found one compatibility issue introduced by the least-privi
 The action now uses INSERT and treats PostgreSQL `23505` as an already-recorded interest. Migration `20261207290000_b8_t09_buyer_interest_nulls_not_distinct.sql` replaces the existing UNIQUE constraint (which owns its backing index) with a `NULLS NOT DISTINCT` UNIQUE constraint, so repeated submissions with optional NULL category/type fields are also deduplicated. The connected table had zero rows and zero duplicate groups at review time, so the index replacement has no existing duplicate data to reconcile.
 
 A dedicated isolated PostgreSQL test confirms that duplicate nullable interests are rejected while distinct interests remain insertable, without granting client UPDATE. No live index or data change was applied.
+
+## API route and request-body audit — 07/12/2026
+
+The current repository contains eight `app/api/**/route.ts` handlers. The source review recorded the following request limits and controls:
+
+| Route | Methods | Rate limit | Body / access boundary |
+|---|---|---:|---|
+| `/api/admin/credit-purchases/[id]/proof` | GET | 20/min | Active Super Admin; signed proof response; `no-store` |
+| `/api/admin/financial-audit-actions` | GET / POST | 60/min read; 20/min write | Active Super Admin; UUID/issue-state validation; 16 KiB actual streamed body cap; `no-store` |
+| `/api/admin/integrations/mpesa` | GET / PUT | 60/min read; 20/min write | Active Super Admin; 16 KiB declared and actual byte cap; JSON shape and RPC validation; `no-store` |
+| `/api/admin/storage/publication-orphans` | GET / POST | 20/min scan; 5/min cleanup | Active Super Admin; database-backed limit; 16 KiB actual body cap; strict bucket/path allowlist; second eligibility scan; `no-store` |
+| `/api/ads/decision` | POST | 30/min | 16 KiB streamed cap; Zod schema; verified Auth identity; service-role-only ad RPCs |
+| `/api/ads/event` | POST | 60/min | 16 KiB streamed cap; Zod schema; campaign eligibility recheck; server-side event RPC |
+| `/api/contactos` | POST | 5/min | 16 KiB streamed cap through `readBoundedJson`; Zod field bounds; server-side insert |
+| `/api/publicidade` | POST | 5/min | 16 KiB streamed cap; Zod/placement/date/URL checks; server-side insert |
+
+The route recheck found that the financial-audit POST handler initially trusted `Content-Length` alone before calling `request.json()`; chunked requests could omit that header. It now uses the shared `readBoundedJson` helper, which checks both declared and actual streamed bytes. The helper already has unit coverage in `tests/request-body.test.ts`.
+
+The Super Admin routes repeat the role check inside the handler and use no-store responses for sensitive data. Public contact/advertising/ad endpoints do not require a user session; they are bounded by rate limits, input validation and server-side database access. No route uses client-supplied user IDs as trusted identity for ad telemetry.
