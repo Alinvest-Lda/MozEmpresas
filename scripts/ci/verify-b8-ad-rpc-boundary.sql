@@ -50,3 +50,21 @@ begin
     raise exception 'Verified user identity was not propagated into internal advertising RPCs';
   end if;
 end;$identity$;
+
+do $trigger_grants$
+begin
+  if has_function_privilege('anon','public.partner_relationship_action_history_immutable_f365()','EXECUTE')
+    or has_function_privilege('authenticated','public.partner_relationship_action_history_immutable_f365()','EXECUTE')
+    or has_function_privilege('service_role','public.partner_relationship_action_history_immutable_f365()','EXECUTE')
+    or has_function_privilege('anon','public.prevent_partner_ad_adjustment_mutation()','EXECUTE')
+    or has_function_privilege('authenticated','public.prevent_partner_ad_adjustment_mutation()','EXECUTE')
+    or has_function_privilege('service_role','public.prevent_partner_ad_adjustment_mutation()','EXECUTE')
+    or has_function_privilege('anon','public.prevent_platform_service_adjustment_mutation()','EXECUTE')
+    or has_function_privilege('authenticated','public.prevent_platform_service_adjustment_mutation()','EXECUTE')
+    or has_function_privilege('service_role','public.prevent_platform_service_adjustment_mutation()','EXECUTE')
+    or has_function_privilege('anon','public.validate_ad_delivery_campaign_reference()','EXECUTE')
+    or has_function_privilege('authenticated','public.validate_ad_delivery_campaign_reference()','EXECUTE')
+    or has_function_privilege('service_role','public.validate_ad_delivery_campaign_reference()','EXECUTE') then
+    raise exception 'Trigger-only functions retain direct API-role EXECUTE grants';
+  end if;
+end;$trigger_grants$;
