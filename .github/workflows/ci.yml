@@ -344,6 +344,20 @@ jobs:
           psql "$B8_PUBLICATION_ATTACHMENT_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-publication-attachment-visibility.sql
           psql "$B8_PUBLICATION_ATTACHMENT_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207260000_b8_t09_publication_attachment_visibility.sql
           psql "$B8_PUBLICATION_ATTACHMENT_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-publication-attachment-visibility.sql
+      - name: Verify B8 anonymous catalogue read-only grants
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql() {
+            docker run --rm -i --network host \
+              -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+              postgres:16 psql "$@"
+          }
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_anonymous_catalog_ci"
+          B8_ANONYMOUS_CATALOG_DATABASE_URL="${DATABASE_URL%/*}/b8_anonymous_catalog_ci"
+          psql "$B8_ANONYMOUS_CATALOG_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-anonymous-catalog-read-only.sql
+          psql "$B8_ANONYMOUS_CATALOG_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207270000_b8_t09_anonymous_catalog_read_only.sql
+          psql "$B8_ANONYMOUS_CATALOG_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-anonymous-catalog-read-only.sql
 
   advertising-lifecycle:
     runs-on: ubuntu-latest
