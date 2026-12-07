@@ -73,17 +73,20 @@ begin
     raise exception 'ASSERTION_FAILED: payment settings user identity was mutable';
   exception when insufficient_privilege then null;
   end;
-  begin
-    update public.user_payment_settings
-      set created_at='2000-01-01'
-      where user_id='00000000-0000-4000-8000-000000000001';
+  update public.user_payment_settings
+    set created_at='2000-01-01'
+    where user_id='00000000-0000-4000-8000-000000000001';
+  if (select created_at from public.user_payment_settings where user_id='00000000-0000-4000-8000-000000000001') = '2000-01-01'::timestamptz then
     raise exception 'ASSERTION_FAILED: payment settings creation time was mutable';
-  exception when insufficient_privilege then null;
-  end;
+  end if;
 end
 $payment_grants$;
-update public.user_payment_settings set mpesa_msisdn='258841234568'
-where user_id='00000000-0000-4000-8000-000000000001';
+
+-- The account action uses UPSERT. Its conflict-update path must remain valid
+-- even though the BEFORE INSERT trigger initially fills NEW.created_at.
+insert into public.user_payment_settings(user_id,mpesa_msisdn)
+values('00000000-0000-4000-8000-000000000001','258841234568')
+on conflict (user_id) do update set mpesa_msisdn=excluded.mpesa_msisdn;
 reset role;
 
 -- Remaining table grants match application needs and do not expose unused
