@@ -66,3 +66,20 @@ A recursive tree review of `lib/**/actions.ts` on `closure/m1-b8` found **27 act
 
 
 - Direct RLS policy review also identified mutable owner_id fields on businesses and listings. Migration 20261207160000_b8_t09_business_access_invariants_and_atomic_audit.sql now blocks direct business owner changes except through the existing reasoned Super Admin ownership-transfer RPC, and makes listing owner_id immutable after creation. CI verifies both direct-write denials and the privileged transfer path.
+
+## Source-level recheck after least-privilege changes — 07/12/2026
+
+The current branch source was rechecked against the direct table grants removed in the B8-T09 migrations. The review focused on write paths that could otherwise regress when table-level UPDATE/DELETE/TRUNCATE privileges are reduced.
+
+- `lib/account/actions.ts`: profile creation uses explicit `id/full_name` column-level INSERT and `full_name` UPDATE grants; M-Pesa settings use UPSERT. The new database trigger on `user_payment_settings` preserves UPSERT conflict handling while freezing `user_id/created_at` and controlling timestamps.
+- `lib/commerce/actions.ts`: `saveBuyerInterest` previously used UPSERT even though the buyer-interest table has no UPDATE RLS policy. It now uses INSERT and treats unique violation 23505 as an already-recorded interest. Migration `20261207290000_b8_t09_buyer_interest_nulls_not_distinct.sql` replaces the old nullable UNIQUE constraint with a NULLS NOT DISTINCT constraint, so partial interests are deduplicated without client UPDATE.
+- `lib/commerce/actions.ts`: listing and attachment operations remain direct authenticated writes under their existing owner/business-manager RLS policies; owner identity is additionally protected by the B8 database guards. Buyer-interest deletion remains an owner-scoped DELETE.
+- `lib/notifications/actions.ts`: the only direct notification mutation is the own-notification read-state update; the notification content guard permits that field while preventing content/recipient mutation.
+- `lib/credit-purchases/actions.ts`: request creation remains authenticated INSERT only; Super Admin decisions and wallet adjustments use SECURITY DEFINER RPCs. Proof upload rollback now has an owner-only orphan DELETE Storage policy.
+- `lib/services/actions.ts` and `lib/services/checkout-actions.ts`: request creation is direct INSERT; requester quote acceptance/decline, Super Admin quote/status/assignment, service purchase, payment confirmation and cancellation use guarded RPCs. Direct requester UPDATE on `service_requests` is removed.
+- `lib/admin/platform-staff-actions.ts`, `lib/credit-purchases/admin-actions.ts` and `lib/services/checkout-actions.ts`: platform-member activation, credit wallet adjustments and platform-service order/subscription state are RPC-managed. The branch removes direct authenticated DML from `platform_members`, wallet/transaction ledgers, service orders and subscription tables.
+- `lib/admin/partner-institutional-actions.ts`: Super Admin context is checked before direct partner-account/contract/engagement/contact/report/entitlement/document writes; financial invoice/payment and lifecycle transitions use reasoned RPCs where available.
+- `lib/partner/documents.ts`: document-access audit writes use the server-role client, not an authenticated direct table mutation.
+- `lib/publications/attachments.ts`: publication attachment creation remains authenticated INSERT under owner RLS; metadata SELECT is now published-only for public callers, with owner/partner/Super Admin draft access.
+
+This is a targeted source-to-grant compatibility review, not yet the exhaustive one-row-per-export matrix. The remaining work item 1 above stays open until every exported action has an explicit row and every database RPC has its own grant/guard/search-path review.
