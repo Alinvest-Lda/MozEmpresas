@@ -1,6 +1,6 @@
 \set ON_ERROR_STOP on
 set role anon;
-do $$
+do $anon_test$
 begin
   begin
     insert into public.advertising_requests(company_name,contact_name,email)
@@ -8,10 +8,10 @@ begin
     raise exception 'ASSERTION_FAILED: anonymous direct insert was accepted';
   exception when insufficient_privilege then null;
   end;
-end $;
+end $anon_test$;
 
 set role authenticated;
-do $$
+do $authenticated_test$
 begin
   begin
     insert into public.advertising_requests(company_name,contact_name,email)
@@ -19,17 +19,17 @@ begin
     raise exception 'ASSERTION_FAILED: authenticated direct insert was accepted';
   exception when insufficient_privilege then null;
   end;
-end $$;
+end $authenticated_test$;
 reset role;
 
 set role service_role;
 insert into public.advertising_requests(company_name,contact_name,email)
 values('Teste','Endpoint','endpoint@example.com');
 reset role;
-do $
+
+do $assertion$
 begin
   if (select count(*) from public.advertising_requests) <> 1 then
     raise exception 'ASSERTION_FAILED: service role could not insert request';
   end if;
-end $$;
-reset role;
+end $assertion$;
