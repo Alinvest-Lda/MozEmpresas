@@ -391,3 +391,17 @@ The live RLS policy for partner-account managers allows editing opportunities be
 Migration `20261207200000_b8_t09_opportunity_identity_guard.sql` adds a database trigger making `id`, `owner_id`, `partner_account_id` and `created_at` immutable after insertion. Normal edits to title, description, dates and status remain available under the existing RLS rules. This is an integrity guard, not a replacement for the existing partner-role and tenant policies.
 
 The isolated PostgreSQL CI fixture verifies that content/status edits remain possible while author and partner-account reassignment are rejected. The migration is branch-only and has not been applied to the connected Supabase project.
+
+## Credit purchase request creation policy — 07/12/2026
+
+The connected database has RLS enabled on `credit_purchase_requests` and an authenticated INSERT table grant, but the live policy inventory contains only the SELECT policy. The current `requestCreditPurchase` server action still inserts through the authenticated Supabase client after checking business authority, package activity, price and credit volume. Without an INSERT policy, the database rejects that application write despite the UI and action path being present.
+
+Migration `20261207210000_b8_t09_credit_purchase_request_insert_policy.sql` restores this path with a restrictive INSERT policy:
+- requester identity must equal `auth.uid()`;
+- the business must be active and owned by the requester or managed by an owner/admin/operator membership;
+- package must be active and amount/credit volume must match the current catalogue;
+- M-Pesa requests must start in `PAYMENT_PENDING` without a proof path;
+- bank-transfer requests must start in `REQUESTED` and reference an existing `payment-proofs` object owned by the same user;
+- payment reference and notes are bounded by their expected format/length.
+
+Existing write lockdown remains: authenticated users cannot update purchase requests, and state/credit decisions continue through the Super Admin and payment callback RPCs. The isolated PostgreSQL fixture exercises valid owner and manager submissions plus rejection of forged prices, unauthorized businesses, inactive packages and missing or unowned proof objects. The migration is branch-only and has not been applied to the connected Supabase project.
