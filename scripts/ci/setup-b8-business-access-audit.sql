@@ -34,3 +34,9 @@ begin
   values('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000003','owner');
 end;
 $function$;
+
+-- The fixture grants the same table access expected by the authenticated PostgREST role.
+grant select on public.platform_members,public.businesses,public.business_members,public.business_invitations to authenticated;
+grant insert,update,delete on public.business_members to authenticated;
+grant insert on public.business_invitations to authenticated;
+grant execute on function public.test_owner_transfer_b8() to authenticated;
