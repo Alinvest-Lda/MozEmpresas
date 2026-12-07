@@ -383,3 +383,11 @@ The live database had an INSERT policy on `advertising_requests` for both `anon`
 The direct table policy allowed callers to bypass all of those HTTP controls by inserting through PostgREST. Migration `20261207190000_b8_t09_advertising_request_server_boundary.sql` removes the public INSERT policy and revokes INSERT from `PUBLIC`, `anon` and `authenticated`, while retaining service-role INSERT for the bounded API endpoint. No public form behaviour is changed: the existing API route already uses a server-side connection for persistence.
 
 An isolated PostgreSQL CI fixture verifies anonymous and authenticated direct INSERT denial and service-role INSERT success. The migration is branch-only and has not been applied to the connected Supabase project.
+
+## Opportunity author and tenant identity guard — 07/12/2026
+
+The live RLS policy for partner-account managers allows editing opportunities belonging to their current account. The policy checks that the row remains in the caller's active partner account, but does not freeze the original `owner_id`. This allowed a manager with ordinary opportunity-edit access to rewrite the author identity while retaining the partner account scope.
+
+Migration `20261207200000_b8_t09_opportunity_identity_guard.sql` adds a database trigger making `id`, `owner_id`, `partner_account_id` and `created_at` immutable after insertion. Normal edits to title, description, dates and status remain available under the existing RLS rules. This is an integrity guard, not a replacement for the existing partner-role and tenant policies.
+
+The isolated PostgreSQL CI fixture verifies that content/status edits remain possible while author and partner-account reassignment are rejected. The migration is branch-only and has not been applied to the connected Supabase project.
