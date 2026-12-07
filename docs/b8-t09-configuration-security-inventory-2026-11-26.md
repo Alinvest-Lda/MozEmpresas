@@ -212,3 +212,19 @@ Project metadata identifies the linked active project as `MozEmpresas`. The foll
 ### Required implementation decision
 
 The public advertising decision/interest RPCs must not remain an unbounded alternate entry point around HTTP rate limiting. The implementation tranche must choose and test a server-mediated execution model (including service-role identity attribution and function grants) or a database-native throttle that cannot be bypassed by direct RPC callers. Do not simply revoke `anon` or `authenticated` grants until the application path has been changed and validated. The actual linked database remains unchanged; this item is still open.
+
+
+## Public advertising RPC containment — 07/12/2026
+
+The live Supabase grant review confirmed that `get_ad_decision(text,uuid,text,text,jsonb)` and `record_ad_interest(text,uuid,text[],jsonb)` were executable by `anon` and `authenticated`, allowing direct PostgREST calls that bypassed the IP rate limits in `/api/ads/decision`.
+
+The branch now closes that bypass in two coordinated changes:
+
+- `app/api/ads/decision/route.ts` validates the caller session first, obtains the authenticated user from Supabase Auth, enforces the existing 30 requests / 60 seconds route limit, and invokes both RPCs through the server-only service-role client. If that client is unavailable, the route fails closed.
+- Migration `20261207140000_b8_t09_private_ad_decision_rpcs.sql` revokes execution of both RPCs from `public`, `anon` and `authenticated`, granting execution only to `service_role`. The public read-only slot catalogue remains unchanged.
+
+The RPC arguments' user ID is populated only from the verified session; the request body cannot supply or override it. The migration has not been applied to the linked Supabase project. Existing browser/client code must be verified against this new server-mediated boundary before non-production rollout; no live permission changes were made.
+
+### Validation gate
+
+CI must apply the migration in its isolated PostgreSQL environment and confirm that public roles no longer have EXECUTE while `service_role` retains it. A non-production end-to-end test must then verify that the public route continues to return decisions, unauthenticated visitors remain supported, authenticated identity is preserved, and direct PostgREST calls are denied. Until both pass, this subtask remains implementation-complete but rollout-unverified.
