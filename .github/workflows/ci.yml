@@ -279,8 +279,8 @@ jobs:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: |
           psql() {
-            docker run --rm -i --network host \\
-              -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \\
+            docker run --rm -i --network host \
+              -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
               postgres:16 psql "$@"
           }
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_least_privilege_ci"
