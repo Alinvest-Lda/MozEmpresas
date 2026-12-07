@@ -143,7 +143,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-partner-account-hardening.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261101111659_harden_partner_account_memberships.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-account-hardening.sql
-      - name: Verify B8-T04 governance notifications and attachment orphan cleanup
+      - name: Verify B8 governance, configuration and access security on isolated PostgreSQL
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: |
