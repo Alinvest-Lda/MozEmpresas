@@ -452,3 +452,17 @@ The current branch's public-ad component sends decisions and clicks only to `/ap
 Migration `20261207240000_b8_t09_ad_telemetry_server_only.sql` drops the legacy public INSERT/UPDATE policies and revokes direct table privileges from `PUBLIC`, `anon` and `authenticated` on the four internal telemetry tables. The server-side SECURITY DEFINER routines remain the write path. `platform_conversion_events` is intentionally different: the client tracker still inserts conversion events, so INSERT is retained while UPDATE/DELETE/TRUNCATE/TRIGGER/REFERENCES are revoked from client roles.
 
 The isolated PostgreSQL fixture verifies that API roles cannot directly write ad impressions, interests, visitor profiles or delivery events; the service-role-only definer test path still records delivery/profile events; and anonymous conversion-event INSERT remains functional. The migration is branch-only and has not been applied to the connected Supabase project.
+
+## Audit ledger table privilege hardening — 07/12/2026
+
+The live privilege inventory found broad authenticated table grants on three audit ledgers:
+- `partner_relationship_audit` had authenticated INSERT/UPDATE/DELETE plus TRIGGER, REFERENCES and TRUNCATE grants. Its RLS policy only exposes rows to Super Admins and its row trigger blocks UPDATE/DELETE, but TRUNCATE bypasses both row-level policies and row triggers. This was a direct audit-history deletion path.
+- `access_audit_log` had authenticated UPDATE/DELETE grants despite only SELECT and INSERT RLS policies.
+- `audit_logs` had authenticated INSERT/UPDATE/DELETE grants while its only application policy was own-row SELECT.
+
+Migration `20261207250000_b8_t09_audit_ledger_least_privilege.sql`:
+- restricts `partner_relationship_audit` to SELECT for authenticated users; its existing SECURITY DEFINER capture function remains the write path;
+- keeps `access_audit_log` SELECT/INSERT for the current owner-scoped RLS workflow but removes UPDATE/DELETE and other non-required table privileges;
+- keeps `audit_logs` own-row SELECT while removing direct client mutation privileges.
+
+An isolated PostgreSQL fixture verifies that Super Admin audit reads remain granted, the access-audit append path remains available under its RLS check, and direct mutation/TRUNCATE privileges are absent. The migration is branch-only and has not been applied to the connected Supabase project.
