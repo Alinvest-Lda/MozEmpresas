@@ -39,11 +39,11 @@ create table public.commerce_order_events (
   order_id uuid, actor_user_id uuid, event_type text, to_status text,
   from_status text, note text, metadata jsonb
 );
-create or replace function public.create_commerce_order(uuid,uuid,numeric,text) returns uuid
+create or replace function public.create_commerce_order(p_listing_id uuid,p_buyer_business_id uuid default null,p_quantity numeric default 1,p_notes text default null) returns uuid
 language sql as $$ select gen_random_uuid() $$;
-create or replace function public.transition_commerce_order(uuid,text,text default null) returns jsonb
+create or replace function public.transition_commerce_order(p_order_id uuid,p_new_status text,p_note text default null) returns jsonb
 language sql as $$ select '{}'::jsonb $$;
-create or replace function public.update_commerce_order_progress(uuid,text,text,text default null) returns void
+create or replace function public.update_commerce_order_progress(p_order_id uuid,p_payment_status text,p_fulfillment_status text,p_payment_reference text default null) returns void
 language sql as $$ select $$;
 
 grant usage on schema public to authenticated;
