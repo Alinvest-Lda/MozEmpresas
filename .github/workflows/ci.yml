@@ -204,6 +204,15 @@ jobs:
           psql "$B8_BUSINESS_ACCESS_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-business-access-audit.sql
           psql "$B8_BUSINESS_ACCESS_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207160000_b8_t09_business_access_invariants_and_atomic_audit.sql
           psql "$B8_BUSINESS_ACCESS_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-business-access-audit.sql
+      - name: Verify B8 commerce order RPC write boundary
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_commerce_order_boundary_ci"
+          B8_COMMERCE_DATABASE_URL="${DATABASE_URL%/*}/b8_commerce_order_boundary_ci"
+          psql "$B8_COMMERCE_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-commerce-order-boundary.sql
+          psql "$B8_COMMERCE_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207170000_b8_t09_commerce_order_rpc_boundary.sql
+          psql "$B8_COMMERCE_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-commerce-order-boundary.sql
 
   advertising-lifecycle:
     runs-on: ubuntu-latest
