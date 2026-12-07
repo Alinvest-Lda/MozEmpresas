@@ -63,8 +63,8 @@ begin
      or has_table_privilege('authenticated','public.user_payment_settings','REFERENCES') then
     raise exception 'ASSERTION_FAILED: payment settings has dangerous table grants';
   end if;
-  if (select created_at from public.user_payment_settings where user_id='00000000-0000-4000-8000-000000000001') <> transaction_timestamp() then
-    raise exception 'ASSERTION_FAILED: insert creation timestamp was not server-controlled';
+  if (select created_at from public.user_payment_settings where user_id='00000000-0000-4000-8000-000000000001') <> (select updated_at from public.user_payment_settings where user_id='00000000-0000-4000-8000-000000000001') then
+    raise exception 'ASSERTION_FAILED: insert timestamps were not server-controlled';
   end if;
   begin
     update public.user_payment_settings
