@@ -195,6 +195,10 @@ jobs:
           psql "$B8_PARTNER_ACCESS_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-partner-access-validation.sql
           psql "$B8_PARTNER_ACCESS_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207150000_b8_t09_partner_access_server_validation.sql
           psql "$B8_PARTNER_ACCESS_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-partner-access-validation.sql
+      - name: Verify B8 business access invariants and transactional audit
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_business_access_audit_ci"
           B8_BUSINESS_ACCESS_DATABASE_URL="${DATABASE_URL%/*}/b8_business_access_audit_ci"
           psql "$B8_BUSINESS_ACCESS_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-business-access-audit.sql
