@@ -21,6 +21,7 @@ A matriz de fecho funcional e regras de negócio é a referência de trabalho pa
 - [Disciplina de marcos e publicação](docs/release-milestones.md)
 - [Reconciliação read-only de Storage e anexos (07/12)](docs/b8-storage-live-reconciliation-2026-12-07.md)
 - [Auditoria read-only de RPCs privilegiadas e grants (07/12)](docs/b8-rpc-privilege-audit-2026-12-07.md)
+- [Revisão complementar das 27 funções SECURITY DEFINER não administrativas (07/12)](docs/b8-nonadmin-definer-review-2026-12-07.md)
 
 ## Stack
 
