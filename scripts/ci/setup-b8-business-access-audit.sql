@@ -3,6 +3,7 @@ begin
   if not exists(select 1 from pg_roles where rolname='authenticated') then create role authenticated nologin; end if;
   if not exists(select 1 from pg_roles where rolname='anon') then create role anon nologin; end if;
   if not exists(select 1 from pg_roles where rolname='service_role') then create role service_role nologin; end if;
+  if not exists(select 1 from pg_roles where rolname='postgres') then create role postgres superuser; end if;
 end;
 $roles$;
 create schema if not exists auth;
@@ -34,6 +35,7 @@ begin
   values('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000003','owner');
 end;
 $function$;
+alter function public.test_owner_transfer_b8() owner to postgres;
 
 -- The fixture grants the same table access expected by the authenticated PostgREST role.
 grant select on public.platform_members,public.businesses,public.business_members,public.business_invitations to authenticated;
