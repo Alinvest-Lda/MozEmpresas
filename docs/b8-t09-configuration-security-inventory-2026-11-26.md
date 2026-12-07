@@ -280,3 +280,8 @@ The four trigger functions are attached to table operations and do not require d
 ### Remaining public RPC follow-up
 
 The partner access token-claim entry point remains the only other public SECURITY DEFINER function in this live inventory. Its 64-hex token-hash requirement reduces guessing feasibility but does not replace request throttling. The next source review must locate its exact route/server-action caller, confirm rate limits and failure behavior, and then decide whether the same server-mediated pattern is required. No live grant was changed.
+
+
+### Anonymous visitor compatibility and identity verification
+
+The decision route now treats Supabase's explicit `AuthSessionMissingError` as an anonymous visitor rather than returning an internal error. Any authenticated identity is still obtained only from `auth.getUser()`; other Auth errors fail closed. The verified user ID is passed to the service-role wrapper, while a missing session passes `NULL`. The request body cannot choose the user ID. This preserves public advertising delivery while preventing direct RPC invocation from bypassing the route's trusted-IP rate limit.
