@@ -29,3 +29,17 @@ end;$$;
 
 grant execute on function public.get_ad_decision(text,uuid,text,text,jsonb) to anon,authenticated,service_role;
 grant execute on function public.record_ad_interest(text,uuid,text[],jsonb) to anon,authenticated,service_role;
+
+create or replace function public.partner_relationship_action_history_immutable_f365()
+returns trigger language plpgsql as $$ begin return new; end;$$;
+create or replace function public.prevent_partner_ad_adjustment_mutation()
+returns trigger language plpgsql as $$ begin return new; end;$$;
+create or replace function public.prevent_platform_service_adjustment_mutation()
+returns trigger language plpgsql as $$ begin return new; end;$$;
+create or replace function public.validate_ad_delivery_campaign_reference()
+returns trigger language plpgsql as $$ begin return new; end;$$;
+
+grant execute on function public.partner_relationship_action_history_immutable_f365() to anon,authenticated,service_role;
+grant execute on function public.prevent_partner_ad_adjustment_mutation() to anon,authenticated,service_role;
+grant execute on function public.prevent_platform_service_adjustment_mutation() to anon,authenticated,service_role;
+grant execute on function public.validate_ad_delivery_campaign_reference() to anon,authenticated,service_role;
