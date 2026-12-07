@@ -2,7 +2,7 @@
 
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
-insert into public.service_requests(requester_user_id) values('00000000-0000-4000-8000-000000000001');
+insert into public.service_requests(id,requester_user_id) values('70000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000001');
 do $requester$
 begin
   if not has_table_privilege('authenticated','public.service_requests','INSERT')
@@ -30,7 +30,7 @@ set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',false);
 select public.test_admin_adjust_wallet('60000000-0000-4000-8000-000000000001',25);
 select public.test_admin_update_service_request(
-  (select id from public.service_requests limit 1),'QUOTED'
+  '70000000-0000-4000-8000-000000000002','QUOTED'
 );
 select public.test_admin_activate_platform_subscription('70000000-0000-4000-8000-000000000001');
 reset role;
