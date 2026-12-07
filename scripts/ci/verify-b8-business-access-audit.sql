@@ -18,6 +18,13 @@ begin
     if sqlerrm='Membership identity mutation unexpectedly succeeded' then raise; end if;
   end;
   begin
+    delete from public.business_members
+    where business_id='10000000-0000-4000-8000-000000000001' and user_id='20000000-0000-4000-8000-000000000001';
+    raise exception 'Owner membership deletion unexpectedly succeeded';
+  exception when others then
+    if sqlerrm='Owner membership deletion unexpectedly succeeded' then raise; end if;
+  end;
+  begin
     insert into public.business_invitations(business_id,email,role,invited_by,token_hash)
     values('10000000-0000-4000-8000-000000000001','new-owner@example.org','owner','20000000-0000-4000-8000-000000000002',repeat('a',64));
     raise exception 'Owner invitation unexpectedly succeeded';
