@@ -534,3 +534,9 @@ This does not align with the current `.env.example` and `docs/MPESA-MANUAL-CONFI
 The project-specific listing did not show `DATABASE_URL`, `DATABASE_SSL`, `TRUSTED_CLIENT_IP_HEADER`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY` or `RESEND_FROM_EMAIL`, although they are documented in `.env.example`. Shared/team-level or integration-provided variables were not enumerable through the available read-only listing operation, so this is not evidence that those values are absent from every Vercel runtime source. Their effective availability must be confirmed by the deployment owner without retrieving secret values.
 
 No Vercel variables were added, changed or removed. The legacy M-Pesa hosting entries should be reconciled by the deployment owner after confirming that the current Vault-backed runtime is deployed and no rollback/older deployment depends on them. Removing `MPESA_API_KEY` or other Production variables without that confirmation is deliberately not part of this branch-only change.
+
+### Supabase/Vercel M-Pesa configuration deployment gate
+
+A read-only inspection of the connected Supabase project's `information_schema.columns` returned no table named `private.mpesa_gateway_config`. The Vault-backed manual configuration schema is therefore present in the repository migration history but is not yet present in that connected database. No Vault secret values or secret identifiers were read.
+
+This confirms that the current branch's manual M-Pesa configuration UI/runtime is not yet validated against the connected Supabase project. The existing Production Vercel M-Pesa variables must not be removed until the owner has applied the approved migrations to a non-production Supabase environment, provisioned Vault credentials through the intended admin flow, deployed the matching Edge Function, and verified Sandbox initiation/status reconciliation. This remains an explicit release gate; no Supabase or Vercel configuration was changed.
