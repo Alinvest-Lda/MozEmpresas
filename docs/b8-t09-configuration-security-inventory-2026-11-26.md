@@ -466,3 +466,14 @@ Migration `20261207250000_b8_t09_audit_ledger_least_privilege.sql`:
 - keeps `audit_logs` own-row SELECT while removing direct client mutation privileges.
 
 An isolated PostgreSQL fixture verifies that Super Admin audit reads remain granted, the access-audit append path remains available under its RLS check, and direct mutation/TRUNCATE privileges are absent. The migration is branch-only and has not been applied to the connected Supabase project.
+
+## Opportunity publication attachment visibility — 07/12/2026
+
+The live `publication_attachments` policy allowed public SELECT with `USING (true)`, even though the metadata rows can refer to unpublished opportunities. This exposed storage paths, filenames, MIME types and sizes for draft opportunity attachments. The bucket `publication-media` remains public for published content, so this metadata policy was too broad.
+
+Migration `20261207260000_b8_t09_publication_attachment_visibility.sql` now:
+- grants anonymous users SELECT only, and only for attachments whose opportunity status is PUBLISHED;
+- permits authenticated opportunity owners, active partner-account members with a current opportunity role, and active Super Admins to inspect their unpublished attachments;
+- retains authenticated INSERT/DELETE for the existing owner workflow but removes direct UPDATE and all anonymous DML grants.
+
+The isolated PostgreSQL fixture verifies public published-only visibility, owner access to personal drafts, partner-account manager access to partner drafts, Super Admin moderation access, and removal of anonymous/update privileges. The `publication-media` bucket remains public for published object delivery; this migration narrows metadata discovery and does not convert the bucket to private. No live Storage policy was changed.
