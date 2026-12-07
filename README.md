@@ -18,6 +18,7 @@ A matriz de fecho funcional e regras de negócio é a referência de trabalho pa
 - [Roadmap P2 — qualidade e robustez](docs/P2-ROADMAP.md)
 - [Fase 2 — módulos operacionais](docs/phase-2-operational-modules-2026-11-10.md)
 - [Contrato de aprovação de compras de créditos](docs/architecture/credit-purchase-approval.md)
+- [Disciplina de marcos e publicação](docs/release-milestones.md)
 
 ## Stack
 
@@ -45,8 +46,11 @@ A presença destas áreas no código **não significa que todos os percursos est
 ## Regras de execução do projecto
 
 - Preservar o produto sem reintroduzir o módulo Concursos.
-- Trabalhar directamente na `main`, conforme a orientação actual do projecto.
-- Não executar migrações em produção, reparar o histórico de migrações ou alterar políticas RLS sem reconciliação do esquema, plano explícito e validação.
+- Executar o fecho actual na branch dedicada `closure/m1-b8`; não desenvolver directamente na `main` durante M1.
+- Não integrar a branch de fecho na `main` antes da aprovação explícita do marco correspondente.
+- Não efectuar deployments intermédios. A publicação só pode ocorrer num marco aprovado, com CI verde e gate de release cumprido.
+- Não criar, alterar ou reutilizar o marcador `.vercel-release` durante o trabalho normal; esse marcador é reservado à publicação de um marco autorizado.
+- Não executar migrações em produção, reparar o histórico de migrações ou alterar políticas RLS sem reconciliação do esquema, plano explícito e autorização.
 - Não apresentar pagamentos pendentes/manuais como pagamentos reais confirmados.
 - Manter compatibilidade com PostgreSQL independente.
 - Distinguir CI/build, testes unitários, testes de integração, smoke tests e validação em produção.
