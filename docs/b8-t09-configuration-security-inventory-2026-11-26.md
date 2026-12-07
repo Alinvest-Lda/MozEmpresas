@@ -367,3 +367,11 @@ Migration `20261207170000_b8_t09_commerce_order_rpc_boundary.sql` adds a BEFORE 
 - Direct table INSERT/UPDATE attempts without the marker are rejected. The trigger also checks that each marked operation changes only its permitted field set, protecting order identity, currency, totals, notes and creation timestamp.
 
 The marker is transaction-local and is not accepted from request payloads. The isolated PostgreSQL CI fixture tests direct insert and financial/status mutation denial while exercising the existing validated creation, transition and progress RPC paths. This migration is branch-only and has not been applied to the connected Supabase project.
+
+## Notification inbox integrity — 07/12/2026
+
+The live `notifications` policies allow a recipient to update their own row, while the application only needs to set `read_at`. Without a column-level database guard, a recipient could also rewrite the notification title, body, type or resource destination, creating misleading inbox content.
+
+Migration `20261207180000_b8_t09_notification_content_immutability.sql` adds a BEFORE UPDATE guard that makes notification identity, recipient, content, resource reference and creation timestamp immutable. A recipient may acknowledge an unread notification once by setting `read_at`; reversing an acknowledgement or supplying an implausible timestamp is rejected. The existing mark-one and mark-all actions remain compatible because both update only `read_at`.
+
+An isolated PostgreSQL fixture verifies content tampering and read-state reversal are denied while a valid read acknowledgement succeeds. The migration is branch-only and has not been applied to the connected Supabase project.
