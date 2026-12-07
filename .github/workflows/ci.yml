@@ -246,6 +246,20 @@ jobs:
           psql "$B8_AD_REQUEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-advertising-request-boundary.sql
           psql "$B8_AD_REQUEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207190000_b8_t09_advertising_request_server_boundary.sql
           psql "$B8_AD_REQUEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-advertising-request-boundary.sql
+      - name: Verify B8 opportunity identity guard
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql() {
+            docker run --rm -i --network host \\
+              -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \\
+              postgres:16 psql "$@"
+          }
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_opportunity_identity_ci"
+          B8_OPPORTUNITY_DATABASE_URL="${DATABASE_URL%/*}/b8_opportunity_identity_ci"
+          psql "$B8_OPPORTUNITY_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-opportunity-identity-guard.sql
+          psql "$B8_OPPORTUNITY_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207200000_b8_t09_opportunity_identity_guard.sql
+          psql "$B8_OPPORTUNITY_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-opportunity-identity-guard.sql
 
   advertising-lifecycle:
     runs-on: ubuntu-latest
