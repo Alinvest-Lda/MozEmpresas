@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PlatformServicesCatalog } from "@/components/platform-services-catalog";
 import { getManagedBusinessIds } from "@/lib/businesses/permissions";
+import { respondToPlatformServiceQuote } from "@/lib/services/actions";
 
 function orderStatus(status: string) {
   const map: Record<string, string> = {
@@ -25,7 +26,17 @@ function termLabel(order: { starts_at: string | null; ends_at: string | null; re
   return "Até " + end;
 }
 
-export default async function ServicesPage() {
+export default async function ServicesPage({ searchParams }: { searchParams: Promise<{ quote?: string }> }) {
+  const params = await searchParams;
+  const quoteMessages: Record<string, string> = {
+    accepted: "Proposta aceite. A aceitação não regista nem confirma qualquer pagamento; aguarde o contacto da equipa para os próximos passos.",
+    declined: "Proposta recusada. O pedido foi encerrado.",
+    forbidden: "Não tem permissão para responder a este pedido.",
+    stale: "O estado do pedido foi alterado. Actualize a página e consulte o histórico.",
+    invalid: "A proposta ou a resposta é inválida.",
+    failed: "Não foi possível registar a sua resposta. Tente novamente.",
+  };
+  const quoteMessage = params.quote ? quoteMessages[params.quote] : undefined;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
@@ -114,6 +125,7 @@ export default async function ServicesPage() {
           </div>
         </header>
 
+        {quoteMessage ? <p className="notice" role="status">{quoteMessage}</p> : null}
         <div className="services-catalog-surface"><div className="responsive-next-step"><span className="dashboard-kicker">Próxima acção</span><strong>Escolha o apoio que precisa de executar agora.</strong><span>O acompanhamento das contratações fica logo abaixo.</span></div><PlatformServicesCatalog services={services} /></div>
 
         <section className="dashboard-section service-orders">
@@ -149,6 +161,21 @@ export default async function ServicesPage() {
                   <div className="service-order-meta">
                     <span className={request.status === "COMPLETED" ? "active" : ""}>{requestStatusLabels[request.status] || request.status}</span>
                     <small>Actualizado: {new Date(request.updated_at || request.created_at).toLocaleDateString("pt-MZ")}</small>
+                    {request.status === "QUOTED" && request.requested_price != null && Number(request.requested_price) > 0 ? (
+                      <div className="service-request-quote-actions">
+                        <p><small>A aceitação confirma apenas a sua concordância com a proposta. Não efectua pagamento nem activa automaticamente o serviço.</small></p>
+                        <form action={respondToPlatformServiceQuote}>
+                          <input type="hidden" name="requestId" value={request.id} />
+                          <input type="hidden" name="decision" value="ACCEPT" />
+                          <button type="submit">Aceitar proposta</button>
+                        </form>
+                        <form action={respondToPlatformServiceQuote}>
+                          <input type="hidden" name="requestId" value={request.id} />
+                          <input type="hidden" name="decision" value="DECLINE" />
+                          <button type="submit" className="button-secondary">Recusar</button>
+                        </form>
+                      </div>
+                    ) : null}
                   </div>
                 </article>
               ))}

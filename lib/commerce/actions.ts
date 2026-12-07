@@ -440,7 +440,15 @@ export async function saveBuyerInterest(formData: FormData) {
   const listingType = text(formData.get("listing_type")) || null;
   if (!businessId || (!categoryId && !location && !listingType)) return;
   if (!(await canManageBusiness(supabase, userId, businessId))) return;
-  await supabase.from("business_buyer_interests").upsert({ business_id: businessId, category_id: categoryId, location, listing_type: listingType }, { onConflict: "business_id,category_id,location,listing_type" });
+  const { error } = await supabase.from("business_buyer_interests").insert({
+    business_id: businessId,
+    category_id: categoryId,
+    location,
+    listing_type: listingType,
+  });
+  // The NULLS NOT DISTINCT identity index makes repeated interest submissions
+  // idempotent without granting the client UPDATE/UPSERT privileges.
+  if (error && error.code !== "23505") return;
   revalidatePath("/dashboard/marketplace");
 }
 

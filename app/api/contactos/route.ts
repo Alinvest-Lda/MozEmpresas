@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { withApiObservability } from "@/lib/observability/api";
 import { z } from "zod";
 import { createAdminClient, enforceRateLimit, getPostgresClient, rateLimitResponse } from "@/lib/security/rate-limit";
+import { readBoundedJson } from "@/lib/security/request-body";
 
 const schema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -15,7 +16,11 @@ export const POST = withApiObservability("api.public_contact", async (request: R
   const rate = await enforceRateLimit(request, { scope: "public-contact", limit: 5, windowSeconds: 60 });
   if (!rate.allowed) return rateLimitResponse(rate.unavailable);
 
-  const parsed = schema.safeParse(await request.json().catch(() => null));
+  const body = await readBoundedJson(request, 16_384);
+  if (!body.ok && body.reason === "too_large") {
+    return NextResponse.json({ error: "Pedido demasiado grande." }, { status: 413 });
+  }
+  const parsed = schema.safeParse(body.ok ? body.value : null);
   if (!parsed.success) return NextResponse.json({ error: "Verifique os dados preenchidos e tente novamente." }, { status: 400 });
 
   try {

@@ -1,21 +1,40 @@
 import Link from "next/link";
 import { createHash } from "crypto";
-import { createClient } from "@/lib/supabase/server";
+import { headers } from "next/headers";
 import { PartnerActivationForm } from "@/components/partner-activation-form";
+import { createAdminClient, enforceRateLimit } from "@/lib/security/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 export default async function PartnerActivation({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const params = await searchParams;
   const token = params.token || "";
-  const supabase = await createClient();
-  const { data } = token
-    ? await supabase.rpc("partner_access_validate", {
-        p_token_hash: createHash("sha256").update(token).digest("hex"),
-      })
-    : { data: [] };
+  let data: { email: string; expires_at: string }[] = [];
+  let unavailable = false;
 
-  const valid = Array.isArray(data) && !!data[0]?.email;
+  if (token) {
+    const requestHeaders = await headers();
+    const rate = await enforceRateLimit(
+      new Request("https://mozempresas.invalid/parceiro-acesso/ativar", { headers: requestHeaders }),
+      { scope: "partner-access-view", limit: 20, windowSeconds: 60 },
+    );
+    if (!rate.allowed) {
+      unavailable = true;
+    } else {
+      const admin = createAdminClient();
+      if (!admin) {
+        unavailable = true;
+      } else {
+        const { data: grant, error } = await admin.rpc("partner_access_validate", {
+          p_token_hash: createHash("sha256").update(token).digest("hex"),
+        });
+        if (error) unavailable = true;
+        else data = Array.isArray(grant) ? grant : [];
+      }
+    }
+  }
+
+  const valid = !unavailable && data.length > 0 && !!data[0]?.email;
 
   return (
     <main className="auth-page">
@@ -32,8 +51,10 @@ export default async function PartnerActivation({ searchParams }: { searchParams
         </aside>
         <section className="auth-card">
           <span className="eyebrow">Acesso dedicado</span>
-          <h2>{valid ? "Activar conta de parceiro" : "Acesso inválido"}</h2>
-          {valid ? (
+          <h2>{unavailable ? "Validação temporariamente indisponível" : valid ? "Activar conta de parceiro" : "Acesso inválido"}</h2>
+          {unavailable ? (
+            <p className="notice">Não foi possível validar o acesso neste momento. Aguarde um pouco e tente novamente.</p>
+          ) : valid ? (
             <>
               <p className="muted">Email autorizado: <strong>{data[0].email}</strong></p>
               <PartnerActivationForm token={token} />

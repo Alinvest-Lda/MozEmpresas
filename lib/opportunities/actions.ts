@@ -78,6 +78,8 @@ export async function createOpportunity(formData: FormData) {
     (organization && organization.length > 180) ||
     (location && location.length > 180) ||
     (requirements && requirements.length > 5000) ||
+    (opensAt !== null && !opensDate) ||
+    (closesAt !== null && !closesDate) ||
     (opensTime !== null && !Number.isFinite(opensTime)) ||
     (closesTime !== null && !Number.isFinite(closesTime)) ||
     (closesTime !== null && opensTime !== null && closesTime < opensTime)
@@ -86,7 +88,16 @@ export async function createOpportunity(formData: FormData) {
   }
 
   const base = title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70) || "oportunidade";
-  const slug = `${base}-${crypto.randomUUID().slice(0, 8)}`;
+  // A stable content fingerprint plus a short time bucket makes retries of the
+  // same submission idempotent without permanently blocking later republication.
+  const fingerprintInput = JSON.stringify([
+    userId, title, type, description, organization, location, requirements,
+    opensDate?.toISOString() ?? null, closesDate?.toISOString() ?? null,
+  ]);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(fingerprintInput));
+  const fingerprint = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("").slice(0, 12);
+  const submissionWindow = Math.floor(Date.now() / 60_000);
+  const slug = `${base}-${fingerprint}-${submissionWindow}`;
 
   const { data: createdOpportunity, error } = await supabase.from("opportunities").insert({
     owner_id: userId,
@@ -102,7 +113,35 @@ export async function createOpportunity(formData: FormData) {
     status: "PUBLISHED",
   }).select("id").single();
 
-  if (error) redirect("/dashboard/oportunidades?publish=error");
+  if (error) {
+    // The unique opportunity slug is the database-level race guard: concurrent
+    // retries with identical content resolve to the first committed record.
+    if (error.code === "23505") {
+      const { data: existing } = await supabase
+        .from("opportunities")
+        .select("id")
+        .eq("owner_id", userId)
+        .eq("slug", slug)
+        .maybeSingle();
+      if (existing) {
+        const selectedFiles = formData.getAll("attachments").filter(
+          (entry): entry is File => typeof File !== "undefined" && entry instanceof File && entry.size > 0,
+        );
+        if (selectedFiles.length) {
+          const { count } = await supabase
+            .from("publication_attachments")
+            .select("id", { count: "exact", head: true })
+            .eq("resource_type", "OPPORTUNITY")
+            .eq("resource_id", existing.id);
+          redirect((count ?? 0) >= selectedFiles.length
+            ? "/dashboard/oportunidades?publish=success"
+            : "/dashboard/oportunidades?publish=attachments-error");
+        }
+        redirect("/dashboard/oportunidades?publish=success");
+      }
+    }
+    redirect("/dashboard/oportunidades?publish=error");
+  }
   let attachmentFailure = false;
   try {
     await savePublicationAttachments(supabase, userId, "OPPORTUNITY", createdOpportunity?.id ?? "", formData.getAll("attachments"));

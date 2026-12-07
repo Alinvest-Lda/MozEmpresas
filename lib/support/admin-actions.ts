@@ -52,3 +52,26 @@ export async function replySupportAsStaff(formData: FormData): Promise<{ success
   revalidatePath("/dashboard/suporte");
   return { success: true };
 }
+
+
+export async function updateSupportTicketPriority(formData: FormData): Promise<void> {
+  const ticketId = String(formData.get("ticket_id") || "");
+  const priority = String(formData.get("priority") || "");
+  const reason = String(formData.get("reason") || "").trim();
+  const priorities = ["LOW", "NORMAL", "MEDIUM", "HIGH", "URGENT"];
+  if (!z.string().uuid().safeParse(ticketId).success || !priorities.includes(priority)
+    || reason.length < 8 || reason.length > 500) {
+    redirect("/dashboard/admin/suporte?result=error");
+  }
+  const { supabase, authorized } = await getSuperAdminContext();
+  if (!authorized) redirect("/login?next=/dashboard/admin/suporte");
+  const { error } = await supabase.rpc("admin_set_support_ticket_priority", {
+    p_ticket_id: ticketId,
+    p_priority: priority,
+    p_reason: reason,
+  });
+  if (error) redirect("/dashboard/admin/suporte?result=stale");
+  revalidatePath("/dashboard/admin/suporte");
+  revalidatePath("/dashboard/suporte");
+  redirect("/dashboard/admin/suporte?result=success");
+}

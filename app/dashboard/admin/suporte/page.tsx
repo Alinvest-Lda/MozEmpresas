@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { Input, Select } from "@/components/ui";
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
 import { getSupportTicketTransitions } from "@/lib/support/state-machine";
-import { assignSupportTicket, replySupportAsStaff, updateSupportTicketStatus } from "@/lib/support/admin-actions";
+import { formatElapsedHours, getSupportFirstResponseMetrics } from "@/lib/support/sla";
+import { assignSupportTicket, replySupportAsStaff, updateSupportTicketPriority, updateSupportTicketStatus } from "@/lib/support/admin-actions";
 import styles from "./suporte.module.css";
 
 const areas = ["", "Técnico", "Comercial", "Conta e acessos", "Pagamentos e créditos", "Publicidade", "Serviços MozEmpresas"];
@@ -62,6 +63,11 @@ export default async function AdminSupport({ searchParams }: { searchParams?: Se
   const waitingCount = rows.filter(t => t.status === "WAITING_USER").length;
   const urgentCount = rows.filter(t => ["URGENT", "HIGH"].includes(String(t.priority ?? "").toUpperCase()) && !["RESOLVED", "CLOSED"].includes(t.status ?? "")).length;
   const businessOptions = businesses ?? [];
+  const awaitingFirstResponse = supportDataError ? null : rows.filter((ticket) => {
+    if (["RESOLVED", "CLOSED"].includes(ticket.status ?? "")) return false;
+    const ticketMessages = (messages ?? []).filter((message) => message.ticket_id === ticket.id);
+    return !getSupportFirstResponseMetrics({ createdAt: ticket.created_at, messages: ticketMessages }).completed;
+  }).length;
 
   return (
     <main className={`dashboard-main admin-workspace ${styles.page}`}>
@@ -80,6 +86,7 @@ export default async function AdminSupport({ searchParams }: { searchParams?: Se
           <article><span>Em atendimento</span><strong>{supportDataError ? "—" : activeCount}</strong><small>Em acompanhamento pelo backoffice</small></article>
           <article><span>A aguardar utilizador</span><strong>{supportDataError ? "—" : waitingCount}</strong><small>Resposta externa pendente</small></article>
           <article><span>Prioridade alta</span><strong>{supportDataError ? "—" : urgentCount}</strong><small>Alta ou urgente, não resolvidos</small></article>
+          <article><span>Sem primeira resposta nesta página</span><strong>{awaitingFirstResponse === null ? "—" : awaitingFirstResponse}</strong><small>Pedidos activos desta página ainda sem resposta do backoffice</small></article>
         </section>
 
         <section className={styles.panel} aria-labelledby="support-filters-title">
@@ -102,13 +109,23 @@ export default async function AdminSupport({ searchParams }: { searchParams?: Se
             const thread = (messages ?? []).filter(m => m.ticket_id === t.id);
             const statusKey = String(t.status ?? "");
             const priorityKey = String(t.priority ?? "NORMAL").toUpperCase();
+            const firstResponseMetrics = getSupportFirstResponseMetrics({ createdAt: t.created_at, messages: thread });
             return <article className={styles.ticket} key={t.id}>
               <div className={styles.ticketTop}>
-                <div className={styles.ticketIdentity}><div className={styles.ticketTitleLine}><span className={styles.areaTag}>{t.area || "Geral"}</span><span className={styles.ticketDate}>Actualizado {new Date(t.updated_at).toLocaleString("pt-MZ", { dateStyle: "medium", timeStyle: "short" })}</span></div><h3>{t.subject}</h3><p>{profile} <span>·</span> {business}</p><p className={styles.ticketAge}>Aberto há {Math.max(0, Math.floor((Date.now() - new Date(t.created_at).getTime()) / 86400000))} dia(s) · Última actualização há {Math.max(0, Math.floor((Date.now() - new Date(t.updated_at).getTime()) / 86400000))} dia(s)</p></div>
+                <div className={styles.ticketIdentity}><div className={styles.ticketTitleLine}><span className={styles.areaTag}>{t.area || "Geral"}</span><span className={styles.ticketDate}>Actualizado {new Date(t.updated_at).toLocaleString("pt-MZ", { dateStyle: "medium", timeStyle: "short" })}</span></div><h3>{t.subject}</h3><p>{profile} <span>·</span> {business}</p><p className={styles.ticketAge}>Aberto há {Math.max(0, Math.floor((Date.now() - new Date(t.created_at).getTime()) / 86400000))} dia(s) · Última actualização há {Math.max(0, Math.floor((Date.now() - new Date(t.updated_at).getTime()) / 86400000))} dia(s)</p>
+                <p className={styles.ticketAge} aria-label="Tempo de primeira resposta">{firstResponseMetrics.completed ? "Primeira resposta após " + formatElapsedHours(firstResponseMetrics.responseHours ?? 0) : "A aguardar primeira resposta · " + formatElapsedHours(firstResponseMetrics.elapsedHours) + " desde a abertura"}</p></div>
                 <div className={styles.badges}><span className={`${styles.status} ${styles["status" + statusKey] || ""}`}>{statusLabels[statusKey] || statusKey || "Sem estado"}</span><span className={`${styles.priority} ${["HIGH", "URGENT"].includes(priorityKey) ? styles.priorityHigh : ""}`}>{priorityLabels[priorityKey] || priorityKey}</span></div>
               </div>
               <details className={styles.conversation} open={thread.length > 0}><summary>{thread.length} {thread.length === 1 ? "mensagem" : "mensagens"} no histórico <span>Ver conversa</span></summary><div className={styles.thread}>{thread.length ? thread.map(m => { const isUser = m.sender_role === "USER"; return <div className={`${styles.message} ${isUser ? styles.messageUser : styles.messageStaff}`} key={m.id}><div className={styles.messageMeta}><strong>{isUser ? "Utilizador" : "Backoffice"}</strong><time>{new Date(m.created_at).toLocaleString("pt-MZ", { dateStyle: "medium", timeStyle: "short" })}</time></div><p>{m.body}</p></div>; }) : <p className={styles.noMessages}>Ainda não existem mensagens neste atendimento.</p>}</div></details>
               <form action={assignSupportTicket} className={styles.moderationForm}><input type="hidden" name="ticket_id" value={t.id} /><label><span>Responsável interno</span><Select name="assigned_to" defaultValue={t.assigned_to || ""}><option value="">Sem responsável atribuído</option>{staff.map(person => <option key={person.id} value={person.id}>{person.full_name || person.id.slice(0,8)}</option>)}</Select></label><label><span>Motivo da alteração (mín. 8 caracteres)</span><Input name="reason" required minLength={8} maxLength={500} placeholder="Justifique a atribuição ou remoção" /></label><button className="btn secondary" type="submit">Guardar responsável</button></form>
+              <form action={updateSupportTicketPriority} className={styles.moderationForm}>
+                <input type="hidden" name="ticket_id" value={t.id} />
+                <label><span>Prioridade</span><Select name="priority" defaultValue={priorityKey}>
+                  {["LOW","NORMAL","MEDIUM","HIGH","URGENT"].map(value => <option key={value} value={value}>{priorityLabels[value]}</option>)}
+                </Select></label>
+                <label><span>Motivo da alteração de prioridade (mín. 8 caracteres)</span><Input name="reason" required minLength={8} maxLength={500} placeholder="Justifique a prioridade seleccionada" /></label>
+                <button className="btn secondary" type="submit">Actualizar prioridade</button>
+              </form>
               <details className={styles.conversation}><summary>Histórico de alterações <span>{(events ?? []).filter(e => e.ticket_id === t.id).length} evento(s)</span></summary><div className={styles.thread}>{(events ?? []).filter(e => e.ticket_id === t.id).map(e => <div className={styles.message} key={e.id}><div className={styles.messageMeta}><strong>{e.event_type === "CREATED" ? "Atendimento criado" : e.event_type === "STATUS_CHANGED" ? "Estado alterado" : e.event_type === "PRIORITY_CHANGED" ? "Prioridade alterada" : e.event_type === "ASSIGNED" ? "Responsável atribuído" : "Responsável removido"}</strong><time>{new Date(e.created_at).toLocaleString("pt-MZ", { dateStyle: "medium", timeStyle: "short" })}</time></div><p>{e.action_reason ? "Motivo: " + e.action_reason + " · " : ""}{e.event_type === "STATUS_CHANGED" ? (statusLabels[e.old_status] || e.old_status) + " → " + (statusLabels[e.new_status] || e.new_status) : e.event_type === "ASSIGNED" || e.event_type === "UNASSIGNED" ? (staff.find(s => s.id === (e.new_assigned_to || e.old_assigned_to))?.full_name || "Equipa interna") : e.event_type === "PRIORITY_CHANGED" ? (priorityLabels[e.old_priority] || e.old_priority) + " → " + (priorityLabels[e.new_priority] || e.new_priority) : "Registo inicial"}</p></div>)}</div></details>
               {getSupportTicketTransitions(statusKey).length ? <form action={updateSupportTicketStatus} className={styles.moderationForm}>
                 <input type="hidden" name="ticket_id" value={t.id} />

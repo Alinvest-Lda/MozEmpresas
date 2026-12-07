@@ -37,15 +37,15 @@ GitHub milestone CRUD is not exposed in the connected GitHub actions. To preserv
 
 ## Operating rules
 
-- Work can continue in small commits on `main`; Vercel skips them unless the release marker changes. Prefer grouped commits for coherent changes.
+- During the current whole-platform closure, all implementation commits stay on `closure/m1-b8`; do not push implementation work to `main`.
 - CI is allowed to run on every push; it does not consume Vercel deployment quota.
 - Production database operations require independent review and evidence; a Vercel release marker does not authorize database changes.
 - Do not create synthetic financial data in production.
-- Only change `.vercel-release` after explicit release approval and successful milestone gates.
+- Only change `.vercel-release` after explicit release approval and successful milestone gates. This marker is never part of ordinary implementation commits.
 - After release, verify deployment READY, key public routes, authenticated critical flows, logs, and database scheduler health.
 
 
-## Configuration result and platform limitation (28/11/2026)
+## Active whole-platform closure sequence (07/12/2026)\n\nThe approved closure sequence is tracked as eight implementation/release milestones. M1 is the active milestone and covers B8 (Super Admin and platform governance). The remaining order is M2/B7, M3/B6, M4/B5+B4, M5/B3, M6/B2, M7/B1+B0 and M8/B9+B10 (integrated validation and final closure).\n\nOperating constraints for this sequence:\n- Keep the working branch `closure/m1-b8` and its draft PR #11 open until M1 acceptance and explicit approval.\n- Keep the global completion baseline at 89% until objective evidence supports a recalculation; code presence or a green CI run alone does not increase it.\n- Group related work into end-to-end blocks; do not repeat completed interventions or split a coherent block into cosmetic micro-tasks.\n- Do not merge, deploy, apply production migrations, repair the production migration ledger, or alter production configuration as part of ordinary implementation.\n- Run GitHub CI as needed. CI is not a Vercel deployment and does not authorise a release.\n- A milestone is eligible for release only after its acceptance evidence, migration/environment reconciliation, rollback plan and explicit approval are recorded.\n\nThe Vercel ignored-build marker is a release mechanism, not a hard security lock: do not rely on it as permission to push to `main`. The branch and approval rules above remain mandatory.\n\n## Configuration result and platform limitation (28/11/2026)
 
 - Vercel project ID: `prj_z8qIkzuCaHY2olVGS6qXIyj4adrY`.
 - Ignored Build Step was set to `git diff --quiet HEAD^ HEAD -- .vercel-release`.

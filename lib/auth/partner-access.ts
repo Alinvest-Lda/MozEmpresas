@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
+import { createAdminClient, enforceRateLimit } from "@/lib/security/rate-limit";
 
 export type PartnerAccessState = { error?: string };
 
@@ -15,10 +16,8 @@ function hashToken(token: string) {
 
 export async function requireSuperAdmin(nextPath = "/admin/parceiros") {
   const { user, authorized } = await getSuperAdminContext();
-
   if (!user) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
   if (!authorized) redirect("/dashboard");
-
   return user;
 }
 
@@ -40,14 +39,12 @@ export async function createPartnerAccess(formData: FormData): Promise<void> {
   const supabase = await createClient();
   const token = randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + parsed.data.expiresInDays * 86400000).toISOString();
-
   const { error } = await supabase.rpc("partner_access_create", {
     p_email: parsed.data.email,
     p_token_hash: hashToken(token),
     p_expires_at: expiresAt,
     p_account_id: parsed.data.accountId || null,
   });
-
   if (error) {
     if (error.message.includes("FORBIDDEN")) redirect("/admin/parceiros?error=forbidden");
     if (error.message.includes("PARTNER_PORTAL_DISABLED_OR_UNAVAILABLE")) redirect("/admin/parceiros?error=portal-disabled");
@@ -61,12 +58,23 @@ export async function createPartnerAccess(formData: FormData): Promise<void> {
 }
 
 const activationSchema = z.object({
-  token: z.string().min(32),
+  token: z.string().min(32).max(256),
   fullName: z.string().trim().min(2).max(120),
   password: z.string().min(8),
 });
 
 export async function activatePartnerAccess(_state: PartnerAccessState, formData: FormData): Promise<PartnerAccessState> {
+  const requestHeaders = await headers();
+  const rate = await enforceRateLimit(
+    new Request("https://mozempresas.invalid/parceiro-acesso/ativar", { headers: requestHeaders }),
+    { scope: "partner-access-activate", limit: 10, windowSeconds: 60 },
+  );
+  if (!rate.allowed) {
+    return { error: rate.unavailable
+      ? "A protecção está temporariamente indisponível. Tente novamente mais tarde."
+      : "Foram efectuadas demasiadas tentativas. Aguarde um minuto e tente novamente." };
+  }
+
   const parsed = activationSchema.safeParse({
     token: formData.get("token"),
     fullName: formData.get("fullName"),
@@ -74,13 +82,16 @@ export async function activatePartnerAccess(_state: PartnerAccessState, formData
   });
   if (!parsed.success) return { error: "Preencha o nome e uma password com pelo menos 8 caracteres." };
 
-  const supabase = await createClient();
-  const { data: grant } = await supabase.rpc("partner_access_validate", {
+  const admin = createAdminClient();
+  if (!admin) return { error: "A activação está temporariamente indisponível. Contacte o Super Admin." };
+  const { data: grant, error: validationError } = await admin.rpc("partner_access_validate", {
     p_token_hash: hashToken(parsed.data.token),
   });
+  if (validationError) return { error: "Não foi possível validar este acesso. Tente novamente mais tarde." };
   const access = Array.isArray(grant) ? grant[0] : null;
   if (!access?.email) return { error: "Este acesso não é válido ou já expirou." };
 
+  const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email: access.email,
     password: parsed.data.password,

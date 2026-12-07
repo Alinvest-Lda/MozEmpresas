@@ -94,7 +94,7 @@ export default async function PartnerAccessAdmin({ searchParams }: { searchParam
 
         {params.error ? <div className={styles.errorNotice} role="alert">{errorMessages[params.error] || "Não foi possível concluir a operação. Tente novamente."}</div> : null}
         {params.access && accessMessages[params.access] ? <div className={params.access==="revoked" ? styles.noticeInfo : styles.errorNotice} role={params.access==="revoked"?"status":"alert"}>{accessMessages[params.access]}</div> : null}
-        {params.billing ? <div className={params.billing==="success" ? styles.noticeInfo : styles.errorNotice} role={params.billing==="success"?"status":"alert"}>{params.billing==="success"?"Associação empresarial actualizada. A carteira de créditos dessa empresa poderá ser usada para campanhas da conta Parceiro.":params.billing==="BUSINESS_ALREADY_LINKED_TO_PARTNER"?"Esta empresa já está associada a outra conta Parceiro.":params.billing==="BUSINESS_NOT_AVAILABLE"?"A empresa seleccionada não está disponível.":params.billing==="invalid"?"Selecção inválida.": "Não foi possível actualizar a associação empresarial."}</div> : null}
+        {params.billing ? <div className={params.billing==="success" ? styles.noticeInfo : styles.errorNotice} role={params.billing==="success"?"status":"alert"}>{params.billing==="success"?"Associação empresarial actualizada. A carteira de créditos dessa empresa poderá ser usada para campanhas da conta Parceiro.":params.billing==="BUSINESS_ALREADY_LINKED_TO_PARTNER"?"Esta empresa já está associada a outra conta Parceiro.":params.billing==="BUSINESS_NOT_AVAILABLE"?"A empresa seleccionada não está disponível.":params.billing==="invalid"?"Selecção inválida ou justificação insuficiente (mín. 8 caracteres).":params.billing==="UNCHANGED"?"A associação seleccionada já está activa.": "Não foi possível actualizar a associação empresarial."}</div> : null}
 
         <div className={styles.mainGrid}>
           <section className={styles.formPanel} aria-labelledby="new-access-title">
@@ -164,6 +164,7 @@ export default async function PartnerAccessAdmin({ searchParams }: { searchParam
                         <option value="">Sem associação (M-Pesa)</option>
                         {(businesses??[]).map((business:any)=><option key={business.id} value={business.id}>{business.name}</option>)}
                       </Select>
+                      <input name="reason" required minLength={8} maxLength={500} placeholder="Justificação obrigatória"/>
                       <button type="submit">Guardar</button>
                     </form>
                   </td>
