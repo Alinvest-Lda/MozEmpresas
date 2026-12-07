@@ -31,3 +31,22 @@ begin
     ) and a.grantee=0 and a.privilege_type='EXECUTE'
   ) then raise exception 'PUBLIC still has EXECUTE on an advertising RPC'; end if;
 end;$verify$;
+
+set role service_role;
+select public.record_ad_interest_server(
+  'visitor-key-1234567890','00000000-0000-4000-8000-000000000123'::uuid,array['business'],'{}'::jsonb
+);
+select * from public.get_ad_decision_server(
+  'visitor-key-1234567890','00000000-0000-4000-8000-000000000123'::uuid,'DIRECTORY','BILLBOARD','{}'::jsonb
+);
+reset role;
+
+do $identity$
+begin
+  if (select count(*) from public.ad_rpc_identity_probe) <> 2 then
+    raise exception 'Expected both wrapped RPCs to execute';
+  end if;
+  if exists(select 1 from public.ad_rpc_identity_probe where user_id is distinct from '00000000-0000-4000-8000-000000000123'::uuid) then
+    raise exception 'Verified user identity was not propagated into internal advertising RPCs';
+  end if;
+end;$identity$;
