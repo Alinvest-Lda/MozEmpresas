@@ -406,3 +406,26 @@ Migration `20261207210000_b8_t09_credit_purchase_request_insert_policy.sql` rest
 - the initial request cannot inject a provider transaction ID or payment-confirmation timestamp, and caller-supplied creation/update timestamps must equal the transaction timestamp, preventing backdating around the 24-hour bank-transfer confirmation window.
 
 Existing write lockdown remains: authenticated users cannot update purchase requests, and state/credit decisions continue through the Super Admin and payment callback RPCs. The isolated PostgreSQL fixture exercises valid owner and manager submissions plus rejection of forged prices, unauthorized businesses, inactive packages and missing or unowned proof objects. The migration is branch-only and has not been applied to the connected Supabase project.
+
+## Direct table grants, private attachment metadata and payer settings — 07/12/2026
+
+A read-only query of the connected database's effective grants and RLS policies found that several tables carried broader table privileges than their application workflows require. RLS prevented some of these operations, but relying on the absence of a permissive policy while retaining broad INSERT/UPDATE/DELETE/TRUNCATE/TRIGGER grants is unnecessary exposure and complicates future policy changes.
+
+Migration `20261207220000_b8_t09_least_privilege_and_private_attachment_reads.sql` removes the broad `PUBLIC`, `anon` and `authenticated` table grants from the reviewed tables, then restores only the operations used by the application:
+- `listing_attachments`: anonymous SELECT; authenticated SELECT/INSERT/DELETE; no direct UPDATE.
+- `business_portfolio_media`: anonymous SELECT; authenticated SELECT/INSERT/UPDATE/DELETE.
+- `commerce_orders`: authenticated SELECT/INSERT/UPDATE; no direct DELETE (state changes remain through guarded RPCs).
+- `business_buyer_interests`: authenticated SELECT/INSERT/DELETE; no direct UPDATE.
+- `credit_purchase_requests`: authenticated SELECT/INSERT only; no direct UPDATE/DELETE.
+- `notifications`: authenticated SELECT/INSERT/UPDATE; no direct DELETE.
+- `user_payment_settings`: authenticated SELECT/INSERT/UPDATE only; no DELETE, TRUNCATE, TRIGGER or REFERENCES privilege.
+
+The same migration replaces the unconditional public listing-attachment metadata policy. Anonymous users can now read metadata only when its listing is published. Authenticated owners and business owner/admin/operator members can additionally read attachments belonging to their own draft listings. The `listing-media` bucket remains public because public delivery is part of the existing product design; this migration does not change bucket visibility or the direct public-object URL model.
+
+The payer-settings trigger makes `user_id` and `created_at` immutable and controls `created_at`/`updated_at` on insert/update at the database layer. The account action remains compatible: it can upsert the user's own M-Pesa number, while the database controls timestamps.
+
+Isolated PostgreSQL CI fixtures now check the effective grants, anonymous visibility of published versus draft attachment metadata, owner/operator draft visibility, and payer-settings identity/timestamp protection. These changes are branch-only and have not been applied to the connected Supabase project.
+
+### Credit-purchase migration repair
+
+The first CI run after adding the credit-purchase INSERT policy exposed a malformed SQL migration (the policy text had been duplicated and the proof-path regular expression was truncated during sequential edits). The migration was rewritten as one complete definition and the proof filename pattern now uses a bracketed literal dot, avoiding psql meta-command parsing. The latest branch CI run must pass the credit-purchase fixture before that migration is treated as validated. No live migration was attempted.
