@@ -45,16 +45,21 @@ export const POST = withApiObservability("api.ads_decision", async (request: Req
   if(!isValidAdSurfaceSlot(payload.surface,payload.slot)) return NextResponse.json({error:"A posição publicitária não existe nesta superfície."},{status:400});
   const supabase=await createClient();
   const {data:{user},error:userError}=await supabase.auth.getUser();
-  if(userError) return NextResponse.json({error:"Não foi possível validar a sessão."},{status:500});
+  if(userError && userError.name !== "AuthSessionMissingError") {
+    return NextResponse.json({error:"Não foi possível validar a sessão."},{status:500});
+  }
+  // A missing session is a valid anonymous visitor; any present user is
+  // obtained from the verified Auth endpoint, never from request JSON.
+  const verifiedUser=userError ? null : user;
   const context=payload.context||{};
   const interests=(payload.interests||[]).map(v=>v.trim().toLowerCase()).filter(Boolean);
   // Public callers must go through this IP-limited route. The underlying RPCs
   // are service-role only so PostgREST cannot be used to bypass this boundary.
   const admin = createAdminClient();
   if (!admin) return rateLimitResponse(true);
-  const {error:interestError}=await admin.rpc("record_ad_interest_server",{p_visitor_key:payload.visitorKey,p_user_id:user?.id??null,p_interests:interests,p_context:context});
+  const {error:interestError}=await admin.rpc("record_ad_interest_server",{p_visitor_key:payload.visitorKey,p_user_id:verifiedUser?.id??null,p_interests:interests,p_context:context});
   if(interestError) return NextResponse.json({error:"Não foi possível registar as preferências de publicidade."},{status:500});
-  const {data,error}=await admin.rpc("get_ad_decision_server",{p_visitor_key:payload.visitorKey,p_user_id:user?.id??null,p_surface:payload.surface,p_slot:payload.slot,p_context:context});
+  const {data,error}=await admin.rpc("get_ad_decision_server",{p_visitor_key:payload.visitorKey,p_user_id:verifiedUser?.id??null,p_surface:payload.surface,p_slot:payload.slot,p_context:context});
   if(error) return NextResponse.json({error:"Não foi possível seleccionar a publicidade."},{status:500});
   const ad=data?.[0]??null;
   if(ad){
@@ -62,14 +67,14 @@ export const POST = withApiObservability("api.ads_decision", async (request: Req
     if (sql) {
       const rows=await sql.unsafe(
         "select public.record_ad_delivery_event_f370($1,$2,$3,$4,$5,$6,'IMPRESSION',$7::jsonb) as recorded",
-        [payload.visitorKey, user?.id ?? null, ad.campaign_source, ad.campaign_id, payload.surface, payload.slot, JSON.stringify(context)],
+        [payload.visitorKey, verifiedUser?.id ?? null, ad.campaign_source, ad.campaign_id, payload.surface, payload.slot, JSON.stringify(context)],
       ) as {recorded:boolean}[];
       if(!rows.length || typeof rows[0]?.recorded!=="boolean") return NextResponse.json({error:"Não foi possível confirmar o registo da impressão."},{status:500});
     } else {
       const admin = createAdminClient();
       if (!admin) return rateLimitResponse(true);
       const {error:impressionError}=await admin.rpc("record_ad_delivery_event_f370",{
-        p_visitor_key:payload.visitorKey,p_user_id:user?.id??null,
+        p_visitor_key:payload.visitorKey,p_user_id:verifiedUser?.id??null,
         p_campaign_source:ad.campaign_source,p_campaign_id:ad.campaign_id,
         p_surface:payload.surface,p_slot:payload.slot,p_event_type:"IMPRESSION",p_context:context
       });
