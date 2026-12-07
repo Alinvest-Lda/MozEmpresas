@@ -67,6 +67,9 @@ alter table public.notifications enable row level security;
 alter table public.user_payment_settings enable row level security;
 
 -- Simulate the broad default grants found in the connected database.
+grant select on public.businesses, public.listings to anon, authenticated;
+grant select on public.business_members to authenticated;
+
 grant all on public.listing_attachments, public.business_portfolio_media,
   public.commerce_orders, public.business_buyer_interests,
   public.credit_purchase_requests, public.notifications,
