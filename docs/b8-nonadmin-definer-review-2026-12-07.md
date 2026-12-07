@@ -15,7 +15,7 @@ A consulta ao catálogo PostgreSQL identificou 27 funções públicas `SECURITY 
 - condições de propriedade, papel ou associação empresarial;
 - operações de escrita, pagamentos, convites e suporte.
 
-Todas as 27 têm `search_path` explícito. Nenhuma das 27 concede EXECUTE a `anon`, excepto as duas RPCs publicitárias já identificadas e tratadas no plano de correcção; estas são as funções `get_ad_decision` e `record_ad_interest`. A leitura pública de catálogo `home_ad_slots()` é a terceira função pública SECURITY DEFINER relevante no universo global e é intencional.
+Todas as 27 têm `search_path` explícito. Apenas três das 27 concedem EXECUTE a `anon`: `get_ad_decision`, `record_ad_interest` e `partner_access_validate`; as três têm migrações correctivas preparadas na branch. `home_ad_slots()` é a quarta função pública SECURITY DEFINER executável por `anon` no universo global, e é uma leitura de catálogo intencional.
 
 ## 2. Funções de parceiro que delegam a identidade
 
