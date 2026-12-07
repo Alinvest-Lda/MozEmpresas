@@ -60,11 +60,17 @@ begin
      or has_table_privilege('authenticated','public.business_plan_subscriptions','DELETE') then
     raise exception 'ASSERTION_FAILED: server-managed financial/platform tables retain direct DML';
   end if;
-  if (select credits_balance from public.business_credit_wallets where id='60000000-0000-4000-8000-000000000001') <> 125
-     or (select count(*) from public.credit_transactions) <> 1
-     or (select status from public.service_requests limit 1) <> 'QUOTED'
-     or (select status from public.platform_service_subscriptions where id='70000000-0000-4000-8000-000000000001') <> 'ACTIVE' then
-    raise exception 'ASSERTION_FAILED: privileged RPC test path did not update financial/service state';
+  if (select credits_balance from public.business_credit_wallets where id='60000000-0000-4000-8000-000000000001') <> 125 then
+    raise exception 'ASSERTION_FAILED: privileged wallet adjustment did not persist';
+  end if;
+  if (select count(*) from public.credit_transactions) <> 1 then
+    raise exception 'ASSERTION_FAILED: privileged credit transaction did not persist';
+  end if;
+  if (select status from public.service_requests limit 1) <> 'QUOTED' then
+    raise exception 'ASSERTION_FAILED: privileged service request update did not persist';
+  end if;
+  if (select status from public.platform_service_subscriptions where id='70000000-0000-4000-8000-000000000001') <> 'ACTIVE' then
+    raise exception 'ASSERTION_FAILED: privileged platform subscription update did not persist';
   end if;
 end
 $financial$;
