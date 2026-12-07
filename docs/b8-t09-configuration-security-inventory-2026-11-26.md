@@ -326,7 +326,23 @@ The route-level limits use the shared trusted-proxy-aware rate limiter and fail 
 
 ### Validation status and rollout boundary
 
-- CI run 47831133789 for branch HEAD 0904570a14c2a4e51bcb5cee7428b257fee8b95c completed successfully. All five jobs passed: validate, migration-hardening, advertising-lifecycle, advertising-bank-transfer-lifecycle, and advertising-event-atomicity.
+- CI run 47833882620 for code HEAD `fd99989839e189b1d9b4b06649d113b078f2c481` completed successfully. All five jobs passed: validate, migration-hardening, advertising-lifecycle, advertising-bank-transfer-lifecycle, and advertising-event-atomicity. The documentation-only action-inventory update was committed afterwards.
 - The connected Supabase project was queried read-only. The branch migrations for the ad RPC wrappers and partner invite validator have not been applied there; live direct grants remain unchanged.
 - No live migration, production configuration write, merge or deployment was performed.
 - Remaining T09 closure gates include non-production execution of the full migration chain, per-action/RPC adversarial tests, complete Storage bucket upload/download/delete tests, and owner-authorized environment/Vault metadata verification without reading secret values.
+
+
+## Business membership privilege and audit hardening — 07/12/2026
+
+Read-only inspection of the connected database identified two gaps in the direct-write boundary: the business-member UPDATE policy scoped the business but did not make member identity immutable or block direct owner promotion; the owner-managed business-invitation policy did not constrain the invitation role. The application actions already excluded owner assignment, but direct PostgREST writes could bypass those UI checks.
+
+Migration 20261207160000_b8_t09_business_access_invariants_and_atomic_audit.sql adds database triggers that:
+- prevent changing business_members.id, business_id or user_id;
+- prevent ordinary authenticated users from creating, promoting, demoting or deleting owner memberships; initial self-owner membership remains allowed only when the caller is the recorded business owner;
+- permit the existing Super Admin ownership-transfer SECURITY DEFINER path only when its effective database role is postgres and the JWT actor is an active Super Admin;
+- restrict invitation roles to admin/operator/member/viewer, keeping ownership transfer outside the invitation flow;
+- write ROLE_CHANGED, ACCESS_REVOKED and INVITE_SENT into access_audit_log in the same database transaction as the originating mutation.
+
+The access and invitation server actions no longer issue a separate audit insert. A trigger audit failure now aborts the underlying write instead of leaving a successful but unaudited mutation. The isolated PostgreSQL fixture passed the privilege escalation, immutable identity, owner deletion, owner invitation, audit event and privileged ownership-transfer assertions.
+
+CI run 47833882620 passed all five jobs, including the new dedicated business-access invariant and transactional-audit step. The connected Supabase database remains read-only in this tranche: the new migration has not been applied there, and no production grants or policies were changed.
