@@ -228,3 +228,26 @@ The RPC arguments' user ID is populated only from the verified session; the requ
 ### Validation gate
 
 CI must apply the migration in its isolated PostgreSQL environment and confirm that public roles no longer have EXECUTE while `service_role` retains it. A non-production end-to-end test must then verify that the public route continues to return decisions, unauthenticated visitors remain supported, authenticated identity is preserved, and direct PostgREST calls are denied. Until both pass, this subtask remains implementation-complete but rollout-unverified.
+
+
+## Live Storage policy matrix — 07/12/2026 (read-only)
+
+The linked active Supabase project was queried directly for `storage.buckets` and `pg_policies` on `storage.objects`. No Storage policy or bucket setting was changed.
+
+| Bucket | Public | Authenticated SELECT | INSERT | UPDATE | DELETE | Notes |
+|---|---:|---|---|---|---|---|
+| `listing-media` | Yes | No explicit object SELECT policy (public delivery is enabled by bucket setting) | Owner folder must equal `auth.uid()` | No policy found | Owner folder must equal `auth.uid()` | 10 MiB; images, PDF, Word and Excel MIME types. |
+| `publication-media` | Yes | No explicit object SELECT policy (public delivery is enabled by bucket setting) | Owner folder must equal `auth.uid()` | No policy found | Owner folder must equal `auth.uid()` | 10 MiB; broader document/presentation/text MIME allowlist. |
+| `partner-documents` | No | Super Admin only | Super Admin only; first folder segment must resemble UUID | No policy found | Super Admin only, and only when no matching `partner_documents.storage_path` row exists | 10 MiB; private documents. Signed-link access audit is a separate application-level control. |
+| `payment-proofs` | No | Owner folder must equal `auth.uid()` | Owner folder must equal `auth.uid()` | No policy found | No policy found | 10 MiB; image/PDF MIME types. Super Admin proof viewing is server-side via service-role signed URL, not a Storage SELECT policy. |
+
+### Assessment
+
+- No bucket currently has an authenticated UPDATE policy. This is a restrictive default, not a missing privilege to be added automatically.
+- Private payment proofs have no client DELETE policy. Deletion/reconciliation must remain a controlled server-side operation with audit and eligibility checks; do not add broad user deletion.
+- Partner-document DELETE is constrained to unreferenced objects and Super Admin. The cleanup policy's row-existence condition is the critical safety boundary and must be tested in a non-production project before rollout.
+- Public buckets intentionally expose object delivery. Owner-folder INSERT/DELETE policies do not make public object contents private. Do not change public visibility without confirming all listing/publication rendering dependencies.
+- No explicit SELECT policies were found for the two public buckets. Supabase public-bucket delivery bypasses object SELECT RLS for public downloads; authenticated listing/publication metadata policies are separate from object policies.
+- The live policy catalogue is not proof that the branch's newer orphan-cleanup migrations have been applied. The linked database migration history remains behind the B8 branch.
+
+This read-only matrix closes the evidence-gathering portion of the Storage review. It does not close the non-production upload/download/delete tests, branch migration validation, or operational approval.
