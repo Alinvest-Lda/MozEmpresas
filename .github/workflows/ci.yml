@@ -185,6 +185,11 @@ jobs:
           psql "$B8_PARTNER_LINK_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-partner-business-link.sql
           psql "$B8_PARTNER_LINK_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204230000_b8_t09_partner_business_link_reason.sql
           psql "$B8_PARTNER_LINK_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-partner-business-link.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_ad_rpc_boundary_ci"
+          B8_AD_RPC_DATABASE_URL="${DATABASE_URL%/*}/b8_ad_rpc_boundary_ci"
+          psql "$B8_AD_RPC_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-ad-rpc-boundary.sql
+          psql "$B8_AD_RPC_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207140000_b8_t09_private_ad_decision_rpcs.sql
+          psql "$B8_AD_RPC_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-ad-rpc-boundary.sql
 
   advertising-lifecycle:
     runs-on: ubuntu-latest
