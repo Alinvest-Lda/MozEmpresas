@@ -477,3 +477,11 @@ Migration `20261207260000_b8_t09_publication_attachment_visibility.sql` now:
 - retains authenticated INSERT/DELETE for the existing owner workflow but removes direct UPDATE and all anonymous DML grants.
 
 The isolated PostgreSQL fixture verifies public published-only visibility, owner access to personal drafts, partner-account manager access to partner drafts, Super Admin moderation access, and removal of anonymous/update privileges. The `publication-media` bucket remains public for published object delivery; this migration narrows metadata discovery and does not convert the bucket to private. No live Storage policy was changed.
+
+## Anonymous catalogue and directory write-grant reduction — 07/12/2026
+
+The live grant inventory showed that `anon` had INSERT/UPDATE/DELETE table privileges on public catalogue/directory tables including `business_categories`, `listing_categories`, `platform_services`, `businesses`, `listings` and `listing_media`. Their effective RLS policies provide public SELECT only; no anonymous mutation policy is part of the application workflow. The unused DML grants were therefore removed without changing public reads or authenticated business/listing management.
+
+Migration `20261207270000_b8_t09_anonymous_catalog_read_only.sql` revokes anonymous/public INSERT/UPDATE/DELETE/TRUNCATE/TRIGGER/REFERENCES on those read-only public surfaces. It also drops the latent public INSERT policy on `advertising_requests` and removes all direct client DML grants there: public advertising leads must pass through the rate-limited `POST /api/publicidade` server endpoint.
+
+An isolated PostgreSQL fixture verifies that anonymous SELECT remains available, anonymous mutations are not granted, authenticated business/listing management grants remain intact, and advertising-request table writes are unavailable to both anon and authenticated roles. The migration is branch-only; no live grants or policies were changed.
