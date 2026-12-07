@@ -149,3 +149,52 @@ drop trigger if exists capture_business_invitation_audit_b8_t09 on public.busine
 create trigger capture_business_invitation_audit_b8_t09
 after insert on public.business_invitations
 for each row execute function public.capture_business_invitation_audit_b8_t09();
+
+-- Business ownership changes must use the reasoned Super Admin transfer RPC.
+-- RLS manager policies scope rows, but they do not constrain individual columns.
+create or replace function public.guard_business_owner_change_b8_t09()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public, auth, pg_temp
+as $function$
+declare
+  v_actor uuid := auth.uid();
+  v_is_super_admin boolean := v_actor is not null and exists (
+    select 1 from public.platform_members pm
+    where pm.user_id = v_actor and pm.active = true and pm.role = 'super_admin'
+  );
+begin
+  if old.owner_id is distinct from new.owner_id
+     and not (current_user = 'postgres' and v_is_super_admin) then
+    raise exception 'BUSINESS_OWNERSHIP_TRANSFER_REQUIRES_ADMIN_WORKFLOW' using errcode='42501';
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function public.guard_business_owner_change_b8_t09() from public, anon, authenticated, service_role;
+drop trigger if exists guard_business_owner_change_b8_t09 on public.businesses;
+create trigger guard_business_owner_change_b8_t09
+before update of owner_id on public.businesses
+for each row execute function public.guard_business_owner_change_b8_t09();
+
+-- Listing ownership is established on creation. Editing a listing must not
+-- silently transfer the owner identity through a direct table update.
+create or replace function public.guard_listing_owner_immutable_b8_t09()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public, pg_temp
+as $function$
+begin
+  if old.owner_id is distinct from new.owner_id then
+    raise exception 'LISTING_OWNER_IMMUTABLE' using errcode='42501';
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function public.guard_listing_owner_immutable_b8_t09() from public, anon, authenticated, service_role;
+drop trigger if exists guard_listing_owner_immutable_b8_t09 on public.listings;
+create trigger guard_listing_owner_immutable_b8_t09
+before update of owner_id on public.listings
+for each row execute function public.guard_listing_owner_immutable_b8_t09();
