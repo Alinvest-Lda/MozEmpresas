@@ -218,6 +218,20 @@ jobs:
           psql "$B8_COMMERCE_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-commerce-order-boundary.sql
           psql "$B8_COMMERCE_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207170000_b8_t09_commerce_order_rpc_boundary.sql
           psql "$B8_COMMERCE_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-commerce-order-boundary.sql
+      - name: Verify B8 notification content immutability
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql() {
+            docker run --rm -i --network host \\
+              -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \\
+              postgres:16 psql "$@"
+          }
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_notification_immutability_ci"
+          B8_NOTIFICATION_IMMUTABILITY_DATABASE_URL="${DATABASE_URL%/*}/b8_notification_immutability_ci"
+          psql "$B8_NOTIFICATION_IMMUTABILITY_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-notification-immutability.sql
+          psql "$B8_NOTIFICATION_IMMUTABILITY_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207180000_b8_t09_notification_content_immutability.sql
+          psql "$B8_NOTIFICATION_IMMUTABILITY_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-notification-immutability.sql
 
   advertising-lifecycle:
     runs-on: ubuntu-latest
