@@ -41,6 +41,7 @@ create table public.publication_attachments(
   kind text not null
 );
 alter table public.publication_attachments enable row level security;
+grant select on public.opportunities to anon,authenticated;
 grant all on public.publication_attachments to anon,authenticated;
 
 create policy "owners can add publication attachments"
