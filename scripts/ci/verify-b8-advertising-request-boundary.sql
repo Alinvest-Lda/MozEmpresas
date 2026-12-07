@@ -8,8 +8,7 @@ begin
     raise exception 'ASSERTION_FAILED: anonymous direct insert was accepted';
   exception when insufficient_privilege then null;
   end;
-end $$;
-reset role;
+end $;
 
 set role authenticated;
 do $$
@@ -26,7 +25,8 @@ reset role;
 set role service_role;
 insert into public.advertising_requests(company_name,contact_name,email)
 values('Teste','Endpoint','endpoint@example.com');
-do $$
+reset role;
+do $
 begin
   if (select count(*) from public.advertising_requests) <> 1 then
     raise exception 'ASSERTION_FAILED: service role could not insert request';
