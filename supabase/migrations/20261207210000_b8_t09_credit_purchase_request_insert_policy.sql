@@ -55,7 +55,7 @@ with check (
         from storage.objects so
         where so.bucket_id = 'payment-proofs'
           and so.name = credit_purchase_requests.proof_path
-          and so.owner = (select auth.uid())
+          and split_part(so.name, '/', 1) = (select auth.uid())::text
       )
     )
   )
