@@ -11,7 +11,7 @@ begin
      or has_table_privilege('authenticated','public.service_requests','DELETE') then
     raise exception 'ASSERTION_FAILED: service request direct write grants are not restricted';
   end if;
-  if exists(select 1 from pg_policies where schemaname='public' and tablename='service_requests' and policyname='service_requests_requester_update') then
+  if exists(select 1 from pg_policies where schemaname='public' and tablename='service_requests' and policyname='service requests requester update') then
     raise exception 'ASSERTION_FAILED: requester direct UPDATE policy remains';
   end if;
   begin
