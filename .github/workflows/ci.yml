@@ -208,6 +208,11 @@ jobs:
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: |
+          psql() {
+            docker run --rm -i --network host \
+              -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+              postgres:16 psql "$@"
+          }
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_commerce_order_boundary_ci"
           B8_COMMERCE_DATABASE_URL="${DATABASE_URL%/*}/b8_commerce_order_boundary_ci"
           psql "$B8_COMMERCE_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-commerce-order-boundary.sql
