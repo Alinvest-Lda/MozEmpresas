@@ -19,6 +19,7 @@ A matriz de fecho funcional e regras de negócio é a referência de trabalho pa
 - [Fase 2 — módulos operacionais](docs/phase-2-operational-modules-2026-11-10.md)
 - [Contrato de aprovação de compras de créditos](docs/architecture/credit-purchase-approval.md)
 - [Disciplina de marcos e publicação](docs/release-milestones.md)
+- [Reconciliação read-only de Storage e anexos (07/12)](docs/b8-storage-live-reconciliation-2026-12-07.md)
 
 ## Stack
 
