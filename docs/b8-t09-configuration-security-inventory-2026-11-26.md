@@ -285,3 +285,11 @@ The partner access token-claim entry point remains the only other public SECURIT
 ### Anonymous visitor compatibility and identity verification
 
 The decision route now treats Supabase's explicit `AuthSessionMissingError` as an anonymous visitor rather than returning an internal error. Any authenticated identity is still obtained only from `auth.getUser()`; other Auth errors fail closed. The verified user ID is passed to the service-role wrapper, while a missing session passes `NULL`. The request body cannot choose the user ID. This preserves public advertising delivery while preventing direct RPC invocation from bypassing the route's trusted-IP rate limit.
+
+## Partner invitation token validation — server boundary
+
+- The invitation activation page previously called `partner_access_validate(text)` directly with the anonymous browser session. This exposed a public `SECURITY DEFINER` lookup endpoint and allowed callers to bypass application-level throttling.
+- The activation page and the activation server action now apply separate trusted-proxy IP limits (20 page validations/minute and 10 activation submissions/minute), fail closed when the configured proxy address or rate-limit backend is unavailable, and call the validator only through a server-only service-role client.
+- Migration `20261207150000_b8_t09_partner_access_server_validation.sql` revokes EXECUTE from `PUBLIC`, `anon` and `authenticated`, retaining only `service_role`. The validator's token-hash format, pending-state, expiry handling and email-return behaviour are unchanged.
+- The page now distinguishes temporary validation/rate-limit unavailability from an invalid or expired link; it does not reveal the invitee email unless server validation succeeds.
+- Isolated PostgreSQL CI fixture and privilege/runtime verification were added. The migration has not been applied to the connected Supabase project; live grants therefore remain unchanged until an approved non-production migration run.
