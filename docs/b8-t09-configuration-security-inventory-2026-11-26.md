@@ -520,3 +520,17 @@ The current repository contains eight `app/api/**/route.ts` handlers. The source
 The route recheck found that the financial-audit POST handler initially trusted `Content-Length` alone before calling `request.json()`; chunked requests could omit that header. It now uses the shared `readBoundedJson` helper, which checks both declared and actual streamed bytes. The helper already has unit coverage in `tests/request-body.test.ts`.
 
 The Super Admin routes repeat the role check inside the handler and use no-store responses for sensitive data. Public contact/advertising/ad endpoints do not require a user session; they are bounded by rate limits, input validation and server-side database access. No route uses client-supplied user IDs as trusted identity for ad telemetry.
+
+## Vercel production environment metadata inventory — 07/12/2026
+
+The Vercel project linked to this repository was identified as `moz-empresas`. Its project-specific environment listing returned 10 visible variables, all targeted to Production; `hiddenProductionEnvCount` was zero. The inventory was requested with decryption disabled. No environment-variable values, secret contents or encrypted payloads were read or copied into this repository.
+
+Project-specific variable names observed:
+- Public Supabase configuration: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- M-Pesa legacy hosting configuration: `MPESA_API_KEY` (Secret), `MPESA_PUBLIC_KEY`, `MPESA_API_BASE_URL`, `MPESA_MERCHANT_CODE`, `MPESA_SERVICE_PROVIDER_CODE`, `MPESA_ORIGIN`, `MPESA_C2B_PORT`, `MPESA_STATUS_PORT`.
+
+This does not align with the current `.env.example` and `docs/MPESA-MANUAL-CONFIGURATION-AND-GAP-REVIEW.md`, which state that the M-Pesa gateway configuration is managed in the Super Admin interface, with API Key/Public Key in Supabase Vault, and that M-Pesa credentials/host/ports/Origin/shortcode must not be configured as hosting environment variables. The current branch M-Pesa client receives a runtime configuration object; the Sandbox Edge Function loads it through the service_role-only `get_mpesa_gateway_runtime_config` RPC. No direct Vercel environment read is present in those M-Pesa runtime paths.
+
+The project-specific listing did not show `DATABASE_URL`, `DATABASE_SSL`, `TRUSTED_CLIENT_IP_HEADER`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY` or `RESEND_FROM_EMAIL`, although they are documented in `.env.example`. Shared/team-level or integration-provided variables were not enumerable through the available read-only listing operation, so this is not evidence that those values are absent from every Vercel runtime source. Their effective availability must be confirmed by the deployment owner without retrieving secret values.
+
+No Vercel variables were added, changed or removed. The legacy M-Pesa hosting entries should be reconciled by the deployment owner after confirming that the current Vault-backed runtime is deployed and no rollback/older deployment depends on them. Removing `MPESA_API_KEY` or other Production variables without that confirmation is deliberately not part of this branch-only change.
