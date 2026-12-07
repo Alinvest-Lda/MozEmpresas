@@ -52,6 +52,18 @@ begin
     raise exception 'ASSERTION_FAILED: inactive package was accepted';
   exception when insufficient_privilege then null;
   end;
+  begin
+    insert into public.credit_purchase_requests(business_id,package_id,requester_user_id,status,amount_mzn,credits,payment_method,payment_reference,provider_transaction_id)
+    values('50000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','PAYMENT_PENDING',500,100,'MPESA','MEABCDEF123462','FORGED-PROVIDER-ID');
+    raise exception 'ASSERTION_FAILED: forged provider evidence was accepted';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.credit_purchase_requests(business_id,package_id,requester_user_id,status,amount_mzn,credits,payment_method,payment_reference,created_at,updated_at)
+    values('50000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','PAYMENT_PENDING',500,100,'MPESA','MEABCDEF123463',now()-interval '25 hours',now()-interval '25 hours');
+    raise exception 'ASSERTION_FAILED: backdated request was accepted';
+  exception when insufficient_privilege then null;
+  end;
 end $$;
 reset role;
 do $$
