@@ -269,17 +269,17 @@ The linked database was queried for every function in schema `public` on which r
 | `get_ad_decision` | Yes | Stateful ad selection; identified as an HTTP rate-limit bypass. Branch migration now revokes direct execution and provides a service-role-only wrapper. Live database remains unchanged pending approved migration. |
 | `record_ad_interest` | Yes | Stateful visitor preference write; same bypass and same branch remediation as above. |
 | `home_ad_slots` | Yes | Read-only public catalogue of at most two currently active home campaigns; public delivery is an intentional product surface. |
-| `partner_access_validate(text)` | Yes | Public token-claim validation; accepts only a 64-character lowercase hex token hash and returns the pending grant email/expiry. The hash is a secret-derived lookup value. Retain public access for the claim flow, but add/verify rate limiting at its public entry point and avoid exposing raw tokens or hashes in logs. |
+| `partner_access_validate(text)` | Yes | Public token-claim validation was identified as a rate-limit bypass. Branch migration now restricts EXECUTE to `service_role`; the activation page and server action call it through a server-only client after trusted-proxy throttling. The live database remains unchanged pending approved migration. |
 | `partner_relationship_action_history_immutable_f365()` | No | Trigger-only function; not a callable business RPC. Branch migration revokes direct API-role grants. |
 | `prevent_partner_ad_adjustment_mutation()` | No | Trigger-only function; branch migration revokes direct API-role grants. |
 | `prevent_platform_service_adjustment_mutation()` | No | Trigger-only function; branch migration revokes direct API-role grants. |
 | `validate_ad_delivery_campaign_reference()` | No | Trigger-only function; branch migration revokes direct API-role grants. |
 
-The four trigger functions are attached to table operations and do not require direct API-role EXECUTE grants for normal trigger execution. The new isolated CI fixture verifies that no API role retains direct execution on them. The public `home_ad_slots` and `partner_access_validate` functions are intentionally retained for separate product reasons and are not covered by the ad-decision RPC revocation.
+The four trigger functions are attached to table operations and do not require direct API-role EXECUTE grants for normal trigger execution. The new isolated CI fixture verifies that no API role retains direct execution on them. The public `home_ad_slots` function is intentionally retained as a read-only catalogue. `partner_access_validate` is no longer intended to remain public; its branch migration restricts it to the server role.
 
-### Remaining public RPC follow-up
+### Partner access validation remediation
 
-The partner access token-claim entry point remains the only other public SECURITY DEFINER function in this live inventory. Its 64-hex token-hash requirement reduces guessing feasibility but does not replace request throttling. The next source review must locate its exact route/server-action caller, confirm rate limits and failure behavior, and then decide whether the same server-mediated pattern is required. No live grant was changed.
+The activation page and `activatePartnerAccess` server action are the exact callers. Both now apply independent trusted-proxy IP limits (20 page validations/minute and 10 activation submissions/minute), fail closed when throttling or the server-only admin client is unavailable, and never accept a user ID from the browser. The raw invite token is SHA-256 hashed server-side before calling the validator. Migration `20261207150000_b8_t09_partner_access_server_validation.sql` replaces the validator with a column-qualified expiry implementation and revokes EXECUTE from `PUBLIC`, `anon` and `authenticated`, retaining only `service_role`. Isolated CI checks the grants and valid/unknown/expired token paths. No live grant was changed.
 
 
 ### Anonymous visitor compatibility and identity verification
@@ -293,3 +293,40 @@ The decision route now treats Supabase's explicit `AuthSessionMissingError` as a
 - Migration `20261207150000_b8_t09_partner_access_server_validation.sql` revokes EXECUTE from `PUBLIC`, `anon` and `authenticated`, retaining only `service_role`. The validator's token-hash format, pending-state, expiry handling and email-return behaviour are unchanged.
 - The page now distinguishes temporary validation/rate-limit unavailability from an invalid or expired link; it does not reveal the invitee email unless server validation succeeds.
 - Isolated PostgreSQL CI fixture and privilege/runtime verification were added. The migration has not been applied to the connected Supabase project; live grants therefore remain unchanged until an approved non-production migration run.
+
+## Live SECURITY DEFINER RPC matrix and API route review — 07/12/2026 (read-only)
+
+A read-only query of the connected Supabase project found 64 SECURITY DEFINER functions in public executable by authenticated. Source inspection classified 62 as having explicit identity or tenant-scope logic in their bodies. The two functions without an obvious identity marker are:
+- home_ad_slots(): intentional public read-only catalogue, limited to currently active home placements.
+- partner_access_validate(text): token-based lookup, now remediated on the branch with a server-only grant boundary and throttled server callers. The live grant remains public until an approved migration is applied.
+
+The other authenticated-callable functions were checked at source level for their principal access boundary:
+- Super Admin operations check auth.uid() against an active platform_members row with role super_admin, or call the equivalent is_super_admin() helper.
+- Partner operations derive the account from current_partner_account_id() or a related membership helper; the caller cannot supply an arbitrary account context.
+- Business ad metrics scope results to the authenticated owner or a permitted business member.
+- Partner ad metrics scope results to current_partner_account_id().
+- Stateful financial and campaign operations use row locks and/or idempotency/concurrency controls where required by their operation. Read-only reconciliation/report RPCs do not require row locks.
+
+The SECURITY DEFINER functions also have explicit function-level search_path settings. This source review is not a substitute for per-function adversarial testing or verification of every referenced table's RLS.
+
+### API route matrix
+
+| Route | Guard and throttle | Input / persistence boundary |
+|---|---|---|
+| GET /api/admin/credit-purchases/[id]/proof | Super Admin; 20/min | UUID check; verifies proof path belongs to requester; private bucket; 60-second signed URL; private no-store response. |
+| GET,POST /api/admin/financial-audit-actions | Super Admin; 60 reads/min, 20 writes/min | 32-hex issue key, enumerated states, 16 KiB POST body, bounded note/evidence fields, required resolution evidence; guarded audit RPCs. |
+| GET,PUT /api/admin/integrations/mpesa | Super Admin; 60 reads/min, 20 writes/min | 16 KiB JSON cap, object validation, configuration RPCs with reasoned/immutable audit; no secret values returned by the route. |
+| GET,POST /api/admin/storage/publication-orphans | Super Admin; database-backed 20 scans/min, 5 cleanups/min | Allowlisted buckets and strict paths; 500 scan/100 delete bounds; second eligibility scan; Storage policy repeats age/no-reference checks; request and result audit. |
+| POST /api/ads/decision | Public endpoint; 30/min | 16 KiB cap; Zod surface/slot/context validation; authenticated identity only from auth.getUser(); decision and interest RPCs called via server-only wrappers. |
+| POST /api/ads/event | Public endpoint; 60/min | 16 KiB cap; Zod event validation; campaign eligibility rechecked; event persistence uses the server database connection or service-role client and an atomic/deduplicated RPC. |
+| POST /api/contactos | Public endpoint; 5/min | 16 KiB bounded JSON; Zod field bounds; inserts only the validated contact-message fields. Anti-spam controls beyond rate limiting remain a product/security decision. |
+| POST /api/publicidade | Public endpoint; 5/min | 16 KiB cap; Zod validation, HTTPS-only creative links, valid surface/slot pair, at most 20 targeting values per field; business association derived from authenticated ownership/membership; validated lead inserted server-side. Additional anti-spam controls remain a product/security decision. |
+
+The route-level limits use the shared trusted-proxy-aware rate limiter and fail closed when its backend is unavailable. The Storage orphan endpoint uses a separate database-backed limiter. The public contact and advertising-intake endpoints are intentionally public lead forms; their remaining risk is automated spam rather than privilege escalation.
+
+### Validation status and rollout boundary
+
+- CI run 47831133789 for branch HEAD 0904570a14c2a4e51bcb5cee7428b257fee8b95c completed successfully. All five jobs passed: validate, migration-hardening, advertising-lifecycle, advertising-bank-transfer-lifecycle, and advertising-event-atomicity.
+- The connected Supabase project was queried read-only. The branch migrations for the ad RPC wrappers and partner invite validator have not been applied there; live direct grants remain unchanged.
+- No live migration, production configuration write, merge or deployment was performed.
+- Remaining T09 closure gates include non-production execution of the full migration chain, per-action/RPC adversarial tests, complete Storage bucket upload/download/delete tests, and owner-authorized environment/Vault metadata verification without reading secret values.
