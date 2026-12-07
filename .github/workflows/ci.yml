@@ -330,6 +330,20 @@ jobs:
           psql "$B8_AUDIT_LEDGER_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-audit-ledger-least-privilege.sql
           psql "$B8_AUDIT_LEDGER_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207250000_b8_t09_audit_ledger_least_privilege.sql
           psql "$B8_AUDIT_LEDGER_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-audit-ledger-least-privilege.sql
+      - name: Verify B8 publication attachment visibility
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql() {
+            docker run --rm -i --network host \
+              -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+              postgres:16 psql "$@"
+          }
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_publication_attachment_ci"
+          B8_PUBLICATION_ATTACHMENT_DATABASE_URL="${DATABASE_URL%/*}/b8_publication_attachment_ci"
+          psql "$B8_PUBLICATION_ATTACHMENT_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-publication-attachment-visibility.sql
+          psql "$B8_PUBLICATION_ATTACHMENT_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207260000_b8_t09_publication_attachment_visibility.sql
+          psql "$B8_PUBLICATION_ATTACHMENT_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-publication-attachment-visibility.sql
 
   advertising-lifecycle:
     runs-on: ubuntu-latest
