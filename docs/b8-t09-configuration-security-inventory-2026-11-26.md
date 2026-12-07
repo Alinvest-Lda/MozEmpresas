@@ -442,3 +442,13 @@ Migration `20261207230000_b8_t09_payment_proof_orphan_cleanup.sql` adds an authe
 The existing request read policy makes the caller's own referenced proof visible to the anti-orphan check. The new policy does not allow deletion of another user's object or of proof evidence already attached to a purchase request. A dedicated isolated PostgreSQL fixture tests all three cases. The migration is branch-only; no Storage policy was changed in the connected Supabase project.
 
 The broad Storage table grants were also recorded as a review finding: `anon` and `authenticated` have table-level DML grants on `storage.objects`, while the effective object operations are constrained by bucket-specific RLS policies. No global Storage grant change is made here because other buckets and upload flows require their own verified policy matrix.
+
+## Advertising telemetry write boundary — 07/12/2026
+
+A read-only review of the live RLS and grants found legacy direct-write paths on `ad_delivery_events`, `ad_impressions`, `ad_interest_events` and `ad_visitor_profiles`. The most permissive cases allowed anonymous INSERT/UPDATE on impression rows and visitor-profile rows where `user_id IS NULL`. These table policies bypass the rate-limited ad API routes and can falsify impression/interest data.
+
+The current branch's public-ad component sends decisions and clicks only to `/api/ads/decision` and `/api/ads/event`. Those routes use the server-only ad-decision/interest wrappers and the server-side `record_ad_delivery_event_f370` routine. The legacy direct table policies are therefore no longer needed by the client.
+
+Migration `20261207240000_b8_t09_ad_telemetry_server_only.sql` drops the legacy public INSERT/UPDATE policies and revokes direct table privileges from `PUBLIC`, `anon` and `authenticated` on the four internal telemetry tables. The server-side SECURITY DEFINER routines remain the write path. `platform_conversion_events` is intentionally different: the client tracker still inserts conversion events, so INSERT is retained while UPDATE/DELETE/TRUNCATE/TRIGGER/REFERENCES are revoked from client roles.
+
+The isolated PostgreSQL fixture verifies that API roles cannot directly write ad impressions, interests, visitor profiles or delivery events; the service-role-only definer test path still records delivery/profile events; and anonymous conversion-event INSERT remains functional. The migration is branch-only and has not been applied to the connected Supabase project.
