@@ -32,6 +32,7 @@ select public.test_admin_adjust_wallet('60000000-0000-4000-8000-000000000001',25
 select public.test_admin_update_service_request(
   (select id from public.service_requests limit 1),'QUOTED'
 );
+select public.test_admin_activate_platform_subscription('70000000-0000-4000-8000-000000000001');
 reset role;
 
 do $financial$
@@ -47,12 +48,19 @@ begin
      or has_table_privilege('authenticated','public.platform_members','DELETE')
      or has_table_privilege('authenticated','public.platform_service_orders','INSERT')
      or has_table_privilege('authenticated','public.platform_service_orders','UPDATE')
-     or has_table_privilege('authenticated','public.platform_service_orders','DELETE') then
+     or has_table_privilege('authenticated','public.platform_service_orders','DELETE')
+     or has_table_privilege('authenticated','public.platform_service_subscriptions','INSERT')
+     or has_table_privilege('authenticated','public.platform_service_subscriptions','UPDATE')
+     or has_table_privilege('authenticated','public.platform_service_subscriptions','DELETE')
+     or has_table_privilege('authenticated','public.business_plan_subscriptions','INSERT')
+     or has_table_privilege('authenticated','public.business_plan_subscriptions','UPDATE')
+     or has_table_privilege('authenticated','public.business_plan_subscriptions','DELETE') then
     raise exception 'ASSERTION_FAILED: server-managed financial/platform tables retain direct DML';
   end if;
   if (select credits_balance from public.business_credit_wallets where id='60000000-0000-4000-8000-000000000001') <> 125
      or (select count(*) from public.credit_transactions) <> 1
-     or (select status from public.service_requests limit 1) <> 'QUOTED' then
+     or (select status from public.service_requests limit 1) <> 'QUOTED'
+     or (select status from public.platform_service_subscriptions where id='70000000-0000-4000-8000-000000000001') <> 'ACTIVE' then
     raise exception 'ASSERTION_FAILED: privileged RPC test path did not update financial/service state';
   end if;
 end
