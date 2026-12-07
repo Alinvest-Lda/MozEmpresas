@@ -19,6 +19,24 @@ end;
 $verify$;
 
 set role service_role;
-select * from public.partner_access_validate(repeat('a',64));
-select * from public.partner_access_validate(repeat('b',64));
+do $runtime$
+declare
+  v_count integer;
+begin
+  select count(*) into v_count from public.partner_access_validate(repeat('a',64));
+  if v_count <> 1 then raise exception 'Valid partner invite did not resolve'; end if;
+  select count(*) into v_count from public.partner_access_validate(repeat('b',64));
+  if v_count <> 0 then raise exception 'Unknown partner token unexpectedly resolved'; end if;
+  select count(*) into v_count from public.partner_access_validate(repeat('c',64));
+  if v_count <> 0 then raise exception 'Expired partner token unexpectedly resolved'; end if;
+end;
+$runtime$;
 reset role;
+
+do $expiry$
+begin
+  if not exists(select 1 from private.partner_access_grants where token_hash=repeat('c',64) and status='EXPIRED') then
+    raise exception 'Expired partner invite was not transitioned to EXPIRED';
+  end if;
+end;
+$expiry$;
