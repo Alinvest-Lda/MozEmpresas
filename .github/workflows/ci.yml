@@ -260,6 +260,20 @@ jobs:
           psql "$B8_OPPORTUNITY_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-opportunity-identity-guard.sql
           psql "$B8_OPPORTUNITY_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207200000_b8_t09_opportunity_identity_guard.sql
           psql "$B8_OPPORTUNITY_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-opportunity-identity-guard.sql
+      - name: Verify B8 credit purchase request insert policy
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql() {
+            docker run --rm -i --network host \\
+              -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \\
+              postgres:16 psql "$@"
+          }
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_credit_purchase_insert_ci"
+          B8_CREDIT_DATABASE_URL="${DATABASE_URL%/*}/b8_credit_purchase_insert_ci"
+          psql "$B8_CREDIT_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-credit-purchase-insert-policy.sql
+          psql "$B8_CREDIT_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207210000_b8_t09_credit_purchase_request_insert_policy.sql
+          psql "$B8_CREDIT_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-credit-purchase-insert-policy.sql
 
   advertising-lifecycle:
     runs-on: ubuntu-latest
