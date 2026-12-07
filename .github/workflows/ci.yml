@@ -302,6 +302,20 @@ jobs:
           psql "$B8_PAYMENT_PROOF_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-payment-proof-orphan-cleanup.sql
           psql "$B8_PAYMENT_PROOF_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207230000_b8_t09_payment_proof_orphan_cleanup.sql
           psql "$B8_PAYMENT_PROOF_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-payment-proof-orphan-cleanup.sql
+      - name: Verify B8 ad telemetry server-only boundary
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql() {
+            docker run --rm -i --network host \
+              -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+              postgres:16 psql "$@"
+          }
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_ad_telemetry_ci"
+          B8_AD_TELEMETRY_DATABASE_URL="${DATABASE_URL%/*}/b8_ad_telemetry_ci"
+          psql "$B8_AD_TELEMETRY_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-ad-telemetry-server-only.sql
+          psql "$B8_AD_TELEMETRY_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207240000_b8_t09_ad_telemetry_server_only.sql
+          psql "$B8_AD_TELEMETRY_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-ad-telemetry-server-only.sql
 
   advertising-lifecycle:
     runs-on: ubuntu-latest
