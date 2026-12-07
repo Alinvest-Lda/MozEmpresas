@@ -37,6 +37,9 @@ reset role;
 
 do $financial$
 begin
+  if exists(select 1 from pg_policies where schemaname='public' and tablename='platform_service_subscriptions' and policyname='service subscriptions owner update') then
+    raise exception 'ASSERTION_FAILED: direct platform subscription UPDATE policy remains';
+  end if;
   if has_table_privilege('authenticated','public.business_credit_wallets','INSERT')
      or has_table_privilege('authenticated','public.business_credit_wallets','UPDATE')
      or has_table_privilege('authenticated','public.business_credit_wallets','DELETE')
