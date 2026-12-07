@@ -106,17 +106,17 @@ end;
 $$;
 create or replace function public.test_admin_update_service_request(p_request_id uuid,p_status text)
 returns void language plpgsql security definer set search_path=pg_catalog,public,auth,pg_temp
-as $
+as $$
 begin
   if not exists(select 1 from public.platform_members pm where pm.user_id=auth.uid() and pm.active and pm.role='super_admin') then
     raise exception 'FORBIDDEN' using errcode='42501';
   end if;
   update public.service_requests set status=p_status where id=p_request_id;
 end;
-$;
+$$;
 create or replace function public.test_admin_activate_platform_subscription(p_subscription_id uuid)
 returns void language plpgsql security definer set search_path=pg_catalog,public,auth,pg_temp
-as $
+as $$
 begin
   if not exists(select 1 from public.platform_members pm where pm.user_id=auth.uid() and pm.active and pm.role='super_admin') then
     raise exception 'FORBIDDEN' using errcode='42501';
@@ -124,7 +124,7 @@ begin
   update public.platform_service_subscriptions set status='ACTIVE'
   where id=p_subscription_id;
 end;
-$;
+$$;
 revoke all on function public.test_admin_adjust_wallet(uuid,integer) from public,anon,authenticated;
 revoke all on function public.test_admin_update_service_request(uuid,text) from public,anon,authenticated;
 revoke all on function public.test_admin_activate_platform_subscription(uuid) from public,anon,authenticated;
