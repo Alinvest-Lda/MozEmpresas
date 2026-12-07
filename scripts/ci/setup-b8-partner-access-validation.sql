@@ -8,7 +8,9 @@ $roles$;
 
 create schema if not exists private;
 create table private.partner_access_grants(token_hash text primary key,email text not null,expires_at timestamptz not null,status text not null);
-insert into private.partner_access_grants values(repeat('a',64),'invitee@example.org',now()+interval '1 day','PENDING');
+insert into private.partner_access_grants values
+  (repeat('a',64),'invitee@example.org',now()+interval '1 day','PENDING'),
+  (repeat('c',64),'expired@example.org',now()-interval '1 day','PENDING');
 
 create or replace function public.partner_access_validate(p_token_hash text)
 returns table(email text,expires_at timestamptz)
