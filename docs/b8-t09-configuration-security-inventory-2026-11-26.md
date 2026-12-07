@@ -493,3 +493,11 @@ The live RLS/grant inventory found that `business_credit_wallets`, `credit_trans
 Migration `20261207280000_b8_t09_financial_and_service_request_write_boundaries.sql` removes direct client DML on the wallet, transaction, platform-member, platform-service-order and subscription tables while retaining authenticated SELECT. It removes the direct subscription UPDATE policy; verified-payment and administration RPCs remain the write path. It also removes the broad requester UPDATE policy and direct UPDATE/DELETE grants on `service_requests`. Requesters retain INSERT/SELECT for new requests and tracking; quote acceptance/decline and Super Admin quote/status/assignment changes continue through their reasoned RPCs.
 
 The isolated PostgreSQL fixture verifies that direct financial/platform/subscription writes are denied, requesters can still create/read requests but cannot alter their state directly, and the privileged RPC path can still adjust a wallet/ledger, update a service request and activate a platform subscription. The migration is branch-only and has not been applied to the connected Supabase project.
+
+## Buyer-interest insert-only flow compatibility — 07/12/2026
+
+The action inventory found one compatibility issue introduced by the least-privilege reduction: `saveBuyerInterest` used `upsert`, which requires UPDATE privilege, while the table intentionally has only owner-scoped INSERT/SELECT/DELETE policies and no UPDATE policy. The previous flow could therefore fail on conflicts and depended on a privilege the product does not need.
+
+The action now uses INSERT and treats PostgreSQL `23505` as an already-recorded interest. Migration `20261207290000_b8_t09_buyer_interest_nulls_not_distinct.sql` changes the existing unique identity index to `NULLS NOT DISTINCT`, so repeated submissions with optional NULL category/type fields are also deduplicated. The connected table had zero rows and zero duplicate groups at review time, so the index replacement has no existing duplicate data to reconcile.
+
+A dedicated isolated PostgreSQL test confirms that duplicate nullable interests are rejected while distinct interests remain insertable, without granting client UPDATE. No live index or data change was applied.
