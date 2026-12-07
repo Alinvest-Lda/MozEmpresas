@@ -274,6 +274,20 @@ jobs:
           psql "$B8_CREDIT_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-credit-purchase-insert-policy.sql
           psql "$B8_CREDIT_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207210000_b8_t09_credit_purchase_request_insert_policy.sql
           psql "$B8_CREDIT_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-credit-purchase-insert-policy.sql
+      - name: Verify B8 least-privilege grants and attachment privacy
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql() {
+            docker run --rm -i --network host \\
+              -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \\
+              postgres:16 psql "$@"
+          }
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_least_privilege_ci"
+          B8_LEAST_PRIVILEGE_DATABASE_URL="${DATABASE_URL%/*}/b8_least_privilege_ci"
+          psql "$B8_LEAST_PRIVILEGE_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-least-privilege.sql
+          psql "$B8_LEAST_PRIVILEGE_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207220000_b8_t09_least_privilege_and_private_attachment_reads.sql
+          psql "$B8_LEAST_PRIVILEGE_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-least-privilege.sql
 
   advertising-lifecycle:
     runs-on: ubuntu-latest
