@@ -375,3 +375,11 @@ The live `notifications` policies allow a recipient to update their own row, whi
 Migration `20261207180000_b8_t09_notification_content_immutability.sql` adds a BEFORE UPDATE guard that makes notification identity, recipient, content, resource reference and creation timestamp immutable. A recipient may acknowledge an unread notification once by setting `read_at`; reversing an acknowledgement or supplying an implausible timestamp is rejected. The existing mark-one and mark-all actions remain compatible because both update only `read_at`.
 
 An isolated PostgreSQL fixture verifies content tampering and read-state reversal are denied while a valid read acknowledgement succeeds. The migration is branch-only and has not been applied to the connected Supabase project.
+
+## Public advertising-request intake boundary — 07/12/2026
+
+The live database had an INSERT policy on `advertising_requests` for both `anon` and `authenticated` with an unconditional check. The public form itself submits to `POST /api/publicidade`, where the server applies a shared rate limit (5 requests per 60 seconds), a 16 KiB body limit, Zod validation, placement/date/URL checks and bounded audience-target parsing before inserting through the server-side PostgreSQL client or service-role client.
+
+The direct table policy allowed callers to bypass all of those HTTP controls by inserting through PostgREST. Migration `20261207190000_b8_t09_advertising_request_server_boundary.sql` removes the public INSERT policy and revokes INSERT from `PUBLIC`, `anon` and `authenticated`, while retaining service-role INSERT for the bounded API endpoint. No public form behaviour is changed: the existing API route already uses a server-side connection for persistence.
+
+An isolated PostgreSQL CI fixture verifies anonymous and authenticated direct INSERT denial and service-role INSERT success. The migration is branch-only and has not been applied to the connected Supabase project.
