@@ -83,7 +83,7 @@ create policy service_requests_requester_read on public.service_requests for sel
 create policy "service requests requester update" on public.service_requests for update to authenticated using(requester_user_id=(select auth.uid())) with check(requester_user_id=(select auth.uid()));
 create policy service_requests_admin_update on public.service_requests for update to authenticated using(exists(select 1 from public.platform_members pm where pm.user_id=(select auth.uid()) and pm.active and pm.role='super_admin')) with check(exists(select 1 from public.platform_members pm where pm.user_id=(select auth.uid()) and pm.active and pm.role='super_admin'));
 create policy platform_service_subscriptions_read on public.platform_service_subscriptions for select to authenticated using(true);
-create policy platform_service_subscriptions_owner_update on public.platform_service_subscriptions for update to authenticated using(true) with check(true);
+create policy "service subscriptions owner update" on public.platform_service_subscriptions for update to authenticated using(true) with check(true);
 create policy business_plan_subscriptions_read on public.business_plan_subscriptions for select to authenticated using(true);
 
 insert into public.business_credit_wallets(id,business_id,credits_balance)
