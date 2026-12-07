@@ -353,3 +353,17 @@ CI run 47833882620 passed all five jobs, including the new dedicated business-ac
 The live businesses table has multiple permissive UPDATE policies. The manager policy constrains the row to a managed business but does not constrain the owner_id column; an ordinary business admin could therefore attempt to change ownership through direct PostgREST update, bypassing the reasoned Super Admin transfer RPC. The listings manager policy similarly did not freeze owner_id during listing edits.
 
 The B8-T09 migration now adds BEFORE UPDATE triggers that require business owner changes to pass through the existing Super Admin SECURITY DEFINER transfer function (effective database owner postgres plus active Super Admin JWT). Listing owner_id is immutable after creation. The isolated fixture verifies that direct authenticated changes fail while the privileged business ownership-transfer path succeeds. The migration remains unapplied to the connected Supabase database.
+
+## Commerce order write-boundary hardening — 07/12/2026
+
+A read-only review of the connected Supabase policies found that the buyer and seller UPDATE policies scoped rows but did not restrict the columns a caller could change. In particular, a buyer-side direct PostgREST update could attempt to alter totals or payment fields, while seller-side direct updates could bypass the transition RPC's state-machine checks. The table also permitted buyer INSERTs even though the application creates orders through `create_commerce_order`.
+
+The connected database's function inventory showed three application write RPCs touching `commerce_orders`: `create_commerce_order`, `transition_commerce_order` and `update_commerce_order_progress`. The latter two are SECURITY INVOKER and contain their own actor/tenant checks; the server action module uses these RPCs rather than direct table updates.
+
+Migration `20261207170000_b8_t09_commerce_order_rpc_boundary.sql` adds a BEFORE INSERT/UPDATE trigger requiring a transaction-local operation marker set only inside the validated RPC flow:
+- `create_commerce_order` marks its insert after validating the listing, buyer and optional buyer-business membership.
+- `transition_commerce_order` marks its status update only after validating buyer/seller identity and the permitted state transition.
+- `update_commerce_order_progress` marks payment/fulfilment changes only after validating seller membership and the allowed payment/fulfilment values.
+- Direct table INSERT/UPDATE attempts without the marker are rejected. The trigger also checks that each marked operation changes only its permitted field set, protecting order identity, currency, totals, notes and creation timestamp.
+
+The marker is transaction-local and is not accepted from request payloads. The isolated PostgreSQL CI fixture tests direct insert and financial/status mutation denial while exercising the existing validated creation, transition and progress RPC paths. This migration is branch-only and has not been applied to the connected Supabase project.
