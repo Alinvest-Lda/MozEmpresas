@@ -40,3 +40,6 @@ grant select on public.platform_members,public.businesses,public.business_member
 grant insert,update,delete on public.business_members to authenticated;
 grant insert on public.business_invitations to authenticated;
 grant execute on function public.test_owner_transfer_b8() to authenticated;
+
+grant usage on schema auth to authenticated;
+grant execute on function auth.uid() to authenticated;
