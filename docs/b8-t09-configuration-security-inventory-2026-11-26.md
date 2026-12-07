@@ -429,3 +429,16 @@ Isolated PostgreSQL CI fixtures now check the effective grants, anonymous visibi
 ### Credit-purchase migration repair
 
 The first CI run after adding the credit-purchase INSERT policy exposed a malformed SQL migration (the policy text had been duplicated and the proof-path regular expression was truncated during sequential edits). The migration was rewritten as one complete definition and the proof filename pattern now uses a bracketed literal dot, avoiding psql meta-command parsing. CI run 47868434004 passed all five jobs, including the credit-purchase fixture. A subsequent CI run adds the new least-privilege/attachment privacy fixture; that additional validation remains in progress. No live migration was attempted.
+
+## Payment-proof upload rollback and orphan deletion — 07/12/2026
+
+The credit-purchase action uploads a bank-transfer proof before inserting the `credit_purchase_requests` row. If the database insert fails, the action attempts to remove the just-uploaded object. The live `storage.objects` policy inventory had SELECT and INSERT policies for the user's own `payment-proofs` folder, but no DELETE policy. Consequently, this rollback could fail and leave an unreferenced proof object behind.
+
+Migration `20261207230000_b8_t09_payment_proof_orphan_cleanup.sql` adds an authenticated DELETE policy restricted to:
+- the private `payment-proofs` bucket;
+- the first folder segment matching the current user's `auth.uid()`;
+- objects that are not referenced by any `credit_purchase_requests.proof_path`.
+
+The existing request read policy makes the caller's own referenced proof visible to the anti-orphan check. The new policy does not allow deletion of another user's object or of proof evidence already attached to a purchase request. A dedicated isolated PostgreSQL fixture tests all three cases. The migration is branch-only; no Storage policy was changed in the connected Supabase project.
+
+The broad Storage table grants were also recorded as a review finding: `anon` and `authenticated` have table-level DML grants on `storage.objects`, while the effective object operations are constrained by bucket-specific RLS policies. No global Storage grant change is made here because other buckets and upload flows require their own verified policy matrix.
