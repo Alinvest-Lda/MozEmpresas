@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
 import { enforceRateLimit, rateLimitResponse } from "@/lib/security/rate-limit";
+import { readBoundedJson } from "@/lib/security/request-body";
 
 const ISSUE_KEY = /^[a-f0-9]{32}$/i;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -23,11 +24,15 @@ export async function POST(request: Request) {
   if (!rate.allowed) return rateLimitResponse(rate.unavailable);
   const { supabase, authorized } = await getSuperAdminContext();
   if (!authorized) return NextResponse.json({ error: "Acesso não autorizado." }, { status: 403 });
-  const contentLength = Number(request.headers.get("content-length") || 0);
-  if (contentLength > 16_384) return NextResponse.json({ error: "Pedido demasiado grande." }, { status: 413 });
-  let body: unknown;
-  try { body = await request.json(); } catch { return NextResponse.json({ error: "JSON inválido." }, { status: 400 }); }
-  if (!body || typeof body !== "object") return NextResponse.json({ error: "Payload inválido." }, { status: 400 });
+  const boundedBody = await readBoundedJson(request, 16_384);
+  if (!boundedBody.ok && boundedBody.reason === "too_large") {
+    return NextResponse.json({ error: "Pedido demasiado grande." }, { status: 413 });
+  }
+  if (!boundedBody.ok) return NextResponse.json({ error: "JSON inválido." }, { status: 400 });
+  const body = boundedBody.value;
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Payload inválido." }, { status: 400 });
+  }
   const input = body as Record<string, unknown>;
   const issueKey = typeof input.issue_key === "string" ? input.issue_key.trim() : "";
   const status = typeof input.status === "string" ? input.status.trim().toUpperCase() : "";
