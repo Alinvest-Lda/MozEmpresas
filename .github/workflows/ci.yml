@@ -372,6 +372,20 @@ jobs:
           psql "$B8_FINANCIAL_SERVICE_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-financial-service-write-boundary.sql
           psql "$B8_FINANCIAL_SERVICE_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207280000_b8_t09_financial_and_service_request_write_boundaries.sql
           psql "$B8_FINANCIAL_SERVICE_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-financial-service-write-boundary.sql
+      - name: Verify B8 buyer interest null-safe identity
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql() {
+            docker run --rm -i --network host \
+              -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+              postgres:16 psql "$@"
+          }
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE b8_buyer_interest_identity_ci"
+          B8_BUYER_INTEREST_DATABASE_URL="${DATABASE_URL%/*}/b8_buyer_interest_identity_ci"
+          psql "$B8_BUYER_INTEREST_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-buyer-interest-null-identity.sql
+          psql "$B8_BUYER_INTEREST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207290000_b8_t09_buyer_interest_nulls_not_distinct.sql
+          psql "$B8_BUYER_INTEREST_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-buyer-interest-null-identity.sql
 
   advertising-lifecycle:
     runs-on: ubuntu-latest
