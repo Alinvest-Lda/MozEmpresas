@@ -193,3 +193,20 @@ This section expands the module inventory into one row per exported async server
 - Business membership role changes, invitations, owner transfer and ownership immutability have dedicated database triggers/guards in the branch and isolated tests, but their non-production effective grants/policies remain to be exercised.
 - Storage access is not yet closed by this export map. Bucket-level SELECT/INSERT/UPDATE/DELETE policy inventory and controlled non-production upload/download/delete tests remain separate acceptance gates.
 - The branch contains no evidence in this document of a complete action-specific rate-limit policy. Authentication, financial and upload abuse controls must be assessed by operation and risk rather than assumed from the normal-account guard.
+
+
+### Resolution of helper-mediated exports — 07/12/2026
+
+The source call-graph was followed for the exports previously marked as indirect:
+
+| Export | Resolved persistence boundary | Additional control visible in source |
+|---|---|---|
+| `moderateBusinessPromotion` | RPC `admin_update_advertising_status` with entity type `BUSINESS_PROMOTION` | Super Admin; allowed state transition; reason 8–500 chars |
+| `updateAdvertisingRequest` | RPC `admin_update_advertising_status` with entity type `ADVERTISING_REQUEST` | Super Admin; allowed state transition; reason 8–500 chars; settlement evidence shape |
+| `transferBusinessOwnership` | RPC `admin_transfer_business_ownership` | Super Admin; UUID validation; reason 8–500 chars |
+| `setBusinessVisibility` | RPC `admin_set_business_visibility` | Super Admin; UUID/boolean validation; reason 8–500 chars |
+| `archiveBusiness` | RPC `admin_archive_business` | Super Admin; UUID validation; reason 8–500 chars |
+| `restoreBusiness` | RPC `admin_restore_business` | Super Admin; UUID validation; reason 8–500 chars |
+| `deleteBusinessAction` | Delegates to `deleteBusiness`; direct UPDATE on `businesses` sets `archived_at`, `is_public=false` | Normal account; owner-only check; rejects already archived rows |
+
+These resolutions close the source-call-graph ambiguity for the seven exports above. They do not replace the database contract review. In particular, the owner-only archive update depends on the effective `businesses` UPDATE grant/RLS and the immutability trigger for `owner_id`; the Super Admin RPCs require independent signature/grant/search-path/active-role verification.
