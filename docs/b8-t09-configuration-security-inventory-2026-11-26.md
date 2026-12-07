@@ -346,3 +346,10 @@ Migration 20261207160000_b8_t09_business_access_invariants_and_atomic_audit.sql 
 The access and invitation server actions no longer issue a separate audit insert. A trigger audit failure now aborts the underlying write instead of leaving a successful but unaudited mutation. The isolated PostgreSQL fixture passed the privilege escalation, immutable identity, owner deletion, owner invitation, audit event and privileged ownership-transfer assertions.
 
 CI run 47833882620 passed all five jobs, including the new dedicated business-access invariant and transactional-audit step. The connected Supabase database remains read-only in this tranche: the new migration has not been applied there, and no production grants or policies were changed.
+
+
+### Ownership-field enforcement added after direct RLS review
+
+The live businesses table has multiple permissive UPDATE policies. The manager policy constrains the row to a managed business but does not constrain the owner_id column; an ordinary business admin could therefore attempt to change ownership through direct PostgREST update, bypassing the reasoned Super Admin transfer RPC. The listings manager policy similarly did not freeze owner_id during listing edits.
+
+The B8-T09 migration now adds BEFORE UPDATE triggers that require business owner changes to pass through the existing Super Admin SECURITY DEFINER transfer function (effective database owner postgres plus active Super Admin JWT). Listing owner_id is immutable after creation. The isolated fixture verifies that direct authenticated changes fail while the privileged business ownership-transfer path succeeds. The migration remains unapplied to the connected Supabase database.
