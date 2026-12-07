@@ -27,5 +27,6 @@ create policy buyer_interests_read_own on public.business_buyer_interests
 create policy buyer_interests_delete_own on public.business_buyer_interests
   for delete to authenticated using(business_id=(select auth.uid()));
 
-create unique index business_buyer_interests_business_id_category_id_location_l_key
-  on public.business_buyer_interests(business_id,category_id,location,listing_type);
+alter table public.business_buyer_interests
+  add constraint business_buyer_interests_business_id_category_id_location_l_key
+  unique (business_id,category_id,location,listing_type);
