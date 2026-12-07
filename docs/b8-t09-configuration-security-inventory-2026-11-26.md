@@ -251,3 +251,10 @@ The linked active Supabase project was queried directly for `storage.buckets` an
 - The live policy catalogue is not proof that the branch's newer orphan-cleanup migrations have been applied. The linked database migration history remains behind the B8 branch.
 
 This read-only matrix closes the evidence-gathering portion of the Storage review. It does not close the non-production upload/download/delete tests, branch migration validation, or operational approval.
+
+
+### Identity-preserving server wrapper refinement — 07/12/2026
+
+The server-mediated advertising boundary now uses dedicated `get_ad_decision_server` and `record_ad_interest_server` SECURITY DEFINER wrappers. This is necessary because the original decision/interest functions derive the visitor's authenticated identity through `auth.uid()`; a service-role client alone would otherwise make authenticated requests appear anonymous. The wrappers set the transaction-local JWT subject from the user ID obtained by the route's verified `auth.getUser()` call, then invoke the internal routines. The internal routines have no EXECUTE grant for `public`, `anon`, `authenticated` or `service_role`; only the two wrappers are executable by `service_role`. The wrapper's search path is fixed to `pg_catalog, public, auth, pg_temp`.
+
+An isolated PostgreSQL fixture and verification script now assert that the internal RPCs are not directly executable by any API role, wrappers are executable only by `service_role`, and the PUBLIC pseudo-role has no EXECUTE grant. The CI migration-hardening job applies the migration and runs these assertions. A non-production Supabase end-to-end check remains required before rollout.
