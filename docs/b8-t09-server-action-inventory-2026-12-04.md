@@ -83,3 +83,113 @@ The current branch source was rechecked against the direct table grants removed 
 - `lib/publications/attachments.ts`: publication attachment creation remains authenticated INSERT under owner RLS; metadata SELECT is now published-only for public callers, with owner/partner/Super Admin draft access.
 
 This is a targeted source-to-grant compatibility review, not yet the exhaustive one-row-per-export matrix. The remaining work item 1 above stays open until every exported action has an explicit row and every database RPC has its own grant/guard/search-path review.
+
+
+## Exhaustive export-to-persistence map — source pass (07/12/2026)
+
+This section expands the module inventory into one row per exported async server action. Targets are literal direct `.rpc()` / `.from()` calls found in each export body. “Helper/indirect” means the action delegates to Supabase Auth, a shared helper, or a dynamically selected operation; it is deliberately not represented as a confirmed table/RPC target. The guard column records the module-level guard pattern from the source review, not a claim that runtime RLS has been exercised. Every row still requires migration-level RPC privilege/guard/search-path and policy verification.
+
+| Module | Exported action | Source guard pattern | Direct persistence target(s) |
+|---|---|---|---|
+| account | updateProfile | Authenticated user; own profile | `profiles`, `user_payment_settings` |
+| account | updatePassword | Authenticated user; Supabase Auth | Auth helper / indirect |
+| account | updateAccountStatus | Authenticated user; own-account RPC | RPC `request_own_account_status`, `profiles` |
+| admin/account-management | setManagedAccountStatus | Active Super Admin | RPC `admin_set_account_status` |
+| admin/account-management | sendManagedPasswordRecovery | Active Super Admin | RPC `admin_get_user_email`, `admin_record_password_recovery` |
+| admin | moderateListing | Active Super Admin | RPC `admin_set_listing_status` |
+| admin/advertising | moderateBusinessPromotion | Active Super Admin | Shared/dynamic helper; target needs call-graph confirmation |
+| admin/advertising | moderatePartnerCampaign | Active Super Admin | RPC `admin_transition_partner_ad_campaign` |
+| admin/advertising | updateAdvertisingRequest | Active Super Admin | Shared/dynamic helper; target needs call-graph confirmation |
+| admin/advertising | confirmBusinessPromotionMpesaPayment | Active Super Admin | RPC `admin_confirm_business_promotion_mpesa_payment` |
+| admin/advertising | cancelBusinessPromotion | Active Super Admin | RPC `admin_cancel_business_promotion` |
+| admin/advertising | issuePartnerAdPayment | Active Super Admin | RPC `admin_issue_partner_ad_payment` |
+| admin/advertising | confirmPartnerAdBankTransfer | Active Super Admin | RPC `admin_confirm_partner_bank_transfer` |
+| admin/advertising | cancelPartnerAdCampaign | Active Super Admin | RPC `admin_cancel_partner_ad_campaign` |
+| admin/business-governance | transferBusinessOwnership | Active Super Admin; reasoned governance runner | Shared governance runner; RPC name resolved in helper |
+| admin/business-governance | setBusinessVisibility | Active Super Admin; reasoned governance runner | Shared governance runner; RPC name resolved in helper |
+| admin/business-governance | archiveBusiness | Active Super Admin; reasoned governance runner | Shared governance runner; RPC name resolved in helper |
+| admin/business-governance | restoreBusiness | Active Super Admin; reasoned governance runner | Shared governance runner; RPC name resolved in helper |
+| admin/opportunity | moderateOpportunity | Active Super Admin | RPC `admin_set_opportunity_status` |
+| admin/partner-access | revokePartnerPortalAccess | Active Super Admin | RPC `admin_partner_access_revoke` |
+| admin/partner-billing | linkPartnerBusiness | Active Super Admin; reason required | RPC `admin_link_partner_business` |
+| admin/partner-billing | updatePartnerAdCreditPrice | Active Super Admin; reason required | RPC `admin_update_partner_ad_product_credit_price` |
+| admin/partner-institutional | createInstitutionalPartner | Active Super Admin | Table `partner_accounts` |
+| admin/partner-institutional | createPartnerContract | Active Super Admin | Table `partner_contracts` |
+| admin/partner-institutional | createPartnerEngagement | Active Super Admin | Table `partner_service_engagements` |
+| admin/partner-institutional | issuePartnerInvoice | Active Super Admin | RPC `admin_issue_partner_invoice` |
+| admin/partner-institutional | recordPartnerBankTransfer | Active Super Admin | RPC `admin_record_partner_bank_transfer` |
+| admin/partner-institutional | verifyPartnerBankTransfer | Active Super Admin | RPC `admin_confirm_partner_bank_transfer` |
+| admin/partner-institutional | createPartnerContact | Active Super Admin | Table `partner_contacts` |
+| admin/partner-institutional | createPartnerReportDelivery | Active Super Admin | Tables `partner_documents`, `partner_report_deliveries` |
+| admin/partner-institutional | createBackofficePartnerCampaign | Active Super Admin | RPC `admin_create_partner_ad_campaign_bank_transfer` |
+| admin/partner-institutional | updatePartnerEngagementStatus | Active Super Admin | RPC `admin_update_partner_engagement` |
+| admin/partner-institutional | createPartnerEntitlement | Active Super Admin | Table `partner_entitlements` |
+| admin/partner-institutional | updatePartnerEntitlementStatus | Active Super Admin | RPC `admin_update_partner_entitlement_status` |
+| admin/partner-institutional | updateInstitutionalPartner | Active Super Admin | RPC `admin_update_partner_account` |
+| admin/partner-institutional | updateInstitutionalContact | Active Super Admin | RPC `admin_update_partner_contact` |
+| admin/partner-institutional | transitionPartnerContract | Active Super Admin | Table `partner_contracts`, `partner_documents`; RPC `admin_transition_partner_contract` |
+| admin/partner-institutional | transitionPartnerReport | Active Super Admin | RPC `admin_update_partner_report_delivery` |
+| admin/partner-institutional | createPartnerRelationshipAction | Active Super Admin | Table `partner_relationship_action_plans` |
+| admin/partner-institutional | updatePartnerRelationshipAction | Active Super Admin | Table `partner_relationship_action_plans` |
+| admin/partner-institutional | createPartnerDocument | Active Super Admin | Storage `partner-documents`; table `partner_documents` |
+| admin/partner-institutional | openPartnerDocument | Active Super Admin | Storage `partner-documents`; table `partner_documents` |
+| admin/partner-institutional | sendPartnerReportEmail | Active Super Admin | Tables `partner_report_deliveries`, `partner_documents`; RPC `admin_update_partner_report_delivery` |
+| admin/partner-institutional | updatePartnerContractRenewal | Active Super Admin | RPC `admin_update_partner_contract_renewal_f363` |
+| admin/platform-staff | setPlatformStaffActive | Active Super Admin | RPC `admin_set_platform_staff_active` |
+| advertising | purchaseAdCredits | Normal account; business management | RPC `purchase_promotion_with_credits` |
+| advertising | requestAdMpesaPayment | Normal account; business management | RPC `request_promotion_with_mpesa` |
+| auth | signIn | Public auth flow; role-aware redirect | Supabase Auth; tables `profiles`, `platform_members`; RPC `is_partner_account` |
+| auth | signUp | Public auth flow; validated registration | Supabase Auth / shared helper |
+| auth | signOut | Auth session | Supabase Auth |
+| auth/recovery | requestPasswordReset | Public; non-enumerating response | Supabase Auth / shared helper |
+| auth/recovery | setRecoveredPassword | Valid recovered-user session | Supabase Auth / shared helper |
+| businesses/access | updateBusinessMemberRole | Normal account; owner/admin membership | Table `business_members` |
+| businesses/access | removeBusinessMember | Normal account; owner/admin membership | Table `business_members` |
+| businesses | createBusiness | Normal account; authenticated owner | Tables `businesses`, `business_members` |
+| businesses | updateBusiness | Normal account; owner/business access | Tables `businesses`, `business_portfolio_media` |
+| businesses | deleteBusinessAction | Normal account; ownership | Shared/helper flow; target needs call-graph confirmation |
+| businesses | deleteBusiness | Normal account; ownership | Table `businesses` |
+| businesses/invitations | inviteBusinessMember | Normal account; owner/admin membership | Tables `businesses`, `business_members`, `business_invitations` |
+| commerce | createListing | Normal account; business access | Table `listings`, `listing_attachments`; Storage `listing-media` |
+| commerce | createOrder | Normal account; buyer/business checks | RPC `create_commerce_order`; tables `listings`, `platform_conversion_events` |
+| commerce | updateOrderStatus | Normal account; seller/business checks | RPC `transition_commerce_order`; table `commerce_order_items` |
+| commerce | cancelOrder | Normal account; participant checks | RPC `transition_commerce_order` |
+| commerce | updateOrderProgress | Normal account; participant checks | RPC `update_commerce_order_progress`; tables `commerce_order_items`, `commerce_orders` |
+| commerce | updateListing | Normal account; owner/business access | Table `listings`, `listing_attachments`; Storage `listing-media` |
+| commerce | updateListingStatus | Normal account; owner/business access | Table `listings` |
+| commerce | deleteListingAttachment | Normal account; owner/business access | Table `listing_attachments`; Storage `listing-media` |
+| commerce | deleteListing | Normal account; owner/business access | Tables `listings`, `listing_attachments`; Storage `listing-media` |
+| commerce | saveBuyerInterest | Normal account | Table `business_buyer_interests` |
+| commerce | removeBuyerInterest | Normal account; own interest | Table `business_buyer_interests` |
+| credit-purchases | requestCreditPurchase | Normal account; business manager; proof validation | Table `credit_purchase_requests`, `credit_packages`; Storage `payment-proofs` |
+| credit-purchases/admin | decideCreditPurchase | Active Super Admin | RPC `admin_decide_credit_purchase` |
+| credit-purchases/admin | adjustCreditWallet | Active Super Admin | RPC `admin_adjust_credit_wallet` |
+| notifications | markNotificationRead | Authenticated user; own notification | Table `notifications` |
+| notifications | markAllNotificationsRead | Authenticated user; own notifications | Table `notifications` |
+| notifications/admin | acknowledgeNotificationDeliveryFailure | Active Super Admin; reasoned acknowledgement | RPC `admin_acknowledge_notification_delivery_failure` |
+| opportunities | applyToOpportunity | Normal account; eligibility checks | RPC `submit_opportunity_application`; table `platform_conversion_events` |
+| opportunities | createOpportunity | Normal account; partner/business context | Tables `opportunities`, `publication_attachments` |
+| opportunities | updateOpportunityStatus | Normal account; owner/partner scope | Table `opportunities` |
+| opportunities/partner | changeOpportunityStatus | Partner account; partner-scoped role | RPC `partner_change_opportunity_status_f372` |
+| opportunities/partner | changeOpportunityApplicationStatus | Partner account; partner-scoped role | RPC `partner_change_application_status_f372` |
+| services | requestPlatformService | Normal account | Tables `platform_services`, `service_requests` |
+| services | updatePlatformServiceRequest | Active Super Admin | RPC `admin_update_service_request` |
+| services | respondToPlatformServiceQuote | Normal account; requester | RPC `respond_to_service_request_quote` |
+| services | assignPlatformServiceRequest | Active Super Admin | RPC `admin_assign_service_request` |
+| services/checkout | purchasePlatformService | Authenticated user; business role; M-Pesa server boundary | RPCs `purchase_platform_service_with_credits`, `create_mpesa_platform_service_order`; tables `platform_services`, `user_payment_settings`, `financial_payments` |
+| services/checkout | reconcileMpesaServicePayment | Authenticated user; payment reconciliation | RPC `record_mpesa_platform_service_status`; table `financial_payments` |
+| services/checkout | adminCancelPlatformServiceOrder | Active Super Admin enforced by database RPC | RPC `admin_cancel_platform_service_order` |
+| support | createSupportTicket | Normal account | RPC `create_support_ticket_with_message` |
+| support | addSupportMessage | Normal account; ticket participant | RPC `reply_to_support_ticket` |
+| support/admin | assignSupportTicket | Active Super Admin | RPC `admin_set_support_ticket_assignee` |
+| support/admin | updateSupportTicketStatus | Active Super Admin | RPC `admin_set_support_ticket_status` |
+| support/admin | replySupportAsStaff | Active Super Admin | RPC `reply_to_support_ticket_as_staff` |
+| support/admin | updateSupportTicketPriority | Active Super Admin | RPC `admin_set_support_ticket_priority` |
+
+### Gaps exposed by this export-level pass
+
+- This is now a 94-export index of direct targets and module guard patterns, but it is not yet a complete RPC contract audit: helper-mediated operations and dynamic RPC names remain explicitly marked for resolution.
+- Several privileged partner-institutional actions write directly to tables after a server-side Super Admin check. Their safety depends on effective grants/RLS and database audit triggers; the action-layer check alone is not sufficient evidence.
+- Business membership role changes, invitations, owner transfer and ownership immutability have dedicated database triggers/guards in the branch and isolated tests, but their non-production effective grants/policies remain to be exercised.
+- Storage access is not yet closed by this export map. Bucket-level SELECT/INSERT/UPDATE/DELETE policy inventory and controlled non-production upload/download/delete tests remain separate acceptance gates.
+- The branch contains no evidence in this document of a complete action-specific rate-limit policy. Authentication, financial and upload abuse controls must be assessed by operation and risk rather than assumed from the normal-account guard.
