@@ -137,6 +137,17 @@ jobs:
             -f scripts/ci/verify-commerce-rls-recursion.sql \
             -c "rollback"
 
+      - name: Verify atomic business invitation creation and acceptance on isolated PostgreSQL
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -c "begin" \
+            -f scripts/ci/setup-business-invitation-atomicity.sql \
+            -f supabase/migrations/20261216195500_atomic_business_invitation_lifecycle.sql \
+            -f scripts/ci/verify-business-invitation-atomicity.sql \
+            -c "rollback"
+
       - name: Verify marketplace RLS, service requests and notifications on isolated PostgreSQL
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
