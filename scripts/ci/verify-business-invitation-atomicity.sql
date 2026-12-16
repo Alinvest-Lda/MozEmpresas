@@ -169,6 +169,7 @@ $existing$;
 reset role;
 
 -- Correct invitee gets the exact invited role and an audit event in the same transaction.
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 select set_config('request.jwt.claim.email','invitee@example.test',true);
 set local role authenticated;
 select public.accept_business_invitation(repeat('a',64));
