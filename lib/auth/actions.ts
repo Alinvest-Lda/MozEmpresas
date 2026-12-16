@@ -26,9 +26,8 @@ async function createProfile(userId: string, fullName: string) {
 }
 
 function safeNext(value: FormDataEntryValue | null): string | null {
-  if (typeof value !== "string") return null;
-  if (!/^\/(?![\\/])/.test(value)) return null;
-  return value;
+  return safeInternalRedirect(value);
+
 }
 
 function isPartnerPath(path: string | null): boolean {
