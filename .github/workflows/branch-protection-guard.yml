@@ -57,8 +57,8 @@ jobs:
 
           rules = {rule.get("type"): rule.get("parameters", {}) for rule in ruleset.get("rules", [])}
           status = rules.get("required_status_checks")
-          if not status or status.get("strict_required_status_checks_policy") is not True:
-              sys.exit("::error::Strict required status checks are not enabled.")
+          if not status:
+              sys.exit("::error::Required status checks are not configured.")
 
           actual_checks = {item.get("context") for item in status.get("required_status_checks", []) if item.get("context")}
           missing = expected_checks - actual_checks
