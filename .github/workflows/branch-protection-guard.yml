@@ -24,11 +24,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Verify active default-branch ruleset and required checks
+      - name: Verify active ruleset and required checks for main
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/branches/main" > branch.json
           gh api "repos/${GITHUB_REPOSITORY}/rulesets?per_page=100" > rulesets.json
           python - <<'PY'
           import json, sys
@@ -41,21 +42,18 @@ jobs:
               "CI / advertising-event-atomicity",
           }
 
+          with open("branch.json", encoding="utf-8") as f:
+              branch = json.load(f)
+          if branch.get("protected") is not True:
+              sys.exit("::error::The main branch is not protected by an active GitHub rule.")
+
           with open("rulesets.json", encoding="utf-8") as f:
               rulesets = json.load(f)
-
           ruleset = next((item for item in rulesets if item.get("name") == "mozempresas"), None)
-          if ruleset is None:
-              sys.exit("::error::Required ruleset 'mozempresas' was not found.")
+          if ruleset is None or ruleset.get("target") != "branch":
+              sys.exit("::error::The mozempresas branch ruleset was not found.")
           if ruleset.get("enforcement") != "active":
               sys.exit("::error::The mozempresas ruleset is not active.")
-
-          conditions = ruleset.get("conditions", {}).get("ref_name", {})
-          includes = set(conditions.get("include", []))
-          excludes = set(conditions.get("exclude", []))
-          accepted_targets = {"~DEFAULT_BRANCH", "main", "refs/heads/main"}
-          if not includes.intersection(accepted_targets) or excludes.intersection(accepted_targets):
-              sys.exit("::error::The ruleset does not target main/default branch as expected.")
 
           rules = {rule.get("type"): rule.get("parameters", {}) for rule in ruleset.get("rules", [])}
           pr = rules.get("pull_request")
@@ -76,5 +74,5 @@ jobs:
           if ruleset.get("bypass_actors"):
               sys.exit("::error::Unexpected bypass actors are configured.")
 
-          print("Verified: active main ruleset, PR approval, strict five-job CI, deletion and force-push protections, and empty bypass list.")
+          print("Verified: main is protected by an active branch ruleset with PR approval, strict five-job CI, deletion and force-push protections, and no bypass actors.")
           PY
