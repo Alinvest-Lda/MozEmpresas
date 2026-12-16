@@ -103,5 +103,5 @@ jobs:
           else:
               print("::warning::This workflow token cannot inspect ruleset bypass_actors; verify the agreed temporary bypass through an administrator-authorized ruleset read.")
 
-          print("Verified: main has an active ruleset, all nine CI checks required, strict checks, one PR approval, deletion/force-push protection, and only the agreed temporary sole-developer bypass.")
+          print("Verified: main has an active ruleset, all nine CI checks required, strict checks, one PR approval, and deletion/force-push protection. Bypass visibility is reported separately above.")
           PY
