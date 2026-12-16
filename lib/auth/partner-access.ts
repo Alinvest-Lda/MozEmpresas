@@ -1,25 +1,17 @@
 "use server";
 
 import { createHash, randomBytes } from "crypto";
-import { headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { getSuperAdminContext } from "@/lib/auth/super-admin";
+import { getSuperAdminContext, requireSuperAdmin } from "@/lib/auth/super-admin";
+import { getSiteUrl } from "@/lib/security/site-url";
 
 export type PartnerAccessState = { error?: string };
 
 function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
-}
-
-export async function requireSuperAdmin(nextPath = "/admin/parceiros") {
-  const { user, authorized } = await getSuperAdminContext();
-
-  if (!user) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
-  if (!authorized) redirect("/dashboard");
-
-  return user;
 }
 
 const accessSchema = z.object({
@@ -54,16 +46,16 @@ export async function createPartnerAccess(formData: FormData): Promise<void> {
     redirect("/admin/parceiros?error=create");
   }
 
-  const requestHeaders = await headers();
-  const origin = requestHeaders.get("origin") || process.env.NEXT_PUBLIC_SITE_URL || "";
-  const inviteUrl = `${origin}/parceiro-acesso/ativar?token=${token}`;
-  redirect(`/admin/parceiros?created=1&access=${encodeURIComponent(inviteUrl)}`);
+  const inviteUrl = `${getSiteUrl()}/parceiro-acesso/ativar?token=${token}`;
+  const cookieStore = await cookies();
+  cookieStore.set("partner_access_invite", inviteUrl, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/dashboard/admin/parceiros", maxAge: 120 });
+  redirect("/dashboard/admin/parceiros?created=1");
 }
 
 const activationSchema = z.object({
   token: z.string().min(32),
   fullName: z.string().trim().min(2).max(120),
-  password: z.string().min(8),
+  password: z.string().min(8).max(128),
 });
 
 export async function activatePartnerAccess(_state: PartnerAccessState, formData: FormData): Promise<PartnerAccessState> {
