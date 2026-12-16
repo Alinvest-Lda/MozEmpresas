@@ -104,3 +104,47 @@ reset role;
 
 -- Clean fixture objects outside the simulated user context.
 delete from storage.objects where name like '%/ci-owner-upload.pdf';
+
+
+-- Metadata rows must follow the same owner/manager boundary as the objects.
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+set role authenticated;
+do $$
+begin
+  begin
+    insert into public.listing_attachments(listing_id,storage_path)
+    values ('10000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001/outsider-metadata.pdf');
+    raise exception 'Outsider listing metadata insert unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.publication_attachments(resource_id,resource_type,storage_path)
+    values ('40000000-0000-4000-8000-000000000002','OPPORTUNITY','20000000-0000-4000-8000-000000000001/outsider-metadata.pdf');
+    raise exception 'Outsider publication metadata insert unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+reset role;
+
+-- Resource owner can create and remove both kinds of metadata.
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',false);
+set role authenticated;
+insert into public.listing_attachments(listing_id,storage_path)
+values ('10000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001/ci-owner-metadata.pdf');
+insert into public.publication_attachments(resource_id,resource_type,storage_path)
+values ('40000000-0000-4000-8000-000000000002','OPPORTUNITY','20000000-0000-4000-8000-000000000001/ci-owner-metadata.pdf');
+delete from public.listing_attachments
+ where storage_path='20000000-0000-4000-8000-000000000001/ci-owner-metadata.pdf';
+delete from public.publication_attachments
+ where storage_path='20000000-0000-4000-8000-000000000001/ci-owner-metadata.pdf';
+reset role;
+
+-- A business operator may attach files to listings managed by their business.
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000003',false);
+set role authenticated;
+insert into public.listing_attachments(listing_id,storage_path)
+values ('10000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000003/ci-operator-metadata.pdf');
+delete from public.listing_attachments
+ where storage_path='20000000-0000-4000-8000-000000000003/ci-operator-metadata.pdf';
+reset role;
