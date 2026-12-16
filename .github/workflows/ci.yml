@@ -431,6 +431,41 @@ jobs:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-advertising-inventory-hardening.sql
 
+  advertising-activation-hardening:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Setup production-shaped advertising activation fixture
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-advertising-activation-hardening.sql
+      - name: Apply F4.06, F4.07 and F4.09 activation guards
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261127173000_f406_defer_future_business_credit_ad_activation.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261127174000_f407_enforce_business_ad_start_window.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261127176000_f409_block_activation_of_undeliverable_legacy_ads.sql
+      - name: Verify future activation and inventory protections end to end
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-advertising-activation-hardening.sql
+
   advertising-lifecycle:
     runs-on: ubuntu-latest
     timeout-minutes: 5
