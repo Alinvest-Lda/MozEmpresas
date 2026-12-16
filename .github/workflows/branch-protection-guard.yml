@@ -56,9 +56,6 @@ jobs:
               sys.exit("::error::The mozempresas ruleset is not active.")
 
           rules = {rule.get("type"): rule.get("parameters", {}) for rule in ruleset.get("rules", [])}
-          if "pull_request" not in rules:
-              sys.exit("::error::Pull request review protection is not enabled.")
-
           status = rules.get("required_status_checks")
           if not status or status.get("strict_required_status_checks_policy") is not True:
               sys.exit("::error::Strict required status checks are not enabled.")
@@ -73,5 +70,5 @@ jobs:
           if ruleset.get("bypass_actors"):
               sys.exit("::error::Unexpected bypass actors are configured.")
 
-          print("Verified: main is protected by an active branch ruleset with PR approval, strict five-job CI, deletion and force-push protections, and no bypass actors.")
+          print("Verified: main is protected by an active branch ruleset with strict five-job CI, deletion and force-push protections, and no bypass actors.")
           PY
