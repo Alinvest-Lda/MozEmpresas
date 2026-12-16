@@ -148,6 +148,15 @@ jobs:
             -f scripts/ci/verify-business-invitation-atomicity.sql \
             -c "rollback"
 
+      - name: Verify business member administration excludes operators on isolated PostgreSQL
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-business-member-management.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216152450_b8_t09_business_access_invariants_and_atomic_audit.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216200551_restrict_business_member_management_to_admins.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-business-member-management.sql
+
       - name: Verify marketplace RLS, service requests and notifications on isolated PostgreSQL
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
