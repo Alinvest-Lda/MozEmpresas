@@ -277,3 +277,65 @@ create policy "ci active super admins read listings"
 create policy "ci active super admins read opportunities"
   on public.opportunities for select to authenticated
   using ((select public.is_super_admin()));
+
+
+-- Mirror the production metadata write boundaries used by the application.
+create policy "ci listing attachments owner manager insert"
+  on public.listing_attachments for insert to authenticated
+  with check (
+    exists (
+      select 1 from public.listings l
+      where l.id = listing_attachments.listing_id
+        and (
+          l.owner_id = (select auth.uid())
+          or exists (
+            select 1 from public.business_members bm
+            where bm.business_id = l.business_id
+              and bm.user_id = (select auth.uid())
+              and bm.role in ('owner','admin','operator')
+          )
+        )
+    )
+  );
+
+create policy "ci listing attachments owner manager delete"
+  on public.listing_attachments for delete to authenticated
+  using (
+    exists (
+      select 1 from public.listings l
+      where l.id = listing_attachments.listing_id
+        and (
+          l.owner_id = (select auth.uid())
+          or exists (
+            select 1 from public.business_members bm
+            where bm.business_id = l.business_id
+              and bm.user_id = (select auth.uid())
+              and bm.role in ('owner','admin','operator')
+          )
+        )
+    )
+  );
+
+create policy "ci publication attachments owner insert"
+  on public.publication_attachments for insert to authenticated
+  with check (
+    resource_type = 'OPPORTUNITY'
+    and exists (
+      select 1 from public.opportunities o
+      where o.id = publication_attachments.resource_id
+        and o.owner_id = (select auth.uid())
+    )
+  );
+
+create policy "ci publication attachments owner delete"
+  on public.publication_attachments for delete to authenticated
+  using (
+    resource_type = 'OPPORTUNITY'
+    and exists (
+      select 1 from public.opportunities o
+      where o.id = publication_attachments.resource_id
+        and o.owner_id = (select auth.uid())
+    )
+  );
+
+grant insert, delete on public.listing_attachments, public.publication_attachments to authenticated;
