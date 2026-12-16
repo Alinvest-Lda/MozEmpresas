@@ -78,20 +78,6 @@ export async function updateBusinessMemberRole(formData: FormData) {
     .neq("role", "owner");
   if (error) redirect("/dashboard/acessos?status=role-error");
 
-  if (current.role !== parsed.data.role) {
-    const { error: auditError } = await supabase.from("access_audit_log").insert({
-      business_id: parsed.data.businessId,
-      actor_user_id: user.id,
-      target_user_id: parsed.data.userId,
-      action: "ROLE_CHANGED",
-      role_from: current.role,
-      role_to: parsed.data.role,
-      metadata: {},
-    });
-    revalidatePath("/dashboard/acessos?view=auditoria");
-    if (auditError) redirect("/dashboard/acessos?status=role-updated-audit-warning");
-  }
-
   revalidatePath("/dashboard/acessos");
   revalidatePath("/dashboard");
   redirect("/dashboard/acessos?status=role-updated");
@@ -128,18 +114,8 @@ export async function removeBusinessMember(formData: FormData) {
     .eq("user_id", parsed.data.userId);
   if (error) redirect("/dashboard/acessos?status=access-error");
 
-  const { error: auditError } = await supabase.from("access_audit_log").insert({
-    business_id: parsed.data.businessId,
-    actor_user_id: user.id,
-    target_user_id: parsed.data.userId,
-    action: "ACCESS_REVOKED",
-    role_from: member.role,
-    role_to: null,
-    metadata: {},
-  });
-
+  // The database trigger writes the immutable access-audit event in the same transaction.
   revalidatePath("/dashboard/acessos");
   revalidatePath("/dashboard");
-  if (auditError) redirect("/dashboard/acessos?status=access-revoked-audit-warning");
   redirect("/dashboard/acessos?status=access-revoked");
 }
