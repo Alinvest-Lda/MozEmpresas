@@ -122,6 +122,52 @@ end
 $mismatch$;
 reset role;
 
+-- Expired invitations, archived companies and existing memberships are rejected without mutation.
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000008',true);
+select set_config('request.jwt.claim.email','expired@example.test',true);
+set local role authenticated;
+do $expired$
+begin
+  begin
+    perform public.accept_business_invitation(repeat('2',64));
+    raise exception 'expected expired invitation rejection';
+  exception when sqlstate '22023' then
+    if sqlerrm <> 'INVALID_OR_EXPIRED_BUSINESS_INVITATION' then raise; end if;
+  end;
+end
+$expired$;
+reset role;
+
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000008',true);
+select set_config('request.jwt.claim.email','archived@example.test',true);
+set local role authenticated;
+do $archived$
+begin
+  begin
+    perform public.accept_business_invitation(repeat('1',64));
+    raise exception 'expected archived business rejection';
+  exception when sqlstate 'P0002' then
+    if sqlerrm <> 'BUSINESS_NOT_AVAILABLE' then raise; end if;
+  end;
+end
+$archived$;
+reset role;
+
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000008',true);
+select set_config('request.jwt.claim.email','duplicate@example.test',true);
+set local role authenticated;
+do $existing$
+begin
+  begin
+    perform public.accept_business_invitation(repeat('3',64));
+    raise exception 'expected existing membership rejection';
+  exception when sqlstate '23505' then
+    if sqlerrm <> 'ALREADY_BUSINESS_MEMBER' then raise; end if;
+  end;
+end
+$existing$;
+reset role;
+
 -- Correct invitee gets the exact invited role and an audit event in the same transaction.
 select set_config('request.jwt.claim.email','invitee@example.test',true);
 set local role authenticated;
