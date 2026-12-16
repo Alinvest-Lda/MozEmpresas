@@ -45,12 +45,14 @@ export const POST = withApiObservability("api.ads_decision", async (request: Req
   if(!isValidAdSurfaceSlot(payload.surface,payload.slot)) return NextResponse.json({error:"A posição publicitária não existe nesta superfície."},{status:400});
   const supabase=await createClient();
   const {data:{user},error:userError}=await supabase.auth.getUser();
+  const rpcClient=createAdminClient();
+  if(!rpcClient) return rateLimitResponse(true);
   if(userError) return NextResponse.json({error:"Não foi possível validar a sessão."},{status:500});
   const context=payload.context||{};
   const interests=(payload.interests||[]).map(v=>v.trim().toLowerCase()).filter(Boolean);
-  const {error:interestError}=await supabase.rpc("record_ad_interest",{p_visitor_key:payload.visitorKey,p_user_id:user?.id??null,p_interests:interests,p_context:context});
+  const {error:interestError}=await rpcClient.rpc("record_ad_interest",{p_visitor_key:payload.visitorKey,p_user_id:user?.id??null,p_interests:interests,p_context:context});
   if(interestError) return NextResponse.json({error:"Não foi possível registar as preferências de publicidade."},{status:500});
-  const {data,error}=await supabase.rpc("get_ad_decision",{p_visitor_key:payload.visitorKey,p_user_id:user?.id??null,p_surface:payload.surface,p_slot:payload.slot,p_context:context});
+  const {data,error}=await rpcClient.rpc("get_ad_decision",{p_visitor_key:payload.visitorKey,p_user_id:user?.id??null,p_surface:payload.surface,p_slot:payload.slot,p_context:context});
   if(error) return NextResponse.json({error:"Não foi possível seleccionar a publicidade."},{status:500});
   const ad=data?.[0]??null;
   if(ad){
