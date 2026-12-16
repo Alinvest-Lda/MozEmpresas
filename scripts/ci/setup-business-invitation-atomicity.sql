@@ -84,12 +84,16 @@ grant select,insert on public.access_audit_log to authenticated;
 
 create policy business_invitations_admin_insert on public.business_invitations
 for insert to authenticated with check (true);
+create policy test_business_invitations_read on public.business_invitations
+for select to authenticated using (true);
 create policy business_invitations_invitee_accept on public.business_invitations
 for update to authenticated using (true) with check (true);
 create policy business_invitations_manage on public.business_invitations
 for all to authenticated using (true) with check (true);
 create policy members_insert_invitation on public.business_members
 for insert to authenticated with check (true);
+create policy test_business_members_read on public.business_members
+for select to authenticated using (true);
 create policy members_insert_self on public.business_members
 for insert to authenticated with check (user_id=(select auth.uid()));
 create policy access_audit_log_insert on public.access_audit_log
