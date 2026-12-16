@@ -7,7 +7,7 @@ end;
 $$;
 
 create or replace function public.get_ad_decision(text, uuid, text, text, jsonb)
-returns void language plpgsql as $ begin return; end $;
+returns void language plpgsql as 'begin return; end';
 
 create or replace function public.record_ad_interest(text, uuid, text[], jsonb)
-returns void language plpgsql as $ begin return; end $;
+returns void language plpgsql as 'begin return; end';
