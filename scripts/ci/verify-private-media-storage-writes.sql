@@ -1,6 +1,15 @@
 -- Exercise Storage object INSERT/DELETE RLS for both private media buckets.
 -- This validates database policy enforcement, not the HTTP Storage API.
 
+-- Link the seeded objects to owner-visible attachment metadata. Storage
+-- SELECT/DELETE is intentionally constrained by the parent metadata policies.
+insert into public.listing_attachments(listing_id, storage_path)
+values ('10000000-0000-4000-8000-000000000002',
+        '20000000-0000-4000-8000-000000000001/ci-delete-owner.pdf');
+insert into public.publication_attachments(resource_id, resource_type, storage_path)
+values ('40000000-0000-4000-8000-000000000002', 'OPPORTUNITY',
+        '20000000-0000-4000-8000-000000000001/ci-delete-owner.pdf');
+
 -- Seed owner-owned objects as the fixture/database owner.
 insert into storage.objects(bucket_id, name) values
   ('listing-media','20000000-0000-4000-8000-000000000001/ci-delete-owner.pdf'),
@@ -76,7 +85,11 @@ delete from storage.objects
  where bucket_id='publication-media'
    and name='20000000-0000-4000-8000-000000000001/ci-delete-owner.pdf';
 
-do $$
+reset role;
+
+-- Verify persisted rows as the fixture/database owner. The authenticated
+-- Storage SELECT policy correctly hides objects until attachment metadata exists.
+do $
 begin
   if exists (
     select 1 from storage.objects
@@ -99,8 +112,15 @@ begin
     raise exception 'Owner publication-media upload was not persisted';
   end if;
 end;
-$$;
-reset role;
+$;
+
+-- Fixture cleanup as the database owner, without weakening application policies.
+delete from storage.objects
+where name='20000000-0000-4000-8000-000000000001/ci-owner-upload.pdf';
+delete from public.listing_attachments
+where storage_path='20000000-0000-4000-8000-000000000001/ci-delete-owner.pdf';
+delete from public.publication_attachments
+where storage_path='20000000-0000-4000-8000-000000000001/ci-delete-owner.pdf';
 
 -- Clean fixture objects outside the simulated user context.
 delete from storage.objects where name like '%/ci-owner-upload.pdf';
