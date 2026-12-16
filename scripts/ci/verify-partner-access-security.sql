@@ -10,12 +10,13 @@ declare
   v_ad_request text;
   v_payment_issue text;
 begin
-  if not has_function_privilege('anon', 'public.partner_access_validate(text)', 'EXECUTE')
-     or not has_function_privilege('authenticated', 'public.partner_access_validate(text)', 'EXECUTE') then
-    raise exception 'Partner invite validation must remain callable before sign-in and after sign-in';
+  if has_function_privilege('anon', 'public.partner_access_validate(text)', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.partner_access_validate(text)', 'EXECUTE')
+     or has_function_privilege('public', 'public.partner_access_validate(text)', 'EXECUTE') then
+    raise exception 'Partner invite validation must remain server-only';
   end if;
-  if has_function_privilege('public', 'public.partner_access_validate(text)', 'EXECUTE') then
-    raise exception 'Partner invite validation must not be executable by PUBLIC';
+  if not has_function_privilege('service_role', 'public.partner_access_validate(text)', 'EXECUTE') then
+    raise exception 'Partner invite validation must remain available to the trusted server';
   end if;
 
   if has_function_privilege('anon', 'public.partner_access_create(text,text,timestamp with time zone)', 'EXECUTE')
