@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { getSuperAdminContext, requireSuperAdmin } from "@/lib/auth/super-admin";
 import { getSiteUrl } from "@/lib/security/site-url";
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from "@/lib/security/password";
@@ -67,7 +68,7 @@ export async function activatePartnerAccess(_state: PartnerAccessState, formData
   });
   if (!parsed.success) return { error: `Preencha o nome e uma password válida. ${PASSWORD_POLICY_MESSAGE}` };
 
-  const supabase = await createClient();
+  const supabase = createServiceRoleClient();
   const { data: grant } = await supabase.rpc("partner_access_validate", {
     p_token_hash: hashToken(parsed.data.token),
   });
