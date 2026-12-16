@@ -12,7 +12,7 @@ export async function createSignedStorageUrlMap(
   bucket: "listing-media" | "publication-media",
   paths: readonly string[],
 ): Promise<Map<string, string>> {
-  const uniquePaths = [...new Set(paths.filter((path) => typeof path === "string" && path.length > 0))];
+  const uniquePaths = [...new Set(paths.filter((path) => typeof path === "string" && path.trim().length > 0))];
   const entries = await Promise.all(uniquePaths.map(async (path) => {
     const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, SIGNED_URL_TTL_SECONDS);
     return [path, error ? null : data?.signedUrl ?? null] as const;
