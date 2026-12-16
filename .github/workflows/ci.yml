@@ -212,7 +212,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216154657_b8_private_publication_and_listing_media.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216180000_b8_admin_private_media_visibility.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216180600_b8_admin_private_media_visibility.sql
       - name: Verify anonymous, owner, member, partner and administrator access
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
