@@ -257,6 +257,31 @@ jobs:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-private-media-storage-writes.sql
 
+  private-media-storage-http-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      SUPABASE_EXPERIMENTAL_STACK: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v3
+        with:
+          version: ^3
+      - name: Start isolated local Supabase stack
+        run: supabase start
+      - name: Export isolated API and database credentials
+        run: supabase status -o env >> "$GITHUB_ENV"
+      - name: Install application dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Exercise real Storage HTTP API, Auth and application compensation
+        run: npx vitest run tests/private-media-storage-http.integration.test.ts
+      - name: Stop isolated local Supabase stack
+        if: always()
+        run: supabase stop --no-backup
+
   service-request-history:
     runs-on: ubuntu-latest
     timeout-minutes: 8
