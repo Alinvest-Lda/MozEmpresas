@@ -41,3 +41,13 @@ Em **Settings → Environments → New environment**, criar/editar o ambiente `p
 ## Limites do controlo
 
 O controlo bloqueia publicações automáticas por Git e centraliza as publicações autorizadas no workflow. Um utilizador que mantenha permissões de deployment directamente na Vercel e possua credenciais próprias ainda pode tentar publicar fora do GitHub Actions. Para uma barreira organizacional completa, limitar os membros com permissão de deployment na equipa Vercel e revogar tokens pessoais/CI antigos que não sejam necessários.
+
+## Exceções de RPC pública identificadas na auditoria
+
+- `public.partner_access_validate(text)` permanece acessível a `anon` e `authenticated` porque o convite de parceiro é validado antes da autenticação. A função recebe apenas o SHA-256 do token aleatório, valida o formato, estado e validade, e devolve apenas o email e a expiração do convite correspondente. A CI contém asserções para impedir que este fluxo seja inadvertidamente bloqueado.
+- `public.home_ad_slots()` era uma RPC antiga sem utilização identificada no fluxo actual da página inicial. A página usa `PublicAd` e a rota server-side `/api/ads/decision`. A migração `20261216150000_revoke_legacy_public_home_ad_slots.sql` restringe a função antiga ao papel `service_role`.
+- `get_ad_decision` e `record_ad_interest` também ficam restritas a `service_role`; a entrega pública continua disponível pela rota API com rate limiting.
+
+## Passwords comprometidas
+
+A protecção de passwords comprometidas do Supabase Auth é uma configuração de Auth, não uma migração SQL. A auditoria confirmou que está desactivada. Activar em **Supabase Dashboard → Authentication → Settings / Password Security → Leaked password protection**. O Supabase documenta que esta funcionalidade usa a verificação Pwned Passwords e está disponível em planos Pro ou superiores. Confirmar a disponibilidade do plano antes de considerar o aviso encerrado.
