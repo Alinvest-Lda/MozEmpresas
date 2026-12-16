@@ -23,8 +23,9 @@ describe("createSignedStorageUrlMap", () => {
       ["user-1/opportunity/a.pdf", "user-1/opportunity/a.pdf", "user-1/opportunity/b.pdf"],
     );
 
-    expect(mock.from).toHaveBeenCalledOnce();
-    expect(mock.from).toHaveBeenCalledWith("publication-media");
+    expect(mock.from).toHaveBeenCalledTimes(2);
+    expect(mock.from).toHaveBeenNthCalledWith(1, "publication-media");
+    expect(mock.from).toHaveBeenNthCalledWith(2, "publication-media");
     expect(mock.createSignedUrl).toHaveBeenCalledTimes(2);
     expect(mock.createSignedUrl).toHaveBeenCalledWith("user-1/opportunity/a.pdf", 3600);
     expect(result.size).toBe(2);
