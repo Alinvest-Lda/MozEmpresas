@@ -24,3 +24,14 @@ export async function getSuperAdminContext() {
     authorized: !memberError && member?.active === true && member.role === "super_admin",
   };
 }
+
+
+import { redirect } from "next/navigation";
+
+/** Server-only authorization guard, kept outside a "use server" action module. */
+export async function requireSuperAdmin(nextPath = "/dashboard/admin/parceiros") {
+  const { user, authorized } = await getSuperAdminContext();
+  if (!user) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
+  if (!authorized) redirect("/dashboard");
+  return user;
+}
