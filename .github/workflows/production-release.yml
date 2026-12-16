@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: mozempresas-production-release
@@ -22,7 +23,39 @@ env:
   VERCEL_CLI_VERSION: 69.2.0
 
 jobs:
+  verify-ci:
+    name: Require successful CI for exact commit
+    if: github.ref == 'refs/heads/main' && inputs.confirm_production == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the exact commit has a successful CI run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${TARGET_SHA}&branch=main&per_page=100" > runs.json
+          python - <<'PY'
+          import json, os, sys
+          with open("runs.json", encoding="utf-8") as f:
+              runs = json.load(f).get("workflow_runs", [])
+          sha = os.environ["TARGET_SHA"]
+          matches = [
+              run for run in runs
+              if run.get("name") == "CI"
+              and run.get("head_sha") == sha
+              and run.get("status") == "completed"
+              and run.get("conclusion") == "success"
+          ]
+          if not matches:
+              print(f"::error::No successful completed CI run exists for exact commit {sha}.")
+              sys.exit(1)
+          print(f"Verified successful CI run {matches[0]['id']} for {sha}.")
+          PY
+
   validate:
+    needs: verify-ci
     name: Validate exact main commit
     if: github.ref == 'refs/heads/main' && inputs.confirm_production == true
     runs-on: ubuntu-latest
