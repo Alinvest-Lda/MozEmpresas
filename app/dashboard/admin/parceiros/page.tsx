@@ -1,4 +1,6 @@
-import { createPartnerAccess, requireSuperAdmin } from "@/lib/auth/partner-access";
+import { createPartnerAccess } from "@/lib/auth/partner-access";
+import { requireSuperAdmin } from "@/lib/auth/super-admin";
+import { cookies } from "next/headers";
 import { PartnerAccessLink } from "@/components/partner-access-link";
 import { PartnerAccessSubmitButton } from "@/components/partner-access-submit-button";
 import styles from "./parceiros.module.css";
@@ -26,7 +28,8 @@ const errorMessages: Record<string, string> = {
 export default async function PartnerAccessAdmin({ searchParams }: { searchParams: Promise<{ created?: string; access?: string; error?: string; status?: string; billing?: string }> }) {
   await requireSuperAdmin();
   const params = await searchParams;
-  const inviteUrl = params.created === "1" && params.access ? params.access : "";
+  const cookieStore = await cookies();
+  const inviteUrl = params.created === "1" ? cookieStore.get("partner_access_invite")?.value || "" : "";
   const supabase = await (await import("@/lib/supabase/server")).createClient();
   const [{data: grantsData,error: grantsError},{data: memberAccessData,error: memberAccessError}] = await Promise.all([
     supabase.rpc("partner_access_list"),
