@@ -7,6 +7,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": projectRoot,
+      "server-only": fileURLToPath(new URL("./tests/mocks/server-only.ts", import.meta.url)),
     },
   },
 });
