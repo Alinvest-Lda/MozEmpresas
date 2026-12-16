@@ -31,6 +31,9 @@ jobs:
           set -euo pipefail
           gh api "repos/${GITHUB_REPOSITORY}/branches/main" > branch.json
           gh api "repos/${GITHUB_REPOSITORY}/rulesets?per_page=100" > rulesets.json
+          RULESET_ID="$(python -c 'import json; d=json.load(open("rulesets.json")); print(next((str(x["id"]) for x in d if x.get("name")=="mozempresas"), ""))')"
+          test -n "$RULESET_ID" || { echo "::error::Required ruleset mozempresas not found."; exit 1; }
+          gh api "repos/${GITHUB_REPOSITORY}/rulesets/$RULESET_ID" > ruleset.json
           python - <<'PY'
           import json, sys
 
@@ -47,10 +50,9 @@ jobs:
           if branch.get("protected") is not True:
               sys.exit("::error::The main branch is not protected by an active GitHub rule.")
 
-          with open("rulesets.json", encoding="utf-8") as f:
-              rulesets = json.load(f)
-          ruleset = next((item for item in rulesets if item.get("name") == "mozempresas"), None)
-          if ruleset is None or ruleset.get("target") != "branch":
+          with open("ruleset.json", encoding="utf-8") as f:
+              ruleset = json.load(f)
+          if ruleset.get("target") != "branch":
               sys.exit("::error::The mozempresas branch ruleset was not found.")
           if ruleset.get("enforcement") != "active":
               sys.exit("::error::The mozempresas ruleset is not active.")
