@@ -11,6 +11,7 @@ declare
   v_account_context text;
   v_ad_request text;
   v_payment_issue text;
+  v_subscription_policy text;
 begin
   if has_function_privilege('anon', 'public.partner_access_validate(text)', 'EXECUTE')
      or has_function_privilege('authenticated', 'public.partner_access_validate(text)', 'EXECUTE')
@@ -82,6 +83,20 @@ begin
      or position('balance_credits=balance_credits-v_credits' in v_payment_issue)=0
      or position('insertintopublic.credit_transactions' in v_payment_issue)=0 then
     raise exception 'Partner ad payment issue is missing Super Admin, wallet lock, debit, or ledger controls';
+  end if;
+
+  select regexp_replace(lower(qual), '\\s+', '', 'g')
+    into v_subscription_policy
+  from pg_policies
+  where schemaname='public'
+    and tablename='platform_service_subscriptions'
+    and policyname='service subscriptions owner read'
+    and cmd='SELECT';
+  if v_subscription_policy is null
+     or position('is_super_admin()' in v_subscription_policy)=0
+     or position('business_members' in v_subscription_policy)=0
+     or position('businesses' in v_subscription_policy)=0 then
+    raise exception 'Service subscription read policy must preserve tenant owners/managers and restrict platform-wide reads to Super Admin';
   end if;
 end;
 $partner_access_security$;
