@@ -1,14 +1,15 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { safeInternalRedirect } from "@/lib/security/redirect";
+import { getSiteUrl } from "@/lib/security/site-url";
 
 const credentialsSchema = z.object({
   email: z.string().trim().email(),
-  password: z.string().min(8),
+  password: z.string().min(8).max(128),
 });
 const registrationSchema = credentialsSchema.extend({
   fullName: z.string().trim().min(2).max(120),
@@ -163,14 +164,13 @@ export async function signUp(_state: AuthState, formData: FormData): Promise<Aut
     return { error: "O serviço de autenticação está temporariamente indisponível. Verifique a configuração do deployment." };
   }
 
-  const requestHeaders = await headers();
-  const origin = requestHeaders.get("origin") || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const siteUrl = getSiteUrl();
 
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      emailRedirectTo: `${origin}/auth/confirm`,
+      emailRedirectTo: `${siteUrl}/auth/confirm`,
       data: { full_name: parsed.data.fullName },
     },
   });
