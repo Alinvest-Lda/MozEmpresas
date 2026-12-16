@@ -34,6 +34,27 @@ create table public.notifications(
  resource_type text not null,
  resource_id uuid not null
 );
+create table public.notification_delivery_failures (
+ id bigint generated always as identity primary key,
+ domain text not null,
+ source text not null,
+ resource_type text not null,
+ resource_id uuid not null,
+ sqlstate text,
+ created_at timestamptz not null default now()
+);
 create or replace function public.record_notification_delivery_failure(
  p_domain text,p_source text,p_resource_type text,p_resource_id uuid,p_sqlstate text
-) returns void language plpgsql as $ begin return; end $;
+) returns void language plpgsql as $function$
+begin
+ insert into public.notification_delivery_failures(domain,source,resource_type,resource_id,sqlstate)
+ values(p_domain,p_source,p_resource_type,p_resource_id,p_sqlstate);
+end;
+$function$;
+
+create or replace function public.fail_service_notification_insert()
+returns trigger language plpgsql as $function$
+begin
+ raise exception 'simulated notification transport failure';
+end;
+$function$;
