@@ -117,7 +117,8 @@ insert into public.profiles(id,user_type,account_status) values
  ('10000000-0000-4000-8000-000000000004','empresa','ACTIVE'),
  ('10000000-0000-4000-8000-000000000005','empresa','ACTIVE'),
  ('10000000-0000-4000-8000-000000000006','empresa','SUSPENDED'),
- ('10000000-0000-4000-8000-000000000007','parceiro','ACTIVE');
+ ('10000000-0000-4000-8000-000000000007','parceiro','ACTIVE'),
+ ('10000000-0000-4000-8000-000000000008','empresa','ACTIVE');
 
 insert into public.businesses(id,owner_id,name,archived_at) values
  ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','Empresa Activa',null),
@@ -125,3 +126,13 @@ insert into public.businesses(id,owner_id,name,archived_at) values
 insert into public.business_members(business_id,user_id,role) values
  ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','owner'),
  ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000004','admin');
+
+-- Existing membership and edge-case invitation fixtures.
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+insert into public.business_members(business_id,user_id,role)
+values ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000008','member');
+insert into public.business_invitations(business_id,email,role,invited_by,token_hash,expires_at)
+values
+ ('20000000-0000-4000-8000-000000000002','archived@example.test','member','10000000-0000-4000-8000-000000000001',repeat('1',64),now()+interval '1 day'),
+ ('20000000-0000-4000-8000-000000000001','expired@example.test','member','10000000-0000-4000-8000-000000000001',repeat('2',64),now()-interval '1 day'),
+ ('20000000-0000-4000-8000-000000000001','duplicate@example.test','member','10000000-0000-4000-8000-000000000001',repeat('3',64),now()+interval '1 day');
