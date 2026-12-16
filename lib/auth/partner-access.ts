@@ -7,6 +7,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getSuperAdminContext, requireSuperAdmin } from "@/lib/auth/super-admin";
 import { getSiteUrl } from "@/lib/security/site-url";
+import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from "@/lib/security/password";
 
 export type PartnerAccessState = { error?: string };
 
@@ -55,7 +56,7 @@ export async function createPartnerAccess(formData: FormData): Promise<void> {
 const activationSchema = z.object({
   token: z.string().min(32),
   fullName: z.string().trim().min(2).max(120),
-  password: z.string().min(8).max(128),
+  password: z.string().refine(isStrongPassword, PASSWORD_POLICY_MESSAGE),
 });
 
 export async function activatePartnerAccess(_state: PartnerAccessState, formData: FormData): Promise<PartnerAccessState> {
@@ -64,7 +65,7 @@ export async function activatePartnerAccess(_state: PartnerAccessState, formData
     fullName: formData.get("fullName"),
     password: formData.get("password"),
   });
-  if (!parsed.success) return { error: "Preencha o nome e uma password com pelo menos 8 caracteres." };
+  if (!parsed.success) return { error: `Preencha o nome e uma password válida. ${PASSWORD_POLICY_MESSAGE}` };
 
   const supabase = await createClient();
   const { data: grant } = await supabase.rpc("partner_access_validate", {
