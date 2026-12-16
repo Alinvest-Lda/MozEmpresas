@@ -10,16 +10,35 @@ type CleanupObject = { bucket_id: ManagedBucket; storage_path: string };
 const MAX_SCAN = 500;
 const MAX_DELETE = 100;
 const MAX_BODY_BYTES = 16 * 1024;
-const publicationPathPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/(?:opportunity|contest)\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12}-[A-Za-z0-9._-]{1,140}$/i;
-const listingPathPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}-[A-Za-z0-9._-]{1,140}$/i;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const SAFE_FILENAME_PATTERN = /^[A-Za-z0-9._-]{1,140}$/;
+
+function isUuid(value: string) {
+  return UUID_PATTERN.test(value);
+}
+
+function isStoragePathForBucket(bucket: ManagedBucket, path: string) {
+  const segments = path.split("/");
+  if (bucket === "publication-media") {
+    if (segments.length !== 4) return false;
+    if (!isUuid(segments[0]) || !["opportunity", "contest"].includes(segments[1]) || !isUuid(segments[2])) return false;
+  } else {
+    if (segments.length !== 3 || !isUuid(segments[0]) || !isUuid(segments[1])) return false;
+  }
+
+  const fileSegment = segments[segments.length - 1];
+  const fileId = fileSegment.slice(0, 36);
+  const separator = fileSegment[36];
+  const fileName = fileSegment.slice(37);
+  return isUuid(fileId) && separator === "-" && SAFE_FILENAME_PATTERN.test(fileName);
+}
 
 function isCleanupObject(value: unknown): value is CleanupObject {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const candidate = value as Record<string, unknown>;
+  if (candidate.bucket_id !== "publication-media" && candidate.bucket_id !== "listing-media") return false;
   if (typeof candidate.storage_path !== "string") return false;
-  if (candidate.bucket_id === "publication-media") return publicationPathPattern.test(candidate.storage_path);
-  if (candidate.bucket_id === "listing-media") return listingPathPattern.test(candidate.storage_path);
-  return false;
+  return isStoragePathForBucket(candidate.bucket_id, candidate.storage_path);
 }
 
 function unavailable() {

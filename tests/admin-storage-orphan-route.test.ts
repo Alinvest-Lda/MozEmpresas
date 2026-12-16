@@ -134,7 +134,7 @@ describe("admin private-storage orphan reconciliation API", () => {
       ],
     }));
     const payload = await response.clone().json();
-    expect(response.status, JSON.stringify(payload)).toBe(200);
+    expect(response.status, JSON.stringify({ payload, storagePath })).toBe(200);
     expect(payload).toEqual({ deleted: 1, skipped: 0 });
     expect(mock.from).toHaveBeenCalledOnce();
     expect(mock.from).toHaveBeenCalledWith("publication-media");
