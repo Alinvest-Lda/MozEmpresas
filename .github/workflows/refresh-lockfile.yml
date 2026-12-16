@@ -1,6 +1,10 @@
 name: Generate and validate npm lockfile
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/refresh-lockfile.yml"
   workflow_dispatch:
     inputs:
       confirm_lockfile:
@@ -18,7 +22,7 @@ concurrency:
 
 jobs:
   lockfile:
-    if: github.ref == 'refs/heads/main' && inputs.confirm_lockfile == true
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.confirm_lockfile == true)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -31,7 +35,6 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
-          cache: npm
       - name: Generate lockfile without lifecycle scripts
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - name: Ensure package manifest was not modified
