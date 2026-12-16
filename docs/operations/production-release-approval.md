@@ -1,0 +1,43 @@
+# Controlo de aprovação para publicações em produção
+
+## Regra operacional
+
+- O Vercel não deve publicar automaticamente a partir de pushes Git.
+- O workflow `.github/workflows/production-release.yml` só pode ser iniciado manualmente (`workflow_dispatch`) na branch `main`.
+- A validação (audit, testes, TypeScript, lint e build) tem de terminar com sucesso antes de o job de publicação ficar disponível.
+- O job de publicação usa o ambiente GitHub `production`. O GitHub deve suspender o job até um revisor autorizado aprovar.
+- O job cria primeiro um deployment de produção sem atribuir domínios, verifica-o e só depois promove exactamente esse deployment.
+
+## Configuração obrigatória no GitHub
+
+Em **Settings → Environments → New environment**, criar/editar o ambiente `production` e configurar:
+
+1. **Required reviewers**: seleccionar pelo menos um responsável técnico autorizado que tenha acesso ao repositório.
+2. **Prevent self-review**: activar para impedir que quem iniciou o workflow aprove a própria publicação, se existir um segundo responsável disponível. Se a política exigir que o próprio responsável que inicia também aprove, manter desactivado conscientemente.
+3. **Deployment branches and tags**: permitir apenas `main`.
+4. **Administrator bypass**: desactivar a possibilidade de contornar as regras, quando a opção estiver disponível.
+5. Adicionar a variável de ambiente `PRODUCTION_APPROVAL_GATE=enabled`.
+6. Adicionar o segredo de ambiente `VERCEL_PRODUCTION_RELEASE_TOKEN`.
+
+**Importante:** o segredo tem de existir apenas no ambiente `production`; não o criar como segredo do repositório nem como variável pública. O workflow falha fechado se a variável de aprovação ou o segredo de ambiente estiverem ausentes.
+
+## Configuração Vercel
+
+- Project: `moz-empresas`
+- Team: `team_ON7iOQCPtuCYrUFzG5RDrFF2`
+- Project ID: `prj_z8qIkzuCaHY2olVGS6qXIyj4adrY`
+- A configuração `git.deploymentEnabled=false` em `vercel.json` deve permanecer activa.
+- Criar um token Vercel apropriado e guardá-lo apenas como `VERCEL_PRODUCTION_RELEASE_TOKEN` no ambiente protegido do GitHub.
+
+## Como autorizar uma publicação
+
+1. Confirmar que o commit pretendido está em `main` e que o CI está verde.
+2. Em **Actions → Production release (explicit approval) → Run workflow**, seleccionar `main` e confirmar o pedido.
+3. A validação é executada primeiro.
+4. O job `release` fica suspenso no ambiente `production`.
+5. O responsável técnico abre **Review deployments** e escolhe **Approve and deploy**.
+6. Só depois da aprovação o workflow acede ao segredo Vercel, prepara o deployment de produção sem domínios, verifica-o e promove esse mesmo build.
+
+## Limites do controlo
+
+O controlo bloqueia publicações automáticas por Git e centraliza as publicações autorizadas no workflow. Um utilizador que mantenha permissões de deployment directamente na Vercel e possua credenciais próprias ainda pode tentar publicar fora do GitHub Actions. Para uma barreira organizacional completa, limitar os membros com permissão de deployment na equipa Vercel e revogar tokens pessoais/CI antigos que não sejam necessários.
