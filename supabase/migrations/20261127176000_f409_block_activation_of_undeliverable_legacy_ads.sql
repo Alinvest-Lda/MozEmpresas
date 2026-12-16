@@ -35,10 +35,8 @@ begin
 
   select pg_get_functiondef('public.admin_update_advertising_status(text,uuid,text,text,text,text,numeric)'::regprocedure)
     into v_definition;
-  v_old:=$old$select status::text into v_old_status from public.business_promotions where id=p_entity_id for update;
-    if not found then raise exception 'ADVERTISING_ENTITY_NOT_FOUND' using errcode='P0002'; end if;$old$;
-  v_new:=$new$select status::text into v_old_status from public.business_promotions where id=p_entity_id for update;
-    if not found then raise exception 'ADVERTISING_ENTITY_NOT_FOUND' using errcode='P0002'; end if;
+  v_old:=$old$if not found then raise exception 'ADVERTISING_ENTITY_NOT_FOUND' using errcode='P0002'; end if;$old$;
+  v_new:=$new$if not found then raise exception 'ADVERTISING_ENTITY_NOT_FOUND' using errcode='P0002'; end if;
     if p_new_status='ACTIVE' and not exists(
       select 1 from public.business_promotions bp where bp.id=p_entity_id and (
         (bp.placement='HOME' and bp.slot in ('HERO','BILLBOARD','EXCLUSIVE')) or
