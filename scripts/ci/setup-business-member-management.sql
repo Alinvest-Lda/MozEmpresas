@@ -80,6 +80,7 @@ grant usage on schema public,auth,private to authenticated;
 grant execute on function auth.uid(),private.user_managed_business_ids() to authenticated;
 grant select,update,delete on public.business_members to authenticated;
 grant select,update on public.businesses to authenticated;
+grant select on public.platform_members to authenticated;
 
 alter table public.businesses enable row level security;
 alter table public.business_members enable row level security;
