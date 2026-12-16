@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const authMocks = vi.hoisted(() => ({
@@ -8,9 +9,9 @@ vi.mock("@/lib/auth/super-admin", () => authMocks);
 
 import { GET, POST } from "../app/api/admin/storage/publication-orphans/route";
 
-const owner = "10000000-0000-4000-8000-000000000001";
-const resource = "20000000-0000-4000-8000-000000000001";
-const objectId = "30000000-0000-4000-8000-000000000001";
+const owner = randomUUID();
+const resource = randomUUID();
+const objectId = randomUUID();
 const storagePath = `${owner}/opportunity/${resource}/${objectId}-evidence.pdf`;
 
 function setup(options?: {
@@ -21,7 +22,7 @@ function setup(options?: {
   auditErrorAt?: number;
 }) {
   let auditCalls = 0;
-  const rpc = vi.fn(async (name: string) => {
+  const rpc = vi.fn(async (name: string, _args?: Record<string, unknown>) => {
     if (name === "consume_admin_storage_rate_limit") {
       return { data: options?.rateLimit === undefined ? true : options.rateLimit, error: null };
     }
@@ -52,9 +53,11 @@ function setup(options?: {
 }
 
 function cleanupRequest(body: unknown, headers?: HeadersInit) {
+  const requestHeaders = new Headers(headers);
+  requestHeaders.set("content-type", "application/json");
   return new Request("https://example.test/api/admin/storage/publication-orphans", {
     method: "POST",
-    headers: { "content-type": "application/json", ...Object.fromEntries(new Headers(headers).entries()) },
+    headers: requestHeaders,
     body: JSON.stringify(body),
   });
 }
@@ -91,7 +94,7 @@ describe("admin private-storage orphan reconciliation API", () => {
     });
     const response = await GET();
     const payload = await response.json();
-    expect(response.status).toBe(200);
+    expect(response.status, JSON.stringify(await response.clone().json())).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(mock.rpc).toHaveBeenNthCalledWith(1, "consume_admin_storage_rate_limit", {
       p_scope: "publication-orphan-scan", p_limit: 20, p_window_seconds: 60,
