@@ -35,3 +35,25 @@
 
 ## Handoff
 B8 is closed for implementation bookkeeping only. B9/B10 QA and validation remain gated by explicit authorization. B7 partner workspace closure programme is active in docs/b7-partner-workspace-closure-2026-11-26.md; B7-T01 has begun and has three committed error-integrity fixes.
+
+## Actualização de execução — 16/12/2026: CI, Storage E2E e gestão de acessos
+
+**Evidência confirmada na `main`:**
+- Commit de referência: `9aef56df8979a8e376af4949139e386e89132e98`.
+- CI `49900043982`: sucesso integral. Os 13 jobs passaram, incluindo `validate` (auditoria, testes unitários, typecheck, lint e build), `migration-hardening`, ciclos de publicidade/pagamentos, governação, M-Pesa, histórico de serviços e `private-media-storage-http-e2e`.
+- Branch protection guard `49900043987`: sucesso no mesmo commit.
+- A falha de inicialização PostgreSQL foi resolvida substituindo as referências de imagem `postgres:16` pelo mirror público `public.ecr.aws/docker/library/postgres:16`; os testes não foram removidos nem enfraquecidos.
+- O teste HTTP de Storage executou num Supabase local isolado, com Auth e objectos reais do serviço: uploads anónimos e cross-tenant recusados, download do titular permitido, leitura/URL assinado por terceiro recusado, expiração do URL, remoção controlada e compensação de objecto quando a inserção de metadados falha.
+- As migrações de convites e administração de membros foram aplicadas ao Supabase ligado e constam do ledger:
+  - `20261216200550 atomic_business_invitation_lifecycle`
+  - `20261216204404 restrict_business_member_management_to_admins` (ficheiro versionado `20261216200551_restrict_business_member_management_to_admins.sql`).
+- Verificação read-only confirmou as policies UPDATE/DELETE limitadas a owner/admin, a função `private.user_administered_business_ids()` como SECURITY DEFINER com `search_path=''`, EXECUTE para authenticated e ausência de EXECUTE para anon. Um ensaio read-only com UUID sintético sem membership devolveu zero empresas; nenhum dado operacional foi alterado.
+
+**Limites que permanecem:**
+- O teste Storage usa Supabase local isolado; não é teste com utilizadores reais nem com dados de produção.
+- Não foi executado cross-tenant E2E entre duas organizações Parceiro activas no ambiente ligado, porque não há identidades de teste autorizadas para esse cenário.
+- Não foi realizado pagamento M-Pesa real nem validado callback financeiro real do operador.
+- A migração de gestão de membros foi aplicada, mas não se declara o M1 globalmente fechado: permanecem os gates de E2E autenticado de serviços, publicidade/pagamentos, duas organizações Parceiro e reconciliação operacional das dependências externas.
+- Não foi criado marcador `.vercel-release` nem iniciado deployment Vercel; esta entrega alterou CI, testes e esquema, não o código de runtime publicado.
+
+**Decisão:** fechar a tranche técnica de convites/administração de membros e a validação automatizada associada. Manter M1/B8 aberto até os E2E autenticados e as dependências externas acima estarem demonstrados. O bypass do ruleset permanece intencional e deve ser revisto apenas no gate final do produto (issue #13).
