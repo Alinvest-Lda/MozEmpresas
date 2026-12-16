@@ -125,6 +125,14 @@ jobs:
           end;
           $verify$;
           SQL
+      - name: Verify commerce buyer/seller RLS without recursive policy evaluation
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-commerce-rls-recursion.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216220000_break_commerce_order_rls_recursion.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-commerce-rls-recursion.sql
+
       - name: Verify marketplace RLS, service requests and notifications on isolated PostgreSQL
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
