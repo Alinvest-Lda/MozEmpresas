@@ -15,7 +15,7 @@ describe("internal redirects", () => {
   it.each(["/dashboard", "/dashboard/admin?tab=users"]) ("accepts %s", value => {
     expect(safeInternalRedirect(value)).toBe(value);
   });
-  it.each(["//evil.example", "/\\\\evil.example", "/\\t//evil.example", "https://evil.example", "javascript:alert(1)"]) ("rejects %s", value => {
+  it.each(["//evil.example", "/\\\\evil.example", "/" + String.fromCharCode(9) + "//evil.example", "https://evil.example", "javascript:alert(1)"]) ("rejects %s", value => {
     expect(safeInternalRedirect(value)).toBeNull();
   });
 });
