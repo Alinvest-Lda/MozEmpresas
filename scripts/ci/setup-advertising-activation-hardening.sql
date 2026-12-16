@@ -22,8 +22,8 @@ begin
  select * into v_product from public.ad_products where id=p_ad_product_id and active=true;
  if not found then raise exception 'PRODUCT_UNAVAILABLE'; end if;
  v_end:=p_starts_at+interval '7 days';
- insert into public.business_promotions(placement,status,starts_at,ends_at,price_mzn,currency)
- values(v_product.placement,'ACTIVE',p_starts_at,v_end,v_price,'MZN')
+ insert into public.business_promotions(placement,status,starts_at,ends_at,price_mzn,currency,slot)
+ values(v_product.placement,'ACTIVE',p_starts_at,v_end,v_price,'MZN','HERO')
  returning id into v_id;
  return v_id;
 end;
