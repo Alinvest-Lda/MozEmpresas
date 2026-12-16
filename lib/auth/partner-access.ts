@@ -68,13 +68,14 @@ export async function activatePartnerAccess(_state: PartnerAccessState, formData
   });
   if (!parsed.success) return { error: `Preencha o nome e uma password válida. ${PASSWORD_POLICY_MESSAGE}` };
 
-  const supabase = createServiceRoleClient();
-  const { data: grant } = await supabase.rpc("partner_access_validate", {
+  const serviceSupabase = createServiceRoleClient();
+  const { data: grant } = await serviceSupabase.rpc("partner_access_validate", {
     p_token_hash: hashToken(parsed.data.token),
   });
   const access = Array.isArray(grant) ? grant[0] : null;
   if (!access?.email) return { error: "Este acesso não é válido ou já expirou." };
 
+  const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email: access.email,
     password: parsed.data.password,
