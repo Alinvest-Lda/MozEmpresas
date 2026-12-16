@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Metadata } from "next";
 import { FavoriteButton } from "@/components/save-to-mozempresas";
 import { TrackedLink, TrackPageView } from "@/components/platform-tracking";
+import { safeHref } from "@/lib/security/safe-href";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -59,6 +60,9 @@ export default async function BusinessDetail({ params }: { params: Promise<{ slu
 
   if (!rawBusiness) notFound();
   const business = rawBusiness as unknown as BusinessRecord;
+  const safeWebsite = safeHref(business.website);
+  const safeCover = safeHref(business.cover_url);
+  const safeLogo = safeHref(business.logo_url);
 
   const { data: listings } = await supabase
     .from("listings")
@@ -70,6 +74,7 @@ export default async function BusinessDetail({ params }: { params: Promise<{ slu
 
   const { data: portfolio } = await supabase.from("business_portfolio_media").select("id,image_url,title,sort_order").eq("business_id",business.id).order("sort_order").limit(5);
   const { data: reviews } = await supabase.from("reviews").select("rating,body,created_at").eq("resource_type","BUSINESS").eq("resource_id",business.id).order("created_at",{ascending:false}).limit(6);
+  const safePortfolio = (portfolio ?? []).filter(item => safeHref(item.image_url));
   const ratingCount=reviews?.length??0;
   const ratingAverage=ratingCount ? ((reviews??[]).reduce((sum,item)=>sum+item.rating,0)/ratingCount).toFixed(1) : null;
   let category: string | null = null;
@@ -90,12 +95,12 @@ export default async function BusinessDetail({ params }: { params: Promise<{ slu
 
         <div className="business-profile" style={{ marginTop: 18 }}>
           <section className="card business-profile-main">
-            {business.cover_url && <img className="business-cover" src={business.cover_url} alt="" />}
+            {safeCover && <img className="business-cover" src={safeCover} alt="" />}
 
-            <div className="business-profile-cover-strip">{portfolio?.length ? portfolio.map((item)=><div key={item.id}><img src={item.image_url} alt={item.title || business.name} /></div>) : business.cover_url ? <div><img src={business.cover_url} alt="" /></div> : null}</div>
+            <div className="business-profile-cover-strip">{safePortfolio.length ? safePortfolio.map((item)=><div key={item.id}><img src={item.image_url} alt={item.title || business.name} /></div>) : safeCover ? <div><img src={safeCover} alt="" /></div> : null}</div>
             <div className="business-profile-head">
               <div className="avatar business-avatar">
-                {business.logo_url ? <img src={business.logo_url} alt="" /> : business.name[0]}
+                {safeLogo ? <img src={safeLogo} alt="" /> : business.name[0]}
               </div>
               <div>
                 <span className="eyebrow">{category || "Empresa"}</span>
@@ -127,8 +132,8 @@ export default async function BusinessDetail({ params }: { params: Promise<{ slu
               {business.email && <span className="tag">{business.email}</span>}
             </div>
 
-            {business.website && (
-              <a className="btn primary" style={{ marginTop: 18 }} href={business.website} target="_blank" rel="noreferrer">
+            {safeWebsite && (
+              <a className="btn primary" style={{ marginTop: 18 }} href={safeWebsite} target="_blank" rel="noreferrer">
                 Visitar website →
               </a>
             )}
@@ -141,9 +146,9 @@ export default async function BusinessDetail({ params }: { params: Promise<{ slu
             <p className="muted">Escolha o canal disponibilizado pela empresa para iniciar o contacto.</p>
             {business.phone && <TrackedLink eventType="CONTACT_CLICK" entityType="business" entityId={business.id} source="phone" className="btn primary full" href={"tel:" + business.phone}>Ligar</TrackedLink>}
             {business.email && <TrackedLink eventType="CONTACT_CLICK" entityType="business" entityId={business.id} source="email" className="btn full" href={"mailto:" + business.email}>Enviar email</TrackedLink>}
-            {business.website && <TrackedLink eventType="CONTACT_CLICK" entityType="business" entityId={business.id} source="website" className="btn full" href={business.website} target="_blank" rel="noreferrer">Website</TrackedLink>}
+            {safeWebsite && <TrackedLink eventType="CONTACT_CLICK" entityType="business" entityId={business.id} source="website" className="btn full" href={business.website} target="_blank" rel="noreferrer">Website</TrackedLink>}
             <TrackedLink eventType="WHATSAPP_SHARE" entityType="business" entityId={business.id} source="whatsapp" className="btn full" href={"https://wa.me/?text=" + encodeURIComponent(business.name + " — " + (process.env.NEXT_PUBLIC_SITE_URL || "https://moz-empresas.vercel.app") + "/empresas/" + business.slug)} target="_blank" rel="noreferrer">Partilhar no WhatsApp</TrackedLink>
-            {!business.phone && !business.email && !business.website && <p className="muted">A empresa ainda não disponibilizou canais directos de contacto.</p>}
+            {!business.phone && !business.email && !safeWebsite && <p className="muted">A empresa ainda não disponibilizou canais directos de contacto.</p>}
             <div className="business-signup-prompt"><strong>Entre no MozEmpresas</strong><span>Guarde empresas, acompanhe ofertas e avance para compras ou contactos quando estiver pronto.</span><Link href="/registo" className="text-link">Criar conta →</Link></div>
           </aside>
         </div>
@@ -161,7 +166,7 @@ export default async function BusinessDetail({ params }: { params: Promise<{ slu
               {listings.map((item) => (
                 <Link href={"/marketplace/" + item.id} className="business-offer-card" key={item.id}>
                   <span className="tag" style={{ width: "fit-content" }}>{item.type === "PRODUCT" ? "Produto" : "Serviço"}</span>
-                  <div className="business-offer-visual">{portfolio?.find((media)=>media.title===item.title) ? <img src={portfolio.find((media)=>media.title===item.title)!.image_url} alt="" /> : <span>{item.type === "PRODUCT" ? "PRODUTO" : "SERVIÇO"}</span>}</div>
+                  <div className="business-offer-visual">{safePortfolio.find((media)=>media.title===item.title) ? <img src={safePortfolio.find((media)=>media.title===item.title)!.image_url} alt="" /> : <span>{item.type === "PRODUCT" ? "PRODUTO" : "SERVIÇO"}</span>}</div>
                   <h3>{item.title}</h3>
                   <p>{item.description}</p>
                   <div className="listing-bottom">
