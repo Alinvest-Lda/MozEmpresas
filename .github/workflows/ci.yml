@@ -144,7 +144,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
             -c "begin" \
             -f scripts/ci/setup-business-invitation-atomicity.sql \
-            -f supabase/migrations/20261216195500_atomic_business_invitation_lifecycle.sql \
+            -f supabase/migrations/20261216200550_atomic_business_invitation_lifecycle.sql \
             -f scripts/ci/verify-business-invitation-atomicity.sql \
             -c "rollback"
 
