@@ -96,6 +96,66 @@ end
 $admin_revoke$;
 reset role;
 
+-- Owner-only roles and ownership changes remain protected by the database guards.
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
+set local role authenticated;
+do $owner_role_guard$
+begin
+  begin
+    update public.business_members set role='admin'
+    where business_id='20000000-0000-4000-8000-000000000001'
+      and user_id='10000000-0000-4000-8000-000000000001';
+    raise exception 'expected owner demotion rejection';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'OWNER_MEMBERSHIP_PROTECTED' then raise; end if;
+  end;
+  begin
+    update public.business_members set role='owner'
+    where business_id='20000000-0000-4000-8000-000000000001'
+      and user_id='10000000-0000-4000-8000-000000000003';
+    raise exception 'expected owner promotion rejection';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'OWNER_MEMBERSHIP_PROTECTED' then raise; end if;
+  end;
+end
+$owner_role_guard$;
+reset role;
+
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+set local role authenticated;
+do $owner_transfer_guard$
+begin
+  begin
+    update public.businesses
+    set owner_id='10000000-0000-4000-8000-000000000008'
+    where id='20000000-0000-4000-8000-000000000001';
+    raise exception 'expected direct ownership transfer rejection';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'BUSINESS_OWNERSHIP_TRANSFER_REQUIRES_ADMIN_WORKFLOW' then raise; end if;
+  end;
+end
+$owner_transfer_guard$;
+reset role;
+
+do $audit$
+begin
+  if not exists (
+    select 1 from public.access_audit_log
+    where action='ROLE_CHANGED'
+      and actor_user_id='10000000-0000-4000-8000-000000000004'
+      and target_user_id='10000000-0000-4000-8000-000000000008'
+      and role_from='viewer' and role_to='member'
+  ) then raise exception 'membership role change audit missing'; end if;
+  if not exists (
+    select 1 from public.access_audit_log
+    where action='ACCESS_REVOKED'
+      and actor_user_id='10000000-0000-4000-8000-000000000004'
+      and target_user_id='10000000-0000-4000-8000-000000000008'
+      and role_from='member'
+  ) then raise exception 'membership revocation audit missing'; end if;
+end
+$audit$;
+
 -- Only owner/admin receive the dedicated administration function's scope.
 do $privileges$
 begin
