@@ -48,6 +48,7 @@ describe.skipIf(!enabled)("private media over Supabase HTTP", () => {
     await db.unsafe(await readFile("scripts/ci/setup-private-media-http.sql", "utf8"));
     await db.unsafe(await readFile("supabase/migrations/20261216154657_b8_private_publication_and_listing_media.sql", "utf8"));
     await db.unsafe(await readFile("supabase/migrations/20261216180600_b8_admin_private_media_visibility.sql", "utf8"));
+    await db.unsafe(await readFile("supabase/migrations/20261216181500_b8_owner_scoped_private_media_cleanup.sql", "utf8"));
     listingId = crypto.randomUUID();
     opportunityId = crypto.randomUUID();
     await db`insert into public.listings (id, owner_id, business_id, status) values (${listingId}, ${owner.id}, null, 'DRAFT')`;

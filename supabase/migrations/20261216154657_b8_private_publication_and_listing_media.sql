@@ -13,11 +13,7 @@ for select
 to anon, authenticated
 using (
   bucket_id = 'listing-media'
-  and (
-    -- Permit owners to inspect and compensate their own uploads before
-    -- attachment metadata is committed; this is required for safe rollback.
-    (storage.foldername(name))[1] = (select auth.uid())::text
-    or exists (
+  and exists (
     select 1
     from public.listing_attachments la
     join public.listings l on l.id = la.listing_id
@@ -38,7 +34,6 @@ using (
             and pm.role = 'super_admin'
         )
       )
-    )
   )
 );
 
@@ -49,11 +44,7 @@ for select
 to anon, authenticated
 using (
   bucket_id = 'publication-media'
-  and (
-    -- The uploader must be able to remove an object if metadata insertion
-    -- fails; this path-scoped read does not grant access to another tenant.
-    (storage.foldername(name))[1] = (select auth.uid())::text
-    or exists (
+  and exists (
     select 1
     from public.publication_attachments pa
     join public.opportunities o on o.id = pa.resource_id
@@ -68,6 +59,5 @@ using (
         )
         or (select public.is_super_admin())
       )
-    )
   )
 );
