@@ -57,3 +57,15 @@ A protecção de passwords comprometidas do Supabase Auth é uma configuração 
 - As 11 tabelas públicas com RLS activo e sem políticas não concedem SELECT, INSERT ou UPDATE a `anon` nem a `authenticated`. O linter não deve ser tratado como prova de exposição quando os privilégios directos estão ausentes.
 - O linter ainda assinala 64 funções administrativas `SECURITY DEFINER` executáveis por `authenticated`. As funções foram inspeccionadas e incluem verificações internas de identidade e papel administrativo; não revogar em bloco sem migrar os respectivos consumidores e testar todos os fluxos administrativos.
 - A organização Supabase está actualmente no plano Free. A documentação Supabase indica que a protecção contra passwords comprometidas (Pwned Passwords) só está disponível no Pro ou superior. Este aviso permanece uma dependência de plano, não uma alteração SQL pendente.
+
+## Verificação operacional — 16/12/2026
+
+- CI do commit `2cc2f93842d3565edce9e0e56c85687fa397363c`: execução `49800468231`, todos os cinco jobs concluídos com sucesso (validate, migration-hardening, advertising-lifecycle, advertising-bank-transfer-lifecycle e advertising-event-atomicity).
+- O workflow de publicação passou a exigir uma execução CI concluída com sucesso para o SHA exacto que se pretende publicar, antes da validação/build de release.
+- As quatro migrações de endurecimento foram aplicadas à base de dados ligada ao projecto: RPCs publicitárias server-only, limpeza de rate limits, revogação da RPC antiga de anúncios e validação de convites server-only.
+- Verificação posterior em produção: as quatro RPCs e a função de limpeza não podem ser executadas por `anon` nem `authenticated`; permanecem disponíveis a `service_role`. O job `pg_cron` `mozempresas-cleanup-public-rate-limits` ficou registado para execução diária.
+- O Security Advisor deixou de listar as quatro funções públicas anteriores; permanecem 60 funções administrativas `SECURITY DEFINER` executáveis por `authenticated`, sujeitas a revisão por consumidor/role e não a revogação indiscriminada. A protecção de passwords comprometidas continua desactivada.
+- A configuração `git.deploymentEnabled=false` está presente em `vercel.json`. A tentativa de configurar uma política adicional de origens de deployment através da API Vercel devolveu `403 pro_plan_required`; essa camada exige Vercel Pro/Enterprise. Não foi alterada a protecção SSO existente.
+- Não foi criada nem promovida qualquer deployment nesta intervenção. A publicação continua dependente de workflow manual, CI verde, ambiente `production`, aprovação obrigatória configurada no GitHub e segredo de ambiente.
+
+SHA de `main` no momento desta actualização: `6a14b0a8c010d632b1f06045f239ffb923a78f88`.
