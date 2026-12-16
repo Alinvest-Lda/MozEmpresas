@@ -15,11 +15,11 @@ begin
     raise exception 'partner_access_validate must be available to the trusted server';
   end if;
 
-  insert into private.partner_access_grants(email,token_hash,expires_at,status)
+  insert into private.partner_access_grants(email,token_hash,expires_at,status,created_by)
   values
-    ('valid@example.test', repeat('a',64), now()+interval '1 day','PENDING'),
-    ('expired@example.test', repeat('b',64), now()-interval '1 day','PENDING'),
-    ('claimed@example.test', repeat('c',64), now()+interval '1 day','CLAIMED');
+    ('valid@example.test', repeat('a',64), now()+interval '1 day','PENDING',gen_random_uuid()),
+    ('expired@example.test', repeat('b',64), now()-interval '1 day','PENDING',gen_random_uuid()),
+    ('claimed@example.test', repeat('c',64), now()+interval '1 day','CLAIMED',gen_random_uuid());
 
   select email into v_email from public.partner_access_validate(repeat('a',64));
   if v_email is distinct from 'valid@example.test' then
