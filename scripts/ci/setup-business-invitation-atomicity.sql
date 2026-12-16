@@ -95,8 +95,6 @@ grant select,insert on public.access_audit_log to authenticated;
 
 create policy business_invitations_admin_insert on public.business_invitations
 for insert to authenticated with check (true);
-create policy test_business_invitations_read on public.business_invitations
-for select to authenticated using (true);
 create policy business_invitations_invitee_accept on public.business_invitations
 for update to authenticated using (true) with check (true);
 create policy business_invitations_manage on public.business_invitations
