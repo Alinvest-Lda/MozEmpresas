@@ -87,3 +87,7 @@ Remaining external prerequisites:
 4. Run the one-time Sandbox test and verify callback plus Query Transaction Status; test cancelled, expired, insufficient-balance, duplicate-reference and timeout outcomes.
 
 No Production credentials were changed, no real payment was sent, and no Vercel deployment was made.
+
+
+### Callback transport constraint
+The supplied portal reference states that asynchronous callback URLs must use HTTPS and restricts callback destination ports to 11000–19000. The deployed Supabase Edge Function uses the standard HTTPS endpoint on port 443, outside that range. It is therefore an implementation/test endpoint only and must not yet be registered as the Response URL. Vodafone must confirm whether this restriction applies to this account/API and approve a reachable HTTPS listener on an allowed port. Until then, keep synchronous mode and use authenticated Query Transaction Status reconciliation only.
