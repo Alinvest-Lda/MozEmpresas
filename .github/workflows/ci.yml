@@ -173,6 +173,7 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-partner-access-validation.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261124080945_f332_partner_access_token_validation_hardening.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216160000_partner_access_validation_server_only.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-access-validation.sql
 
       - name: Verify expired public rate-limit cleanup on isolated PostgreSQL
