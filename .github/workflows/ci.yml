@@ -273,14 +273,14 @@ jobs:
       - name: Start isolated local Supabase stack
         run: supabase start
       - name: Export isolated API and database credentials
-        run: supabase status -o env >> "$GITHUB_ENV"
+        run: supabase status --env >> "$GITHUB_ENV"
       - name: Install application dependencies
         run: npm ci --no-audit --no-fund
       - name: Exercise real Storage HTTP API, Auth and application compensation
         run: npx vitest run tests/private-media-storage-http.integration.test.ts
       - name: Stop isolated local Supabase stack
         if: always()
-        run: supabase stop --no-backup
+        run: supabase stop
 
   service-request-history:
     runs-on: ubuntu-latest
