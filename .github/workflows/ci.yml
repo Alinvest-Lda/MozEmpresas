@@ -217,6 +217,10 @@ jobs:
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-private-media-rls.sql
+      - name: Verify private-media owner upload and delete RLS
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-private-media-storage-writes.sql
 
   service-request-history:
     runs-on: ubuntu-latest
