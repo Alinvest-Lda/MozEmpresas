@@ -1,6 +1,26 @@
 -- Isolated fixture for F400/F403/F404/F411 partner M-Pesa lifecycle migrations.
 create extension if not exists pgcrypto;
 
+-- Roles normally supplied by Supabase, recreated for plain PostgreSQL CI.
+do $roles$
+begin
+  create role anon nologin;
+exception when duplicate_object then null;
+end
+$roles$;
+do $roles$
+begin
+  create role authenticated nologin;
+exception when duplicate_object then null;
+end
+$roles$;
+do $roles$
+begin
+  create role service_role nologin bypassrls;
+exception when duplicate_object then null;
+end
+$roles$;
+
 create table public.financial_documents (
   id uuid primary key,
   status text not null
