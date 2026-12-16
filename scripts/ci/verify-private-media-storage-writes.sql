@@ -89,7 +89,7 @@ reset role;
 
 -- Verify persisted rows as the fixture/database owner. The authenticated
 -- Storage SELECT policy correctly hides objects until attachment metadata exists.
-do $
+do $$
 begin
   if exists (
     select 1 from storage.objects
@@ -112,7 +112,7 @@ begin
     raise exception 'Owner publication-media upload was not persisted';
   end if;
 end;
-$;
+$$;
 
 -- Fixture cleanup as the database owner, without weakening application policies.
 delete from storage.objects
