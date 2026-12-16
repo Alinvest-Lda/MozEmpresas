@@ -7,10 +7,12 @@ begin
   if has_function_privilege('public', v_fn, 'execute') then
     raise exception 'partner_access_validate must not be executable by PUBLIC';
   end if;
-  if not has_function_privilege('anon', v_fn, 'execute')
-     or not has_function_privilege('authenticated', v_fn, 'execute')
-     or not has_function_privilege('service_role', v_fn, 'execute') then
-    raise exception 'partner_access_validate must support pre-auth invite validation';
+  if has_function_privilege('anon', v_fn, 'execute')
+     or has_function_privilege('authenticated', v_fn, 'execute') then
+    raise exception 'partner_access_validate must be server-only';
+  end if;
+  if not has_function_privilege('service_role', v_fn, 'execute') then
+    raise exception 'partner_access_validate must be available to the trusted server';
   end if;
 
   insert into private.partner_access_grants(email,token_hash,expires_at,status)
