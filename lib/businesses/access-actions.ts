@@ -69,14 +69,18 @@ export async function updateBusinessMemberRole(formData: FormData) {
     .maybeSingle();
   if (currentError || !current) redirect("/dashboard/acessos?status=member-not-found");
   if (current.role === "owner") redirect("/dashboard/acessos?status=owner-protected");
+  if (current.role === parsed.data.role) redirect("/dashboard/acessos?status=role-unchanged");
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("business_members")
     .update({ role: parsed.data.role })
     .eq("business_id", parsed.data.businessId)
     .eq("user_id", parsed.data.userId)
-    .neq("role", "owner");
+    .neq("role", "owner")
+    .select("id")
+    .maybeSingle();
   if (error) redirect("/dashboard/acessos?status=role-error");
+  if (!updated) redirect("/dashboard/acessos?status=member-not-found");
 
   revalidatePath("/dashboard/acessos");
   revalidatePath("/dashboard");
@@ -107,12 +111,16 @@ export async function removeBusinessMember(formData: FormData) {
   if (memberError || !member) redirect("/dashboard/acessos?status=member-not-found");
   if (member.role === "owner") redirect("/dashboard/acessos?status=owner-protected");
 
-  const { error } = await supabase
+  const { data: removed, error } = await supabase
     .from("business_members")
     .delete()
     .eq("business_id", parsed.data.businessId)
-    .eq("user_id", parsed.data.userId);
+    .eq("user_id", parsed.data.userId)
+    .neq("role", "owner")
+    .select("id")
+    .maybeSingle();
   if (error) redirect("/dashboard/acessos?status=access-error");
+  if (!removed) redirect("/dashboard/acessos?status=member-not-found");
 
   // The database trigger writes the immutable access-audit event in the same transaction.
   revalidatePath("/dashboard/acessos");
