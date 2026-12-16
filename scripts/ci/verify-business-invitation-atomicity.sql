@@ -12,6 +12,7 @@ select public.create_business_invitation(
 );
 reset role;
 
+set local role authenticated;
 do $duplicate$
 begin
   begin
@@ -27,9 +28,11 @@ begin
   end;
 end
 $duplicate$;
+reset role;
 
 -- Non-owner/non-admin cannot create invitations.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+set local role authenticated;
 do $forbidden$
 begin
   begin
@@ -45,10 +48,12 @@ begin
   end;
 end
 $forbidden$;
+reset role;
 
 -- Invitee email mismatch must not create membership or consume the invite.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 select set_config('request.jwt.claim.email','wrong@example.test',true);
+set local role authenticated;
 do $mismatch$
 begin
   begin
@@ -65,10 +70,13 @@ begin
   end if;
 end
 $mismatch$;
+reset role;
 
 -- Correct invitee gets the exact invited role and an audit event in the same transaction.
 select set_config('request.jwt.claim.email','invitee@example.test',true);
+set local role authenticated;
 select public.accept_business_invitation(repeat('a',64));
+reset role;
 do $accepted$
 begin
   if not exists (
@@ -90,6 +98,7 @@ end
 $accepted$;
 
 -- Replays are rejected.
+set local role authenticated;
 do $replay$
 begin
   begin
@@ -100,16 +109,19 @@ begin
   end;
 end
 $replay$;
+reset role;
 
 -- A failed audit write rolls back both membership creation and invite consumption.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claim.email','owner@example.test',true);
+set local role authenticated;
 select public.create_business_invitation(
  '20000000-0000-4000-8000-000000000001',
  'rollback@example.test',
  'viewer',
  repeat('d',64)
 );
+reset role;
 create or replace function public.fail_invitation_accept_audit()
 returns trigger language plpgsql
 set search_path = pg_catalog, public
@@ -125,6 +137,7 @@ for each row execute function public.fail_invitation_accept_audit();
 
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
 select set_config('request.jwt.claim.email','rollback@example.test',true);
+set local role authenticated;
 do $atomicity$
 begin
   begin
@@ -141,6 +154,7 @@ begin
   end if;
 end
 $atomicity$;
+reset role;
 
 -- Direct authenticated writes are no longer available; only the guarded RPCs can mutate invitations.
 do $privileges$
@@ -148,8 +162,12 @@ begin
   if has_table_privilege('authenticated','public.business_invitations','INSERT') then
     raise exception 'authenticated must not insert invitations directly';
   end if;
-  if has_table_privilege('authenticated','public.business_invitations','UPDATE') then
+  if has_table_privilege('authenticated','public.business_invitations','UPDATE')
+     or has_column_privilege('authenticated','public.business_invitations','accepted_at','UPDATE') then
     raise exception 'authenticated must not update invitations directly';
+  end if;
+  if has_column_privilege('authenticated','public.business_invitations','token_hash','INSERT') then
+    raise exception 'authenticated must not insert invitations directly';
   end if;
   if has_function_privilege('authenticated','public.create_business_invitation(uuid,text,text,text)','EXECUTE') is not true then
     raise exception 'authenticated cannot execute create invitation RPC';
