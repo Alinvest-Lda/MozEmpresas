@@ -16,8 +16,8 @@ const initial: Config = {
   configured:false, environment:"sandbox", api_base_url:"http://api.sandbox.vm.co.mz",
   c2b_port:18352,status_port:18353,c2b_path:"/ipg/v1x/c2bPayment/singleStage/",
   status_path:"/ipg/v1x/queryTransactionStatus/",origin:"developer.mpesa.vm.co.mz",
-  service_provider_code:"",response_url:null,timeout_ms:15000,sandbox_test_enabled:false,
-  sandbox_test_msisdn:null,sandbox_test_amount:10,has_api_key:false,has_public_key:false,
+  service_provider_code:"902809",response_url:null,timeout_ms:15000,sandbox_test_enabled:false,
+  sandbox_test_msisdn:null,sandbox_test_amount:500,has_api_key:false,has_public_key:false,
 };
 const messages: Record<string,string> = {
   MPESA_CREDENTIALS_REQUIRED:"Introduza a API Key e a Public Key na primeira configuração.",
@@ -27,6 +27,7 @@ const messages: Record<string,string> = {
   INVALID_MPESA_PUBLIC_KEY:"A Public Key não parece estar no formato esperado.",
   INVALID_MPESA_CONFIGURATION_REASON:"A justificação é obrigatória e deve ter entre 8 e 500 caracteres.",
   INVALID_TEST_MSISDN:"O MSISDN de teste deve estar no formato internacional 2588XXXXXXXX.",
+  SANDBOX_TEST_MSISDN_REQUIRED:"Só pode activar os testes depois de indicar um contacto de teste autorizado.",
 };
 
 export default function MpesaConfigurationForm() {
@@ -71,7 +72,7 @@ export default function MpesaConfigurationForm() {
     {error ? <p className={styles.error} role="alert">{error}</p> : null}
     {notice ? <p className={styles.success} role="status">{notice}</p> : null}
     <form className={styles.form} onSubmit={save}>
-      <section className={styles.section}><h2>1. Ambiente e gateway</h2><p>O guia anexado documenta apenas Sandbox. Só seleccione Produção depois de obter host, portas e parâmetros oficiais da Vodafone.</p>
+      <section className={styles.section}><h2>1. Ambiente e gateway</h2><p>O código 902809 está confirmado para a ALINVEST. A configuração inicial fica em Sandbox; só seleccione Produção depois de obter os parâmetros oficiais desse ambiente.</p>
         <label>Ambiente<select value={config.environment} onChange={e=>update("environment",e.target.value as Config["environment"])}><option value="sandbox">Sandbox</option><option value="production">Produção</option></select></label>
         <label>URL base do gateway<input required value={config.api_base_url} onChange={e=>update("api_base_url",e.target.value)} placeholder="http://api.sandbox.vm.co.mz"/></label>
         <div className={styles.grid}><label>Porta C2B<input type="number" min="1" max="65535" required value={config.c2b_port} onChange={e=>update("c2b_port",Number(e.target.value))}/></label><label>Porta Query Status<input type="number" min="1" max="65535" required value={config.status_port} onChange={e=>update("status_port",Number(e.target.value))}/></label></div>
@@ -85,9 +86,9 @@ export default function MpesaConfigurationForm() {
         <label>API Key<input type="password" autoComplete="new-password" value={apiKey} onChange={e=>setApiKey(e.target.value)} placeholder={config.has_api_key ? "Já configurada — preencher apenas para substituir" : "API Key do Developer Portal"}/></label>
         <label>Public Key (Base64 X.509)<textarea rows={4} value={publicKey} onChange={e=>setPublicKey(e.target.value)} placeholder={config.has_public_key ? "Já configurada — preencher apenas para substituir" : "Public Key do Developer Portal"}/></label>
       </section>
-      <section className={styles.section}><h2>3. Teste Sandbox</h2><p>O teste de cobrança só pode operar no ambiente Sandbox. O painel de teste usa estes parâmetros e não deve ser usado para cobranças reais.</p>
+      <section className={styles.section}><h2>3. Teste Sandbox</h2><p>O teste de cobrança só pode operar no ambiente Sandbox. Não é necessário registar agora um contacto: deixe o MSISDN vazio e os testes desactivados. Quando os contactos de teste forem definidos, poderá registá-los aqui.</p>
         <label className={styles.toggle}><input type="checkbox" checked={config.sandbox_test_enabled} onChange={e=>update("sandbox_test_enabled",e.target.checked)}/> Permitir pedido de teste Sandbox</label>
-        <div className={styles.grid}><label>MSISDN de teste<input value={config.sandbox_test_msisdn || ""} onChange={e=>update("sandbox_test_msisdn",e.target.value)} placeholder="2588XXXXXXXX"/></label><label>Montante de teste (MZN)<input type="number" min="0.01" step="0.01" value={config.sandbox_test_amount} onChange={e=>update("sandbox_test_amount",Number(e.target.value))}/></label></div>
+        <div className={styles.grid}><label>MSISDN de teste<input value={config.sandbox_test_msisdn || ""} onChange={e=>update("sandbox_test_msisdn",e.target.value)} placeholder="A definir quando iniciar os testes"/></label><label>Montante de teste (MZN)<input type="number" min="0.01" step="0.01" value={config.sandbox_test_amount} onChange={e=>update("sandbox_test_amount",Number(e.target.value))}/></label></div>
       </section>
       <section className={styles.section}><h2>4. Controlo de alterações</h2><p>Indique a razão da alteração antes de guardar. A justificação ficará associada ao registo imutável, sem incluir credenciais.</p><label>Justificação obrigatória<textarea rows={3} minLength={8} maxLength={500} required value={reason} onChange={e=>setReason(e.target.value)} placeholder="Descreva o motivo da configuração ou rotação de credenciais"/></label></section>
       <footer className={styles.footer}><span>{config.updated_at ? "Última actualização: "+new Date(config.updated_at).toLocaleString("pt-MZ") : "Ainda não configurado"}</span><button disabled={saving || reason.trim().length<8}>{saving ? "A guardar…" : "Guardar configuração"}</button></footer>
