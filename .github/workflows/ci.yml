@@ -185,6 +185,15 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216130000_cleanup_expired_public_rate_limits.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-rate-limit-retention.sql
 
+      - name: Verify B8 M-Pesa configuration defaults and vault-name correction
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-b8-mpesa-config.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216180000_b8_mpesa_super_admin_configuration_defaults.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216180500_b8_mpesa_shortcode_and_vault_rotation_fix.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-mpesa-config.sql
+
   business-governance-notifications:
     runs-on: ubuntu-latest
     timeout-minutes: 5
