@@ -1,5 +1,8 @@
 -- Isolated fixture for service-request status timeline tests.
 create schema if not exists auth;
+create table if not exists auth.users(id uuid primary key);
+create table public.businesses(id uuid primary key, owner_id uuid);
+create table public.business_members(business_id uuid not null, user_id uuid not null, role text);
 do $$ begin
   if not exists(select 1 from pg_roles where rolname='anon') then create role anon nologin; end if;
   if not exists(select 1 from pg_roles where rolname='authenticated') then create role authenticated nologin; end if;
