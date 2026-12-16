@@ -91,3 +91,13 @@ No Production credentials were changed, no real payment was sent, and no Vercel 
 
 ### Callback transport constraint
 The supplied portal reference states that asynchronous callback URLs must use HTTPS and restricts callback destination ports to 11000–19000. The deployed Supabase Edge Function uses the standard HTTPS endpoint on port 443, outside that range. It is therefore an implementation/test endpoint only and must not yet be registered as the Response URL. Vodafone must confirm whether this restriction applies to this account/API and approve a reachable HTTPS listener on an allowed port. Until then, keep synchronous mode and use authenticated Query Transaction Status reconciliation only.
+
+
+## Super Admin configuration UX update — 16 December 2026
+
+- The Super Admin sidebar now links directly to **Sistema → API M-Pesa** at `/dashboard/admin/configuracoes/mpesa`.
+- The configuration page defaults to Sandbox, confirmed ALINVEST Service Provider Code `902809`, ports 18352/18353, the documented C2B and Query Status paths, and a controlled test amount of 500 MZN.
+- Sandbox test MSISDN is intentionally optional and left blank. Test execution remains disabled until the operator later enters an authorised test contact and explicitly enables testing.
+- The Vault credential rotation function now uses the consistent secret name `mozempresas_mpesa_public_key`; the previous typo `mozempesas_mpesa_public_key` was corrected before any credential was stored.
+- No Sandbox or Production credentials have been entered. Production secrets were not read or copied. No test contact is registered.
+- The save path remains Super Admin-only, validates API Key length (32), RSA X.509 public key shape, environment host, ports, paths, shortcode, and requires an audit reason. Secret values are never returned to the browser.
