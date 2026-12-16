@@ -1,91 +1,74 @@
--- F4.14: status audit events remain transactional; notification delivery is best-effort.
-do $migration$
+-- F4.14: business advertising status notifications are best-effort.
+-- Partner campaign status notifications are already owned by the canonical
+-- partner_ad_campaign_status_notification trigger; do not add a second writer.
+create or replace function public.notify_business_promotion_status_change_f414()
+returns trigger
+language plpgsql
+security definer
+set search_path=pg_catalog,public,pg_temp
+as $function$
 declare
-  v_definition text;
-  v_old text;
-  v_new text;
+  v_title text;
+  v_body text;
 begin
-  select pg_get_functiondef('public.capture_advertising_admin_status_event()'::regprocedure)
-    into v_definition;
+  if tg_op<>'UPDATE' or new.status is not distinct from old.status then
+    return new;
+  end if;
 
-  v_old:=$old$      insert into public.notifications(user_id,type,title,body,resource_type,resource_id)
-      select recipients.user_id,'ADVERTISING',
-        case new.status::text
-          when 'ACTIVE' then 'Campanha publicitária activada'
-          when 'PAUSED' then 'Campanha publicitária pausada'
-          when 'EXPIRED' then 'Campanha publicitária expirada'
-          else 'Campanha publicitária cancelada'
-        end,
-        'A campanha "'||left(new.title,120)||'" passou para o estado "'||lower(new.status::text)||'".',
-        'BUSINESS_PROMOTION',new.id
-      from (
-        select b.owner_id as user_id from public.businesses b where b.id=new.business_id
-        union
-        select bm.user_id from public.business_members bm
-        where bm.business_id=new.business_id and bm.role in ('owner','admin','operator')
-      ) recipients
-      where recipients.user_id is not null;$old$;
+  v_title:=case new.status::text
+    when 'ACTIVE' then 'Campanha publicitária activada'
+    when 'PAUSED' then 'Campanha publicitária pausada'
+    when 'EXPIRED' then 'Campanha publicitária expirada'
+    else 'Campanha publicitária cancelada'
+  end;
+  v_body:='A campanha "'||left(new.title,120)||'" passou para o estado "'||lower(new.status::text)||'".';
 
-  v_new:=$new$      begin
-        insert into public.notifications(user_id,type,title,body,resource_type,resource_id)
-        select recipients.user_id,'ADVERTISING',
-          case new.status::text
-            when 'ACTIVE' then 'Campanha publicitária activada'
-            when 'PAUSED' then 'Campanha publicitária pausada'
-            when 'EXPIRED' then 'Campanha publicitária expirada'
-            else 'Campanha publicitária cancelada'
-          end,
-          'A campanha "'||left(new.title,120)||'" passou para o estado "'||lower(new.status::text)||'".',
-          'BUSINESS_PROMOTION',new.id
-        from (
-          select b.owner_id as user_id from public.businesses b where b.id=new.business_id
-          union
-          select bm.user_id from public.business_members bm
-          where bm.business_id=new.business_id and bm.role in ('owner','admin','operator')
-        ) recipients
-        where recipients.user_id is not null;
-      exception when others then
-        raise warning 'F414 business status notification failed for promotion %: %',new.id,sqlerrm;
-      end;$new$;
+  begin
+    insert into public.notifications(user_id,type,title,body,resource_type,resource_id)
+    select recipients.user_id,'ADVERTISING',v_title,v_body,'BUSINESS_PROMOTION',new.id
+    from (
+      select b.owner_id as user_id from public.businesses b where b.id=new.business_id
+      union
+      select bm.user_id from public.business_members bm
+      where bm.business_id=new.business_id and bm.role in ('owner','admin','operator')
+    ) recipients
+    where recipients.user_id is not null;
+  exception when others then
+    begin
+      perform public.record_notification_delivery_failure(
+        'advertising','notify_business_promotion_status_change_f414',
+        'BUSINESS_PROMOTION',new.id,SQLSTATE
+      );
+    exception when others then
+      raise warning 'F414 notification and failure-ledger writes failed for promotion %: %',new.id,SQLSTATE;
+    end;
+  end;
 
-  if position(v_old in v_definition)=0 then raise exception 'F414_BUSINESS_STATUS_NOTIFICATION_ANCHOR_NOT_FOUND'; end if;
-  v_definition:=replace(v_definition,v_old,v_new);
-  execute v_definition;
+  return new;
+end;
+$function$;
 
-  select pg_get_functiondef('public.record_partner_ad_campaign_status_event()'::regprocedure)
-    into v_definition;
-  v_old:=$old$      insert into public.notifications(user_id,type,title,body,resource_type,resource_id)
-      select members.user_id,'ADVERTISING',
-        case new.status::text
-          when 'APPROVED' then 'Campanha publicitária aprovada'
-          when 'REJECTED' then 'Campanha publicitária rejeitada'
-          when 'ACTIVE' then 'Campanha publicitária activa'
-          when 'PAUSED' then 'Campanha publicitária pausada'
-          else 'Campanha publicitária terminada'
-        end,
-        'A campanha "'||left(new.title,120)||'" passou de "'||coalesce(v_old_status,'')||'" para "'||lower(new.status::text)||'".'||case when v_reason is null then '' else ' Motivo: '||left(v_reason,300) end,
-        'PARTNER_AD_CAMPAIGN',new.id
-      from public.partner_account_members members
-      where members.account_id=new.account_id and members.active=true and members.user_id is not null;$old$;
-  v_new:=$new$      begin
-        insert into public.notifications(user_id,type,title,body,resource_type,resource_id)
-        select members.user_id,'ADVERTISING',
-          case new.status::text
-            when 'APPROVED' then 'Campanha publicitária aprovada'
-            when 'REJECTED' then 'Campanha publicitária rejeitada'
-            when 'ACTIVE' then 'Campanha publicitária activa'
-            when 'PAUSED' then 'Campanha publicitária pausada'
-            else 'Campanha publicitária terminada'
-          end,
-          'A campanha "'||left(new.title,120)||'" passou de "'||coalesce(v_old_status,'')||'" para "'||lower(new.status::text)||'".'||case when v_reason is null then '' else ' Motivo: '||left(v_reason,300) end,
-          'PARTNER_AD_CAMPAIGN',new.id
-        from public.partner_account_members members
-        where members.account_id=new.account_id and members.active=true and members.user_id is not null;
-      exception when others then
-        raise warning 'F414 partner status notification failed for campaign %: %',new.id,sqlerrm;
-      end;$new$;
-  if position(v_old in v_definition)=0 then raise exception 'F414_PARTNER_STATUS_NOTIFICATION_ANCHOR_NOT_FOUND'; end if;
-  v_definition:=replace(v_definition,v_old,v_new);
-  execute v_definition;
+do $migration$
+begin
+  if to_regclass('public.business_promotions') is null then
+    raise exception 'F414_BUSINESS_PROMOTIONS_TABLE_MISSING';
+  end if;
+  if to_regclass('public.notifications') is null then
+    raise exception 'F414_NOTIFICATIONS_TABLE_MISSING';
+  end if;
+  if not exists (
+    select 1 from pg_trigger t
+    join pg_class c on c.oid=t.tgrelid
+    join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname='business_promotions'
+      and t.tgname='business_promotion_status_notification_f414'
+      and not t.tgisinternal
+  ) then
+    create trigger business_promotion_status_notification_f414
+      after update of status on public.business_promotions
+      for each row execute function public.notify_business_promotion_status_change_f414();
+  end if;
 end
 $migration$;
+
+revoke all on function public.notify_business_promotion_status_change_f414() from public,anon,authenticated;
