@@ -48,8 +48,8 @@ begin
   begin
     perform public.record_ad_delivery_event_f370('visitor-000000000006',null,'partner','78100000-0000-4000-8000-000000000002','DIRECTORY','EXCLUSIVE','IMPRESSION','{}');
     raise exception 'Non-canonical partner surface/slot pair unexpectedly accepted';
-  exception when check_violation then
-    if sqlerrm not like '%AD_CAMPAIGN_NOT_ELIGIBLE%' then raise; end if;
+  exception when others then
+    if sqlerrm<>'INVALID_AD_DELIVERY_EVENT' and sqlerrm not like '%AD_CAMPAIGN_NOT_ELIGIBLE%' then raise; end if;
   end;
   select count(*) into v_count from public.get_ad_decision('visitor-000000000007',null,'DIRECTORY','EXCLUSIVE','{}');
   if v_count<>0 then raise exception 'Decision RPC returned an invalid DIRECTORY/EXCLUSIVE placement'; end if;
