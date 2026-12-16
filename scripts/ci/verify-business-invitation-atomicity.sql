@@ -100,6 +100,34 @@ select public.create_business_invitation(
 );
 reset role;
 
+-- Only the owner and an administrator can read invitations for the business.
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
+set local role authenticated;
+do $admin_read$
+declare v_count integer;
+begin
+  select count(*) into v_count
+  from public.business_invitations
+  where business_id='20000000-0000-4000-8000-000000000001'
+    and email='admin-invitee@example.test';
+  if v_count <> 1 then raise exception 'administrator cannot read business invitations'; end if;
+end
+$admin_read$;
+reset role;
+
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+set local role authenticated;
+do $non_admin_read$
+declare v_count integer;
+begin
+  select count(*) into v_count
+  from public.business_invitations
+  where business_id='20000000-0000-4000-8000-000000000001';
+  if v_count <> 0 then raise exception 'non-admin can read business invitations'; end if;
+end
+$non_admin_read$;
+reset role;
+
 -- Invitee email mismatch must not create membership or consume the invite.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 select set_config('request.jwt.claim.email','wrong@example.test',true);
