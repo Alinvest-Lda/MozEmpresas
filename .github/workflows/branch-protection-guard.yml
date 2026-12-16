@@ -9,14 +9,17 @@ on:
     paths:
       - ".github/workflows/branch-protection-guard.yml"
       - ".github/workflows/production-release.yml"
+      - ".github/workflows/ci.yml"
   push:
     branches: [main]
     paths:
       - ".github/workflows/branch-protection-guard.yml"
       - ".github/workflows/production-release.yml"
+      - ".github/workflows/ci.yml"
 
 permissions:
   contents: read
+  administration: read
 
 jobs:
   verify-main-protection:
@@ -24,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Verify active ruleset and required checks for main
+      - name: Verify active ruleset and every E2E/validation check for main
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -40,9 +43,16 @@ jobs:
           expected_checks = {
               "CI / validate",
               "CI / migration-hardening",
+              "CI / business-governance-notifications",
+              "CI / private-media-rls",
+              "CI / private-media-storage-http-e2e",
+              "CI / service-request-history",
               "CI / advertising-lifecycle",
               "CI / advertising-bank-transfer-lifecycle",
               "CI / advertising-event-atomicity",
+          }
+          expected_bypass = {
+              (5, "RepositoryRole", "always"),
           }
 
           with open("branch.json", encoding="utf-8") as f:
@@ -62,15 +72,33 @@ jobs:
           if not status:
               sys.exit("::error::Required status checks are not configured.")
 
-          actual_checks = {item.get("context") for item in status.get("required_status_checks", []) if item.get("context")}
+          actual_checks = {
+              item.get("context")
+              for item in status.get("required_status_checks", [])
+              if item.get("context")
+          }
           missing = expected_checks - actual_checks
+          extra = actual_checks - expected_checks
           if missing:
               sys.exit("::error::Missing required checks: " + ", ".join(sorted(missing)))
+          if extra:
+              sys.exit("::error::Unexpected required checks: " + ", ".join(sorted(extra)))
+          if status.get("strict_required_status_checks_policy") is not True:
+              sys.exit("::error::Strict up-to-date status checks must remain enabled.")
+
+          pull_request = rules.get("pull_request")
+          if not pull_request or pull_request.get("required_approving_review_count") != 1:
+              sys.exit("::error::Exactly one required pull request approval must remain enabled.")
 
           if "deletion" not in rules or "non_fast_forward" not in rules:
               sys.exit("::error::Deletion and force-push protections must remain enabled.")
-          if ruleset.get("bypass_actors"):
-              sys.exit("::error::Unexpected bypass actors are configured.")
 
-          print("Verified: main is protected by an active branch ruleset with strict five-job CI, deletion and force-push protections, and no bypass actors.")
+          actual_bypass = {
+              (item.get("actor_id"), item.get("actor_type"), item.get("bypass_mode"))
+              for item in ruleset.get("bypass_actors", [])
+          }
+          if actual_bypass != expected_bypass:
+              sys.exit("::error::The only permitted temporary bypass is the agreed sole-developer repository-role bypass (actor 5, always).")
+
+          print("Verified: main has an active ruleset, all nine CI checks required, strict checks, one PR approval, deletion/force-push protection, and only the agreed temporary sole-developer bypass.")
           PY
