@@ -34,7 +34,7 @@ export function SetRecoveredPasswordForm() {
       </div>
       <div className="field">
         <label htmlFor="confirm-password">Confirmar nova password</label>
-        <input id="confirm-password" name="confirmPassword" type="password" autoComplete="new-password" minLength={8} required />
+        <input id="confirm-password" name="confirmPassword" type="password" autoComplete="new-password" minLength={8} maxLength={128} pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\\s]).{8,128}" title="Use 8 a 128 caracteres, com maiúsculas, minúsculas, números e um carácter especial." required />
       </div>
       {state.error && <p role="alert" className="notice" style={{ marginBottom: 16 }}>{state.error}</p>}
       <button className="btn primary full" disabled={pending}>
