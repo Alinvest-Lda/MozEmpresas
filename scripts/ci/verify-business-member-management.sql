@@ -122,7 +122,17 @@ $owner_role_guard$;
 reset role;
 
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
-set local role authenticated;
+set role authenticated;
+do $owner_transfer_context$
+begin
+  if current_user <> 'authenticated' then
+    raise exception 'ownership guard test did not assume authenticated role: %', current_user;
+  end if;
+  if auth.uid() <> '10000000-0000-4000-8000-000000000001'::uuid then
+    raise exception 'ownership guard test JWT actor was not set';
+  end if;
+end
+$owner_transfer_context$;
 do $owner_transfer_guard$
 begin
   begin
