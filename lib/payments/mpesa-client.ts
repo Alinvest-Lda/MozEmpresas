@@ -205,11 +205,20 @@ function validateC2BInput(input: MpesaC2BInput): Record<string, string> {
 }
 
 export function createMpesaClient(config: MpesaConfig) {
-  const gateway = new URL(config.baseUrl);
-  if (config.environment === "production" && gateway.protocol !== "https:") {
-    throw new Error("M-Pesa Production gateway must use HTTPS.");
+  let gateway: URL;
+  try {
+    gateway = new URL(config.baseUrl);
+  } catch {
+    throw new Error("M-Pesa gateway URL is invalid.");
   }
-  if (config.environment === "sandbox" && gateway.hostname !== "api.sandbox.vm.co.mz") {
+  if (gateway.username || gateway.password || gateway.search || gateway.hash) {
+    throw new Error("M-Pesa gateway URL must not contain credentials, query parameters, or fragments.");
+  }
+  if (config.environment === "production") {
+    if (gateway.protocol !== "https:" || gateway.hostname !== "api.vm.co.mz") {
+      throw new Error("M-Pesa Production gateway host or protocol is not permitted.");
+    }
+  } else if (gateway.hostname !== "api.sandbox.vm.co.mz" || !["https:", "http:"].includes(gateway.protocol)) {
     throw new Error("M-Pesa Sandbox gateway host is invalid.");
   }
   return {
