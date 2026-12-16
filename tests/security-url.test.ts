@@ -19,3 +19,17 @@ describe("internal redirects", () => {
     expect(safeInternalRedirect(value)).toBeNull();
   });
 });
+
+import { isStrongPassword } from "@/lib/security/password";
+
+describe("strong password policy", () => {
+  it.each(["MozEmpresas#2026", "A1!bcdef"])("accepts strong password %s", value => {
+    expect(isStrongPassword(value)).toBe(true);
+  });
+  it.each(["password", "MozEmpresas2026", "mozempresas#2026", "MOZEMPRESAS#2026", "MozEmpresas#"])("rejects weak password %s", value => {
+    expect(isStrongPassword(value)).toBe(false);
+  });
+  it("rejects passwords longer than 128 characters", () => {
+    expect(isStrongPassword("Aa1!" + "x".repeat(125))).toBe(false);
+  });
+});
