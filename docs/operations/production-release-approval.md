@@ -51,3 +51,9 @@ O controlo bloqueia publicações automáticas por Git e centraliza as publicaç
 ## Passwords comprometidas
 
 A protecção de passwords comprometidas do Supabase Auth é uma configuração de Auth, não uma migração SQL. A auditoria confirmou que está desactivada. Activar em **Supabase Dashboard → Authentication → Settings / Password Security → Leaked password protection**. O Supabase documenta que esta funcionalidade usa a verificação Pwned Passwords e está disponível em planos Pro ou superiores. Confirmar a disponibilidade do plano antes de considerar o aviso encerrado.
+
+## Resultado da auditoria de grants e plano Supabase
+
+- As 11 tabelas públicas com RLS activo e sem políticas não concedem SELECT, INSERT ou UPDATE a `anon` nem a `authenticated`. O linter não deve ser tratado como prova de exposição quando os privilégios directos estão ausentes.
+- O linter ainda assinala 64 funções administrativas `SECURITY DEFINER` executáveis por `authenticated`. As funções foram inspeccionadas e incluem verificações internas de identidade e papel administrativo; não revogar em bloco sem migrar os respectivos consumidores e testar todos os fluxos administrativos.
+- A organização Supabase está actualmente no plano Free. A documentação Supabase indica que a protecção contra passwords comprometidas (Pwned Passwords) só está disponível no Pro ou superior. Este aviso permanece uma dependência de plano, não uma alteração SQL pendente.
