@@ -1,6 +1,7 @@
 import Link from"next/link";
 import{notFound}from"next/navigation";
 import{createClient}from"@/lib/supabase/server";
+import{createSignedStorageUrlMap}from"@/lib/storage/signed-attachments";
 import{applyToOpportunity}from"@/lib/opportunities/actions";
 import type{Metadata}from"next";
 import{FavoriteButton}from"@/components/save-to-mozempresas";
@@ -31,6 +32,8 @@ export default async function OpportunityDetail({params,searchParams}:{params:Pr
   userId?supabase.from("businesses").select("id,name").eq("owner_id",userId).order("name"):Promise.resolve({data:[]}),
   supabase.from("publication_attachments").select("id,file_name,mime_type,storage_path,kind").eq("resource_type","OPPORTUNITY").eq("resource_id",item.id).order("created_at")
  ]);
+ const signedUrls=await createSignedStorageUrlMap(supabase,"publication-media",(attachments??[]).map((file:any)=>file.storage_path));
+ const signedAttachments=(attachments??[]).flatMap((file:any)=>{const url=signedUrls.get(file.storage_path);return url?[{...file,url}]:[]});
  const now=Date.now();const opensAt=item.opens_at?new Date(item.opens_at):null;const deadline=item.closes_at?new Date(item.closes_at):null;const notOpenYet=Boolean(opensAt&&opensAt.getTime()>now);const isClosed=Boolean(deadline&&deadline.getTime()<now);
  const actionLabel=item.type==="FUNDING"?"Apresentar interesse / candidatura":item.type==="PARTNERSHIP"?"Contactar para cooperação":item.type==="EXPRESSION_OF_INTEREST"?"Manifestar interesse":item.type==="AWARD_SCHOLARSHIP"?"Candidatar-se":"Participar / candidatar-se";
 
@@ -52,7 +55,7 @@ export default async function OpportunityDetail({params,searchParams}:{params:Pr
    <section className="opportunity-detail-section"><span className="eyebrow">A oportunidade</span><h2>O que está a ser disponibilizado.</h2><p className="opportunity-detail-longtext">{item.description}</p></section>
    <section className="opportunity-detail-section"><span className="eyebrow">Elegibilidade e condições</span><h2>Quem pode participar.</h2><div className="opportunity-requirements"><p>{item.requirements||"A entidade publicadora não indicou requisitos adicionais. Consulte as instruções oficiais antes de participar."}</p></div></section>
    <section className="opportunity-detail-section"><span className="eyebrow">Calendário</span><div className="opportunity-calendar"><div><span>Abertura</span><strong>{dateLabel(item.opens_at)}</strong></div><div><span>Encerramento</span><strong>{dateLabel(item.closes_at)}</strong></div></div></section>
-   <section className="opportunity-detail-section"><span className="eyebrow">Documentos</span><h2>Materiais da entidade.</h2>{attachments?.length?<div className="publication-attachments">{attachments.map((file:any)=>{const url=supabase.storage.from("publication-media").getPublicUrl(file.storage_path).data.publicUrl;return <a className="publication-attachment" href={url} target="_blank" rel="noreferrer" key={file.id}>{file.kind==="IMAGE"?"Imagem":"Documento"} · {file.file_name}</a>})}</div>:<p className="opportunity-detail-longtext">Não foram anexados documentos a esta oportunidade.</p>}</section>
+   <section className="opportunity-detail-section"><span className="eyebrow">Documentos</span><h2>Materiais da entidade.</h2>{signedAttachments.length?<div className="publication-attachments">{signedAttachments.map((file:any)=><a className="publication-attachment" href={file.url} target="_blank" rel="noreferrer" key={file.id}>{file.kind==="IMAGE"?"Imagem":"Documento"} · {file.file_name}</a>)}</div>:<p className="opportunity-detail-longtext">Não foram anexados documentos a esta oportunidade.</p>}</section>
   </article><aside className="opportunity-detail-sidebar">
    <div className="opportunity-side-card"><span className="eyebrow">Participação</span><h3>{application?"A sua participação está registada.":notOpenYet?"As candidaturas ainda não abriram.":isClosed?"O prazo desta oportunidade terminou.":"O próximo passo é participar."}</h3><p>{application?"Pode acompanhar o estado da sua participação na sua área.":notOpenYet?"Consulte as condições e regresse quando o período de participação começar.":isClosed?"Esta oportunidade já não aceita novas participações.":"Leia as condições, prepare os documentos necessários e envie a sua participação através do processo indicado pela entidade."}</p>{application&&<div className="notice">Estado: {application.status}</div>}{application&&<Link href="/dashboard" className="btn primary full">Abrir a minha área</Link>}</div>
    <div className="opportunity-side-card"><span className="eyebrow">Guardar e partilhar</span><h3>Regresse a esta oportunidade quando precisar.</h3><FavoriteButton entityType="opportunity" entityId={item.id} title={item.title} href={"/oportunidades/"+item.slug}/><TrackedLink eventType="WHATSAPP_SHARE" entityType="opportunity" entityId={item.id} source="whatsapp" className="btn full" href={"https://wa.me/?text="+encodeURIComponent(item.title+" — "+(process.env.NEXT_PUBLIC_SITE_URL||"https://moz-empresas.vercel.app")+"/oportunidades/"+item.slug)} target="_blank" rel="noreferrer">Partilhar no WhatsApp</TrackedLink></div>
