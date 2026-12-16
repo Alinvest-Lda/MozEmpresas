@@ -37,7 +37,10 @@ export function AuthForm({ action, mode, next }: Props) {
           name="password"
           type="password"
           autoComplete={signup ? "new-password" : "current-password"}
-          minLength={8}
+          minLength={signup ? 8 : undefined}
+          maxLength={128}
+          pattern={signup ? "(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\\s]).{8,128}" : undefined}
+          title={signup ? "Use 8 a 128 caracteres, com maiúsculas, minúsculas, números e um carácter especial." : undefined}
           required
         />
       </div>
@@ -55,7 +58,8 @@ export function AuthForm({ action, mode, next }: Props) {
 
       {signup && (
         <div className="notice" style={{ marginBottom: 16 }}>
-          <strong>Uma conta, várias possibilidades.</strong>
+          <strong>Uma conta, várias possibilidades.</strong><br />
+          <span> A password deve ter 8 a 128 caracteres e combinar maiúsculas, minúsculas, números e um carácter especial.</span>
           <br />
           Depois do registo poderá criar ou associar a sua empresa e comprar, vender, publicar ofertas e participar em oportunidades.
         </div>
