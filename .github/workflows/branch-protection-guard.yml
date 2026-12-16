@@ -4,6 +4,11 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "17 6 * * *"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/branch-protection-guard.yml"
+      - ".github/workflows/production-release.yml"
   push:
     branches: [main]
     paths:
@@ -19,23 +24,53 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Fail if main is not protected
+      - name: Verify active ruleset and required checks for main
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           gh api "repos/${GITHUB_REPOSITORY}/branches/main" > branch.json
+          gh api "repos/${GITHUB_REPOSITORY}/rulesets?per_page=100" > rulesets.json
+          RULESET_ID="$(python -c 'import json; d=json.load(open("rulesets.json")); print(next((str(x["id"]) for x in d if x.get("name")=="mozempresas"), ""))')"
+          test -n "$RULESET_ID" || { echo "::error::Required ruleset mozempresas not found."; exit 1; }
+          gh api "repos/${GITHUB_REPOSITORY}/rulesets/$RULESET_ID" > ruleset.json
           python - <<'PY'
           import json, sys
+
+          expected_checks = {
+              "CI / validate",
+              "CI / migration-hardening",
+              "CI / advertising-lifecycle",
+              "CI / advertising-bank-transfer-lifecycle",
+              "CI / advertising-event-atomicity",
+          }
+
           with open("branch.json", encoding="utf-8") as f:
               branch = json.load(f)
           if branch.get("protected") is not True:
-              print("::error::main is not protected. Configure required pull requests, at least one approval, required CI checks, and enforce rules for administrators.")
-              sys.exit(1)
-          protection = branch.get("protection", {})
-          checks = protection.get("required_status_checks") or {}
-          if not checks.get("strict") or not checks.get("contexts"):
-              print("::error::main has no strict required status checks configured.")
-              sys.exit(1)
-          print("main protection is enabled with strict required status checks.")
+              sys.exit("::error::The main branch is not protected by an active GitHub rule.")
+
+          with open("ruleset.json", encoding="utf-8") as f:
+              ruleset = json.load(f)
+          if ruleset.get("target") != "branch":
+              sys.exit("::error::The mozempresas branch ruleset was not found.")
+          if ruleset.get("enforcement") != "active":
+              sys.exit("::error::The mozempresas ruleset is not active.")
+
+          rules = {rule.get("type"): rule.get("parameters", {}) for rule in ruleset.get("rules", [])}
+          status = rules.get("required_status_checks")
+          if not status:
+              sys.exit("::error::Required status checks are not configured.")
+
+          actual_checks = {item.get("context") for item in status.get("required_status_checks", []) if item.get("context")}
+          missing = expected_checks - actual_checks
+          if missing:
+              sys.exit("::error::Missing required checks: " + ", ".join(sorted(missing)))
+
+          if "deletion" not in rules or "non_fast_forward" not in rules:
+              sys.exit("::error::Deletion and force-push protections must remain enabled.")
+          if ruleset.get("bypass_actors"):
+              sys.exit("::error::Unexpected bypass actors are configured.")
+
+          print("Verified: main is protected by an active branch ruleset with strict five-job CI, deletion and force-push protections, and no bypass actors.")
           PY
