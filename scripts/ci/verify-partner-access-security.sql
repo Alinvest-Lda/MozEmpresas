@@ -33,7 +33,7 @@ begin
     raise exception 'Current account-bound invite RPC must remain executable by authenticated Super Admin sessions';
   end if;
 
-  select regexp_replace(lower(pg_get_functiondef('public.partner_access_claim(text,uuid)'::regprocedure)), '\\s+', '', 'g')
+  select regexp_replace(lower(pg_get_functiondef('public.partner_access_claim(text,uuid)'::regprocedure)), '[[:space:]]+', '', 'g')
     into v_claim;
   if position('auth.uid()isnull' in v_claim)=0
      or position('p_user_idisdistinctfromauth.uid()' in v_claim)=0
@@ -43,7 +43,7 @@ begin
     raise exception 'Partner claim is missing identity, expiry, email, or row-lock protection';
   end if;
 
-  select regexp_replace(lower(pg_get_functiondef('public.partner_access_validate(text)'::regprocedure)), '\\s+', '', 'g')
+  select regexp_replace(lower(pg_get_functiondef('public.partner_access_validate(text)'::regprocedure)), '[[:space:]]+', '', 'g')
     into v_validate;
   if position('p_token_hash!~''^[a-f0-9]{64}$''' in v_validate)=0
      or position('g.status=''pending''' in v_validate)=0
@@ -51,7 +51,7 @@ begin
     raise exception 'Partner token validation is missing hash format, pending-state, or expiry checks';
   end if;
 
-  select regexp_replace(lower(pg_get_functiondef('public.partner_access_create(text,text,timestamp with time zone,uuid)'::regprocedure)), '\\s+', '', 'g')
+  select regexp_replace(lower(pg_get_functiondef('public.partner_access_create(text,text,timestamp with time zone,uuid)'::regprocedure)), '[[:space:]]+', '', 'g')
     into v_create_current;
   if position('pm.role=''super_admin''' in v_create_current)=0
      or position('pm.active=true' in v_create_current)=0
@@ -59,7 +59,7 @@ begin
     raise exception 'Current partner invite creation is missing active Super Admin authorization';
   end if;
 
-  select regexp_replace(lower(pg_get_functiondef('public.partner_account_context()'::regprocedure)), '\\s+', '', 'g')
+  select regexp_replace(lower(pg_get_functiondef('public.partner_account_context()'::regprocedure)), '[[:space:]]+', '', 'g')
     into v_account_context;
   if position('m.user_id=auth.uid()' in v_account_context)=0
      or position('m.active=true' in v_account_context)=0
@@ -68,7 +68,7 @@ begin
     raise exception 'Partner account context is missing active membership, portal, or single-account scoping';
   end if;
 
-  select regexp_replace(lower(pg_get_functiondef('public.partner_ad_request(uuid,text,text,timestamp with time zone,timestamp with time zone,jsonb,text)'::regprocedure)), '\\s+', '', 'g')
+  select regexp_replace(lower(pg_get_functiondef('public.partner_ad_request(uuid,text,text,timestamp with time zone,timestamp with time zone,jsonb,text)'::regprocedure)), '[[:space:]]+', '', 'g')
     into v_ad_request;
   if position('current_partner_account_id()' in v_ad_request)=0
      or position('current_partner_opportunity_role()' in v_ad_request)=0
@@ -76,7 +76,7 @@ begin
     raise exception 'Partner ad request is missing account or role scoping';
   end if;
 
-  select regexp_replace(lower(pg_get_functiondef('public.admin_issue_partner_ad_payment(uuid,text,numeric)'::regprocedure)), '\\s+', '', 'g')
+  select regexp_replace(lower(pg_get_functiondef('public.admin_issue_partner_ad_payment(uuid,text,numeric)'::regprocedure)), '[[:space:]]+', '', 'g')
     into v_payment_issue;
   if position('pm.role=''super_admin''' in v_payment_issue)=0
      or position('forupdate' in v_payment_issue)=0
@@ -85,7 +85,7 @@ begin
     raise exception 'Partner ad payment issue is missing Super Admin, wallet lock, debit, or ledger controls';
   end if;
 
-  select regexp_replace(lower(qual), '\\s+', '', 'g')
+  select regexp_replace(lower(qual), '[[:space:]]+', '', 'g')
     into v_subscription_policy
   from pg_policies
   where schemaname='public'
