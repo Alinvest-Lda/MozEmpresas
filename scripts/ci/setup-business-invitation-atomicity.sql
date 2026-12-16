@@ -26,7 +26,7 @@ create table public.profiles (
 );
 create or replace function public.is_partner_account() returns boolean
 language sql stable
-as $ select coalesce(nullif(current_setting('request.jwt.claim.partner', true),''),'false')::boolean $;
+as $$ select coalesce(nullif(current_setting('request.jwt.claim.partner', true),''),'false')::boolean $$;
 
 create table public.businesses (
   id uuid primary key,
