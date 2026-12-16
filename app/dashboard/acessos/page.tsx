@@ -22,6 +22,7 @@ export default async function AcessosPage({searchParams}:{searchParams?:Promise<
   const view = ["membros", "auditoria", "convites"].includes(params?.view || "") ? params?.view || "membros" : "membros";
   const feedback: Record<string, { kind: "success" | "warning" | "error"; message: string }> = {
     "role-updated": { kind: "success", message: "Função actualizada e alteração registada." },
+    "role-unchanged": { kind: "warning", message: "A pessoa já tem essa função. Nenhuma alteração foi efectuada." },
     "role-updated-audit-warning": { kind: "warning", message: "A função foi actualizada, mas não foi possível registar a alteração na auditoria." },
     "access-revoked": { kind: "success", message: "Acesso revogado e evento registado." },
     "access-revoked-audit-warning": { kind: "warning", message: "O acesso foi revogado, mas não foi possível registar o evento na auditoria." },
