@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
+import { safeHref } from "@/lib/security/safe-href";
 import { Input, Select } from "@/components/ui";
 import { moderateBusinessPromotion, moderatePartnerCampaign, updateAdvertisingRequest, cancelBusinessPromotion, confirmBusinessPromotionMpesaPayment, issuePartnerAdPayment, cancelPartnerAdCampaign, confirmPartnerAdBankTransfer } from "@/lib/admin/advertising-actions";
 import { updatePartnerAdCreditPrice } from "@/lib/admin/partner-billing-actions";
@@ -307,7 +308,7 @@ export default async function AdminAdvertisingPage({ searchParams }: { searchPar
             <small>Confirme apenas depois de verificar a transacção no canal do operador. A liquidação não activa automaticamente a campanha.</small>
           </form> : null}
           {c.table === "business" && ["PENDING","ACTIVE","PAUSED"].includes(c.status ?? "") && c.starts_at && (new Date(c.starts_at).getTime() > now.getTime() || (c.status==="PENDING" && c.ends_at && new Date(c.ends_at).getTime() <= now.getTime())) ? <form action={cancelBusinessPromotion} className={styles.cancelForm}><input type="hidden" name="id" value={c.id}/><label><span>Motivo do cancelamento</span><Input name="reason" minLength={8} maxLength={500} required placeholder="Motivo (mín. 8 caracteres)"/></label>{c.payment_method==="MPESA"&&c.paid_at?<label><span>Referência do reembolso M-Pesa já executado</span><Input name="external_refund_reference" minLength={4} maxLength={160} required placeholder="Referência da transacção de reembolso"/></label>:null}<button className="btn" type="submit">Cancelar campanha e estornar créditos</button><small>Créditos são estornados automaticamente. Se a campanha M-Pesa já foi liquidada, execute o reembolso externamente e registe a referência antes de cancelar.</small></form> : null}
-        {c.target_url ? <p className={styles.destination}>Destino: <a href={c.target_url} target="_blank" rel="noreferrer">{c.target_url}</a></p> : null}
+        {safeHref(c.target_url) ? <p className={styles.destination}>Destino: <a href={safeHref(c.target_url)!} target="_blank" rel="noreferrer">{c.target_url}</a></p> : null}
           {c.allowed.length ? <form action={c.table === "business" ? moderateBusinessPromotion : moderatePartnerCampaign} className={styles.moderationForm}>
             <input type="hidden" name="id" value={c.id}/>
             <label><span>Actualizar estado</span><Select name="status" defaultValue={c.status ?? ""}>{c.allowed.map(s=><option key={s} value={s}>{label(s)}</option>)}</Select></label>
