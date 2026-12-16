@@ -17,7 +17,6 @@ on:
 
 permissions:
   contents: read
-  administration: read
 
 jobs:
   verify-main-protection:
@@ -56,10 +55,8 @@ jobs:
               sys.exit("::error::The mozempresas ruleset is not active.")
 
           conditions = ruleset.get("conditions", {}).get("ref_name", {})
-          includes = conditions.get("include", [])
-          excludes = conditions.get("exclude", [])
-          if "~DEFAULT_BRANCH" not in includes or excludes:
-              sys.exit("::error::The ruleset does not exclusively target the default branch.")
+          if "~DEFAULT_BRANCH" not in conditions.get("include", []) or conditions.get("exclude", []):
+              sys.exit("::error::The ruleset does not target the default branch as expected.")
 
           rules = {rule.get("type"): rule.get("parameters", {}) for rule in ruleset.get("rules", [])}
           pr = rules.get("pull_request")
