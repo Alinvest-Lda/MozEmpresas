@@ -93,7 +93,8 @@ jobs:
               sys.exit("::error::Deletion and force-push protections must remain enabled.")
 
           actual_bypass = {
-              (item.get("actor_id"), item.get("actor_type"), item.get("bypass_mode"))
+              (int(item["actor_id"]) if str(item.get("actor_id", "")).isdigit() else item.get("actor_id"),
+               item.get("actor_type"), item.get("bypass_mode"))
               for item in ruleset.get("bypass_actors", [])
           }
           if actual_bypass != expected_bypass:
