@@ -94,6 +94,9 @@ with check (business_id in (select private.user_managed_business_ids()));
 create policy members_delete_managers on public.business_members
 for delete to authenticated
 using (role <> 'owner' and business_id in (select private.user_managed_business_ids()));
+create policy business_managers_select on public.businesses
+for select to authenticated
+using (id in (select private.user_managed_business_ids()));
 create policy business_managers_update on public.businesses
 for update to authenticated
 using (id in (select private.user_managed_business_ids()))
