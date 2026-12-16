@@ -17,9 +17,12 @@ export async function GET(request: Request) {
   });
   if (!rate.allowed) return rateLimitResponse(rate.unavailable);
 
-  const { data, error } = await supabase.rpc("admin_get_mpesa_gateway_config");
-  if (error) return NextResponse.json({ error: "MPESA_CONFIGURATION_UNAVAILABLE" }, { status: 503 });
-  return NextResponse.json({ config: data }, { headers: { "Cache-Control": "no-store" } });
+  const [{ data, error }, { data: audit, error: auditError }] = await Promise.all([
+    supabase.rpc("admin_get_mpesa_gateway_config"),
+    supabase.rpc("admin_list_mpesa_gateway_config_changes", { p_limit: 30 }),
+  ]);
+  if (error || auditError) return NextResponse.json({ error: "MPESA_CONFIGURATION_UNAVAILABLE" }, { status: 503 });
+  return NextResponse.json({ config: data, audit: audit ?? [] }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function PUT(request: Request) {
@@ -64,9 +67,10 @@ export async function PUT(request: Request) {
     p_config: config,
     p_api_key: apiKey,
     p_public_key: publicKey,
+    p_reason: typeof input.reason === "string" ? input.reason : null,
   });
   if (error) {
-    const known = ["MPESA_CREDENTIALS_REQUIRED","INVALID_MPESA_ENVIRONMENT","INVALID_MPESA_BASE_URL","PRODUCTION_REQUIRES_HTTPS","SANDBOX_HOST_MISMATCH","INVALID_SHORTCODE","INVALID_API_PATH","INVALID_ORIGIN","INVALID_API_PORT","INVALID_TIMEOUT","RESPONSE_URL_REQUIRES_HTTPS","INVALID_TEST_MSISDN","INVALID_MPESA_API_KEY_LENGTH","INVALID_MPESA_PUBLIC_KEY"];
+    const known = ["MPESA_CREDENTIALS_REQUIRED","INVALID_MPESA_ENVIRONMENT","INVALID_MPESA_BASE_URL","PRODUCTION_REQUIRES_HTTPS","SANDBOX_HOST_MISMATCH","INVALID_SHORTCODE","INVALID_API_PATH","INVALID_ORIGIN","INVALID_API_PORT","INVALID_TIMEOUT","RESPONSE_URL_REQUIRES_HTTPS","INVALID_TEST_MSISDN","INVALID_MPESA_API_KEY_LENGTH","INVALID_MPESA_PUBLIC_KEY","INVALID_MPESA_CONFIGURATION_REASON"];
     const code = known.find((item) => error.message.includes(item));
     return NextResponse.json({ error: code ?? "MPESA_CONFIGURATION_SAVE_FAILED" }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
