@@ -8,7 +8,7 @@ export default function RedefinirPassword() {
         <aside className="auth-brand-panel">
           <Link href="/" className="auth-logo">Moz<span>Empresas</span></Link>
           <h1>Defina uma nova password.</h1>
-          <p>Use uma password com pelo menos 8 caracteres e que não utilize noutros serviços.</p>
+          <p>Use 8 a 128 caracteres, combinando maiúsculas, minúsculas, números e pelo menos um carácter especial. Evite reutilizar passwords de outros serviços.</p>
           <div className="auth-points">
             <span>01 <b>Use o link de recuperação</b></span>
             <span>02 <b>Defina e confirme a password</b></span>
