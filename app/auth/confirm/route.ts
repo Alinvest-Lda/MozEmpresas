@@ -9,7 +9,12 @@ function safeDestination(value: string | null) {
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const tokenHash = url.searchParams.get("token_hash");
-  const type = (url.searchParams.get("type") || "email") as EmailOtpType;
+  const requestedType = url.searchParams.get("type") || "email";
+  const allowedTypes = new Set<EmailOtpType>(["signup", "email", "recovery"]);
+  if (tokenHash && !allowedTypes.has(requestedType as EmailOtpType)) {
+    return NextResponse.redirect(new URL("/login?confirmed=error", url));
+  }
+  const type = requestedType as EmailOtpType;
   const code = url.searchParams.get("code");
   const destination = safeDestination(url.searchParams.get("next"));
 
@@ -26,14 +31,6 @@ export async function GET(request: NextRequest) {
 
   if (error) {
     return NextResponse.redirect(new URL("/login?confirmed=error", url));
-  }
-
-  const { data: { user } } = await supabase.auth.getUser();
-  if (user && destination !== "/redefinir-password") {
-    await supabase.from("profiles").upsert({
-      id: user.id,
-      full_name: user.user_metadata?.full_name || user.email?.split("@")[0] || "Utilizador",
-    }, { onConflict: "id" });
   }
 
   return NextResponse.redirect(new URL(destination, url));
