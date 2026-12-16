@@ -9,10 +9,13 @@ import { requireNormalAccount } from "@/lib/auth/access";
 const schema = z.object({
   businessId: z.string().uuid(),
   email: z.string().trim().email(),
-  role: z.enum(["admin","operator","member","viewer"]),
+  role: z.enum(["admin", "operator", "member", "viewer"]),
 });
 
-export async function inviteBusinessMember(_state: { error?: string; success?: boolean; invitePath?: string }, formData: FormData) {
+export async function inviteBusinessMember(
+  _state: { error?: string; success?: boolean; invitePath?: string },
+  formData: FormData,
+) {
   const parsed = schema.safeParse({
     businessId: formData.get("businessId"),
     email: formData.get("email"),
@@ -22,39 +25,31 @@ export async function inviteBusinessMember(_state: { error?: string; success?: b
 
   const context = await requireNormalAccount();
   if (!context.user) return { error: "Sessão expirada." };
-  const supabase = context.supabase;
-  const user = context.user;
-
-  const { data: ownedBusiness } = await supabase.from("businesses").select("id,name").eq("id", parsed.data.businessId).eq("owner_id", user.id).is("archived_at", null).maybeSingle();
-  let business = ownedBusiness;
-  if (!business) {
-    const { data: adminMembership } = await supabase.from("business_members").select("business_id,role").eq("business_id", parsed.data.businessId).eq("user_id", user.id).eq("role", "admin").maybeSingle();
-    if (adminMembership) {
-      const { data: managedBusiness } = await supabase.from("businesses").select("id,name").eq("id", parsed.data.businessId).is("archived_at", null).maybeSingle();
-      business = managedBusiness;
-    }
-  }
-  if (!business) return { error: "Não tem permissões para convidar membros nesta empresa." };
 
   const normalizedEmail = parsed.data.email.toLowerCase();
-  const { data: pendingInvitations, error: pendingError } = await supabase
-    .from("business_invitations")
-    .select("id")
-    .eq("business_id", business.id)
-    .eq("email", normalizedEmail)
-    .is("accepted_at", null)
-    .gt("expires_at", new Date().toISOString())
-    .limit(1);
-  if (pendingError) return { error: "Não foi possível verificar os convites pendentes." };
-  if (pendingInvitations?.length) return { error: "Já existe um convite pendente para este email nesta empresa." };
-
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
-  const { error } = await supabase.from("business_invitations").insert({
-    business_id: business.id, email: normalizedEmail, role: parsed.data.role,
-    invited_by: user.id, token_hash: tokenHash,
+
+  const { error } = await context.supabase.rpc("create_business_invitation", {
+    p_business_id: parsed.data.businessId,
+    p_email: normalizedEmail,
+    p_role: parsed.data.role,
+    p_token_hash: tokenHash,
   });
-  if (error) return { error: "Não foi possível criar o convite." };
+
+  if (error) {
+    if (error.message.includes("BUSINESS_INVITATION_ALREADY_PENDING")) {
+      return { error: "Já existe um convite pendente para este email nesta empresa." };
+    }
+    if (error.message.includes("FORBIDDEN")) {
+      return { error: "Não tem permissões para convidar membros nesta empresa." };
+    }
+    if (error.message.includes("BUSINESS_NOT_AVAILABLE")) {
+      return { error: "A empresa não está disponível para receber convites." };
+    }
+    return { error: "Não foi possível criar o convite." };
+  }
+
   revalidatePath("/dashboard/acessos");
   const requestHeaders = await headers();
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || requestHeaders.get("origin");
