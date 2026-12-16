@@ -1,5 +1,7 @@
 -- F3.32/F3.33: production assertions for dedicated partner access and tenant scoping.
 -- Read-only checks; safe to run against the production schema.
+-- Function bodies are whitespace-normalized before matching so formatting changes
+-- (line breaks, indentation, spaces around operators) cannot cause false failures.
 
 do $partner_access_security$
 declare
@@ -30,51 +32,55 @@ begin
     raise exception 'Current account-bound invite RPC must remain executable by authenticated Super Admin sessions';
   end if;
 
-  select pg_get_functiondef('public.partner_access_claim(text,uuid)'::regprocedure) into v_claim;
-  if v_claim not ilike '%auth.uid()%'
-     or v_claim not ilike '%p_user_id is distinct from auth.uid()%'
-     or v_claim not ilike '%expires_at>now()%'
-     or v_claim not ilike '%for update%'
-     or v_claim not ilike '%lower(u.email)=lower(v_email)%' then
+  select regexp_replace(lower(pg_get_functiondef('public.partner_access_claim(text,uuid)'::regprocedure)), '\\s+', '', 'g')
+    into v_claim;
+  if position('auth.uid()isnull' in v_claim)=0
+     or position('p_user_idisdistinctfromauth.uid()' in v_claim)=0
+     or position('g.expires_at>now()' in v_claim)=0
+     or position('forupdate' in v_claim)=0
+     or position('lower(u.email)=lower(v_email)' in v_claim)=0 then
     raise exception 'Partner claim is missing identity, expiry, email, or row-lock protection';
   end if;
 
-  select pg_get_functiondef('public.partner_access_validate(text)'::regprocedure) into v_validate;
-  if v_validate not ilike '%^[a-f0-9]{64}$%'
-     or v_validate not ilike '%status=''PENDING''%'
-     or v_validate not ilike '%expires_at>now()%' then
+  select regexp_replace(lower(pg_get_functiondef('public.partner_access_validate(text)'::regprocedure)), '\\s+', '', 'g')
+    into v_validate;
+  if position('p_token_hash!~''^[a-f0-9]{64}$''' in v_validate)=0
+     or position('g.status=''pending''' in v_validate)=0
+     or position('g.expires_at>now()' in v_validate)=0 then
     raise exception 'Partner token validation is missing hash format, pending-state, or expiry checks';
   end if;
 
-  select pg_get_functiondef('public.partner_access_create(text,text,timestamp with time zone,uuid)'::regprocedure)
+  select regexp_replace(lower(pg_get_functiondef('public.partner_access_create(text,text,timestamp with time zone,uuid)'::regprocedure)), '\\s+', '', 'g')
     into v_create_current;
-  if v_create_current not ilike '%pm.role=''super_admin''%'
-     or v_create_current not ilike '%pm.active=true%' then
+  if position('pm.role=''super_admin''' in v_create_current)=0
+     or position('pm.active=true' in v_create_current)=0
+     or position('auth.uid()' in v_create_current)=0 then
     raise exception 'Current partner invite creation is missing active Super Admin authorization';
   end if;
 
-  select pg_get_functiondef('public.partner_account_context()'::regprocedure) into v_account_context;
-  if v_account_context not ilike '%m.user_id=auth.uid()%'
-     or v_account_context not ilike '%m.active=true%'
-     or v_account_context not ilike '%a.portal_enabled=true%'
-     or v_account_context not ilike '%count(*) from eligible)=1%' then
+  select regexp_replace(lower(pg_get_functiondef('public.partner_account_context()'::regprocedure)), '\\s+', '', 'g')
+    into v_account_context;
+  if position('m.user_id=auth.uid()' in v_account_context)=0
+     or position('m.active=true' in v_account_context)=0
+     or position('a.portal_enabled=true' in v_account_context)=0
+     or position('count(*)fromeligible)=1' in v_account_context)=0 then
     raise exception 'Partner account context is missing active membership, portal, or single-account scoping';
   end if;
 
-  select pg_get_functiondef('public.partner_ad_request(uuid,text,text,timestamp with time zone,timestamp with time zone,jsonb,text)'::regprocedure)
+  select regexp_replace(lower(pg_get_functiondef('public.partner_ad_request(uuid,text,text,timestamp with time zone,timestamp with time zone,jsonb,text)'::regprocedure)), '\\s+', '', 'g')
     into v_ad_request;
-  if v_ad_request not ilike '%current_partner_account_id()%'
-     or v_ad_request not ilike '%current_partner_opportunity_role()%'
-     or v_ad_request not ilike '%owner%manager%' then
+  if position('current_partner_account_id()' in v_ad_request)=0
+     or position('current_partner_opportunity_role()' in v_ad_request)=0
+     or position('in(''owner'',''manager'')' in v_ad_request)=0 then
     raise exception 'Partner ad request is missing account or role scoping';
   end if;
 
-  select pg_get_functiondef('public.admin_issue_partner_ad_payment(uuid,text,numeric)'::regprocedure)
+  select regexp_replace(lower(pg_get_functiondef('public.admin_issue_partner_ad_payment(uuid,text,numeric)'::regprocedure)), '\\s+', '', 'g')
     into v_payment_issue;
-  if v_payment_issue not ilike '%pm.role=''super_admin''%'
-     or v_payment_issue not ilike '%for update%'
-     or v_payment_issue not ilike '%balance_credits=balance_credits-v_credits%'
-     or v_payment_issue not ilike '%credit_transactions%' then
+  if position('pm.role=''super_admin''' in v_payment_issue)=0
+     or position('forupdate' in v_payment_issue)=0
+     or position('balance_credits=balance_credits-v_credits' in v_payment_issue)=0
+     or position('insertintopublic.credit_transactions' in v_payment_issue)=0 then
     raise exception 'Partner ad payment issue is missing Super Admin, wallet lock, debit, or ledger controls';
   end if;
 end;
