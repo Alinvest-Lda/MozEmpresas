@@ -61,3 +61,29 @@ No callback listener is currently enabled. Until the provider confirms callback 
 ## Scope of this intervention
 
 Changes were made on GitHub `main` and in the connected Supabase database only. No Vercel configuration, deployment, or live Production call was performed. No real or Sandbox charge has yet been executed from this session.
+
+
+## B8 update — callback receipt and settlement boundary (16 December 2026)
+
+- Deployed Supabase Edge Function `mpesa-c2b-callback` with JWT verification disabled only because it is the provider's inbound callback endpoint. It validates body size and required fields, correlates the ThirdPartyReference to a pending M-Pesa payment, and records the callback through a service-role-only RPC.
+- The supplied portal guide does not define callback request authentication/signatures. Therefore callback receipt is **not** trusted as proof of payment and cannot settle any financial record by itself.
+- The callback response echoes `output_OriginalConversationID`, `output_ResponseCode=0`, `output_ResponseDesc`, and `output_ThirdPartyConversationID` as documented.
+- Duplicate deliveries are idempotently counted by provider TransactionID. Conflicting reuse of a TransactionID is rejected.
+- Payment reconciliation now uses the callback TransactionID as a Query Transaction Status candidate, verifies ThirdPartyReference and ConversationID against the authenticated provider response, and invokes the existing service-order settlement RPC only when status is `Completed`, response code is `INS-0`, and a provider TransactionID is available.
+- C2B immediate `output_TransactionID` is now persisted where returned.
+- Callback events are marked reconciled only after the settlement RPC succeeds.
+- The callback endpoint does not accept user credentials, raw payment amounts, or client-selected settlement destinations.
+
+## Current live configuration state
+
+The connected Supabase project currently has **no** row in `private.mpesa_gateway_config`, no M-Pesa API Key/Public Key entries in Vault under the MozEmpresas secret names, and no Sandbox test run. The Edge Function `mpesa-sandbox-test` is active; `mpesa-c2b-callback` is also active.
+
+The existing Vercel `MPESA_*` variables are scoped to **Production**. They are not copied into the Sandbox Vault because the provider guide explicitly requires separate credentials for Sandbox and Production. The API Key and Public Key in the archived pasted portal documentation are sample credentials from developer material, not verified account-specific Sandbox credentials; they must not be configured as ALINVEST credentials.
+
+Remaining external prerequisites:
+1. Enter the actual Sandbox API Key (32 characters) and matching RSA-4096 X.509 Public Key into the Super Admin M-Pesa configuration page. The page writes them to Supabase Vault and never returns them to the browser.
+2. Confirm the account-specific Sandbox Service Provider Code and an enabled Sandbox MSISDN. Do not treat example values `171717` or `258843330333` as merchant-owned credentials.
+3. Register the deployed callback URL in the Vodacom Developer Portal only after the provider confirms the callback sender/authentication model and account mode.
+4. Run the one-time Sandbox test and verify callback plus Query Transaction Status; test cancelled, expired, insufficient-balance, duplicate-reference and timeout outcomes.
+
+No Production credentials were changed, no real payment was sent, and no Vercel deployment was made.
