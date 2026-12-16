@@ -4,13 +4,14 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getSiteUrl } from "@/lib/security/site-url";
+import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from "@/lib/security/password";
 
 export type RecoveryState = { error?: string; success?: string };
 
 const emailSchema = z.object({ email: z.string().trim().email() });
 const passwordSchema = z.object({
-  password: z.string().min(8).max(128),
-  confirmPassword: z.string().min(8).max(128),
+  password: z.string().refine(isStrongPassword, PASSWORD_POLICY_MESSAGE),
+  confirmPassword: z.string().refine(isStrongPassword, PASSWORD_POLICY_MESSAGE),
 });
 
 export async function requestPasswordReset(
@@ -54,7 +55,7 @@ export async function setRecoveredPassword(
   });
 
   if (!parsed.success || parsed.data.password !== parsed.data.confirmPassword) {
-    return { error: "As passwords devem ter pelo menos 8 caracteres e ser iguais." };
+    return { error: `As passwords devem cumprir os requisitos de segurança e ser iguais. ${PASSWORD_POLICY_MESSAGE}` };
   }
 
   const supabase = await createClient();
