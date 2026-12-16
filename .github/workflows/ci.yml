@@ -129,9 +129,13 @@ jobs:
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-commerce-rls-recursion.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216220000_break_commerce_order_rls_recursion.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-commerce-rls-recursion.sql
+          # Roll back the isolated fixture before the marketplace integration setup.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -c "begin" \
+            -f scripts/ci/setup-commerce-rls-recursion.sql \
+            -f supabase/migrations/20261216194446_break_commerce_order_rls_recursion.sql \
+            -f scripts/ci/verify-commerce-rls-recursion.sql \
+            -c "rollback"
 
       - name: Verify marketplace RLS, service requests and notifications on isolated PostgreSQL
         env:
