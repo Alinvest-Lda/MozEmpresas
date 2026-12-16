@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { deleteListingAttachment, updateListing, updateListingStatus } from "@/lib/commerce/actions";
 import { ListingEditForm } from "@/components/listing-edit-form";
 import { listingTransitions } from "@/lib/commerce/state-machine";
+import { createSignedStorageUrlMap } from "@/lib/storage/signed-attachments";
 
 export default async function ManageListingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ status?: string }> }) {
   const { id } = await params;
@@ -54,10 +55,11 @@ export default async function ManageListingPage({ params, searchParams }: { para
     .eq("listing_id", id)
     .order("created_at", { ascending: true });
 
-  const attachmentRows = (attachments ?? []).map((attachment) => ({
-    ...attachment,
-    url: supabase.storage.from("listing-media").getPublicUrl(attachment.storage_path).data.publicUrl,
-  }));
+  const signedUrls = await createSignedStorageUrlMap(supabase, "listing-media", (attachments ?? []).map((attachment) => attachment.storage_path));
+  const attachmentRows = (attachments ?? []).flatMap((attachment) => {
+    const url = signedUrls.get(attachment.storage_path);
+    return url ? [{ ...attachment, url }] : [];
+  });
 
   return (
     <main className="dashboard-main">
