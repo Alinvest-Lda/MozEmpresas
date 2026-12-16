@@ -50,6 +50,18 @@ end
 $forbidden$;
 reset role;
 
+-- An authorised business admin may also create invitations.
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
+select set_config('request.jwt.claim.email','admin@example.test',true);
+set local role authenticated;
+select public.create_business_invitation(
+ '20000000-0000-4000-8000-000000000001',
+ 'admin-invitee@example.test',
+ 'viewer',
+ repeat('e',64)
+);
+reset role;
+
 -- Invitee email mismatch must not create membership or consume the invite.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 select set_config('request.jwt.claim.email','wrong@example.test',true);
