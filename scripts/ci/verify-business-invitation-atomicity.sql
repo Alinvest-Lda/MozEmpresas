@@ -50,6 +50,44 @@ end
 $forbidden$;
 reset role;
 
+-- Suspended normal accounts and partner accounts cannot use the invitation RPCs directly.
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000006',true);
+select set_config('request.jwt.claim.email','suspended@example.test',true);
+set local role authenticated;
+do $suspended$
+begin
+  begin
+    perform public.create_business_invitation(
+      '20000000-0000-4000-8000-000000000001',
+      'suspended-invite@example.test',
+      'member',
+      repeat('f',64)
+    );
+    raise exception 'expected suspended account rejection';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'ACCOUNT_NOT_ELIGIBLE' then raise; end if;
+  end;
+end
+$suspended$;
+reset role;
+
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000007',true);
+select set_config('request.jwt.claim.email','partner@example.test',true);
+select set_config('request.jwt.claim.partner','true',true);
+set local role authenticated;
+do $partner$
+begin
+  begin
+    perform public.accept_business_invitation(repeat('a',64));
+    raise exception 'expected partner account rejection';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'ACCOUNT_NOT_ELIGIBLE' then raise; end if;
+  end;
+end
+$partner$;
+reset role;
+select set_config('request.jwt.claim.partner','false',true);
+
 -- An authorised business admin may also create invitations.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
 select set_config('request.jwt.claim.email','admin@example.test',true);
