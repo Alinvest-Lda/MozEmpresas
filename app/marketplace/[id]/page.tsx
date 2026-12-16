@@ -5,6 +5,7 @@ import { FavoriteButton } from "@/components/save-to-mozempresas";
 import { TrackedLink, TrackPageView } from "@/components/platform-tracking";
 import { createClient } from "@/lib/supabase/server";
 import { createOrder } from "@/lib/commerce/actions";
+import { createSignedStorageUrlMap } from "@/lib/storage/signed-attachments";
 
 export async function generateMetadata({params}:{params:Promise<{id:string}>}):Promise<Metadata>{
   const {id}=await params;
@@ -40,7 +41,11 @@ export default async function ListingPage({params}:{params:Promise<{id:string}>}
   const {data:item}=await supabase.from("listings").select("id,title,slug,description,type,status,price,currency,location,business_id,created_at").eq("id",id).eq("status","PUBLISHED").maybeSingle();
   if(!item) notFound();
   const { data: attachments } = await supabase.from("listing_attachments").select("id,file_name,mime_type,size_bytes,kind,storage_path,created_at").eq("listing_id", id).order("created_at", { ascending: true });
-  const media = (attachments ?? []).map((file) => ({ ...file, url: supabase.storage.from("listing-media").getPublicUrl(file.storage_path).data.publicUrl }));
+  const signedUrls = await createSignedStorageUrlMap(supabase, "listing-media", (attachments ?? []).map((file) => file.storage_path));
+  const media = (attachments ?? []).flatMap((file) => {
+    const url = signedUrls.get(file.storage_path);
+    return url ? [{ ...file, url }] : [];
+  });
   let business=null;
   if(item.business_id){const {data}=await supabase.from("businesses").select("id,name,slug,location,phone,email,website").eq("id",item.business_id).maybeSingle();business=data;}
   return <main className="page"><TrackPageView entityType="listing" entityId={item.id} source="marketplace_detail"/><div className="container">
