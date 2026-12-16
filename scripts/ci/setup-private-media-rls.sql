@@ -229,3 +229,41 @@ create policy "ci publication attachments owner partner admin read"
 
 grant select on public.listings, public.business_members, public.opportunities,
   public.listing_attachments, public.publication_attachments to anon, authenticated;
+
+
+-- Mirror the production owner-folder upload/delete policies for both buckets.
+create or replace function storage.foldername(name text)
+returns text[] language sql immutable strict
+as $$
+  select (string_to_array(name, '/'))[1:greatest(array_length(string_to_array(name, '/'), 1) - 1, 0)]
+$$;
+
+create policy "listing media owners can upload"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'listing-media'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+create policy "listing media owners can delete"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'listing-media'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+create policy "publication media owners can upload"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'publication-media'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+create policy "publication media owners can delete"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'publication-media'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+grant insert, delete on storage.objects to authenticated;
