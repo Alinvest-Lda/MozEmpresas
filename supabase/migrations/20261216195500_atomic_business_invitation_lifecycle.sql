@@ -159,6 +159,7 @@ revoke update (accepted_at) on table public.business_invitations from public, an
 
 drop policy if exists business_invitations_admin_insert on public.business_invitations;
 drop policy if exists business_invitations_invitee_accept on public.business_invitations;
+drop policy if exists business_invitations_invitee_read on public.business_invitations;
 drop policy if exists business_invitations_manage on public.business_invitations;
 create policy business_invitations_owner_read
 on public.business_invitations
