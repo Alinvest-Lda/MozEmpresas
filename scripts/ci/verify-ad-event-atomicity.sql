@@ -42,10 +42,19 @@ begin
     if sqlerrm not like '%AD_CAMPAIGN_NOT_ELIGIBLE%' then raise; end if;
   end;
 
-  -- Partner campaign uses its own surface field and is independently eligible.
+  -- Partner Marketplace/EXCLUSIVE is a valid canonical pair.
   v:=public.record_ad_delivery_event_f370('visitor-000000000005',null,'partner','78100000-0000-4000-8000-000000000001','MARKETPLACE','EXCLUSIVE','IMPRESSION','{}');
   if v is distinct from true then raise exception 'Eligible partner impression was not recorded'; end if;
-
+  begin
+    perform public.record_ad_delivery_event_f370('visitor-000000000006',null,'partner','78100000-0000-4000-8000-000000000002','DIRECTORY','EXCLUSIVE','IMPRESSION','{}');
+    raise exception 'Non-canonical partner surface/slot pair unexpectedly accepted';
+  exception when check_violation then
+    if sqlerrm not like '%AD_CAMPAIGN_NOT_ELIGIBLE%' then raise; end if;
+  end;
+  select count(*) into v_count from public.get_ad_decision('visitor-000000000007',null,'DIRECTORY','EXCLUSIVE','{}');
+  if v_count<>0 then raise exception 'Decision RPC returned an invalid DIRECTORY/EXCLUSIVE placement'; end if;
+  select count(*) into v_count from public.get_ad_decision('visitor-000000000008',null,'MARKETPLACE','EXCLUSIVE','{}');
+  if v_count<>1 then raise exception 'Decision RPC rejected a valid MARKETPLACE/EXCLUSIVE partner placement'; end if;
   select count(*) into v_count from public.ad_delivery_events;
   if v_count<>3 then raise exception 'Unexpected persisted event count: %',v_count; end if;
 end

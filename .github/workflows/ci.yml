@@ -365,6 +365,40 @@ jobs:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-service-request-history.sql
 
+  advertising-notification-hardening:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Setup advertising notification fixture
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-advertising-notification-hardening.sql
+      - name: Apply idempotent M-Pesa and status notification migrations
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261127180000_f413_nonblocking_business_mpesa_notifications.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261127181000_f414_nonblocking_ad_status_notifications.sql
+      - name: Verify notification failure does not roll back status changes
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-advertising-notification-hardening.sql
+
   advertising-lifecycle:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -462,6 +496,7 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261126110000_f370_atomic_ad_delivery_event_deduplication.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261127125000_f378_atomic_ad_event_eligibility.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261127177000_f410_enforce_delivery_surface_slot_pairs.sql
       - name: Verify eligibility, impression-before-click and deduplication
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
