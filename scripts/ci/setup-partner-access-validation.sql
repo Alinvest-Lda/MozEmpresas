@@ -11,6 +11,11 @@ create table private.partner_access_grants (
   id uuid primary key default gen_random_uuid(),
   email text not null,
   token_hash text not null unique,
-  expires_at timestamptz not null,
-  status text not null
+  status text not null default 'PENDING',
+  created_by uuid not null,
+  accepted_user_id uuid,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default (now() + interval '7 days'),
+  accepted_at timestamptz,
+  account_id uuid
 );
