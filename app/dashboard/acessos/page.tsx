@@ -35,7 +35,7 @@ export default async function AcessosPage({searchParams}:{searchParams?:Promise<
   };
   const inviteFeedback: Record<string, { kind: "success" | "warning" | "error"; message: string }> = {
     accepted: { kind: "success", message: "Convite aceite. A empresa já está associada à sua conta." },
-    "accepted-audit-warning": { kind: "warning", message: "Convite aceite, mas não foi possível registar o evento na auditoria." },
+    "already-member": { kind: "warning", message: "A sua conta já tem acesso a esta empresa. O convite não foi consumido." },
     invalid: { kind: "error", message: "Este convite é inválido, expirou ou não corresponde ao email da conta autenticada." },
     error: { kind: "error", message: "Não foi possível concluir a aceitação do convite. Verifique o acesso antes de tentar novamente." },
   };
