@@ -86,7 +86,7 @@ select set_config('request.jwt.claim.partner_opportunity_role','',false);
 set role authenticated;
 select public.assert_storage_visible('listing-media',4);
 select public.assert_storage_visible('publication-media',5);
-select public.assert_attachment_metadata_visible('listing_attachments',1);
+select public.assert_attachment_metadata_visible('listing_attachments',4);
 select public.assert_attachment_metadata_visible('publication_attachments',5);
 reset role;
 
