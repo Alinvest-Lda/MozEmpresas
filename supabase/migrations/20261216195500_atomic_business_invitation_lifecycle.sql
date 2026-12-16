@@ -21,6 +21,13 @@ begin
   if v_actor is null then
     raise exception 'AUTHENTICATION_REQUIRED' using errcode = '42501';
   end if;
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = v_actor and coalesce(p.account_status, 'ACTIVE') = 'ACTIVE'
+  ) or public.is_partner_account() then
+    raise exception 'ACCOUNT_NOT_ELIGIBLE' using errcode = '42501';
+  end if;
+
   if p_business_id is null
      or v_email = ''
      or v_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
@@ -87,6 +94,13 @@ begin
   if v_actor is null or v_email = '' then
     raise exception 'AUTHENTICATION_REQUIRED' using errcode = '42501';
   end if;
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = v_actor and coalesce(p.account_status, 'ACTIVE') = 'ACTIVE'
+  ) or public.is_partner_account() then
+    raise exception 'ACCOUNT_NOT_ELIGIBLE' using errcode = '42501';
+  end if;
+
   if p_token_hash is null or p_token_hash !~ '^[a-f0-9]{64}$' then
     raise exception 'INVALID_OR_EXPIRED_BUSINESS_INVITATION' using errcode = '22023';
   end if;
