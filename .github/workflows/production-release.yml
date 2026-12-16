@@ -29,6 +29,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Require protected main before any production release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/branches/main" > branch.json
+          python - <<'PY'
+          import json, sys
+          with open("branch.json", encoding="utf-8") as f:
+              branch = json.load(f)
+          if branch.get("protected") is not True:
+              print("::error::Production release blocked: main is not protected by GitHub branch protection/rulesets.")
+              sys.exit(1)
+          print("Verified: main is protected.")
+          PY
+
       - name: Verify the exact commit has a successful CI run
         env:
           GH_TOKEN: ${{ github.token }}
