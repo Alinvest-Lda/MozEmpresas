@@ -13,8 +13,8 @@ grant execute on function public.assert_storage_visible(text, integer) to anon, 
 
 -- Anonymous: only published resources are visible.
 select set_config('request.jwt.claim.sub','',false);
-set_config('request.jwt.claim.partner_account_id','',false);
-set_config('request.jwt.claim.partner_opportunity_role','',false);
+select set_config('request.jwt.claim.partner_account_id','',false);
+select set_config('request.jwt.claim.partner_opportunity_role','',false);
 set role anon;
 select public.assert_storage_visible('listing-media',1);
 select public.assert_storage_visible('publication-media',1);
