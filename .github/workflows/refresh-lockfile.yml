@@ -58,6 +58,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          git fetch origin main
+          git rebase origin/main
           git add package-lock.json
           git diff --cached --quiet && {
             echo "No package-lock.json changes to commit."
