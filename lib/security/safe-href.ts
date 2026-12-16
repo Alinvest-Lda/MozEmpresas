@@ -8,3 +8,8 @@ export function isSafeHref(value: unknown): value is string {
   } catch { return false; }
 }
 export function safeHref(value: unknown): string | null { return isSafeHref(value) ? value : null; }
+
+/** Require HTTPS for documents and externally hosted proof files. */
+export function isSafeHttpsHref(value: unknown): value is string {
+  return isSafeHref(value) && new URL(value).protocol === "https:";
+}
