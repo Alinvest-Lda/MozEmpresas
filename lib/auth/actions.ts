@@ -6,12 +6,14 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { safeInternalRedirect } from "@/lib/security/redirect";
 import { getSiteUrl } from "@/lib/security/site-url";
+import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from "@/lib/security/password";
 
 const credentialsSchema = z.object({
   email: z.string().trim().email(),
   password: z.string().min(8).max(128),
 });
 const registrationSchema = credentialsSchema.extend({
+  password: z.string().refine(isStrongPassword, PASSWORD_POLICY_MESSAGE),
   fullName: z.string().trim().min(2).max(120),
 });
 export type AuthState = { error?: string };
@@ -153,7 +155,7 @@ export async function signUp(_state: AuthState, formData: FormData): Promise<Aut
   });
 
   if (!parsed.success) {
-    return { error: "Preencha o nome, um email válido e uma password com pelo menos 8 caracteres." };
+    return { error: `Preencha o nome, um email válido e uma password válida. ${PASSWORD_POLICY_MESSAGE}` };
   }
 
   let supabase;
