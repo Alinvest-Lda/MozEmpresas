@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PublicAd } from "@/components/public-ad";
 import { SaveSearchButton } from "@/components/save-to-mozempresas";
+import { createSignedStorageUrlMap } from "@/lib/storage/signed-attachments";
 
 const types = [["PRODUCT", "Produtos"], ["SERVICE", "Serviços"]] as const;
 
@@ -106,9 +107,11 @@ export default async function Marketplace({
       const attachmentIds = listings.map((item) => item.id);
       if (attachmentIds.length) {
         const { data: attachments } = await supabase.from("listing_attachments").select("listing_id,storage_path,kind,created_at").in("listing_id", attachmentIds).eq("kind", "IMAGE").order("created_at", { ascending: true });
+        const signedUrls = await createSignedStorageUrlMap(supabase, "listing-media", (attachments ?? []).map((attachment) => attachment.storage_path));
         const firstImage = new Map<string, string>();
         for (const attachment of attachments ?? []) {
-          if (!firstImage.has(attachment.listing_id)) firstImage.set(attachment.listing_id, supabase.storage.from("listing-media").getPublicUrl(attachment.storage_path).data.publicUrl);
+          const signedUrl = signedUrls.get(attachment.storage_path);
+          if (signedUrl && !firstImage.has(attachment.listing_id)) firstImage.set(attachment.listing_id, signedUrl);
         }
         listings = listings.map((item) => ({ ...item, image_url: firstImage.get(item.id) ?? null }));
       }
