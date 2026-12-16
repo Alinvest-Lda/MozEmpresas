@@ -4,6 +4,11 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "17 6 * * *"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/branch-protection-guard.yml"
+      - ".github/workflows/production-release.yml"
   push:
     branches: [main]
     paths:
@@ -12,6 +17,7 @@ on:
 
 permissions:
   contents: read
+  administration: read
 
 jobs:
   verify-main-protection:
@@ -19,23 +25,65 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Fail if main is not protected
+      - name: Verify active default-branch ruleset and required checks
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/${GITHUB_REPOSITORY}/branches/main" > branch.json
+          gh api "repos/${GITHUB_REPOSITORY}/rulesets?per_page=100" > rulesets.json
           python - <<'PY'
           import json, sys
-          with open("branch.json", encoding="utf-8") as f:
-              branch = json.load(f)
-          if branch.get("protected") is not True:
-              print("::error::main is not protected. Configure required pull requests, at least one approval, required CI checks, and enforce rules for administrators.")
-              sys.exit(1)
-          protection = branch.get("protection", {})
-          checks = protection.get("required_status_checks") or {}
-          if not checks.get("strict") or not checks.get("contexts"):
-              print("::error::main has no strict required status checks configured.")
-              sys.exit(1)
-          print("main protection is enabled with strict required status checks.")
+
+          expected_checks = {
+              "CI / validate",
+              "CI / migration-hardening",
+              "CI / advertising-lifecycle",
+              "CI / advertising-bank-transfer-lifecycle",
+              "CI / advertising-event-atomicity",
+          }
+
+          with open("rulesets.json", encoding="utf-8") as f:
+              rulesets = json.load(f)
+
+          ruleset = next(
+              (item for item in rulesets if item.get("name") == "mozempresas"),
+              None,
+          )
+          if ruleset is None:
+              sys.exit("::error::Required ruleset 'mozempresas' was not found.")
+
+          if ruleset.get("enforcement") != "active":
+              sys.exit("::error::The mozempresas ruleset is not active.")
+
+          conditions = ruleset.get("conditions", {}).get("ref_name", {})
+          includes = conditions.get("include", [])
+          excludes = conditions.get("exclude", [])
+          if "~DEFAULT_BRANCH" not in includes or excludes:
+              sys.exit("::error::The ruleset does not exclusively target the default branch.")
+
+          rules = {rule.get("type"): rule.get("parameters", {}) for rule in ruleset.get("rules", [])}
+          pr = rules.get("pull_request")
+          if not pr or pr.get("required_approving_review_count", 0) < 1:
+              sys.exit("::error::At least one pull request approval is required.")
+
+          status = rules.get("required_status_checks")
+          if not status or status.get("strict_required_status_checks_policy") is not True:
+              sys.exit("::error::Strict required status checks are not enabled.")
+
+          actual_checks = {
+              item.get("context")
+              for item in status.get("required_status_checks", [])
+              if item.get("context")
+          }
+          missing = expected_checks - actual_checks
+          if missing:
+              sys.exit("::error::Missing required checks: " + ", ".join(sorted(missing)))
+
+          if "deletion" not in rules or "non_fast_forward" not in rules:
+              sys.exit("::error::Deletion and force-push protections must remain enabled.")
+
+          if ruleset.get("bypass_actors"):
+              sys.exit("::error::Unexpected bypass actors are configured.")
+
+          print("Verified: active default-branch ruleset, PR approval, strict five-job CI, deletion and force-push protections, and empty bypass list.")
           PY
