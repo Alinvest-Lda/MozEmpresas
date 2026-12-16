@@ -38,7 +38,7 @@ jobs:
         with:
           node-version: 22
       - name: Install and validate dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Dependency audit
         run: npm audit --audit-level=high
       - name: Unit tests
