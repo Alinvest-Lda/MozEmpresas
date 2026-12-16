@@ -255,8 +255,12 @@ export async function reconcileMpesaServicePayment(formData: FormData) {
     const transactionStatus = response.output_ResponseTransactionStatus;
     const validStatuses = new Set(["Completed", "Cancelled", "Expired", "N/A"]);
     const providerTransactionId = callbackTransactionId || response.output_TransactionID || visiblePayment.provider_transaction_id;
+    const callbackConversationMatches = !callback
+      || typeof callback.original_conversation_id !== "string"
+      || callback.original_conversation_id === response.output_ConversationID;
     if (returnedReference === visiblePayment.mpesa_third_party_reference
         && response.output_ConversationID
+        && callbackConversationMatches
         && (!visiblePayment.mpesa_conversation_id || visiblePayment.mpesa_conversation_id === response.output_ConversationID)
         && transactionStatus && validStatuses.has(transactionStatus)) {
       await privileged.rpc("record_mpesa_platform_service_status", {
