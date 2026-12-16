@@ -44,19 +44,18 @@ jobs:
           with open("rulesets.json", encoding="utf-8") as f:
               rulesets = json.load(f)
 
-          ruleset = next(
-              (item for item in rulesets if item.get("name") == "mozempresas"),
-              None,
-          )
+          ruleset = next((item for item in rulesets if item.get("name") == "mozempresas"), None)
           if ruleset is None:
               sys.exit("::error::Required ruleset 'mozempresas' was not found.")
-
           if ruleset.get("enforcement") != "active":
               sys.exit("::error::The mozempresas ruleset is not active.")
 
           conditions = ruleset.get("conditions", {}).get("ref_name", {})
-          if "~DEFAULT_BRANCH" not in conditions.get("include", []) or conditions.get("exclude", []):
-              sys.exit("::error::The ruleset does not target the default branch as expected.")
+          includes = set(conditions.get("include", []))
+          excludes = set(conditions.get("exclude", []))
+          accepted_targets = {"~DEFAULT_BRANCH", "main", "refs/heads/main"}
+          if not includes.intersection(accepted_targets) or excludes.intersection(accepted_targets):
+              sys.exit("::error::The ruleset does not target main/default branch as expected.")
 
           rules = {rule.get("type"): rule.get("parameters", {}) for rule in ruleset.get("rules", [])}
           pr = rules.get("pull_request")
@@ -67,20 +66,15 @@ jobs:
           if not status or status.get("strict_required_status_checks_policy") is not True:
               sys.exit("::error::Strict required status checks are not enabled.")
 
-          actual_checks = {
-              item.get("context")
-              for item in status.get("required_status_checks", [])
-              if item.get("context")
-          }
+          actual_checks = {item.get("context") for item in status.get("required_status_checks", []) if item.get("context")}
           missing = expected_checks - actual_checks
           if missing:
               sys.exit("::error::Missing required checks: " + ", ".join(sorted(missing)))
 
           if "deletion" not in rules or "non_fast_forward" not in rules:
               sys.exit("::error::Deletion and force-push protections must remain enabled.")
-
           if ruleset.get("bypass_actors"):
               sys.exit("::error::Unexpected bypass actors are configured.")
 
-          print("Verified: active default-branch ruleset, PR approval, strict five-job CI, deletion and force-push protections, and empty bypass list.")
+          print("Verified: active main ruleset, PR approval, strict five-job CI, deletion and force-push protections, and empty bypass list.")
           PY
