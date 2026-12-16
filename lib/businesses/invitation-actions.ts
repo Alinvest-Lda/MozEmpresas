@@ -55,16 +55,6 @@ export async function inviteBusinessMember(_state: { error?: string; success?: b
     invited_by: user.id, token_hash: tokenHash,
   });
   if (error) return { error: "Não foi possível criar o convite." };
-  const { error: auditError } = await supabase.from("access_audit_log").insert({
-    business_id: business.id,
-    actor_user_id: user.id,
-    target_user_id: null,
-    action: "INVITE_SENT",
-    role_from: null,
-    role_to: parsed.data.role,
-    metadata: { email: normalizedEmail },
-  });
-
   revalidatePath("/dashboard/acessos");
   const requestHeaders = await headers();
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || requestHeaders.get("origin");
@@ -72,6 +62,5 @@ export async function inviteBusinessMember(_state: { error?: string; success?: b
   return {
     success: true,
     invitePath: baseUrl ? new URL(invitePath, baseUrl).toString() : invitePath,
-    warning: auditError ? "O convite foi criado, mas não foi possível registar o evento na auditoria." : undefined,
   };
 }
