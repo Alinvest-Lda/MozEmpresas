@@ -1,5 +1,6 @@
 "use server";
 
+import { isSafeHttpsHref } from "@/lib/security/safe-href";
 import { createHash, randomUUID } from "node:crypto";
 import { sendPartnerReportEmail as deliverPartnerReportEmail } from "@/lib/email/resend";
 
@@ -202,7 +203,7 @@ export async function recordPartnerBankTransfer(formData: FormData) {
   const parsed=z.object({account_id:uuid,contract_id:z.string().optional(),engagement_id:z.string().optional(),campaign_id:z.string().optional(),
     document_id:z.string().optional(),amount_mzn:z.coerce.number().positive().max(100000000000),
     reference:z.string().min(3).max(180),bank_name:z.string().max(120).optional(),
-    payer_name:z.string().max(180).optional(),transfer_date:z.string().optional(),proof_url:z.string().url().optional().or(z.literal(""))})
+    payer_name:z.string().max(180).optional(),transfer_date:z.string().optional(),proof_url:z.string().refine(value => !value || isSafeHttpsHref(value), "URL HTTPS inválido.").optional().or(z.literal(""))})
     .safeParse({account_id:value(formData,"account_id"),contract_id:value(formData,"contract_id") || undefined,
       engagement_id:value(formData,"engagement_id") || undefined,campaign_id:value(formData,"campaign_id") || undefined,document_id:value(formData,"document_id") || undefined,
       amount_mzn:value(formData,"amount_mzn"),reference:value(formData,"reference"),bank_name:value(formData,"bank_name") || undefined,
@@ -267,7 +268,7 @@ export async function createPartnerContact(formData: FormData) {
 }
 
 export async function createPartnerReportDelivery(formData: FormData) {
- const parsed=z.object({account_id:uuid,contract_id:z.string().optional(),engagement_id:z.string().optional(),campaign_id:z.string().optional(),title:z.string().min(2).max(180),report_type:z.enum(["PERFORMANCE","FINANCIAL","MARKET_INTELLIGENCE","CAMPAIGN","EXECUTIVE","OTHER"]),period_start:z.string().optional(),period_end:z.string().optional(),storage_path:z.string().max(500).optional(),external_url:z.string().url().optional().or(z.literal("")),recipient_emails:z.string().max(2000).optional(),delivery_channel:z.enum(["EMAIL","PORTAL","MEETING","SHARED_LINK","OTHER"])}).safeParse({account_id:value(formData,"account_id"),contract_id:value(formData,"contract_id")||undefined,engagement_id:value(formData,"engagement_id")||undefined,campaign_id:value(formData,"campaign_id")||undefined,title:value(formData,"title"),report_type:value(formData,"report_type"),period_start:value(formData,"period_start")||undefined,period_end:value(formData,"period_end")||undefined,storage_path:value(formData,"storage_path")||undefined,external_url:value(formData,"external_url"),recipient_emails:value(formData,"recipient_emails")||undefined,delivery_channel:value(formData,"delivery_channel")});
+ const parsed=z.object({account_id:uuid,contract_id:z.string().optional(),engagement_id:z.string().optional(),campaign_id:z.string().optional(),title:z.string().min(2).max(180),report_type:z.enum(["PERFORMANCE","FINANCIAL","MARKET_INTELLIGENCE","CAMPAIGN","EXECUTIVE","OTHER"]),period_start:z.string().optional(),period_end:z.string().optional(),storage_path:z.string().max(500).optional(),external_url:z.string().refine(value => !value || isSafeHttpsHref(value), "URL HTTPS inválido.").optional().or(z.literal("")),recipient_emails:z.string().max(2000).optional(),delivery_channel:z.enum(["EMAIL","PORTAL","MEETING","SHARED_LINK","OTHER"])}).safeParse({account_id:value(formData,"account_id"),contract_id:value(formData,"contract_id")||undefined,engagement_id:value(formData,"engagement_id")||undefined,campaign_id:value(formData,"campaign_id")||undefined,title:value(formData,"title"),report_type:value(formData,"report_type"),period_start:value(formData,"period_start")||undefined,period_end:value(formData,"period_end")||undefined,storage_path:value(formData,"storage_path")||undefined,external_url:value(formData,"external_url"),recipient_emails:value(formData,"recipient_emails")||undefined,delivery_channel:value(formData,"delivery_channel")});
  if(!parsed.success || [parsed.data.contract_id,parsed.data.engagement_id,parsed.data.campaign_id].some(x=>x&&!uuid.safeParse(x).success) ||
    (parsed.data.period_start&&!validCalendarDate(parsed.data.period_start)) || (parsed.data.period_end&&!validCalendarDate(parsed.data.period_end)) ||
    (parsed.data.period_start&&parsed.data.period_end&&parsed.data.period_end<parsed.data.period_start)) redirect("/dashboard/admin/parceiros/gestao?error=report");
