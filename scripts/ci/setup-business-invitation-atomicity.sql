@@ -19,6 +19,15 @@ create or replace function auth.jwt() returns jsonb
 language sql stable
 as $$ select jsonb_build_object('email', nullif(current_setting('request.jwt.claim.email', true),'')) $$;
 
+create table public.profiles (
+  id uuid primary key,
+  user_type text not null default 'empresa',
+  account_status text
+);
+create or replace function public.is_partner_account() returns boolean
+language sql stable
+as $ select coalesce(nullif(current_setting('request.jwt.claim.partner', true),''),'false')::boolean $;
+
 create table public.businesses (
   id uuid primary key,
   owner_id uuid not null,
@@ -76,6 +85,8 @@ alter table public.businesses enable row level security;
 alter table public.access_audit_log enable row level security;
 
 grant usage on schema public,auth to authenticated;
+grant execute on function public.is_partner_account() to authenticated;
+grant select on public.profiles to authenticated;
 grant execute on function auth.uid(),auth.jwt() to authenticated;
 grant select,insert,update on public.business_invitations to authenticated;
 grant select,insert on public.business_members to authenticated;
@@ -98,6 +109,15 @@ create policy members_insert_self on public.business_members
 for insert to authenticated with check (user_id=(select auth.uid()));
 create policy access_audit_log_insert on public.access_audit_log
 for insert to authenticated with check (actor_user_id=(select auth.uid()));
+
+insert into public.profiles(id,user_type,account_status) values
+ ('10000000-0000-4000-8000-000000000001','empresa','ACTIVE'),
+ ('10000000-0000-4000-8000-000000000002','empresa','ACTIVE'),
+ ('10000000-0000-4000-8000-000000000003','empresa','ACTIVE'),
+ ('10000000-0000-4000-8000-000000000004','empresa','ACTIVE'),
+ ('10000000-0000-4000-8000-000000000005','empresa','ACTIVE'),
+ ('10000000-0000-4000-8000-000000000006','empresa','SUSPENDED'),
+ ('10000000-0000-4000-8000-000000000007','parceiro','ACTIVE');
 
 insert into public.businesses(id,owner_id,name,archived_at) values
  ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','Empresa Activa',null),
