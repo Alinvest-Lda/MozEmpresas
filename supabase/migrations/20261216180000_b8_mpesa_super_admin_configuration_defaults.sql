@@ -47,7 +47,32 @@ begin
  if coalesce((p_config->>'c2b_port')::integer,0) not between 1 and 65535 or coalesce((p_config->>'status_port')::integer,0) not between 1 and 65535 then raise exception 'INVALID_API_PORT'; end if;
  if coalesce((p_config->>'timeout_ms')::integer,15000) not between 3000 and 60000 then raise exception 'INVALID_TIMEOUT'; end if;
  if nullif(p_config->>'response_url','') is not null and (p_config->>'response_url') !~ '^https://' then raise exception 'RESPONSE_URL_REQUIRES_HTTPS'; end if;
- if nullif(p_config->>'sandbox_test_msisdn','') is not null and (p_config->>'sandbox_test_msisdn') !~ '^2588[2-9][0-9]{7}$' then raise exception 'INVALID_TEST_MSISDN'; end if;
+ if nullif(p_config->>'sandbox_test_msisdn','') is not null and (p_config->>'sandbox_test_msisdn') !~ '^2588[2-9][0-9]{7}
+ if coalesce((p_config->>'sandbox_test_amount')::numeric,500)<=0 then raise exception 'INVALID_TEST_AMOUNT'; end if;
+ if p_api_key is not null and p_api_key<>'' and length(p_api_key)<>32 then raise exception 'INVALID_MPESA_API_KEY_LENGTH'; end if;
+ if p_public_key is not null and p_public_key<>'' and length(regexp_replace(p_public_key,'\\s','','g'))<100 then raise exception 'INVALID_MPESA_PUBLIC_KEY'; end if;
+ select * into v_old from private.mpesa_gateway_config where singleton=true for update;
+ v_api_id:=v_old.api_key_secret_id; v_public_id:=v_old.public_key_secret_id;
+ if p_api_key is not null and p_api_key<>'' then
+  if v_api_id is null then v_api_id:=vault.create_secret(p_api_key,'mozempresas_mpesa_api_key','M-Pesa API Key; secret, never return to clients');
+  else perform vault.update_secret(v_api_id,p_api_key,'mozempresas_mpesa_api_key','M-Pesa API Key; secret, never return to clients'); end if;
+  v_fields:=array_append(v_fields,'api_key');
+ end if;
+ if p_public_key is not null and p_public_key<>'' then
+  if v_public_id is null then v_public_id:=vault.create_secret(regexp_replace(p_public_key,'\\s','','g'),'mozempresas_mpesa_public_key','M-Pesa X.509 RSA Public Key; secret, never return to clients');
+  else perform vault.update_secret(v_public_id,regexp_replace(p_public_key,'\\s','','g'),'mozempresas_mpesa_public_key','M-Pesa X.509 RSA Public Key; secret, never return to clients'); end if;
+  v_fields:=array_append(v_fields,'public_key');
+ end if;
+ if v_api_id is null or v_public_id is null then raise exception 'MPESA_CREDENTIALS_REQUIRED'; end if;
+ insert into private.mpesa_gateway_config(singleton,environment,api_base_url,c2b_port,status_port,c2b_path,status_path,origin,service_provider_code,response_url,timeout_ms,sandbox_test_enabled,sandbox_test_msisdn,sandbox_test_amount,api_key_secret_id,public_key_secret_id,configured,updated_by,updated_at)
+ values(true,v_env,v_url,(p_config->>'c2b_port')::integer,(p_config->>'status_port')::integer,p_config->>'c2b_path',p_config->>'status_path',p_config->>'origin',p_config->>'service_provider_code',nullif(p_config->>'response_url',''),coalesce((p_config->>'timeout_ms')::integer,15000),coalesce((p_config->>'sandbox_test_enabled')::boolean,false),nullif(p_config->>'sandbox_test_msisdn',''),coalesce((p_config->>'sandbox_test_amount')::numeric,500),v_api_id,v_public_id,true,v_user,now())
+ on conflict(singleton) do update set environment=excluded.environment,api_base_url=excluded.api_base_url,c2b_port=excluded.c2b_port,status_port=excluded.status_port,c2b_path=excluded.c2b_path,status_path=excluded.status_path,origin=excluded.origin,service_provider_code=excluded.service_provider_code,response_url=excluded.response_url,timeout_ms=excluded.timeout_ms,sandbox_test_enabled=excluded.sandbox_test_enabled,sandbox_test_msisdn=excluded.sandbox_test_msisdn,sandbox_test_amount=excluded.sandbox_test_amount,api_key_secret_id=excluded.api_key_secret_id,public_key_secret_id=excluded.public_key_secret_id,configured=true,updated_by=v_user,updated_at=now();
+ v_fields:=v_fields||array['environment','gateway','ports','paths','origin','shortcode','callback','test_policy'];
+ insert into private.mpesa_gateway_config_audit(actor_user_id,environment,changed_fields) values(v_user,v_env,v_fields);
+ return public.admin_get_mpesa_gateway_config();
+end $function$;
+ then raise exception 'INVALID_TEST_MSISDN'; end if;
+ if coalesce((p_config->>'sandbox_test_enabled')::boolean,false) and nullif(p_config->>'sandbox_test_msisdn','') is null then raise exception 'SANDBOX_TEST_MSISDN_REQUIRED'; end if;
  if coalesce((p_config->>'sandbox_test_amount')::numeric,500)<=0 then raise exception 'INVALID_TEST_AMOUNT'; end if;
  if p_api_key is not null and p_api_key<>'' and length(p_api_key)<>32 then raise exception 'INVALID_MPESA_API_KEY_LENGTH'; end if;
  if p_public_key is not null and p_public_key<>'' and length(regexp_replace(p_public_key,'\\s','','g'))<100 then raise exception 'INVALID_MPESA_PUBLIC_KEY'; end if;
