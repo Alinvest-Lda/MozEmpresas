@@ -184,6 +184,12 @@ using (
     where b.id = business_invitations.business_id
       and b.owner_id = (select auth.uid())
   )
+  or exists (
+    select 1 from public.business_members bm
+    where bm.business_id = business_invitations.business_id
+      and bm.user_id = (select auth.uid())
+      and bm.role = 'admin'
+  )
 );
 
 -- Membership creation through an invitation must consume the invitation and
