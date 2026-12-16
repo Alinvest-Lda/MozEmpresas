@@ -128,3 +128,104 @@ grant execute on function public.is_super_admin() to anon, authenticated;
 grant select on storage.objects, public.listings, public.listing_attachments,
   public.business_members, public.platform_members, public.opportunities,
   public.publication_attachments to anon, authenticated;
+
+
+-- Reproduce the relevant production metadata RLS boundaries. These policies
+-- mirror the effective policies installed by the listing/opportunity migrations.
+alter table public.listings enable row level security;
+alter table public.business_members enable row level security;
+alter table public.opportunities enable row level security;
+alter table public.listing_attachments enable row level security;
+alter table public.publication_attachments enable row level security;
+
+create policy "ci business members self read"
+  on public.business_members for select to authenticated
+  using (user_id = (select auth.uid()));
+
+create policy "ci published listings readable"
+  on public.listings for select to anon, authenticated
+  using (
+    (status = 'PUBLISHED' and business_id is null)
+    or owner_id = (select auth.uid())
+    or exists (
+      select 1 from public.business_members bm
+      where bm.business_id = listings.business_id
+        and bm.user_id = (select auth.uid())
+        and bm.role in ('owner','admin','operator')
+    )
+  );
+
+create policy "ci published opportunities anon read"
+  on public.opportunities for select to anon
+  using (status = 'PUBLISHED');
+
+create policy "ci authenticated opportunity visibility"
+  on public.opportunities for select to authenticated
+  using (
+    status = 'PUBLISHED'
+    or owner_id = (select auth.uid())
+    or (
+      partner_account_id = (select public.current_partner_account_id())
+      and (select public.current_partner_opportunity_role()) is not null
+    )
+  );
+
+create policy "ci listing attachments published public read"
+  on public.listing_attachments for select to anon, authenticated
+  using (
+    exists (
+      select 1 from public.listings l
+      where l.id = listing_attachments.listing_id
+        and l.status = 'PUBLISHED'
+    )
+  );
+
+create policy "ci listing attachments owner manager private read"
+  on public.listing_attachments for select to authenticated
+  using (
+    exists (
+      select 1 from public.listings l
+      where l.id = listing_attachments.listing_id
+        and (
+          l.owner_id = (select auth.uid())
+          or exists (
+            select 1 from public.business_members bm
+            where bm.business_id = l.business_id
+              and bm.user_id = (select auth.uid())
+              and bm.role in ('owner','admin','operator')
+          )
+        )
+    )
+  );
+
+create policy "ci publication attachments published public read"
+  on public.publication_attachments for select to anon, authenticated
+  using (
+    resource_type = 'OPPORTUNITY'
+    and exists (
+      select 1 from public.opportunities o
+      where o.id = publication_attachments.resource_id
+        and o.status = 'PUBLISHED'
+    )
+  );
+
+create policy "ci publication attachments owner partner admin read"
+  on public.publication_attachments for select to authenticated
+  using (
+    resource_type = 'OPPORTUNITY'
+    and exists (
+      select 1 from public.opportunities o
+      where o.id = publication_attachments.resource_id
+        and (
+          o.owner_id = (select auth.uid())
+          or (
+            o.partner_account_id = (select public.current_partner_account_id())
+            and (select public.current_partner_opportunity_role()) is not null
+          )
+          or (select public.is_super_admin())
+        )
+    )
+  );
+
+grant select on public.listings, public.business_members, public.opportunities,
+  public.listing_attachments, public.publication_attachments to anon, authenticated;
