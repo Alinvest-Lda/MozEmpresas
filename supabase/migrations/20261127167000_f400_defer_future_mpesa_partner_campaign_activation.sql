@@ -5,7 +5,7 @@ do $migration$
 declare
   v_definition text;
   v_pattern constant text :=
-    'update public[.]partner_ad_campaigns[[:space:]]+set status=''ACTIVE'',updated_at=now\(\)[[:space:]]+where id=v_order[.]campaign_id and status=''APPROVED'';';
+    'update public[.]partner_ad_campaigns[[:space:]]+set status=''ACTIVE'',updated_at=now[()][[:space:]]+where id=v_order[.]campaign_id and status=''APPROVED'';';
   v_replacement constant text :=
     'update public.partner_ad_campaigns set status=case ' ||
     'when starts_at is not null and starts_at<=now() and ends_at is not null and ends_at>now() ' ||
