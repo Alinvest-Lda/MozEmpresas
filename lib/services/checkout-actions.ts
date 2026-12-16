@@ -202,7 +202,7 @@ export async function reconcileMpesaServicePayment(formData: FormData) {
 
   const { data: visiblePayment } = await s
     .from("financial_payments")
-    .select("id,business_id,reference,method,status,provider_transaction_id,mpesa_third_party_reference,mpesa_conversation_id")
+    .select("id,business_id,reference,method,status,amount_mzn,currency,provider_transaction_id,mpesa_third_party_reference,mpesa_conversation_id")
     .eq("id", paymentId)
     .eq("method", "MPESA")
     .maybeSingle();
@@ -273,8 +273,8 @@ export async function reconcileMpesaServicePayment(formData: FormData) {
         const { data: settled, error: settlementError } = await privileged.rpc("confirm_mpesa_platform_service_payment", {
           p_payment_reference: visiblePayment.reference,
           p_provider_transaction_id: providerTransactionId,
-          p_amount_mzn: Number((await privileged.from("financial_payments").select("amount_mzn").eq("id",paymentId).single()).data?.amount_mzn),
-          p_currency: "MZN",
+          p_amount_mzn: Number(visiblePayment.amount_mzn),
+          p_currency: visiblePayment.currency,
         });
         if (!settlementError && settled) {
           if (callbackTransactionId) {
