@@ -97,6 +97,7 @@ jobs:
                item.get("actor_type"), item.get("bypass_mode"))
               for item in ruleset.get("bypass_actors", [])
           }
+          print("Observed bypass actors:", repr(actual_bypass))
           if actual_bypass != expected_bypass:
               sys.exit("::error::The only permitted temporary bypass is the agreed sole-developer repository-role bypass (actor 5, always).")
 
