@@ -31,6 +31,10 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: true
+      - name: Rebase maintenance run onto latest main before generating files
+        run: |
+          git fetch origin main
+          git rebase origin/main
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -61,8 +65,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git fetch origin main
-          git rebase origin/main
           git add package-lock.json
           git diff --cached --quiet && {
             echo "No package-lock.json changes to commit."
