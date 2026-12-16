@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { cancelOrder, createListing, updateOrderStatus, updateOrderProgress, saveBuyerInterest, removeBuyerInterest } from "@/lib/commerce/actions";
+import { createSignedStorageUrlMap } from "@/lib/storage/signed-attachments";
 
 type Business = { id: string; name: string };
 type Listing = {
@@ -174,8 +175,12 @@ export default async function MarketplaceWorkspace({
   const visibleListingIds = [...new Set([...latestListings, ...promotedListings].map((item) => item.id))];
   if (visibleListingIds.length) {
     const { data: attachments } = await supabase.from("listing_attachments").select("listing_id,storage_path,kind,created_at").in("listing_id", visibleListingIds).eq("kind", "IMAGE").order("created_at", { ascending: true });
+    const signedUrls = await createSignedStorageUrlMap(supabase, "listing-media", (attachments ?? []).map((attachment) => attachment.storage_path));
     const firstImage = new Map<string, string>();
-    for (const attachment of attachments ?? []) if (!firstImage.has(attachment.listing_id)) firstImage.set(attachment.listing_id, supabase.storage.from("listing-media").getPublicUrl(attachment.storage_path).data.publicUrl);
+    for (const attachment of attachments ?? []) {
+      const signedUrl = signedUrls.get(attachment.storage_path);
+      if (signedUrl && !firstImage.has(attachment.listing_id)) firstImage.set(attachment.listing_id, signedUrl);
+    }
     [...latestListings, ...promotedListings].forEach((item) => { item.image_url = firstImage.get(item.id) ?? null; });
   }
 
