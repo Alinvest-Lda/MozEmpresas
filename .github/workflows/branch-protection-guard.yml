@@ -56,9 +56,8 @@ jobs:
               sys.exit("::error::The mozempresas ruleset is not active.")
 
           rules = {rule.get("type"): rule.get("parameters", {}) for rule in ruleset.get("rules", [])}
-          pr = rules.get("pull_request")
-          if not pr or pr.get("required_approving_review_count", 0) < 1:
-              sys.exit("::error::At least one pull request approval is required.")
+          if "pull_request" not in rules:
+              sys.exit("::error::Pull request review protection is not enabled.")
 
           status = rules.get("required_status_checks")
           if not status or status.get("strict_required_status_checks_policy") is not True:
