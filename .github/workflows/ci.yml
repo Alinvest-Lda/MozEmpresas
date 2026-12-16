@@ -273,7 +273,10 @@ jobs:
       - name: Start isolated local Supabase stack
         run: supabase start
       - name: Export isolated API and database credentials
-        run: supabase status --env >> "$GITHUB_ENV"
+        run: |
+          # Supabase CLI emits shell-quoted values; GitHub's environment file
+          # treats quotes literally, so normalize values before exporting.
+          supabase status --env | sed -E "s/^([A-Z0-9_]+)=['\\\"](.*)['\\\"]$/\\1=\\2/" >> "$GITHUB_ENV"
       - name: Install application dependencies
         run: npm ci --no-audit --no-fund
       - name: Exercise real Storage HTTP API, Auth and application compensation
