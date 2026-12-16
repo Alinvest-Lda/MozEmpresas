@@ -27,7 +27,7 @@ export async function createPartnerAccess(formData: FormData): Promise<void> {
     expiresInDays: formData.get("expiresInDays") || 7,
     accountId: String(formData.get("accountId") || ""),
   });
-  if (!parsed.success) redirect("/admin/parceiros?error=validation");
+  if (!parsed.success) redirect("/dashboard/admin/parceiros?error=validation");
 
   const supabase = await createClient();
   const token = randomBytes(32).toString("hex");
@@ -41,9 +41,9 @@ export async function createPartnerAccess(formData: FormData): Promise<void> {
   });
 
   if (error) {
-    if (error.message.includes("FORBIDDEN")) redirect("/admin/parceiros?error=forbidden");
-    if (error.message.includes("PARTNER_PORTAL_DISABLED_OR_UNAVAILABLE")) redirect("/admin/parceiros?error=portal-disabled");
-    redirect("/admin/parceiros?error=create");
+    if (error.message.includes("FORBIDDEN")) redirect("/dashboard/admin/parceiros?error=forbidden");
+    if (error.message.includes("PARTNER_PORTAL_DISABLED_OR_UNAVAILABLE")) redirect("/dashboard/admin/parceiros?error=portal-disabled");
+    redirect("/dashboard/admin/parceiros?error=create");
   }
 
   const inviteUrl = `${getSiteUrl()}/parceiro-acesso/ativar?token=${token}`;
