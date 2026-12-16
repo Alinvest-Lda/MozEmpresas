@@ -1,15 +1,15 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { getSiteUrl } from "@/lib/security/site-url";
 
 export type RecoveryState = { error?: string; success?: string };
 
 const emailSchema = z.object({ email: z.string().trim().email() });
 const passwordSchema = z.object({
-  password: z.string().min(8),
+  password: z.string().min(8).max(128),
   confirmPassword: z.string().min(8),
 });
 
@@ -27,11 +27,7 @@ export async function requestPasswordReset(
     return { error: "O serviço de autenticação está temporariamente indisponível." };
   }
 
-  const requestHeaders = await headers();
-  const baseUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    requestHeaders.get("origin") ||
-    "http://localhost:3000";
+  const baseUrl = getSiteUrl();
 
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: new URL("/auth/confirm?next=/redefinir-password", baseUrl).toString(),
