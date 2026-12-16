@@ -3,9 +3,9 @@ do $roles$ begin create role anon nologin; exception when duplicate_object then 
 do $roles$ begin create role authenticated nologin; exception when duplicate_object then null; end $roles$;
 do $roles$ begin create role service_role nologin bypassrls; exception when duplicate_object then null; end $roles$;
 
-create schema auth;
-create schema private;
-create schema vault;
+create schema if not exists auth;
+create schema if not exists private;
+create schema if not exists vault;
 
 create table public.platform_members (
   user_id uuid not null,
