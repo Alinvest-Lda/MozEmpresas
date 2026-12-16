@@ -137,6 +137,8 @@ async function send<T>(
       ...(method === "POST" && payload ? { body: JSON.stringify(payload) } : {}),
       signal: AbortSignal.timeout(config.timeoutMs ?? DEFAULT_TIMEOUT_MS),
       cache: "no-store",
+      // Never forward the bearer token to a redirect destination.
+      redirect: "manual",
     });
   } catch (error) {
     // Do not log credentials, request bodies, or provider responses.
