@@ -30,6 +30,7 @@ export type MpesaC2BInput = {
 
 export type MpesaC2BResponse = {
   output_ThirdPartyReference?: string;
+  output_TransactionID?: string;
   output_ConversationID?: string;
   output_ResponseCode?: string;
   output_ResponseDesc?: string;
@@ -43,6 +44,7 @@ export type MpesaStatusInput = {
 
 export type MpesaStatusResponse = {
   output_ConversationID?: string;
+  output_TransactionID?: string;
   output_ResponseDesc?: string;
   output_ResponseCode?: string;
   output_ThirdPartyReference?: string;
