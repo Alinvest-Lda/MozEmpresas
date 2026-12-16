@@ -13,13 +13,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     const { data } = await supabase.from("businesses").select("name,description,location,logo_url").eq("slug",slug).eq("is_public",true).is("archived_at",null).maybeSingle();
     if (!data) return { title: "Empresa | MozEmpresas" };
     const description = [data.description, data.location].filter(Boolean).join(" · ").slice(0, 160) || "Conheça esta empresa, os seus produtos, serviços e contactos no MozEmpresas.";
+    const safeLogo = safeHref(data.logo_url);
     const url = `${process.env.NEXT_PUBLIC_SITE_URL || "https://moz-empresas.vercel.app"}/empresas/${slug}`;
     return {
       title: `${data.name} | MozEmpresas`,
       description,
       alternates: { canonical: url },
-      openGraph: { title: `${data.name} | MozEmpresas`, description, url, type: "website", images: data.logo_url ? [data.logo_url] : [] },
-      twitter: { card: data.logo_url ? "summary_large_image" : "summary", title: `${data.name} | MozEmpresas`, description, images: data.logo_url ? [data.logo_url] : [] },
+      openGraph: { title: `${data.name} | MozEmpresas`, description, url, type: "website", images: safeLogo ? [safeLogo] : [] },
+      twitter: { card: safeLogo ? "summary_large_image" : "summary", title: `${data.name} | MozEmpresas`, description, images: safeLogo ? [safeLogo] : [] },
     };
   } catch {
     return { title: "Empresa | MozEmpresas" };
@@ -146,7 +147,7 @@ export default async function BusinessDetail({ params }: { params: Promise<{ slu
             <p className="muted">Escolha o canal disponibilizado pela empresa para iniciar o contacto.</p>
             {business.phone && <TrackedLink eventType="CONTACT_CLICK" entityType="business" entityId={business.id} source="phone" className="btn primary full" href={"tel:" + business.phone}>Ligar</TrackedLink>}
             {business.email && <TrackedLink eventType="CONTACT_CLICK" entityType="business" entityId={business.id} source="email" className="btn full" href={"mailto:" + business.email}>Enviar email</TrackedLink>}
-            {safeWebsite && <TrackedLink eventType="CONTACT_CLICK" entityType="business" entityId={business.id} source="website" className="btn full" href={business.website} target="_blank" rel="noreferrer">Website</TrackedLink>}
+            {safeWebsite && <TrackedLink eventType="CONTACT_CLICK" entityType="business" entityId={business.id} source="website" className="btn full" href={safeWebsite} target="_blank" rel="noreferrer">Website</TrackedLink>}
             <TrackedLink eventType="WHATSAPP_SHARE" entityType="business" entityId={business.id} source="whatsapp" className="btn full" href={"https://wa.me/?text=" + encodeURIComponent(business.name + " — " + (process.env.NEXT_PUBLIC_SITE_URL || "https://moz-empresas.vercel.app") + "/empresas/" + business.slug)} target="_blank" rel="noreferrer">Partilhar no WhatsApp</TrackedLink>
             {!business.phone && !business.email && !safeWebsite && <p className="muted">A empresa ainda não disponibilizou canais directos de contacto.</p>}
             <div className="business-signup-prompt"><strong>Entre no MozEmpresas</strong><span>Guarde empresas, acompanhe ofertas e avance para compras ou contactos quando estiver pronto.</span><Link href="/registo" className="text-link">Criar conta →</Link></div>
