@@ -7,7 +7,7 @@ import { z } from "zod";
 import { isSafeHref } from "@/lib/security/safe-href";
 
 const profileSchema = z.object({ fullName: z.string().trim().min(2).max(120), location: z.string().trim().max(160).optional(), website: z.string().trim().refine(value => !value || isSafeHref(value), "URL inválido.").optional().or(z.literal("")), bio: z.string().trim().max(1000).optional(), mpesaMsisdn: z.string().trim().optional().or(z.literal("")) });
-const passwordSchema = z.object({ password: z.string().min(8), confirmPassword: z.string().min(8) });
+const passwordSchema = z.object({ password: z.string().min(8).max(128), confirmPassword: z.string().min(8).max(128) });
 
 export type AccountState = { error?: string; success?: string };
 
