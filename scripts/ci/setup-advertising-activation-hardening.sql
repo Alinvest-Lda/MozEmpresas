@@ -39,9 +39,9 @@ begin
  select status::text into v_old_status from public.business_promotions where id=p_entity_id for update;
  if not found then raise exception 'ADVERTISING_ENTITY_NOT_FOUND' using errcode='P0002'; end if;
  if p_new_status='ACTIVE' and not exists(
-   select 1 from public.business_promotions bp where bp.id=p_entity_id
-     and bp.starts_at is not null and bp.ends_at is not null and bp.ends_at>now()
- ) then raise exception 'ADVERTISING_CAMPAIGN_WINDOW_CLOSED' using errcode='23514'; end if;
+      select 1 from public.business_promotions bp where bp.id=p_entity_id
+        and bp.starts_at is not null and bp.ends_at is not null and bp.ends_at>now()
+    ) then raise exception 'ADVERTISING_CAMPAIGN_WINDOW_CLOSED' using errcode='23514'; end if;
  update public.business_promotions set status=p_new_status where id=p_entity_id;
 end;
 $function$;
