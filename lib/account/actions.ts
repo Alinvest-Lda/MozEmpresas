@@ -5,9 +5,10 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isSafeHref } from "@/lib/security/safe-href";
+import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from "@/lib/security/password";
 
 const profileSchema = z.object({ fullName: z.string().trim().min(2).max(120), location: z.string().trim().max(160).optional(), website: z.string().trim().refine(value => !value || isSafeHref(value), "URL inválido.").optional().or(z.literal("")), bio: z.string().trim().max(1000).optional(), mpesaMsisdn: z.string().trim().optional().or(z.literal("")) });
-const passwordSchema = z.object({ password: z.string().min(8).max(128), confirmPassword: z.string().min(8).max(128) });
+const passwordSchema = z.object({ password: z.string().refine(isStrongPassword, PASSWORD_POLICY_MESSAGE), confirmPassword: z.string().refine(isStrongPassword, PASSWORD_POLICY_MESSAGE) });
 
 export type AccountState = { error?: string; success?: string };
 
@@ -53,7 +54,7 @@ export async function updateProfile(_state: AccountState, formData: FormData): P
 
 export async function updatePassword(_state: AccountState, formData: FormData): Promise<AccountState> {
   const parsed = passwordSchema.safeParse({ password: formData.get("password"), confirmPassword: formData.get("confirmPassword") });
-  if (!parsed.success || parsed.data.password !== parsed.data.confirmPassword) return { error: "As passwords devem ter pelo menos 8 caracteres e ser iguais." };
+  if (!parsed.success || parsed.data.password !== parsed.data.confirmPassword) return { error: `As passwords devem cumprir os requisitos de segurança e ser iguais. ${PASSWORD_POLICY_MESSAGE}` };
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
