@@ -152,6 +152,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: |
+          # The fixture includes SELECT visibility so ownership updates reach the guard trigger.
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
             -c "begin" \
             -f scripts/ci/setup-business-member-management.sql \
