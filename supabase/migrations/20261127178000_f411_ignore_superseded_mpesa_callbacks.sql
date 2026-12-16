@@ -1,32 +1,34 @@
--- F4.11: delayed callbacks for a superseded M-Pesa attempt must be ignored, not treated as a missing order.
+-- F4.11: callbacks for a superseded/failed M-Pesa attempt must be ignored
+-- before loading or mutating its partner order.
 do $migration$
 declare
   v_definition text;
-  v_old text;
-  v_new text;
-begin
-  select pg_get_functiondef('public.confirm_mpesa_partner_ad_payment(text,text,numeric,text)'::regprocedure)
-    into v_definition;
-  v_old:=$old$  if not found then raise exception 'PARTNER_AD_PAYMENT_NOT_FOUND'; end if;
-  select * into v_order from public.partner_ad_payment_orders where financial_payment_id=v_payment.id for update;$old$;
-  v_new:=$new$  if not found then raise exception 'PARTNER_AD_PAYMENT_NOT_FOUND'; end if;
+  v_old constant text := $anchor$if not found then raise exception 'PARTNER_AD_PAYMENT_NOT_FOUND'; end if;$anchor$;
+  v_new constant text := $replacement$if not found then raise exception 'PARTNER_AD_PAYMENT_NOT_FOUND'; end if;
   if v_payment.status='FAILED' then
     return jsonb_build_object('ignored',true,'reason','SUPERSEDED_OR_FAILED');
-  end if;
-  select * into v_order from public.partner_ad_payment_orders where financial_payment_id=v_payment.id for update;$new$;
-  if position(v_old in v_definition)=0 then
-    raise exception 'F411_MPESA_CONFIRM_CALLBACK_GUARD_NOT_FOUND';
-  end if;
-  v_definition:=replace(v_definition,v_old,v_new);
-  execute v_definition;
+  end if;$replacement$;
+  v_rewritten text;
+begin
+  select pg_get_functiondef(
+    'public.confirm_mpesa_partner_ad_payment(text,text,numeric,text)'::regprocedure
+  ) into v_definition;
 
-  select pg_get_functiondef('public.fail_mpesa_partner_ad_payment(text,text,numeric,text)'::regprocedure)
-    into v_definition;
-  if position(v_old in v_definition)=0 then
-    raise exception 'F411_MPESA_FAILURE_CALLBACK_GUARD_NOT_FOUND';
+  if length(v_definition)-length(replace(v_definition,v_old,'')) <> length(v_old) then
+    raise exception 'F411_MPESA_CONFIRM_PAYMENT_ANCHOR_COUNT_MISMATCH';
   end if;
-  v_definition:=replace(v_definition,v_old,v_new);
-  execute v_definition;
+  v_rewritten:=replace(v_definition,v_old,v_new);
+  execute v_rewritten;
+
+  select pg_get_functiondef(
+    'public.fail_mpesa_partner_ad_payment(text,text,numeric,text)'::regprocedure
+  ) into v_definition;
+
+  if length(v_definition)-length(replace(v_definition,v_old,'')) <> length(v_old) then
+    raise exception 'F411_MPESA_FAILURE_PAYMENT_ANCHOR_COUNT_MISMATCH';
+  end if;
+  v_rewritten:=replace(v_definition,v_old,v_new);
+  execute v_rewritten;
 end
 $migration$;
 
