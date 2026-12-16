@@ -10,7 +10,7 @@ export type RecoveryState = { error?: string; success?: string };
 const emailSchema = z.object({ email: z.string().trim().email() });
 const passwordSchema = z.object({
   password: z.string().min(8).max(128),
-  confirmPassword: z.string().min(8),
+  confirmPassword: z.string().min(8).max(128),
 });
 
 export async function requestPasswordReset(
