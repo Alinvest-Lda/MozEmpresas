@@ -33,4 +33,4 @@ create table public.notifications(
 );
 create or replace function public.record_notification_delivery_failure(
  p_domain text,p_source text,p_resource_type text,p_resource_id uuid,p_sqlstate text
-) returns void language sql as $$ select $$;
+) returns void language plpgsql as $ begin return; end $;
