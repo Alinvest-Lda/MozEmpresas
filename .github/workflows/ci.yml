@@ -151,14 +151,6 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261101111659_harden_partner_account_memberships.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-account-hardening.sql
 
-      - name: Verify service request initial history, transitions and notifications
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-        run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-service-request-history.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261124175509_f372_service_request_atomic_history_notifications.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216171500_b8_t11_service_request_initial_history.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-service-request-history.sql
 
       - name: Verify public ad decision RPCs are server-only on isolated PostgreSQL
         env:
@@ -192,6 +184,40 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-rate-limit-retention.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216130000_cleanup_expired_public_rate_limits.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-rate-limit-retention.sql
+
+  service-request-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Setup isolated service history fixtures
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-service-request-history.sql
+      - name: Apply service request history migrations
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261124175509_f372_service_request_atomic_history_notifications.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216171500_b8_t11_service_request_initial_history.sql
+      - name: Verify initial event, transitions, notification and no-op behavior
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-service-request-history.sql
 
   advertising-lifecycle:
     runs-on: ubuntu-latest
