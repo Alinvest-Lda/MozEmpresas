@@ -1,0 +1,122 @@
+name: Production release (explicit approval)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "Confirmo que solicito uma publicação em produção."
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mozempresas-production-release
+  cancel-in-progress: false
+
+env:
+  VERCEL_ORG_ID: team_ON7iOQCPtuCYrUFzG5RDrFF2
+  VERCEL_PROJECT_ID: prj_z8qIkzuCaHY2olVGS6qXIyj4adrY
+  VERCEL_CLI_VERSION: 69.2.0
+
+jobs:
+  validate:
+    name: Validate exact main commit
+    if: github.ref == 'refs/heads/main' && inputs.confirm_production == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout approved source branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Install and validate dependencies
+        run: npm install --no-audit --no-fund
+      - name: Dependency audit
+        run: npm audit --audit-level=high
+      - name: Unit tests
+        run: npm test
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Production build validation
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-key
+          SUPABASE_SERVICE_ROLE_KEY: ci-placeholder-service-role-key
+          DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
+
+  release:
+    name: Deploy only after production approval
+    needs: validate
+    if: github.ref == 'refs/heads/main' && inputs.confirm_production == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+    steps:
+      - name: Checkout the exact validated commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Verify approval gate and protected secret
+        env:
+          APPROVAL_GATE: ${{ vars.PRODUCTION_APPROVAL_GATE }}
+          VERCEL_PRODUCTION_RELEASE_TOKEN: ${{ secrets.VERCEL_PRODUCTION_RELEASE_TOKEN }}
+        run: |
+          test "$APPROVAL_GATE" = "enabled" || {
+            echo "::error::Production approval gate is not configured. Set PRODUCTION_APPROVAL_GATE=enabled only after required reviewers are configured on the production environment."
+            exit 1
+          }
+          test -n "$VERCEL_PRODUCTION_RELEASE_TOKEN" || {
+            echo "::error::Missing environment-scoped VERCEL_PRODUCTION_RELEASE_TOKEN. Do not create it as a repository-level secret."
+            exit 1
+          }
+      - name: Install pinned Vercel CLI
+        run: npm install --global "vercel@${VERCEL_CLI_VERSION}"
+      - name: Pull production environment
+        run: vercel pull --yes --environment=production
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_PRODUCTION_RELEASE_TOKEN }}
+      - name: Build with production environment
+        run: vercel build --prod
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_PRODUCTION_RELEASE_TOKEN }}
+      - name: Stage production deployment without assigning domains
+        id: stage
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="$(vercel deploy --prebuilt --prod --skip-domain --yes 2>&1)"
+          printf '%s\n' "$output"
+          deployment_url="$(printf '%s\n' "$output" | grep -Eo 'https://[A-Za-z0-9.-]+\.vercel\.app' | tail -n 1)"
+          test -n "$deployment_url"
+          node -e 'const u = new URL(process.argv[1]); if (u.protocol !== "https:" || !u.hostname.endsWith(".vercel.app")) process.exit(1)' "$deployment_url"
+          echo "url=$deployment_url" >> "$GITHUB_OUTPUT"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_PRODUCTION_RELEASE_TOKEN }}
+      - name: Verify staged deployment
+        run: vercel inspect "${{ steps.stage.outputs.url }}"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_PRODUCTION_RELEASE_TOKEN }}
+      - name: Promote the exact staged build to production
+        id: promote
+        run: |
+          vercel promote "${{ steps.stage.outputs.url }}" --yes
+          echo "url=${{ steps.stage.outputs.url }}" >> "$GITHUB_OUTPUT"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_PRODUCTION_RELEASE_TOKEN }}
