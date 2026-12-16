@@ -267,3 +267,13 @@ create policy "publication media owners can delete"
   );
 
 grant insert, delete on storage.objects to authenticated;
+
+
+-- Existing production platform-staff/admin parent-record visibility.
+create policy "ci active super admins read listings"
+  on public.listings for select to authenticated
+  using ((select public.is_super_admin()));
+
+create policy "ci active super admins read opportunities"
+  on public.opportunities for select to authenticated
+  using ((select public.is_super_admin()));
