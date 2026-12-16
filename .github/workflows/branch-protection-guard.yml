@@ -1,0 +1,41 @@
+name: Branch protection guard
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * *"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/branch-protection-guard.yml"
+      - ".github/workflows/production-release.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify-main-protection:
+    name: Verify main branch protection
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail if main is not protected
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/branches/main" > branch.json
+          python - <<'PY'
+          import json, sys
+          with open("branch.json", encoding="utf-8") as f:
+              branch = json.load(f)
+          if branch.get("protected") is not True:
+              print("::error::main is not protected. Configure required pull requests, at least one approval, required CI checks, and enforce rules for administrators.")
+              sys.exit(1)
+          protection = branch.get("protection", {})
+          checks = protection.get("required_status_checks") or {}
+          if not checks.get("strict") or not checks.get("contexts"):
+              print("::error::main has no strict required status checks configured.")
+              sys.exit(1)
+          print("main protection is enabled with strict required status checks.")
+          PY
