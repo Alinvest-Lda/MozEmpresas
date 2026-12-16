@@ -166,6 +166,7 @@ export async function purchasePlatformService(formData: FormData) {
       .from("financial_payments")
       .update({
         mpesa_conversation_id: response.output_ConversationID || null,
+        provider_transaction_id: response.output_TransactionID || null,
         mpesa_response_code: response.output_ResponseCode || "RESPONSE_RECEIVED",
         mpesa_response_desc: response.output_ResponseDesc || null,
       })
@@ -199,10 +200,9 @@ export async function reconcileMpesaServicePayment(formData: FormData) {
     redirect("/dashboard/financeiro");
   }
 
-  // RLS first establishes that the signed-in user can see this payment.
   const { data: visiblePayment } = await s
     .from("financial_payments")
-    .select("id,business_id,reference,method,status,mpesa_third_party_reference,mpesa_conversation_id")
+    .select("id,business_id,reference,method,status,provider_transaction_id,mpesa_third_party_reference,mpesa_conversation_id")
     .eq("id", paymentId)
     .eq("method", "MPESA")
     .maybeSingle();
@@ -226,7 +226,19 @@ export async function reconcileMpesaServicePayment(formData: FormData) {
     redirect("/dashboard/financeiro");
   }
 
-  const queryReference = visiblePayment.mpesa_conversation_id || visiblePayment.mpesa_third_party_reference;
+  // Callback payloads are not authenticated by the supplied provider guide.
+  // Use their TransactionID only as a query candidate; the authenticated
+  // Query Transaction Status response remains the settlement authority.
+  const { data: callback } = await privileged.rpc("get_mpesa_gateway_callback_for_reference", {
+    p_third_party_reference: visiblePayment.mpesa_third_party_reference,
+  });
+  const callbackTransactionId = callback && typeof callback.provider_transaction_id === "string"
+    ? callback.provider_transaction_id : null;
+  const queryReference = visiblePayment.provider_transaction_id
+    || callbackTransactionId
+    || visiblePayment.mpesa_conversation_id
+    || visiblePayment.mpesa_third_party_reference;
+
   let response: Awaited<ReturnType<ReturnType<typeof createMpesaClient>["queryTransactionStatus"]>> | null = null;
   try {
     response = await createMpesaClient(config).queryTransactionStatus({
@@ -242,16 +254,36 @@ export async function reconcileMpesaServicePayment(formData: FormData) {
     const returnedReference = response.output_ThirdPartyReference?.trim();
     const transactionStatus = response.output_ResponseTransactionStatus;
     const validStatuses = new Set(["Completed", "Cancelled", "Expired", "N/A"]);
-    if (returnedReference === visiblePayment.mpesa_third_party_reference && transactionStatus && validStatuses.has(transactionStatus)) {
+    const providerTransactionId = callbackTransactionId || response.output_TransactionID || visiblePayment.provider_transaction_id;
+    if (returnedReference === visiblePayment.mpesa_third_party_reference
+        && response.output_ConversationID
+        && (!visiblePayment.mpesa_conversation_id || visiblePayment.mpesa_conversation_id === response.output_ConversationID)
+        && transactionStatus && validStatuses.has(transactionStatus)) {
       await privileged.rpc("record_mpesa_platform_service_status", {
         p_payment_reference: visiblePayment.reference,
         p_third_party_reference: visiblePayment.mpesa_third_party_reference,
-        p_conversation_id: response.output_ConversationID || visiblePayment.mpesa_conversation_id || null,
+        p_conversation_id: response.output_ConversationID,
         p_transaction_status: transactionStatus,
         p_response_code: response.output_ResponseCode || "UNKNOWN",
         p_response_desc: response.output_ResponseDesc || "Consulta de estado recebida sem descrição do fornecedor.",
         p_checked_at: new Date().toISOString(),
       });
+
+      if (transactionStatus === "Completed" && response.output_ResponseCode === "INS-0" && providerTransactionId) {
+        const { data: settled, error: settlementError } = await privileged.rpc("confirm_mpesa_platform_service_payment", {
+          p_payment_reference: visiblePayment.reference,
+          p_provider_transaction_id: providerTransactionId,
+          p_amount_mzn: Number((await privileged.from("financial_payments").select("amount_mzn").eq("id",paymentId).single()).data?.amount_mzn),
+          p_currency: "MZN",
+        });
+        if (!settlementError && settled) {
+          if (callbackTransactionId) {
+            await privileged.rpc("mark_mpesa_gateway_callback_reconciled", {
+              p_provider_transaction_id: callbackTransactionId,
+            });
+          }
+        }
+      }
     }
   }
 
