@@ -94,7 +94,7 @@ describe("admin private-storage orphan reconciliation API", () => {
     });
     const response = await GET();
     const payload = await response.json();
-    expect(response.status, JSON.stringify(await response.clone().json())).toBe(200);
+    expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(mock.rpc).toHaveBeenNthCalledWith(1, "consume_admin_storage_rate_limit", {
       p_scope: "publication-orphan-scan", p_limit: 20, p_window_seconds: 60,
@@ -133,8 +133,9 @@ describe("admin private-storage orphan reconciliation API", () => {
         { bucket_id: "publication-media", storage_path: storagePath },
       ],
     }));
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ deleted: 1, skipped: 0 });
+    const payload = await response.clone().json();
+    expect(response.status, JSON.stringify(payload)).toBe(200);
+    expect(payload).toEqual({ deleted: 1, skipped: 0 });
     expect(mock.from).toHaveBeenCalledOnce();
     expect(mock.from).toHaveBeenCalledWith("publication-media");
     expect(mock.remove).toHaveBeenCalledOnce();
@@ -159,8 +160,9 @@ describe("admin private-storage orphan reconciliation API", () => {
       confirm: true,
       objects: [{ bucket_id: "publication-media", storage_path: storagePath }],
     }));
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ deleted: 0, skipped: 1 });
+    const payload = await response.clone().json();
+    expect(response.status, JSON.stringify(payload)).toBe(200);
+    expect(payload).toEqual({ deleted: 0, skipped: 1 });
     expect(mock.from).not.toHaveBeenCalled();
   });
 
@@ -178,8 +180,9 @@ describe("admin private-storage orphan reconciliation API", () => {
       confirm: true,
       objects: [{ bucket_id: "publication-media", storage_path: storagePath }],
     }));
-    expect(response.status).toBe(502);
-    expect(await response.json()).toMatchObject({ error: "STORAGE_CLEANUP_FAILED", deleted: 0 });
+    const payload = await response.clone().json();
+    expect(response.status, JSON.stringify(payload)).toBe(502);
+    expect(payload).toMatchObject({ error: "STORAGE_CLEANUP_FAILED", deleted: 0 });
     expect(mock.rpc.mock.calls.filter(([name]) => name === "admin_log_publication_attachment_cleanup")).toHaveLength(1);
   });
 });
