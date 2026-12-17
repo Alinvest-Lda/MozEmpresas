@@ -29,6 +29,7 @@ The production history includes multiple rows with the same migration name but d
 | `20261217153000` | B8-T12 archived-business purchase guards | Not present | M-Pesa and credit RPC member paths lack active-business guard | Apply as part of B8 release |
 | `20261217160000` | B8-T13 archived-business access boundaries | Not present | Manager scopes and related read/write policies still permit archived-business access in several paths | Apply updated migration as part of B8 release |
 | `20261217170000` | B8-T14 atomic business and portfolio mutations | Not present | Both atomic RPCs are absent | Apply as part of B8 release |
+| `20261217180000` | B8-T15 secondary-resource boundaries | Not present | Archived listing attachments/media, buyer-interest writes, partner links, promotion targets and service-request creation still have direct policy paths | Apply as part of B8 release |
 
 ## Additional verified drift
 
