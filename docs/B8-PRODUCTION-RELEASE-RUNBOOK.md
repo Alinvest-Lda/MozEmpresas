@@ -13,6 +13,7 @@ After history reconciliation, the intended forward-only release set is:
 3. `20261217153000_b8_t12_block_archived_business_service_purchases.sql` — blocks service purchases by members of archived businesses.
 4. `20261217160000_b8_t13_exclude_archived_businesses_from_team_admin_scope.sql` — excludes archived businesses from team, listing, subscription and portfolio access; revokes direct promotion DML.
 5. `20261217170000_b8_t14_atomic_business_and_portfolio_mutations.sql` — atomic company creation/owner association and company/portfolio replacement.
+6. `20261217180000_b8_t15_archived_business_secondary_resource_boundaries.sql` — blocks archived-business listing assets, new leads, new partner links, promotion-target changes and service-request creation while retaining historical reads.
 
 Other historical local versions whose effects are already present should be reconciled in the migration ledger only after the equivalence review documented in `B8-MIGRATION-HISTORY-RECONCILIATION.md`.
 
@@ -54,15 +55,15 @@ Only after approval and a clean dry run:
 
 1. Apply the reviewed pending migrations through the linked Supabase migration workflow.
 2. Run `scripts/release/b8-production-postflight.sql` with `ON_ERROR_STOP`.
-3. Confirm the migration ledger contains all four 17-Dec B8 versions and the Storage correction version.
+3. Confirm the migration ledger contains all five 17-Dec B8 versions and the Storage correction version.
 4. Run targeted smoke tests for:
    - archived owner/member purchase denial through M-Pesa and credits;
-   - archived business listing and subscription read isolation;
+   - archived business listing, attachment, media and subscription read isolation;
    - Super Admin read/review paths;
    - direct promotion DML denial;
    - audited advertising status changes and settlement evidence;
    - atomic business creation and owner membership;
-   - atomic business and portfolio update rollback.
+   - atomic business and portfolio update rollback;\n   - denial of new lead, partner relationship, promotion-target and service-request operations for archived businesses.
 5. Confirm no existing businesses were orphaned and no portfolio rows were lost.
 6. Preserve all SQL output and the before/after migration ledger.
 
