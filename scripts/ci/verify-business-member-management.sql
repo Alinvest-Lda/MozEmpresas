@@ -177,3 +177,30 @@ begin
   end if;
 end
 $privileges$;
+
+-- Archived businesses lose all team-administration RLS scope, including for owners/admins.
+update public.businesses
+set archived_at=now()
+where id='20000000-0000-4000-8000-000000000001';
+insert into public.business_members(business_id,user_id,role)
+values('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000009','member');
+
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
+set role authenticated;
+do $archived_admin_denied$
+declare v_count integer;
+begin
+  update public.business_members set role='viewer'
+  where business_id='20000000-0000-4000-8000-000000000001'
+    and user_id='10000000-0000-4000-8000-000000000009';
+  get diagnostics v_count = row_count;
+  if v_count <> 0 then raise exception 'administrator changed membership of archived business'; end if;
+
+  delete from public.business_members
+  where business_id='20000000-0000-4000-8000-000000000001'
+    and user_id='10000000-0000-4000-8000-000000000009';
+  get diagnostics v_count = row_count;
+  if v_count <> 0 then raise exception 'administrator revoked membership of archived business'; end if;
+end
+$archived_admin_denied$;
+reset role;
