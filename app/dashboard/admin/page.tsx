@@ -58,7 +58,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
     supabase.from("business_promotions").select("id", { count: "exact", head: true }).eq("status", "PENDING"),
     adminRead.from("partner_ad_campaigns").select("id", { count: "exact", head: true }).eq("status", "REQUESTED"),
     supabase.from("business_promotions").select("id", { count: "exact", head: true }).eq("status", "ACTIVE").lt("ends_at", nowIso),
-    supabase.from("partner_ad_campaigns").select("id", { count: "exact", head: true }).eq("status", "ACTIVE").lt("ends_at", nowIso),
+    adminRead.from("partner_ad_campaigns").select("id", { count: "exact", head: true }).eq("status", "ACTIVE").lt("ends_at", nowIso),
     supabase.from("service_requests").select("id", { count: "exact", head: true }).in("status", ["REQUESTED", "UNDER_REVIEW", "QUOTED", "ACCEPTED", "IN_PROGRESS"]).lt("updated_at", staleCutoff),
   ]);
   const { data: platformStaff, error: platformStaffError } = await supabase.rpc("admin_list_platform_staff_governance");
