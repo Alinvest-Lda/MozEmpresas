@@ -8,22 +8,25 @@ end
 $roles$;
 
 create schema if not exists auth;
-create table auth.users(id uuid primary key);
+create table if not exists auth.users(id uuid primary key);
 create or replace function auth.uid()
 returns uuid language sql stable
 as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
 
-create table public.platform_members(
+create table if not exists public.platform_members(
   user_id uuid primary key references auth.users(id),
   role text not null,
   active boolean not null default true
 );
+alter table public.platform_members add column if not exists user_id uuid;
+alter table public.platform_members add column if not exists role text;
+alter table public.platform_members add column if not exists active boolean not null default true;
 create or replace function public.is_super_admin()
 returns boolean language sql stable security definer
 set search_path=pg_catalog,public,pg_temp
 as $$ select exists(select 1 from public.platform_members pm where pm.user_id=auth.uid() and pm.active and pm.role='super_admin') $$;
 
-create table public.business_promotions(
+create table if not exists public.business_promotions(
   id uuid primary key default gen_random_uuid(),
   business_id uuid not null,
   status text not null,
@@ -34,13 +37,19 @@ create table public.business_promotions(
   price_mzn numeric(14,2),
   updated_at timestamptz not null default now()
 );
-create table public.advertising_requests(
+alter table public.business_promotions add column if not exists updated_at timestamptz not null default now();
+alter table public.business_promotions drop constraint if exists business_promotions_payment_method_check;
+alter table public.business_promotions add constraint business_promotions_payment_method_check
+  check(payment_method is null or payment_method in ('DIRECT','CREDITS','MPESA'));
+create table if not exists public.advertising_requests(
   id uuid primary key default gen_random_uuid(),
   business_id uuid,
   status text not null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table public.advertising_requests add column if not exists created_at timestamptz not null default now();
+alter table public.advertising_requests add column if not exists updated_at timestamptz not null default now();
 create table public.partner_ad_campaigns(
   id uuid primary key default gen_random_uuid(),
   account_id uuid not null,
