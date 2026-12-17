@@ -178,10 +178,21 @@ begin
 end
 $privileges$;
 
+-- The owner may archive an active business through the self-service path.
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+set role authenticated;
+do $owner_archive$
+declare v_count integer;
+begin
+  update public.businesses set archived_at=now(),is_public=false
+  where id='20000000-0000-4000-8000-000000000001';
+  get diagnostics v_count = row_count;
+  if v_count <> 1 then raise exception 'owner cannot archive an active business'; end if;
+end
+$owner_archive$;
+reset role;
+
 -- Archived businesses lose all team-administration RLS scope, including for owners/admins.
-update public.businesses
-set archived_at=now()
-where id='20000000-0000-4000-8000-000000000001';
 insert into public.business_members(business_id,user_id,role)
 values('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000009','member');
 
