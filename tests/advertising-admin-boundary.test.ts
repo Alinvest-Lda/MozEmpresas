@@ -37,6 +37,10 @@ describe("B8 transversal advertising admin boundary", () => {
   });
 
   it("preserves settlement evidence immutability and F4.05 deadline semantics", () => {
+    expect(migration).toContain("add column if not exists payment_reference text");
+    expect(migration).toContain("add column if not exists paid_at timestamptz");
+    expect(migration).toContain("BUSINESS_PROMOTION_SETTLEMENT_EVIDENCE_IMMUTABLE");
+    expect(migration).toContain("guard_business_promotion_settlement_evidence");
     expect(migration).toContain("ADVERTISING_SETTLEMENT_EVIDENCE_IMMUTABLE");
     expect(migration).toContain("bank_transfer_expires_at<=now()");
     expect(migration).toContain("now()+interval '24 hours'");
