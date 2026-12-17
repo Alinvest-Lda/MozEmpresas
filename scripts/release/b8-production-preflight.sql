@@ -55,6 +55,15 @@ begin
     raise exception 'B8_PREFLIGHT: one or more required production tables are missing';
   end if;
 
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.business_members'::regclass
+      and contype='u'
+      and replace(pg_get_constraintdef(oid),' ','') ilike '%(business_id,user_id)%'
+  ) then
+    raise exception 'B8_PREFLIGHT: business_members lacks unique (business_id,user_id) invariant';
+  end if;
+
   if to_regprocedure('public.create_mpesa_platform_service_order(uuid,uuid,uuid,uuid)') is null
      or to_regprocedure('public.purchase_platform_service_with_credits(uuid,uuid,uuid,uuid)') is null
      or to_regprocedure('public.admin_update_advertising_status(text,uuid,text,text,text,text,numeric)') is null
