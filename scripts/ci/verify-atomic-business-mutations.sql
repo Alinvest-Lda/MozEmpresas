@@ -13,15 +13,24 @@ begin
     where business_id=v_business_id and user_id=auth.uid() and role='owner'
   ) then raise exception 'owner membership was not created atomically'; end if;
 
+  declare
+    v_second_business_id uuid;
+    v_second_slug text;
   begin
-    perform public.create_business_with_owner(
+    v_second_business_id := public.create_business_with_owner(
       'Duplicada','empresa-atomica',null,null,null,null,null,null,null,null,true
     );
-    raise exception 'duplicate slug unexpectedly succeeded';
-  exception when unique_violation then null;
+    select slug into v_second_slug from public.businesses where id=v_second_business_id;
+    if v_second_slug is null or v_second_slug='empresa-atomica' then
+      raise exception 'duplicate business slug was not allocated a unique fallback';
+    end if;
+    if not exists (
+      select 1 from public.business_members
+      where business_id=v_second_business_id and user_id=auth.uid() and role='owner'
+    ) then raise exception 'owner membership missing after collision-safe creation'; end if;
   end;
   select count(*) into v_count from public.businesses;
-  if v_count <> 1 then raise exception 'failed create left a partial business row'; end if;
+  if v_count <> 2 then raise exception 'collision-safe creation did not persist exactly two businesses'; end if;
 
   insert into public.business_portfolio_media(business_id,image_url,title,sort_order)
   values(v_business_id,'https://old.example/image.jpg','Anterior',0);
