@@ -49,6 +49,7 @@ create policy commerce_order_events_participants_read on public.commerce_order_e
 using (exists(select 1 from public.commerce_orders o where o.id=commerce_order_events.order_id and o.buyer_user_id=(select auth.uid())) or exists(select 1 from public.commerce_order_items oi join public.businesses b on b.id=oi.seller_business_id where oi.order_id=commerce_order_events.order_id and (b.owner_id=(select auth.uid()) or exists(select 1 from public.business_members bm where bm.business_id=b.id and bm.user_id=(select auth.uid())))));
 create policy commerce_order_events_participants_insert on public.commerce_order_events for insert to authenticated
 with check (actor_user_id=(select auth.uid()) and exists(select 1 from public.commerce_orders o where o.id=commerce_order_events.order_id and (o.buyer_user_id=(select auth.uid()) or exists(select 1 from public.commerce_order_items oi join public.businesses b on b.id=oi.seller_business_id where oi.order_id=o.id and (b.owner_id=(select auth.uid()) or exists(select 1 from public.business_members bm where bm.business_id=b.id and bm.user_id=(select auth.uid()) and bm.role in ('owner','admin','operator')))))));
+alter table public.commerce_orders alter column id set default gen_random_uuid();
 alter table public.commerce_orders
   add column currency text,
   add column subtotal numeric,
