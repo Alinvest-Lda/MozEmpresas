@@ -30,10 +30,22 @@ async function loadMpesaConfig(privileged: ReturnType<typeof createServiceRoleCl
 }
 
 async function access(s: SupabaseClient, uid: string, bid: string) {
-  const { data: owner } = await s.from("businesses").select("id").eq("id", bid).eq("owner_id", uid).maybeSingle();
-  if (owner) return true;
-  const { data: member } = await s.from("business_members").select("role").eq("business_id", bid).eq("user_id", uid).in("role", ["owner", "admin", "operator"]).maybeSingle();
-  return !!member;
+  const { data: business } = await s
+    .from("businesses")
+    .select("id,owner_id")
+    .eq("id", bid)
+    .is("archived_at", null)
+    .maybeSingle();
+  if (!business) return false;
+  if (business.owner_id === uid) return true;
+  const { data: member } = await s
+    .from("business_members")
+    .select("role")
+    .eq("business_id", bid)
+    .eq("user_id", uid)
+    .in("role", ["owner", "admin", "operator"])
+    .maybeSingle();
+  return Boolean(member);
 }
 
 export async function purchasePlatformService(formData: FormData) {
