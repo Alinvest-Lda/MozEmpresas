@@ -296,8 +296,8 @@ reset role;
 
 -- An unrelated authenticated account must not inherit the broad published-listing
 -- visibility from the former platform-staff policy. Active public listings remain visible.
-insert into public.businesses(id,owner_id,archived_at,is_public,slug)
-values('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000008',null,true,'empresa-activa-nao-associada');
+insert into public.businesses(id,owner_id,archived_at,is_public)
+values('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000008',null,true);
 insert into public.listings(id,owner_id,business_id,status)
 values('30000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000008','20000000-0000-4000-8000-000000000002','PUBLISHED');
 
