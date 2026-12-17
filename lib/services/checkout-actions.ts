@@ -3,10 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { canManageBusiness } from "@/lib/businesses/permissions";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { randomBytes } from "node:crypto";
 import { createMpesaClient, type MpesaConfig } from "@/lib/payments/mpesa-client";
-import type { SupabaseClient } from "@supabase/supabase-js";
 
 const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
 
@@ -29,24 +29,6 @@ async function loadMpesaConfig(privileged: ReturnType<typeof createServiceRoleCl
   };
 }
 
-async function access(s: SupabaseClient, uid: string, bid: string) {
-  const { data: business } = await s
-    .from("businesses")
-    .select("id,owner_id")
-    .eq("id", bid)
-    .is("archived_at", null)
-    .maybeSingle();
-  if (!business) return false;
-  if (business.owner_id === uid) return true;
-  const { data: member } = await s
-    .from("business_members")
-    .select("role")
-    .eq("business_id", bid)
-    .eq("user_id", uid)
-    .in("role", ["owner", "admin", "operator"])
-    .maybeSingle();
-  return Boolean(member);
-}
 
 export async function purchasePlatformService(formData: FormData) {
   const s = await createClient();
@@ -61,7 +43,7 @@ export async function purchasePlatformService(formData: FormData) {
     return { error: "Actualize a página e tente novamente." };
   }
 
-  if (!serviceId || !businessId || !(await access(s, user.id, businessId))) {
+  if (!serviceId || !businessId || !(await canManageBusiness(s, user.id, businessId))) {
     return { error: "Não tem autorização para esta contratação." };
   }
 
@@ -221,7 +203,7 @@ export async function reconcileMpesaServicePayment(formData: FormData) {
 
   if (!visiblePayment || !visiblePayment.business_id
       || !visiblePayment.reference?.startsWith("SERVICE:")
-      || !(await access(s, user.id, visiblePayment.business_id))) {
+      || !(await canManageBusiness(s, user.id, visiblePayment.business_id))) {
     redirect("/dashboard/financeiro");
   }
   if (visiblePayment.status !== "PENDING" || !visiblePayment.mpesa_third_party_reference) {
