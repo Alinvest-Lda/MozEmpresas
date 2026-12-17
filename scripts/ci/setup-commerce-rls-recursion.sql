@@ -49,8 +49,43 @@ create policy commerce_order_events_participants_read on public.commerce_order_e
 using (exists(select 1 from public.commerce_orders o where o.id=commerce_order_events.order_id and o.buyer_user_id=(select auth.uid())) or exists(select 1 from public.commerce_order_items oi join public.businesses b on b.id=oi.seller_business_id where oi.order_id=commerce_order_events.order_id and (b.owner_id=(select auth.uid()) or exists(select 1 from public.business_members bm where bm.business_id=b.id and bm.user_id=(select auth.uid())))));
 create policy commerce_order_events_participants_insert on public.commerce_order_events for insert to authenticated
 with check (actor_user_id=(select auth.uid()) and exists(select 1 from public.commerce_orders o where o.id=commerce_order_events.order_id and (o.buyer_user_id=(select auth.uid()) or exists(select 1 from public.commerce_order_items oi join public.businesses b on b.id=oi.seller_business_id where oi.order_id=o.id and (b.owner_id=(select auth.uid()) or exists(select 1 from public.business_members bm where bm.business_id=b.id and bm.user_id=(select auth.uid()) and bm.role in ('owner','admin','operator')))))));
+alter table public.commerce_orders
+  add column currency text,
+  add column subtotal numeric,
+  add column total numeric,
+  add column notes text,
+  add column created_at timestamptz not null default now(),
+  add column updated_at timestamptz not null default now();
+alter table public.commerce_order_items
+  add column listing_id uuid,
+  add column title text,
+  add column type text,
+  add column quantity numeric,
+  add column unit_price numeric,
+  add column currency text,
+  add column line_total numeric,
+  add column metadata jsonb;
+alter table public.commerce_order_events
+  add column event_type text,
+  add column from_status text,
+  add column to_status text,
+  add column note text,
+  add column metadata jsonb;
+create table public.listings(
+ id uuid primary key, business_id uuid, owner_id uuid not null,
+ status text not null, currency text, price numeric, title text, type text
+);
+grant select on public.listings to authenticated;
 insert into public.businesses(id,owner_id,archived_at) values
  ('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002',null);
+insert into public.businesses(id,owner_id,archived_at) values
+ ('20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000004',now()),
+ ('20000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000004',now());
+insert into public.business_members(business_id,user_id,role) values
+ ('20000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000001','admin');
+insert into public.listings(id,business_id,owner_id,status,currency,price,title,type) values
+ ('30000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','PUBLISHED','MZN',2500,'Active listing','PRODUCT'),
+ ('30000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000004','PUBLISHED','MZN',3500,'Archived listing','PRODUCT');
 insert into public.commerce_orders(id,buyer_user_id,buyer_business_id,status) values
  ('50000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',null,'INTERESTED');
 insert into public.commerce_order_items(order_id,seller_business_id) values

@@ -134,6 +134,7 @@ jobs:
             -c "begin" \
             -f scripts/ci/setup-commerce-rls-recursion.sql \
             -f supabase/migrations/20261216194446_break_commerce_order_rls_recursion.sql \
+            -f supabase/migrations/20261218010000_b8_t16_commerce_order_active_business_guard.sql \
             -f scripts/ci/verify-commerce-rls-recursion.sql \
             -c "rollback"
 
