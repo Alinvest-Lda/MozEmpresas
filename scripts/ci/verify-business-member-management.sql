@@ -294,6 +294,32 @@ end
 $admin_archived_reads$;
 reset role;
 
+-- An unrelated authenticated account must not inherit the broad published-listing
+-- visibility from the former platform-staff policy. Active public listings remain visible.
+insert into public.businesses(id,owner_id,archived_at,is_public)
+values('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000008',null,true);
+insert into public.listings(id,owner_id,business_id,status)
+values('30000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000008','20000000-0000-4000-8000-000000000002','PUBLISHED');
+
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000010',false);
+set role authenticated;
+do $unrelated_authenticated_listing_visibility$
+declare v_archived integer; v_active integer;
+begin
+  select count(*) into v_archived from public.listings
+  where id='30000000-0000-4000-8000-000000000001';
+  if v_archived <> 0 then
+    raise exception 'unrelated authenticated user can read archived business listing';
+  end if;
+  select count(*) into v_active from public.listings
+  where id='30000000-0000-4000-8000-000000000002';
+  if v_active <> 1 then
+    raise exception 'unrelated authenticated user cannot read active published listing';
+  end if;
+end
+$unrelated_authenticated_listing_visibility$;
+reset role;
+
 set role anon;
 do $anon_archived_listing$
 declare v_count integer;
