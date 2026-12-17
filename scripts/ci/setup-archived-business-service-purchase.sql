@@ -104,3 +104,6 @@ create table public.financial_documents(
   due_at timestamptz,
   metadata jsonb
 );
+
+-- Fixture rows are seeded under the authenticated role to exercise RPC authorization.
+grant all privileges on all tables in schema public to authenticated;
