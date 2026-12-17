@@ -136,6 +136,67 @@ using (
   )
 );
 
+-- Subscription reads and listing reads must follow the same active-business boundary.
+-- Earlier permissive SELECT policies queried membership/ownership directly and could
+-- continue exposing archived-business records even after manager scope was narrowed.
+drop policy if exists "service subscriptions owner read" on public.platform_service_subscriptions;
+create policy "service subscriptions owner read"
+  on public.platform_service_subscriptions
+  for select
+  to authenticated
+  using (
+    exists (
+      select 1 from public.businesses b
+      where b.id = platform_service_subscriptions.business_id
+        and b.owner_id = (select auth.uid())
+        and b.archived_at is null
+    )
+    or exists (
+      select 1
+      from public.business_members bm
+      join public.businesses b on b.id = bm.business_id
+      where bm.business_id = platform_service_subscriptions.business_id
+        and bm.user_id = (select auth.uid())
+        and bm.role in ('owner','admin','operator')
+        and b.archived_at is null
+    )
+    or public.is_super_admin()
+  );
+
+drop policy if exists "published listings are readable" on public.listings;
+create policy "published listings are readable"
+  on public.listings
+  for select
+  to anon, authenticated
+  using (
+    (status = 'PUBLISHED' and (
+      business_id is null
+      or exists (
+        select 1 from public.businesses b
+        where b.id = listings.business_id
+          and b.archived_at is null
+      )
+    ))
+    or (business_id is null and owner_id = (select auth.uid()))
+    or business_id in (select private.user_managed_business_ids())
+  );
+
+-- Keep the platform-staff policy narrowly scoped. Public, owner and manager
+-- visibility is handled by the policy above, which enforces active business state.
+drop policy if exists "platform staff read listings" on public.listings;
+create policy "platform staff read listings"
+  on public.listings
+  for select
+  to authenticated
+  using (
+    exists (
+      select 1 from public.platform_members pm
+      where pm.user_id = (select auth.uid())
+        and pm.active = true
+        and pm.role = 'super_admin'
+    )
+  );
+
 -- Advertising writes must use the audited, payment-aware RPC lifecycle.
 -- Authenticated users retain SELECT for their campaign history, but cannot
 -- forge ACTIVE/PENDING campaigns or bypass wallet/payment settlement by DML.
