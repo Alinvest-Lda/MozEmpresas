@@ -169,20 +169,29 @@ create policy "published listings are readable"
   for select
   to anon, authenticated
   using (
-    (status = 'PUBLISHED' and (
+    status = 'PUBLISHED'
+    and (
       business_id is null
       or exists (
         select 1 from public.businesses b
         where b.id = listings.business_id
           and b.archived_at is null
       )
-    ))
-    or (business_id is null and owner_id = (select auth.uid()))
+    )
+  );
+
+drop policy if exists "business managers read listings" on public.listings;
+create policy "business managers read listings"
+  on public.listings
+  for select
+  to authenticated
+  using (
+    (business_id is null and owner_id = (select auth.uid()))
     or business_id in (select private.user_managed_business_ids())
   );
 
 -- Keep the platform-staff policy narrowly scoped. Public, owner and manager
--- visibility is handled by the policy above, which enforces active business state.
+-- visibility is handled by the policies above, which enforce active business state.
 drop policy if exists "platform staff read listings" on public.listings;
 create policy "platform staff read listings"
   on public.listings
