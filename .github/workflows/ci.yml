@@ -243,6 +243,19 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216180500_b8_mpesa_shortcode_and_vault_rotation_fix.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-mpesa-config.sql
 
+      - name: Verify B8 advertising reconciliation on isolated PostgreSQL
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql() {
+            docker run --rm -i --network host \
+              -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+              public.ecr.aws/docker/library/postgres:16 psql "$@"
+          }
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-advertising-reconciliation.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261217100000_b8_transversal_advertising_reconciliation.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-advertising-reconciliation.sql
+
   business-governance-notifications:
     runs-on: ubuntu-latest
     timeout-minutes: 5
