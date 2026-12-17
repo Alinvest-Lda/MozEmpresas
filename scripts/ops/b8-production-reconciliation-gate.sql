@@ -167,28 +167,28 @@ with expected(check_name, passed) as (
   select 'B8-T14: create RPC executable by authenticated',
     coalesce(has_function_privilege(
       'authenticated',
-      'public.create_business_with_owner(text,text,text,uuid,text,text,text,text,text,text,boolean)',
+      to_regprocedure('public.create_business_with_owner(text,text,text,uuid,text,text,text,text,text,text,boolean)'),
       'EXECUTE'
     ), false)
   union all
   select 'B8-T14: create RPC not executable by anon',
     not coalesce(has_function_privilege(
       'anon',
-      'public.create_business_with_owner(text,text,text,uuid,text,text,text,text,text,text,boolean)',
+      to_regprocedure('public.create_business_with_owner(text,text,text,uuid,text,text,text,text,text,text,boolean)'),
       'EXECUTE'
     ), true)
   union all
   select 'B8-T14: update RPC executable by authenticated',
     coalesce(has_function_privilege(
       'authenticated',
-      'public.update_business_with_portfolio(uuid,text,text,uuid,text,text,text,text,text,text,boolean,jsonb)',
+      to_regprocedure('public.update_business_with_portfolio(uuid,text,text,uuid,text,text,text,text,text,text,boolean,jsonb)'),
       'EXECUTE'
     ), false)
   union all
   select 'B8-T14: update RPC not executable by anon',
     not coalesce(has_function_privilege(
       'anon',
-      'public.update_business_with_portfolio(uuid,text,text,uuid,text,text,text,text,text,text,boolean,jsonb)',
+      to_regprocedure('public.update_business_with_portfolio(uuid,text,text,uuid,text,text,text,text,text,text,boolean,jsonb)'),
       'EXECUTE'
     ), true)
   union all
@@ -200,7 +200,7 @@ with expected(check_name, passed) as (
     ), false)
   union all
   select 'Advertising: admin event table not directly insertable by authenticated',
-    not coalesce(has_table_privilege('authenticated','public.advertising_admin_events','INSERT'), true)
+    not coalesce(has_table_privilege('authenticated',to_regclass('public.advertising_admin_events'),'INSERT'), true)
   union all
   select 'Advertising: event capture trigger for promotions exists',
     exists (
@@ -247,13 +247,13 @@ select pg_get_functiondef(
 -- direct INSERT/UPDATE/DELETE on business_promotions or admin event table.
 -- ============================================================================
 select
-  has_table_privilege('authenticated','public.business_promotions','SELECT') as promotions_select,
-  has_table_privilege('authenticated','public.business_promotions','INSERT') as promotions_insert,
-  has_table_privilege('authenticated','public.business_promotions','UPDATE') as promotions_update,
-  has_table_privilege('authenticated','public.business_promotions','DELETE') as promotions_delete,
-  has_table_privilege('authenticated','public.advertising_admin_events','SELECT') as admin_events_select,
-  has_table_privilege('authenticated','public.advertising_admin_events','INSERT') as admin_events_insert,
-  has_table_privilege('anon','public.advertising_admin_events','SELECT') as anon_events_select;
+  coalesce(has_table_privilege('authenticated',to_regclass('public.business_promotions'),'SELECT'),false) as promotions_select,
+  coalesce(has_table_privilege('authenticated',to_regclass('public.business_promotions'),'INSERT'),false) as promotions_insert,
+  coalesce(has_table_privilege('authenticated',to_regclass('public.business_promotions'),'UPDATE'),false) as promotions_update,
+  coalesce(has_table_privilege('authenticated',to_regclass('public.business_promotions'),'DELETE'),false) as promotions_delete,
+  coalesce(has_table_privilege('authenticated',to_regclass('public.advertising_admin_events'),'SELECT'),false) as admin_events_select,
+  coalesce(has_table_privilege('authenticated',to_regclass('public.advertising_admin_events'),'INSERT'),false) as admin_events_insert,
+  coalesce(has_table_privilege('anon',to_regclass('public.advertising_admin_events'),'SELECT'),false) as anon_events_select;
 
 -- ============================================================================
 -- RELEASE DECISION
