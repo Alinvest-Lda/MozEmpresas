@@ -36,7 +36,7 @@ begin
   if exists (
     select 1 from supabase_migrations.schema_migrations
     where version in (
-      '20261217100000','20261217153000','20261217160000','20261217170000'
+      '20261217100000','20261217153000','20261217160000','20261217170000','20261217180000'
     )
   ) then
     raise exception 'B8_PREFLIGHT: one or more B8 target versions already exist in history; inspect partial/manual application before continuing';
