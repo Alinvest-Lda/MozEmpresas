@@ -8,7 +8,7 @@
 
 After history reconciliation, the intended forward-only release set is:
 
-1. `20261216181500_owner_scoped_private_media_cleanup.sql` — corrects the verified Storage policy gap despite a same-name remote history row under a different version.
+1. `20261216181500_b8_owner_scoped_private_media_cleanup.sql` — corrects the verified Storage policy gap despite a same-name remote history row under a different version.
 2. `20261217100000_b8_transversal_advertising_reconciliation.sql` — advertising audit, settlement evidence, reasoned transitions and metrics.
 3. `20261217153000_b8_t12_block_archived_business_service_purchases.sql` — blocks service purchases by members of archived businesses.
 4. `20261217160000_b8_t13_exclude_archived_businesses_from_team_admin_scope.sql` — excludes archived businesses from team, listing, subscription and portfolio access; revokes direct promotion DML.
