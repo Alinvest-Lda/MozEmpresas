@@ -9,6 +9,7 @@ declare
   ];
   v_version text;
   v_missing text[] := '{}';
+  v_bad boolean := false;
 begin
   if to_regclass('supabase_migrations.schema_migrations') is null then
     raise exception 'B8_PREFLIGHT: migration history table is missing';
@@ -80,23 +81,29 @@ begin
     select 1 from information_schema.columns
     where table_schema='public' and table_name='advertising_requests'
       and column_name='payment_method'
-  ) and exists (
-    select 1 from public.advertising_requests
-    where payment_method is not null
-      and payment_method not in ('MPESA','BANK_TRANSFER','CASH','OTHER')
   ) then
-    raise exception 'B8_PREFLIGHT: advertising_requests contains unsupported payment_method values';
+    execute $sql$select exists (
+      select 1 from public.advertising_requests
+      where payment_method is not null
+        and payment_method not in ('MPESA','BANK_TRANSFER','CASH','OTHER')
+    )$sql$ into v_bad;
+    if v_bad then
+      raise exception 'B8_PREFLIGHT: advertising_requests contains unsupported payment_method values';
+    end if;
   end if;
 
   if exists (
     select 1 from information_schema.columns
     where table_schema='public' and table_name='advertising_requests'
       and column_name='paid_amount_mzn'
-  ) and exists (
-    select 1 from public.advertising_requests
-    where paid_amount_mzn is not null and paid_amount_mzn<=0
   ) then
-    raise exception 'B8_PREFLIGHT: advertising_requests contains non-positive settlement amounts';
+    execute $sql$select exists (
+      select 1 from public.advertising_requests
+      where paid_amount_mzn is not null and paid_amount_mzn<=0
+    )$sql$ into v_bad;
+    if v_bad then
+      raise exception 'B8_PREFLIGHT: advertising_requests contains non-positive settlement amounts';
+    end if;
   end if;
 
   raise notice 'B8_PREFLIGHT_OK: baseline and required dependencies match the 17-Dec audit';
