@@ -79,6 +79,18 @@ begin
     raise exception 'B8_PREFLIGHT: a required source RPC is missing or has an unexpected signature';
   end if;
 
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='storage' and tablename='objects'
+      and policyname='published listing attachments storage read'
+  ) or not exists (
+    select 1 from pg_policies
+    where schemaname='storage' and tablename='objects'
+      and policyname='published opportunity attachments storage read'
+  ) then
+    raise exception 'B8_PREFLIGHT: expected baseline Storage read policies are missing';
+  end if;
+
   if to_regclass('public.advertising_admin_events') is not null then
     raise exception 'B8_PREFLIGHT: advertising_admin_events already exists; inspect its structure before applying reconciliation';
   end if;
