@@ -1,7 +1,7 @@
 \set ON_ERROR_STOP on
 
 -- Active business owners retain normal listing/media operations.
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 set role authenticated;
 do $active_listing_ops$
 declare v_count integer;
@@ -25,7 +25,7 @@ reset role;
 
 -- Archived owners retain historical lead/request/relationship records, but not
 -- private listing assets or new business operations.
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
 set role authenticated;
 do $archived_history$
 declare v_count integer;
@@ -127,7 +127,7 @@ $public_media$;
 reset role;
 
 -- Super Admin can still inspect archived attachment metadata and storage objects.
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
 set role authenticated;
 do $super_admin_read$
 declare v_count integer;
@@ -143,7 +143,7 @@ $super_admin_read$;
 reset role;
 
 -- The uploader's UUID-prefix path remains readable for safe upload compensation.
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
 set role authenticated;
 do $uploader_prefix$
 declare v_count integer;
