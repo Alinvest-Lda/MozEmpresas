@@ -63,7 +63,8 @@ Only after approval and a clean dry run:
    - direct promotion DML denial;
    - audited advertising status changes and settlement evidence;
    - atomic business creation and owner membership;
-   - atomic business and portfolio update rollback;\n   - denial of new lead, partner relationship, promotion-target and service-request operations for archived businesses.
+   - atomic business and portfolio update rollback;
+   - denial of new lead, partner relationship, promotion-target and service-request operations for archived businesses.
 5. Confirm no existing businesses were orphaned and no portfolio rows were lost.
 6. Preserve all SQL output and the before/after migration ledger.
 
