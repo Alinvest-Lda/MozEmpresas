@@ -192,6 +192,63 @@ with expected(check_name, passed) as (
       'EXECUTE'
     ), true)
   union all
+  select 'B8-T15: listing attachment manager insert uses active-business helper',
+    exists (select 1 from pg_policies where schemaname='public'
+      and tablename='listing_attachments' and policyname='business managers add listing attachments'
+      and with_check ilike '%user_managed_business_ids%')
+  union all
+  select 'B8-T15: listing attachment manager delete uses active-business helper',
+    exists (select 1 from pg_policies where schemaname='public'
+      and tablename='listing_attachments' and policyname='business managers delete listing attachments'
+      and qual ilike '%user_managed_business_ids%')
+  union all
+  select 'B8-T15: public attachment reads filter archived businesses',
+    exists (select 1 from pg_policies where schemaname='public'
+      and tablename='listing_attachments' and policyname='listing attachments published public read'
+      and qual ilike '%archived_at%')
+  union all
+  select 'B8-T15: listing media manager policy uses active-business helper',
+    exists (select 1 from pg_policies where schemaname='public'
+      and tablename='listing_media' and policyname='listing media managers'
+      and qual ilike '%user_managed_business_ids%'
+      and with_check ilike '%user_managed_business_ids%')
+  union all
+  select 'B8-T15: public listing media reads filter archived businesses',
+    exists (select 1 from pg_policies where schemaname='public'
+      and tablename='listing_media' and policyname='listing media readable'
+      and qual ilike '%archived_at%')
+  union all
+  select 'B8-T15: buyer-interest insert/delete require active businesses',
+    (select count(*)=2 from pg_policies where schemaname='public'
+      and tablename='business_buyer_interests'
+      and policyname in ('buyer interests managers insert','buyer interests managers delete')
+      and (coalesce(qual,'')||coalesce(with_check,'')) ilike '%archived_at%')
+  union all
+  select 'B8-T15: partner relationship mutations require both businesses active',
+    exists (select 1 from pg_policies where schemaname='public'
+      and tablename='business_partner_relationships' and policyname='partner relationships managers write'
+      and (coalesce(qual,'')||coalesce(with_check,'')) ilike '%archived_at%')
+  union all
+  select 'B8-T15: promotion-target creation requires active business',
+    exists (select 1 from pg_policies where schemaname='public'
+      and tablename='business_promotion_targets' and policyname='business managers create promotion targets'
+      and with_check ilike '%archived_at%')
+  union all
+  select 'B8-T15: requester service-request creation requires active business',
+    exists (select 1 from pg_policies where schemaname='public'
+      and tablename='service_requests' and policyname='service requests requester create'
+      and with_check ilike '%archived_at%')
+  union all
+  select 'B8-T15: public listing Storage reads filter archived businesses',
+    exists (select 1 from pg_policies where schemaname='storage'
+      and tablename='objects' and policyname='published listing attachments storage read'
+      and qual ilike '%archived_at%')
+  union all
+  select 'B8-T15: manager listing Storage reads use active-business helper',
+    exists (select 1 from pg_policies where schemaname='storage'
+      and tablename='objects' and policyname='listing attachments manager storage read'
+      and qual ilike '%user_managed_business_ids%')
+  union all
   select 'Advertising: admin event table exists with RLS enabled',
     coalesce((
       select c.relrowsecurity
