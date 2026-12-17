@@ -12,7 +12,7 @@ export async function createBusiness(_state:BusinessState,formData:FormData):Pro
  const parsed=schema.safeParse({name:formData.get("name"),description:formData.get("description")||undefined,categoryId:formData.get("categoryId")||"",location:formData.get("location")||undefined,phone:formData.get("phone")||undefined,email:formData.get("email")||"",website:formData.get("website")||"",logoUrl:formData.get("logoUrl")||"",coverUrl:formData.get("coverUrl")||"",isPublic:formData.get("isPublic")||"true"});
  if(!parsed.success)return{error:"Verifique os dados introduzidos."};
  const context=await requireNormalAccount(); const supabase=context.supabase; const user=context.user; if(!user)redirect("/login");
- let slug=slugify(parsed.data.name); const {data:existing}=await supabase.from("businesses").select("id").eq("slug",slug).maybeSingle(); if(existing)slug=slug+"-"+crypto.randomUUID().slice(0,8);
+ const slug=slugify(parsed.data.name);
  const {data:businessId,error}=await supabase.rpc("create_business_with_owner",{p_name:parsed.data.name,p_slug:slug,p_description:parsed.data.description||null,p_category_id:parsed.data.categoryId||null,p_location:parsed.data.location||null,p_phone:parsed.data.phone||null,p_email:parsed.data.email||null,p_website:parsed.data.website||null,p_logo_url:parsed.data.logoUrl||null,p_cover_url:parsed.data.coverUrl||null,p_is_public:parsed.data.isPublic==="true"});
  if(error||!businessId)return{error:"Não foi possível criar a empresa e associar o proprietário. Verifique se o endereço já está em uso e tente novamente."};
  revalidatePath("/empresas"); revalidatePath("/dashboard"); redirect("/dashboard/empresas");
