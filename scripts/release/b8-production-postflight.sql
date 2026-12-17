@@ -55,6 +55,11 @@ begin
     select 1 from pg_policies
     where schemaname='storage' and tablename='objects'
       and policyname='published listing attachments storage read'
+      and qual ilike '%archived_at IS NULL%'
+  ) or not exists(
+    select 1 from pg_policies
+    where schemaname='storage' and tablename='objects'
+      and policyname='listing attachments uploader storage read'
       and qual ilike '%storage.foldername(name)%'
       and qual ilike '%auth.uid()%'
   ) or not exists(
@@ -64,7 +69,45 @@ begin
       and qual ilike '%storage.foldername(name)%'
       and qual ilike '%auth.uid()%'
   ) then
-    raise exception 'B8_POSTFLIGHT: owner-scoped Storage uploader read policies are incomplete';
+    raise exception 'B8_POSTFLIGHT: public Storage isolation or uploader-prefix access is incomplete';
+  end if;
+
+  if not exists(
+    select 1 from pg_policies where schemaname='public'
+      and tablename='listing_attachments'
+      and policyname='listing attachments published public read'
+      and qual ilike '%archived_at IS NULL%'
+  ) or not exists(
+    select 1 from pg_policies where schemaname='public'
+      and tablename='listing_media'
+      and policyname='listing media readable'
+      and qual ilike '%archived_at IS NULL%'
+  ) then
+    raise exception 'B8_POSTFLIGHT: archived listing attachment/media read policies are incomplete';
+  end if;
+
+  if not exists(
+    select 1 from pg_policies where schemaname='public'
+      and tablename='business_buyer_interests'
+      and policyname='buyer interests managers insert'
+      and with_check ilike '%archived_at IS NULL%'
+  ) or not exists(
+    select 1 from pg_policies where schemaname='public'
+      and tablename='business_partner_relationships'
+      and policyname='partner relationships managers write'
+      and with_check ilike '%archived_at IS NULL%'
+  ) or not exists(
+    select 1 from pg_policies where schemaname='public'
+      and tablename='business_promotion_targets'
+      and policyname='business managers create promotion targets'
+      and with_check ilike '%archived_at IS NULL%'
+  ) or not exists(
+    select 1 from pg_policies where schemaname='public'
+      and tablename='service_requests'
+      and policyname='service requests requester create'
+      and with_check ilike '%archived_at IS NULL%'
+  ) then
+    raise exception 'B8_POSTFLIGHT: secondary business-operation write boundaries are incomplete';
   end if;
 
   if not exists(
@@ -118,7 +161,8 @@ begin
      or not exists(select 1 from supabase_migrations.schema_migrations where version='20261217100000')
      or not exists(select 1 from supabase_migrations.schema_migrations where version='20261217153000')
      or not exists(select 1 from supabase_migrations.schema_migrations where version='20261217160000')
-     or not exists(select 1 from supabase_migrations.schema_migrations where version='20261217170000') then
+     or not exists(select 1 from supabase_migrations.schema_migrations where version='20261217170000')
+     or not exists(select 1 from supabase_migrations.schema_migrations where version='20261217180000') then
     raise exception 'B8_POSTFLIGHT: migration history does not record all four B8 release migrations';
   end if;
 
