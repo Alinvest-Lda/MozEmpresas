@@ -163,7 +163,7 @@ begin
      or not exists(select 1 from supabase_migrations.schema_migrations where version='20261217160000')
      or not exists(select 1 from supabase_migrations.schema_migrations where version='20261217170000')
      or not exists(select 1 from supabase_migrations.schema_migrations where version='20261217180000') then
-    raise exception 'B8_POSTFLIGHT: migration history does not record all four B8 release migrations';
+    raise exception 'B8_POSTFLIGHT: migration history does not record all five 17-Dec B8 migrations and the Storage correction';
   end if;
 
   raise notice 'B8_POSTFLIGHT_OK: business, advertising, RLS, RPC grants and migration history verified';
