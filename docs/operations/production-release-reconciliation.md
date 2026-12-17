@@ -87,3 +87,39 @@ This snapshot does not replace the object-level checks above and does not imply 
 ### Pull request state
 
 PR #15 remains open and is mergeable at head `a07dc26057ab334306ef738ca3ed94b3cec12a37`. The repository's required review gate remains in force. The most recent successful full CI evidence is still the 17/17 run for `b5ba511d1b19b05c90a63caf04ce681f0d27ff02`; the later documentation-only commit did not produce a new CI run. No production migration or deployment was performed in this update.
+
+## Policy composition and CI follow-up — 17 December 2026
+
+### Permissive RLS policy review
+
+The live policy catalogue contains 29 advisor findings for multiple permissive policies. A targeted review of the overlapping table/command groups confirms that the warnings are not, by themselves, proof of unrestricted access: PostgreSQL combines applicable permissive policies with OR semantics, so each group must be reviewed as one effective predicate.
+
+The most consequential overlaps found in the remote schema are:
+
+- `businesses`: manager, owner and Super Admin SELECT/UPDATE paths overlap.
+- `listings`: the platform-staff SELECT predicate currently also includes published listings, owners and business managers; a separate published-listings policy also exists. This can preserve member visibility through an archived business despite the public policy's archive condition.
+- `listing_attachments`: the public-published policy checks publication status but does not yet check whether the linked business is archived.
+- `commerce_orders` and `commerce_order_items`: buyer and seller paths are separate and intentionally combine for participants; the seller-side policy does not consistently require an active seller business.
+- `financial_documents` and `financial_payments`: business-manager and partner-account visibility are distinct paths; historical financial reads are intentionally retained.
+- `opportunities`, `opportunity_applications`, `service_requests` and `support_messages`: separate partner, applicant, requester and staff paths are role- or identity-scoped.
+
+The archive-boundary migrations already present on the integration branch address the confirmed listing/attachment and secondary-resource gaps: T13 narrows the platform-staff listing policy and manager scope; T15 adds the active-business condition to published listing attachments and listing media, and closes archived-business write paths for lead activity, partner relationships, promotion targets and service requests. These protections are validated in isolated PostgreSQL jobs. They are not active in production until the controlled migration release is completed.
+
+The six partner-account SECURITY DEFINER list functions previously singled out were also inspected individually. Each obtains its account boundary through `current_partner_account_id()`, which requires a non-null authenticated user, an active membership, an active/portal-enabled partner account, an active partner profile, and exactly one eligible account. Anonymous EXECUTE is denied for the six functions. No blanket privilege change is warranted from this sample.
+
+### CI failure diagnosis and correction
+
+The CI run for `0ee1c31dc23a923aaacac9e2e1d429cd74df3422` had one infrastructure failure: the local Supabase database could not bind its fixed default port `54322` in the HTTP integration job. All other jobs in that run passed.
+
+The workflow was updated in commit `8f7cd0b07b263019628f6a91cf705fbc064ec892` to use a named isolated CLI stack (`--stack ci`) for start, status and stop. This uses the CLI's isolated local-project port allocation instead of the fixed default local-development ports.
+
+A fresh CI run has started for the new commit. Its checks were still queued/in progress at the time of this update; no success is claimed yet.
+
+### Current release gate
+
+- Public schema RLS: 92/92 base tables have RLS enabled.
+- SECURITY DEFINER public functions: 131; all have explicit function-level search_path settings.
+- Authenticated-executable SECURITY DEFINER functions: 76 remain under function-by-function authorisation review; 70 reference `auth.uid()`, 12 reference admin helper functions, and 6 partner-account read functions delegate to the verified current-account helper.
+- Multiple permissive policy findings: 29; reviewed by table/command groups, with known archived-business gaps addressed in branch migrations but not yet deployed.
+- Migration history equivalence: unresolved; name-only differences are not pending-migration counts.
+- Production migration and deployment: not performed.
