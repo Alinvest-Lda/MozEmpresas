@@ -13,10 +13,8 @@ export async function createBusiness(_state:BusinessState,formData:FormData):Pro
  if(!parsed.success)return{error:"Verifique os dados introduzidos."};
  const context=await requireNormalAccount(); const supabase=context.supabase; const user=context.user; if(!user)redirect("/login");
  let slug=slugify(parsed.data.name); const {data:existing}=await supabase.from("businesses").select("id").eq("slug",slug).maybeSingle(); if(existing)slug=slug+"-"+crypto.randomUUID().slice(0,8);
- const {data:business,error}=await supabase.from("businesses").insert({owner_id:user.id,name:parsed.data.name,slug,description:parsed.data.description||null,category_id:parsed.data.categoryId||null,location:parsed.data.location||null,phone:parsed.data.phone||null,email:parsed.data.email||null,website:parsed.data.website||null,logo_url:parsed.data.logoUrl||null,cover_url:parsed.data.coverUrl||null,is_public:parsed.data.isPublic==="true"}).select("id").single();
- if(error||!business)return{error:"Não foi possível criar a empresa."};
- const {error:memberError}=await supabase.from("business_members").insert({business_id:business.id,user_id:user.id,role:"owner"});
- if(memberError)return{error:"A empresa foi criada, mas não foi possível concluir a associação do proprietário."};
+ const {data:businessId,error}=await supabase.rpc("create_business_with_owner",{p_name:parsed.data.name,p_slug:slug,p_description:parsed.data.description||null,p_category_id:parsed.data.categoryId||null,p_location:parsed.data.location||null,p_phone:parsed.data.phone||null,p_email:parsed.data.email||null,p_website:parsed.data.website||null,p_logo_url:parsed.data.logoUrl||null,p_cover_url:parsed.data.coverUrl||null,p_is_public:parsed.data.isPublic==="true"});
+ if(error||!businessId)return{error:"Não foi possível criar a empresa e associar o proprietário. Verifique se o endereço já está em uso e tente novamente."};
  revalidatePath("/empresas"); revalidatePath("/dashboard"); redirect("/dashboard/empresas");
 }
 export async function updateBusiness(_state:BusinessState,formData:FormData):Promise<BusinessState>{
@@ -31,24 +29,8 @@ export async function updateBusiness(_state:BusinessState,formData:FormData):Pro
  if(!canManage)return{error:"Não tem permissão para alterar esta empresa."};
  const portfolio=Array.from({length:5},(_,index)=>({url:String(formData.get("portfolioImage"+index)||"").trim(),title:String(formData.get("portfolioTitle"+index)||"").trim()})).filter((item)=>item.url);
  if(portfolio.some((item)=>!isSafeHref(item.url)))return{error:"Verifique os endereços das imagens do portfólio."};
- const {data:previousMedia,error:mediaLoadError}=await supabase.from("business_portfolio_media").select("id").eq("business_id",id);
- if(mediaLoadError)return{error:"Não foi possível carregar o portfólio actual."};
- const {error}=await supabase.from("businesses").update({name:parsed.data.name,description:parsed.data.description||null,category_id:parsed.data.categoryId||null,location:parsed.data.location||null,phone:parsed.data.phone||null,email:parsed.data.email||null,website:parsed.data.website||null,logo_url:parsed.data.logoUrl||null,cover_url:parsed.data.coverUrl||null,is_public:parsed.data.isPublic==="true",updated_at:new Date().toISOString()}).eq("id",id);
- if(error)return{error:"Não foi possível guardar as alterações."};
- let insertedMediaIds:string[]=[];
- if(portfolio.length){
-  const {data:newMedia,error:portfolioInsertError}=await supabase.from("business_portfolio_media").insert(portfolio.map((item,index)=>({business_id:id,image_url:item.url,title:item.title||null,sort_order:index}))).select("id");
-  if(portfolioInsertError||!newMedia)return{error:"Os dados da empresa foram guardados, mas não foi possível guardar o novo portfólio."};
-  insertedMediaIds=newMedia.map((item)=>item.id);
- }
- const previousMediaIds=(previousMedia??[]).map((item)=>item.id);
- if(previousMediaIds.length){
-  const {error:portfolioDeleteError}=await supabase.from("business_portfolio_media").delete().in("id",previousMediaIds).eq("business_id",id);
-  if(portfolioDeleteError){
-   if(insertedMediaIds.length)await supabase.from("business_portfolio_media").delete().in("id",insertedMediaIds).eq("business_id",id);
-   return{error:"Os dados da empresa foram guardados, mas não foi possível substituir o portfólio."};
-  }
- }
+ const {error}=await supabase.rpc("update_business_with_portfolio",{p_business_id:id,p_name:parsed.data.name,p_description:parsed.data.description||null,p_category_id:parsed.data.categoryId||null,p_location:parsed.data.location||null,p_phone:parsed.data.phone||null,p_email:parsed.data.email||null,p_website:parsed.data.website||null,p_logo_url:parsed.data.logoUrl||null,p_cover_url:parsed.data.coverUrl||null,p_is_public:parsed.data.isPublic==="true",p_portfolio:portfolio.map((item)=>({url:item.url,title:item.title||null}))});
+ if(error)return{error:"Não foi possível guardar as alterações da empresa e do portfólio. Nenhuma alteração parcial foi aplicada."};
  revalidatePath("/dashboard/empresas"); revalidatePath("/dashboard/empresas/"+id); revalidatePath("/empresas/"+business.slug); redirect("/dashboard/empresas");
 }
 export async function deleteBusinessAction(formData:FormData):Promise<void>{ await deleteBusiness({},formData); }
