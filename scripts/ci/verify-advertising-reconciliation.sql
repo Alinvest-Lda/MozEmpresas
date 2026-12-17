@@ -3,6 +3,7 @@ do $verify$
 declare
   v_admin uuid:='10000000-0000-0000-0000-000000000001';
   v_promotion uuid:='20000000-0000-0000-0000-000000000001';
+  v_business uuid:='20000000-0000-4000-8000-000000000001';
   v_request uuid:='30000000-0000-0000-0000-000000000001';
   v_partner uuid:='40000000-0000-0000-0000-000000000001';
   v_expiry timestamptz;
@@ -27,8 +28,14 @@ begin
     raise exception 'ADVERTISING_RECONCILIATION_RPC_MISSING';
   end if;
 
-  insert into public.business_promotions(id,business_id,status,payment_method,paid_at,payment_reference,starts_at,ends_at)
-  values(v_promotion,v_admin,'PENDING','MPESA',now(),'MPESA-TEST-0001',now()-interval '1 minute',now()+interval '1 day');
+  insert into public.business_promotions(
+    id,business_id,title,placement,status,starts_at,ends_at,budget,currency,ad_product_id,
+    payment_method,price_mzn,audience_mode,paid_at,payment_reference
+  ) values(
+    v_promotion,v_business,'Campaign test','DIRECTORY','PENDING',now()-interval '1 minute',
+    now()+interval '1 day',500,'MZN','60000000-0000-4000-8000-000000000001',
+    'MPESA',500,'GENERAL',now(),'MPESA-TEST-0001'
+  );
   perform public.admin_update_advertising_status('BUSINESS_PROMOTION',v_promotion,'ACTIVE','Activação após confirmação de pagamento');
   select count(*) into v_count from public.advertising_admin_events
   where entity_type='BUSINESS_PROMOTION' and entity_id=v_promotion and new_status='ACTIVE';
