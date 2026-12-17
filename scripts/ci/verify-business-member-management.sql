@@ -206,12 +206,16 @@ reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 set role authenticated;
 do $owner_archive$
-declare v_count integer;
+declare v_archived boolean;
 begin
-  update public.businesses set archived_at=now(),is_public=false
-  where id='20000000-0000-4000-8000-000000000001';
-  get diagnostics v_count = row_count;
-  if v_count <> 1 then raise exception 'owner cannot archive an active business'; end if;
+  select public.archive_business('20000000-0000-4000-8000-000000000001') into v_archived;
+  if v_archived is distinct from true then
+    raise exception 'owner cannot archive an active business through the atomic lifecycle function';
+  end if;
+  select public.archive_business('20000000-0000-4000-8000-000000000001') into v_archived;
+  if v_archived is distinct from false then
+    raise exception 'repeated archive request must be idempotently rejected';
+  end if;
 end
 $owner_archive$;
 reset role;
@@ -296,8 +300,22 @@ reset role;
 
 -- An unrelated authenticated account must not inherit the broad published-listing
 -- visibility from the former platform-staff policy. Active public listings remain visible.
-insert into public.businesses(id,owner_id,archived_at,is_public)
-values('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000008',null,true);
+do $unrelated_active_business_fixture$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='businesses' and column_name='slug'
+  ) then
+    execute $sql$
+      insert into public.businesses(id,owner_id,archived_at,is_public,slug)
+      values('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000008',null,true,'empresa-activa-nao-associada')
+    $sql$;
+  else
+    insert into public.businesses(id,owner_id,archived_at,is_public)
+    values('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000008',null,true);
+  end if;
+end
+$unrelated_active_business_fixture$;
 insert into public.listings(id,owner_id,business_id,status)
 values('30000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000008','20000000-0000-4000-8000-000000000002','PUBLISHED');
 
