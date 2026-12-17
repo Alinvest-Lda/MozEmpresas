@@ -260,37 +260,57 @@ create policy "service requests requester create"
 
 -- Retain the owner-prefix upload/cleanup path, but require an active business
 -- for public, owner and manager access to metadata-linked listing objects.
+-- Public policy is deliberately independent of private manager helpers so
+-- anonymous callers never need EXECUTE on private.user_managed_business_ids().
 alter policy "published listing attachments storage read"
 on storage.objects
 using (
   bucket_id = 'listing-media'
-  and (
-    (storage.foldername(name))[1] = (select auth.uid())::text
-    or exists (
-      select 1
-      from public.listing_attachments la
-      join public.listings l on l.id = la.listing_id
-      where la.storage_path = objects.name
-        and (
-          (
-            l.status = 'PUBLISHED'
-            and (
-              l.business_id is null
-              or exists (
-                select 1 from public.businesses b
-                where b.id = l.business_id and b.archived_at is null
-              )
-            )
-          )
-          or (l.business_id is null and l.owner_id = (select auth.uid()))
-          or l.business_id in (select private.user_managed_business_ids())
-          or exists (
-            select 1 from public.platform_members pm
-            where pm.user_id = (select auth.uid())
-              and pm.active = true
-              and pm.role = 'super_admin'
-          )
+  and exists (
+    select 1
+    from public.listing_attachments la
+    join public.listings l on l.id = la.listing_id
+    where la.storage_path = objects.name
+      and l.status = 'PUBLISHED'
+      and (
+        l.business_id is null
+        or exists (
+          select 1 from public.businesses b
+          where b.id = l.business_id and b.archived_at is null
         )
-    )
+      )
   )
+);
+
+drop policy if exists "listing attachments manager storage read" on storage.objects;
+create policy "listing attachments manager storage read"
+on storage.objects
+for select to authenticated
+using (
+  bucket_id = 'listing-media'
+  and exists (
+    select 1
+    from public.listing_attachments la
+    join public.listings l on l.id = la.listing_id
+    where la.storage_path = objects.name
+      and (
+        (l.business_id is null and l.owner_id = (select auth.uid()))
+        or l.business_id in (select private.user_managed_business_ids())
+        or exists (
+          select 1 from public.platform_members pm
+          where pm.user_id = (select auth.uid())
+            and pm.active = true
+            and pm.role = 'super_admin'
+        )
+      )
+  )
+);
+
+drop policy if exists "listing attachments uploader storage read" on storage.objects;
+create policy "listing attachments uploader storage read"
+on storage.objects
+for select to authenticated
+using (
+  bucket_id = 'listing-media'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
 );
