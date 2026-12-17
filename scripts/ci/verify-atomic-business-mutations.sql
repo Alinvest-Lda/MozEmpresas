@@ -52,6 +52,7 @@ begin
     raise exception 'successful business/portfolio replacement is inconsistent';
   end if;
 
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
   begin
     perform public.update_business_with_portfolio(
       v_business_id,'Unauthorized',null,null,null,null,null,null,null,null,true,'[]'::jsonb
