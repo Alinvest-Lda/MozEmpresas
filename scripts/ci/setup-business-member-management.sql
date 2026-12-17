@@ -57,12 +57,12 @@ create table public.business_invitations (
 );
 create or replace function public.is_super_admin()
 returns boolean language sql stable
-as $
+as $is_super_admin$
   select exists (
     select 1 from public.platform_members pm
     where pm.user_id=(select auth.uid()) and pm.active=true and pm.role='super_admin'
   )
-$;
+$is_super_admin$;
 
 create table public.access_audit_log (
   id uuid primary key default gen_random_uuid(),
