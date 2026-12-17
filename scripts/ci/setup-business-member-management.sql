@@ -93,6 +93,7 @@ grant usage on schema public,auth,private to authenticated;
 grant execute on function auth.uid(),private.user_managed_business_ids() to authenticated;
 grant select,update,delete on public.business_members to authenticated;
 grant select,update on public.businesses to authenticated;
+grant select on public.businesses to anon;
 grant select on public.platform_members to authenticated;
 grant select,insert,update,delete on public.listings to authenticated;
 grant select,insert,update,delete on public.business_promotions to authenticated;
@@ -117,6 +118,12 @@ using (role <> 'owner' and business_id in (select private.user_managed_business_
 create policy business_managers_select on public.businesses
 for select to authenticated
 using (id in (select private.user_managed_business_ids()));
+create policy businesses_public_read on public.businesses
+for select to anon,authenticated
+using (archived_at is null and is_public=true);
+create policy platform_staff_read_businesses on public.businesses
+for select to authenticated
+using (exists(select 1 from public.platform_members pm where pm.user_id=(select auth.uid()) and pm.active=true and pm.role='super_admin'));
 create policy business_managers_update on public.businesses
 for update to authenticated
 using (id in (select private.user_managed_business_ids()))
@@ -126,6 +133,9 @@ for update to authenticated
 using (owner_id=(select auth.uid()))
 with check (owner_id=(select auth.uid()));
 
+create policy "published listings are readable" on public.listings
+for select to anon,authenticated
+using (owner_id=(select auth.uid()) or business_id in (select private.user_managed_business_ids()));
 create policy "business managers update listings" on public.listings
 for update to authenticated
 using (owner_id=(select auth.uid()) or business_id in (select private.user_managed_business_ids()))
