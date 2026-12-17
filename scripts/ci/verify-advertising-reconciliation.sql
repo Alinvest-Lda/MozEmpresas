@@ -7,6 +7,8 @@ declare
   v_partner uuid:='40000000-0000-0000-0000-000000000001';
   v_expiry timestamptz;
   v_count bigint;
+  v_impressions bigint;
+  v_clicks bigint;
 begin
   insert into auth.users(id) values(v_admin);
   insert into public.platform_members(user_id,role,active) values(v_admin,'super_admin',true);
@@ -73,8 +75,8 @@ begin
 
   insert into public.ad_delivery_events(campaign_source,campaign_id,event_type)
   values('partner',v_partner,'IMPRESSION'),('partner',v_partner,'CLICK');
-  select impressions_count,clicks_count into v_count,v_expiry
+  select impressions_count,clicks_count into v_impressions,v_clicks
   from public.admin_advertising_delivery_metrics_f377('{}'::uuid[],array[v_partner]);
-  if v_count<>1 or v_expiry is null then raise exception 'ADVERTISING_DELIVERY_METRICS_FAILED'; end if;
+  if v_impressions<>1 or v_clicks<>1 then raise exception 'ADVERTISING_DELIVERY_METRICS_FAILED'; end if;
 end;
 $verify$;
