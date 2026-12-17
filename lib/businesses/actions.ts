@@ -41,7 +41,7 @@ export async function deleteBusiness(_state:BusinessState,formData:FormData):Pro
  if(loadError || !business)return{error:"Empresa não encontrada."};
  if(business.owner_id!==user.id)return{error:"Apenas o proprietário pode arquivar esta empresa."};
  if(business.archived_at)return{error:"Esta empresa já está arquivada."};
- const {error}=await supabase.from("businesses").update({archived_at:new Date().toISOString(),is_public:false,updated_at:new Date().toISOString()}).eq("id",id).eq("owner_id",user.id);
- if(error)return{error:"Não foi possível arquivar a empresa."};
+ const {data:archived,error}=await supabase.rpc("archive_business",{p_business_id:id});
+ if(error || archived!==true)return{error:"Não foi possível arquivar a empresa. Actualize a página e tente novamente."};
  revalidatePath("/empresas"); revalidatePath("/dashboard/empresas"); revalidatePath("/dashboard/empresas/"+id); redirect("/dashboard/empresas");
 }
