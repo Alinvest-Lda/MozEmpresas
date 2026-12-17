@@ -53,6 +53,33 @@ create trigger advertising_request_admin_status_event
   after update of status on public.advertising_requests
   for each row execute function public.capture_advertising_admin_status_event();
 
+-- F3.81's existing M-Pesa confirmation workflow depends on these mirror
+-- fields, but the original migration did not create them in every environment.
+-- The immutable confirmation row remains the authoritative settlement evidence.
+alter table public.business_promotions
+  add column if not exists payment_reference text,
+  add column if not exists paid_at timestamptz;
+
+create or replace function public.guard_business_promotion_settlement_evidence()
+returns trigger language plpgsql
+set search_path=pg_catalog,public,pg_temp
+as $
+begin
+  if old.paid_at is not null and (
+    new.payment_reference is distinct from old.payment_reference
+    or new.paid_at is distinct from old.paid_at
+  ) then
+    raise exception 'BUSINESS_PROMOTION_SETTLEMENT_EVIDENCE_IMMUTABLE' using errcode='23514';
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.guard_business_promotion_settlement_evidence() from public,anon,authenticated;
+drop trigger if exists business_promotion_settlement_evidence_guard on public.business_promotions;
+create trigger business_promotion_settlement_evidence_guard
+  before update on public.business_promotions
+  for each row execute function public.guard_business_promotion_settlement_evidence();
+
 alter table public.advertising_requests
   add column if not exists payment_method text,
   add column if not exists payment_reference text,
