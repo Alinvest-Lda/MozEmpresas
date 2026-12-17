@@ -39,6 +39,10 @@ The production history includes multiple rows with the same migration name but d
 4. Direct SELECT on `public.advertising_requests` is already unavailable to anon and authenticated, despite the local `20261216210000` version being absent from history.
 5. A read-only data check found 1 business, 0 archived businesses and 0 businesses missing an owner membership at audit time. This is a point-in-time observation, not a guarantee against later changes.
 
+6. Listing attachment and listing-media RLS policies allowed owners/members to read or mutate media for archived listings, and public media policies checked publication status without consistently checking the linked business state.
+7. New business operations were also still possible through direct policies for buyer-interest creation/deletion, partner-relationship writes, promotion-target insertion and service-request creation when the related business was archived.
+8. B8-T15 now separates operational writes from historical reads: archived businesses retain historical buyer-interest, partner-relationship, promotion-target and service-request visibility for authorised participants, while new activity is blocked. Listing attachments/media are hidden from ordinary owners/members and the public when the linked business is archived; Super Admin review and uploader-owned pending-upload cleanup remain available.
+
 ## Safe migration-history procedure
 
 Do not delete or rewrite existing remote history rows. Do not run a blanket `supabase db push` while the version mismatch remains unresolved.
