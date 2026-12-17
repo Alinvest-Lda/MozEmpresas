@@ -1,5 +1,5 @@
 -- Minimal production-shaped fixture for the B8 advertising reconciliation migration.
--- The audit table and its policy intentionally exist already (F3.66/F3.67 baseline).
+-- The audit table is intentionally absent so the forward repair must create it.
 do $roles$
 begin
   if not exists(select 1 from pg_roles where rolname='anon') then create role anon nologin; end if;
@@ -80,23 +80,6 @@ create table public.ad_delivery_events(
   event_type text not null,
   created_at timestamptz not null default now()
 );
-
-create table public.advertising_admin_events(
-  id uuid primary key default gen_random_uuid(),
-  entity_type text not null check(entity_type in ('BUSINESS_PROMOTION','ADVERTISING_REQUEST')),
-  entity_id uuid not null,
-  actor_user_id uuid references auth.users(id) on delete set null,
-  old_status text not null,
-  new_status text not null,
-  action_reason text not null check(length(trim(action_reason)) between 8 and 500),
-  created_at timestamptz not null default now()
-);
-alter table public.advertising_admin_events enable row level security;
-revoke all on public.advertising_admin_events from public,anon,authenticated;
-grant select on public.advertising_admin_events to authenticated;
-create policy "advertising admin events super admin read"
-on public.advertising_admin_events for select to authenticated
-using(exists(select 1 from public.platform_members pm where pm.user_id=(select auth.uid()) and pm.active=true and pm.role='super_admin'));
 
 create or replace function public.record_partner_ad_campaign_status_event()
 returns trigger language plpgsql security definer
