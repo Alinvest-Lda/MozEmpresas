@@ -259,6 +259,9 @@ begin
 end
 $archived_scope$;
 
+insert into public.platform_members(user_id,active,role)
+values('10000000-0000-4000-8000-000000000005',true,'super_admin');
+
 -- Archived business records are hidden from owners and ordinary members, but remain
 -- available to active Super Admins for operational review.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
@@ -318,8 +321,6 @@ $super_admin_archived_reads$;
 reset role;
 
 -- Owner cannot reactivate through the table API even though Super Admin restore remains available by RPC.
-insert into public.platform_members(user_id,active,role)
-values('10000000-0000-4000-8000-000000000005',true,'super_admin');
 create policy platform_staff_update_businesses on public.businesses
 for update to authenticated
 using (exists(select 1 from public.platform_members pm where pm.user_id=(select auth.uid()) and pm.active=true and pm.role='super_admin'))
