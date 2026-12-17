@@ -204,3 +204,86 @@ begin
 end
 $archived_admin_denied$;
 reset role;
+
+-- Archived businesses lose operational scope, direct mutation paths and public portfolio access.
+do $archived_scope$
+begin
+  if exists (select 1 from private.user_managed_business_ids()
+    where user_managed_business_ids='20000000-0000-4000-8000-000000000001') then
+    raise exception 'archived business remains in operational manager scope';
+  end if;
+  if exists (select 1 from private.user_administered_business_ids()
+    where user_administered_business_ids='20000000-0000-4000-8000-000000000001') then
+    raise exception 'archived business remains in team-administration scope';
+  end if;
+  if has_table_privilege('authenticated','public.business_promotions','INSERT')
+     or has_table_privilege('authenticated','public.business_promotions','UPDATE')
+     or has_table_privilege('authenticated','public.business_promotions','DELETE') then
+    raise exception 'authenticated retains direct advertising DML privileges';
+  end if;
+end
+$archived_scope$;
+
+-- Owner cannot reactivate through the table API even though Super Admin restore remains available by RPC.
+insert into public.platform_members(user_id,active,role)
+values('10000000-0000-4000-8000-000000000005',true,'super_admin');
+create policy platform_staff_update_businesses on public.businesses
+for update to authenticated
+using (exists(select 1 from public.platform_members pm where pm.user_id=(select auth.uid()) and pm.active=true and pm.role='super_admin'))
+with check (exists(select 1 from public.platform_members pm where pm.user_id=(select auth.uid()) and pm.active=true and pm.role='super_admin'));
+
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+set role authenticated;
+do $owner_restore_denied$
+declare v_count integer;
+begin
+  update public.businesses set archived_at=null,is_public=true
+  where id='20000000-0000-4000-8000-000000000001';
+  get diagnostics v_count = row_count;
+  if v_count <> 0 then raise exception 'owner directly restored archived business'; end if;
+
+  update public.listings set status='DRAFT'
+  where id='30000000-0000-4000-8000-000000000001';
+  get diagnostics v_count = row_count;
+  if v_count <> 0 then raise exception 'owner modified listing of archived business'; end if;
+
+  delete from public.listings
+  where id='30000000-0000-4000-8000-000000000001';
+  get diagnostics v_count = row_count;
+  if v_count <> 0 then raise exception 'owner deleted listing of archived business'; end if;
+
+  update public.business_portfolio_media set image_url='https://example.test/changed.jpg'
+  where id='50000000-0000-4000-8000-000000000001';
+  get diagnostics v_count = row_count;
+  if v_count <> 0 then raise exception 'owner modified archived business portfolio'; end if;
+end
+$owner_restore_denied$;
+reset role;
+
+-- Super Admin direct table updates are also blocked; the audited SECURITY DEFINER RPC is the only restore path.
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
+set role authenticated;
+do $admin_direct_restore_denied$
+begin
+  begin
+    update public.businesses set archived_at=null
+    where id='20000000-0000-4000-8000-000000000001';
+    raise exception 'expected direct Super Admin restore rejection';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'BUSINESS_RESTORE_REQUIRES_ADMIN_WORKFLOW' then raise; end if;
+  end;
+end
+$admin_direct_restore_denied$;
+reset role;
+
+-- The business remains publicly hidden even if an archived row still has is_public=true.
+set role anon;
+do $archived_portfolio_hidden$
+declare v_count integer;
+begin
+  select count(*) into v_count from public.business_portfolio_media
+  where id='50000000-0000-4000-8000-000000000001';
+  if v_count <> 0 then raise exception 'anonymous user can read archived business portfolio'; end if;
+end
+$archived_portfolio_hidden$;
+reset role;
