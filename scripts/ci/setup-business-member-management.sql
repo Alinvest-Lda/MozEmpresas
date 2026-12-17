@@ -20,6 +20,7 @@ drop table if exists public.platform_members cascade;
 drop table if exists public.business_members cascade;
 drop table if exists public.businesses cascade;
 
+-- Keep this fixture aligned with the live schema baseline: businesses.id has a UUID default.
 create table public.businesses (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null,
