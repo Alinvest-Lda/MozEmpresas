@@ -178,6 +178,30 @@ begin
 end
 $privileges$;
 
+-- Active-business listing and subscription reads remain available before archival.
+set role anon;
+do $active_public_listing$
+declare v_count integer;
+begin
+  select count(*) into v_count from public.listings
+  where id='30000000-0000-4000-8000-000000000001';
+  if v_count <> 1 then raise exception 'public cannot read an active published business listing'; end if;
+end
+$active_public_listing$;
+reset role;
+
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+set role authenticated;
+do $active_owner_subscription$
+declare v_count integer;
+begin
+  select count(*) into v_count from public.platform_service_subscriptions
+  where id='60000000-0000-4000-8000-000000000001';
+  if v_count <> 1 then raise exception 'owner cannot read subscription for active business'; end if;
+end
+$active_owner_subscription$;
+reset role;
+
 -- The owner may archive an active business through the self-service path.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 set role authenticated;
@@ -234,6 +258,64 @@ begin
   end if;
 end
 $archived_scope$;
+
+-- Archived business records are hidden from owners and ordinary members, but remain
+-- available to active Super Admins for operational review.
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+set role authenticated;
+do $owner_archived_reads$
+declare v_count integer;
+begin
+  select count(*) into v_count from public.listings
+  where id='30000000-0000-4000-8000-000000000001';
+  if v_count <> 0 then raise exception 'owner can still read archived business listing'; end if;
+  select count(*) into v_count from public.platform_service_subscriptions
+  where id='60000000-0000-4000-8000-000000000001';
+  if v_count <> 0 then raise exception 'owner can still read archived business subscription'; end if;
+end
+$owner_archived_reads$;
+reset role;
+
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
+set role authenticated;
+do $admin_archived_reads$
+declare v_count integer;
+begin
+  select count(*) into v_count from public.listings
+  where id='30000000-0000-4000-8000-000000000001';
+  if v_count <> 0 then raise exception 'business admin can still read archived business listing'; end if;
+  select count(*) into v_count from public.platform_service_subscriptions
+  where id='60000000-0000-4000-8000-000000000001';
+  if v_count <> 0 then raise exception 'business admin can still read archived business subscription'; end if;
+end
+$admin_archived_reads$;
+reset role;
+
+set role anon;
+do $anon_archived_listing$
+declare v_count integer;
+begin
+  select count(*) into v_count from public.listings
+  where id='30000000-0000-4000-8000-000000000001';
+  if v_count <> 0 then raise exception 'anonymous user can read archived business listing'; end if;
+end
+$anon_archived_listing$;
+reset role;
+
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
+set role authenticated;
+do $super_admin_archived_reads$
+declare v_count integer;
+begin
+  select count(*) into v_count from public.listings
+  where id='30000000-0000-4000-8000-000000000001';
+  if v_count <> 1 then raise exception 'Super Admin lost archived listing review access'; end if;
+  select count(*) into v_count from public.platform_service_subscriptions
+  where id='60000000-0000-4000-8000-000000000001';
+  if v_count <> 1 then raise exception 'Super Admin lost archived subscription review access'; end if;
+end
+$super_admin_archived_reads$;
+reset role;
 
 -- Owner cannot reactivate through the table API even though Super Admin restore remains available by RPC.
 insert into public.platform_members(user_id,active,role)
