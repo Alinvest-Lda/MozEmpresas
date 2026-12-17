@@ -153,11 +153,16 @@ with check (owner_id=(select auth.uid()));
 create policy "published listings are readable" on public.listings
 for select to anon,authenticated
 using (
-  (status='PUBLISHED' and (
+  status='PUBLISHED'
+  and (
     business_id is null
     or exists(select 1 from public.businesses b where b.id=listings.business_id and b.archived_at is null)
-  ))
-  or owner_id=(select auth.uid())
+  )
+);
+create policy "business managers read listings" on public.listings
+for select to authenticated
+using (
+  (business_id is null and owner_id=(select auth.uid()))
   or business_id in (select private.user_managed_business_ids())
 );
 create policy "platform staff read listings" on public.listings
@@ -165,11 +170,6 @@ for select to authenticated
 using (
   exists(select 1 from public.platform_members pm
     where pm.user_id=(select auth.uid()) and pm.active=true and pm.role='super_admin')
-  or status='PUBLISHED'
-  or owner_id=(select auth.uid())
-  or exists(select 1 from public.business_members bm
-    where bm.business_id=listings.business_id and bm.user_id=(select auth.uid())
-      and bm.role in ('owner','admin','operator'))
 );
 create policy "business managers update listings" on public.listings
 for update to authenticated
