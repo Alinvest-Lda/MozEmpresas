@@ -135,6 +135,7 @@ grant select,insert on public.service_requests to authenticated;
 grant select on public.listing_attachments,public.listing_media,storage.objects to anon,authenticated;
 grant select on public.business_buyer_interests,public.business_partner_relationships,public.business_promotion_targets,public.service_requests to authenticated;
 grant select on public.businesses,public.business_members,public.platform_members to authenticated,anon;
+grant select on public.listings to authenticated,anon;
 
 alter table public.listing_attachments enable row level security;
 alter table public.listing_media enable row level security;
