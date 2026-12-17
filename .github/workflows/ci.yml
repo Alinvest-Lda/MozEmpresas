@@ -466,19 +466,20 @@ jobs:
         with:
           version: ^2
       - name: Start isolated local Supabase stack
-        run: supabase start
+        run: supabase start --stack ci
       - name: Export isolated API and database credentials
         run: |
-          # Supabase CLI emits shell-quoted values; GitHub's environment file
-          # treats quotes literally, so normalize values before exporting.
-          supabase status --env | sed -E "s/^([A-Z0-9_]+)=['\\\"](.*)['\\\"]$/\\1=\\2/" >> "$GITHUB_ENV"
+          # Use the named CI stack so Supabase allocates isolated ports rather
+          # than binding the repository's fixed default local-development ports.
+          # Normalize shell-quoted values before writing to GitHub's environment file.
+          supabase status --stack ci --env | sed -E "s/^([A-Z0-9_]+)=['\\\"](.*)['\\\"]$/\\1=\\2/" >> "$GITHUB_ENV"
       - name: Install application dependencies
         run: npm ci --no-audit --no-fund
       - name: Exercise real Storage HTTP API, Auth and application compensation
         run: npx vitest run tests/private-media-storage-http.integration.test.ts
       - name: Stop isolated local Supabase stack
         if: always()
-        run: supabase stop
+        run: supabase stop --stack ci
 
   service-request-history:
     runs-on: ubuntu-latest
