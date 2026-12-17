@@ -256,6 +256,39 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261217100000_b8_transversal_advertising_reconciliation.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-advertising-reconciliation.sql
 
+
+  archived-business-service-purchase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Setup isolated archived-business purchase fixture
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-archived-business-service-purchase.sql
+      - name: Apply archived-business service purchase guard
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261217153000_b8_t12_block_archived_business_service_purchases.sql
+      - name: Verify archived businesses are blocked and active members retain access
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-archived-business-service-purchase.sql
+
   business-governance-notifications:
     runs-on: ubuntu-latest
     timeout-minutes: 5
