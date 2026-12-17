@@ -265,6 +265,9 @@ jobs:
               public.ecr.aws/docker/library/postgres:16 psql "$@"
           }
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-advertising-reconciliation.sql
+          # First application must create the missing audit table; the second
+          # application verifies the forward repair is safe to re-run.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261217100000_b8_transversal_advertising_reconciliation.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261217100000_b8_transversal_advertising_reconciliation.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-advertising-reconciliation.sql
 
