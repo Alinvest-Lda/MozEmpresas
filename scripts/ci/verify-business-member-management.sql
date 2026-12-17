@@ -202,6 +202,20 @@ end
 $active_owner_subscription$;
 reset role;
 
+-- An administrator who is not the registered owner cannot archive the business.
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',false);
+set role authenticated;
+do $admin_archive_denied$
+declare v_archived boolean;
+begin
+  select public.archive_business('20000000-0000-4000-8000-000000000001') into v_archived;
+  if v_archived is distinct from false then
+    raise exception 'non-owner administrator archived a business';
+  end if;
+end
+$admin_archive_denied$;
+reset role;
+
 -- The owner may archive an active business through the self-service path.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 set role authenticated;
