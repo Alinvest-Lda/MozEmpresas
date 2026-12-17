@@ -152,7 +152,14 @@ with check (owner_id=(select auth.uid()));
 
 create policy "published listings are readable" on public.listings
 for select to anon,authenticated
-using (owner_id=(select auth.uid()) or business_id in (select private.user_managed_business_ids()));
+using (
+  (status='PUBLISHED' and (
+    business_id is null
+    or exists(select 1 from public.businesses b where b.id=listings.business_id and b.archived_at is null)
+  ))
+  or owner_id=(select auth.uid())
+  or business_id in (select private.user_managed_business_ids())
+);
 create policy "platform staff read listings" on public.listings
 for select to authenticated
 using (
