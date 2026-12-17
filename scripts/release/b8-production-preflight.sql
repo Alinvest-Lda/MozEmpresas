@@ -46,6 +46,12 @@ begin
      or to_regclass('public.business_members') is null
      or to_regclass('public.listings') is null
      or to_regclass('public.business_portfolio_media') is null
+     or to_regclass('public.listing_attachments') is null
+     or to_regclass('public.listing_media') is null
+     or to_regclass('public.business_buyer_interests') is null
+     or to_regclass('public.business_partner_relationships') is null
+     or to_regclass('public.business_promotion_targets') is null
+     or to_regclass('public.service_requests') is null
      or to_regclass('public.platform_service_subscriptions') is null
      or to_regclass('public.business_promotions') is null
      or to_regclass('public.advertising_requests') is null
