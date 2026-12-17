@@ -162,6 +162,17 @@ jobs:
             -f scripts/ci/verify-business-member-management.sql \
             -c "rollback"
 
+      - name: Verify atomic business creation and portfolio updates on isolated PostgreSQL
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -c "begin" \
+            -f scripts/ci/setup-atomic-business-mutations.sql \
+            -f supabase/migrations/20261217170000_b8_t14_atomic_business_and_portfolio_mutations.sql \
+            -f scripts/ci/verify-atomic-business-mutations.sql \
+            -c "rollback"
+
       - name: Verify marketplace RLS, service requests and notifications on isolated PostgreSQL
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
