@@ -50,6 +50,24 @@ begin
 
   insert into public.advertising_requests(id,status,bank_transfer_expires_at)
   values(v_request,'AWAITING_PAYMENT',now()-interval '1 minute');
+
+  -- The full application flow must reject an authenticated non-admin before
+  -- changing payment state or writing settlement evidence.
+  insert into auth.users(id) values('90000000-0000-0000-0000-000000000098');
+  perform set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000098',true);
+  begin
+    perform public.admin_update_advertising_status('ADVERTISING_REQUEST',v_request,'PAID',
+      'Tentativa sem privilégio','MPESA','MPESA-UNAUTH-0001',1500);
+    raise exception 'NON_ADMIN_ADVERTISING_STATUS_CHANGE_WAS_ALLOWED';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'FORBIDDEN' then raise; end if;
+  end;
+  if (select status from public.advertising_requests where id=v_request) <> 'AWAITING_PAYMENT'
+     or (select payment_reference from public.advertising_requests where id=v_request) is not null then
+    raise exception 'NON_ADMIN_ADVERTISING_ATTEMPT_MUTATED_PAYMENT_STATE';
+  end if;
+  perform set_config('request.jwt.claim.sub',v_admin::text,true);
+
   begin
     perform public.admin_update_advertising_status('ADVERTISING_REQUEST',v_request,'PAID','Confirmação de transferência bancária','BANK_TRANSFER','BANK-TEST-0001',1500);
     raise exception 'EXPIRED_BANK_TRANSFER_ACCEPTED';
@@ -74,6 +92,17 @@ begin
 
   insert into public.partner_ad_campaigns(id,account_id,status)
   values(v_partner,v_admin,'REQUESTED');
+  perform set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000098',true);
+  begin
+    perform public.admin_transition_partner_ad_campaign(v_partner,'APPROVED','Tentativa sem privilégio');
+    raise exception 'NON_ADMIN_PARTNER_CAMPAIGN_TRANSITION_WAS_ALLOWED';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'FORBIDDEN' then raise; end if;
+  end;
+  if (select status from public.partner_ad_campaigns where id=v_partner) <> 'REQUESTED' then
+    raise exception 'NON_ADMIN_PARTNER_CAMPAIGN_ATTEMPT_MUTATED_STATUS';
+  end if;
+  perform set_config('request.jwt.claim.sub',v_admin::text,true);
   perform public.admin_transition_partner_ad_campaign(v_partner,'APPROVED','Aprovação após validação interna');
   select count(*) into v_count from public.partner_ad_campaign_status_events
   where campaign_id=v_partner and new_status='APPROVED'
@@ -85,5 +114,13 @@ begin
   select impressions_count,clicks_count into v_impressions,v_clicks
   from public.admin_advertising_delivery_metrics_f377('{}'::uuid[],array[v_partner]);
   if v_impressions<>1 or v_clicks<>1 then raise exception 'ADVERTISING_DELIVERY_METRICS_FAILED'; end if;
+
+  perform set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000098',true);
+  begin
+    perform * from public.admin_advertising_delivery_metrics_f377('{}'::uuid[],array[v_partner]);
+    raise exception 'NON_ADMIN_ADVERTISING_METRICS_READ_WAS_ALLOWED';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'FORBIDDEN' then raise; end if;
+  end;
 end;
 $verify$;
