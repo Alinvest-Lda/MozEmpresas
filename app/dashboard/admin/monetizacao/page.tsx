@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
+import { createSuperAdminReadClient } from "@/lib/admin/super-admin-read";
 import styles from "./monetizacao.module.css";
 import FinancialAuditActions from "./financial-audit-actions";
 import MpesaSandboxTestPanel from "./mpesa-sandbox-test";
@@ -12,6 +13,7 @@ const formatDate = (value: string | null) => value ? new Date(value).toLocaleDat
 export default async function AdminMonetizationPage() {
   const { supabase, authorized } = await getSuperAdminContext();
   if (!authorized) return null;
+  const adminRead = createSuperAdminReadClient(authorized);
 
   const [
     { data: plans, error: plansError },
@@ -30,8 +32,8 @@ export default async function AdminMonetizationPage() {
     supabase.from("business_promotions").select("id,title,placement,status,budget,currency,starts_at,ends_at,created_at,businesses:business_id(name)").order("created_at", { ascending: false }).limit(30),
     supabase.from("business_plan_subscriptions").select("id", { count: "exact", head: true }).eq("status", "ACTIVE"),
     supabase.from("ad_products").select("id,code,name,placement,slot,description,duration_days,direct_price_mzn,credit_price,capacity,active").order("placement").order("name"),
-    supabase.from("partner_ad_products").select("id,code,name,placement,surface,slot,description,duration_days,price_mzn,capacity,active").order("surface").order("placement"),
-    supabase.from("ad_delivery_events").select("id", { count: "exact", head: true }).eq("event_type", "IMPRESSION"),
+    adminRead.from("partner_ad_products").select("id,code,name,placement,surface,slot,description,duration_days,price_mzn,capacity,active").order("surface").order("placement"),
+    adminRead.from("ad_delivery_events").select("id", { count: "exact", head: true }).eq("event_type", "IMPRESSION"),
     supabase.from("ad_delivery_events").select("id", { count: "exact", head: true }).eq("event_type", "CLICK"),
     supabase.rpc("admin_financial_operations_overview"),
     supabase.rpc("admin_financial_reconciliation_f327"),

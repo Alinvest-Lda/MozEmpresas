@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import Link from "next/link";
 import { safeHref } from "@/lib/security/safe-href";
+import { createSuperAdminReadClient } from "@/lib/admin/super-admin-read";
 import { Input, Select } from "@/components/ui";
 import { moderateBusinessPromotion, moderatePartnerCampaign, updateAdvertisingRequest, cancelBusinessPromotion, confirmBusinessPromotionMpesaPayment, issuePartnerAdPayment, cancelPartnerAdCampaign, confirmPartnerAdBankTransfer } from "@/lib/admin/advertising-actions";
 import { updatePartnerAdCreditPrice } from "@/lib/admin/partner-billing-actions";
@@ -75,6 +76,7 @@ export default async function AdminAdvertisingPage({ searchParams }: { searchPar
   const nowIso = now.toISOString();
   const { supabase, authorized } = await (await import("@/lib/auth/super-admin")).getSuperAdminContext();
   if (!authorized) return <main className={`dashboard-main admin-workspace ${styles.page}`}><div className={`dashboard-content ${styles.content}`}><div className="notice">Acesso reservado ao Super Admin.</div></div></main>;
+  const adminRead = createSuperAdminReadClient(authorized);
 
   const queueNow=new Date();
   const queueNowIso=queueNow.toISOString();
@@ -106,12 +108,12 @@ export default async function AdminAdvertisingPage({ searchParams }: { searchPar
     businessNameFilters.length?["business_id.in.("+businessNameFilters.join(",")+")"]:[]
   ).range(pageStart,pageStart+99);
   const partnerQueueQuery=applyQueueFilters(
-    supabase.from("partner_ad_campaigns").select("id,account_id,title,headline,status,starts_at,ends_at,created_at,surface,slot,price_mzn,payment_method_preference,impressions_count,clicks_count,target_url",{count:"exact"}).order("created_at",{ascending:false}),
+    adminRead.from("partner_ad_campaigns").select("id,account_id,title,headline,status,starts_at,ends_at,created_at,surface,slot,price_mzn,payment_method_preference,impressions_count,clicks_count,target_url",{count:"exact"}).order("created_at",{ascending:false}),
     ["title","headline","target_url","surface"],
     partnerAccountFilters.length?["account_id.in.("+partnerAccountFilters.join(",")+")"]:[]
   ).range(pageStart,pageStart+99);
   const requestQueueQuery=applyQueueFilters(
-    supabase.from("advertising_requests").select("id,company_name,contact_name,email,phone,placement,package_name,status,starts_at,ends_at,created_at,bank_transfer_expires_at,payment_method,payment_reference,paid_amount_mzn,paid_at",{count:"exact"}).order("created_at",{ascending:false}),
+    adminRead.from("advertising_requests").select("id,company_name,contact_name,email,phone,placement,package_name,status,starts_at,ends_at,created_at,bank_transfer_expires_at,payment_method,payment_reference,paid_amount_mzn,paid_at",{count:"exact"}).order("created_at",{ascending:false}),
     ["company_name","contact_name","email","phone","package_name","placement"]
   ).range(pageStart,pageStart+99);
 
@@ -125,9 +127,9 @@ export default async function AdminAdvertisingPage({ searchParams }: { searchPar
     businessQueueQuery,
     partnerQueueQuery,
     requestQueueQuery,
-    supabase.from("ad_delivery_events").select("id", { count: "exact", head: true }).eq("event_type", "IMPRESSION"),
+    adminRead.from("ad_delivery_events").select("id", { count: "exact", head: true }).eq("event_type", "IMPRESSION"),
     supabase.from("ad_delivery_events").select("id", { count: "exact", head: true }).eq("event_type", "CLICK"),
-    supabase.from("partner_ad_products").select("id,name,price_mzn,credit_price,active").order("name").limit(100),
+    adminRead.from("partner_ad_products").select("id,name,price_mzn,credit_price,active").order("name").limit(100),
   ]);
 
   const allBusiness = (businessCampaigns ?? []) as Campaign[];
@@ -195,10 +197,10 @@ export default async function AdminAdvertisingPage({ searchParams }: { searchPar
   };
   const [{ data: partnerStatusEvents, error: partnerStatusEventsError }, { data: advertisingAdminEvents, error: advertisingAdminEventsError }] = await Promise.all([
     partnerCampaignIds.length
-      ? supabase.from("partner_ad_campaign_status_events").select("id,campaign_id,old_status,new_status,event_type,action_reason,created_at").in("campaign_id", partnerCampaignIds).order("created_at", { ascending: false })
+      ? adminRead.from("partner_ad_campaign_status_events").select("id,campaign_id,old_status,new_status,event_type,action_reason,created_at").in("campaign_id", partnerCampaignIds).order("created_at", { ascending: false })
       : Promise.resolve({ data: [], error: null }),
     administrativeAdIds.length
-      ? supabase.from("advertising_admin_events").select("id,entity_type,entity_id,old_status,new_status,action_reason,created_at").in("entity_id", administrativeAdIds).order("created_at", { ascending: false })
+      ? adminRead.from("advertising_admin_events").select("id,entity_type,entity_id,old_status,new_status,action_reason,created_at").in("entity_id", administrativeAdIds).order("created_at", { ascending: false })
       : Promise.resolve({ data: [], error: null }),
   ]);
   const eventsByCampaign = new Map<string, any[]>();

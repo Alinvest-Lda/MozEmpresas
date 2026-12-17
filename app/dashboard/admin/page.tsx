@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { assignPlatformServiceRequest, updatePlatformServiceRequest } from "@/lib/services/actions";
 import AdminAnalytics from "./admin-analytics";
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
+import { createSuperAdminReadClient } from "@/lib/admin/super-admin-read";
 import { redirect } from "next/navigation";
 import { Button, Field, Input, Select } from "@/components/ui";
 
@@ -26,6 +27,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
   const staleOnly = params?.alerta === "sem-actualizacao";
   const { supabase, authorized } = await getSuperAdminContext();
   if (!authorized) return null;
+  const adminRead = createSuperAdminReadClient(authorized);
 
   const now = new Date();
   const nowIso = now.toISOString();
@@ -54,7 +56,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
     supabase.from("listings").select("id", { count: "exact", head: true }).eq("status", "DRAFT"),
     supabase.from("opportunities").select("id", { count: "exact", head: true }).eq("status", "PUBLISHED").lt("closes_at", nowIso),
     supabase.from("business_promotions").select("id", { count: "exact", head: true }).eq("status", "PENDING"),
-    supabase.from("partner_ad_campaigns").select("id", { count: "exact", head: true }).eq("status", "REQUESTED"),
+    adminRead.from("partner_ad_campaigns").select("id", { count: "exact", head: true }).eq("status", "REQUESTED"),
     supabase.from("business_promotions").select("id", { count: "exact", head: true }).eq("status", "ACTIVE").lt("ends_at", nowIso),
     supabase.from("partner_ad_campaigns").select("id", { count: "exact", head: true }).eq("status", "ACTIVE").lt("ends_at", nowIso),
     supabase.from("service_requests").select("id", { count: "exact", head: true }).in("status", ["REQUESTED", "UNDER_REVIEW", "QUOTED", "ACCEPTED", "IN_PROGRESS"]).lt("updated_at", staleCutoff),
