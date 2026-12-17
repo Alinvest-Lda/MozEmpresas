@@ -3,6 +3,8 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001'
 do $verify$
 declare
   v_business_id uuid;
+  v_second_business_id uuid;
+  v_second_slug text;
   v_count integer;
 begin
   v_business_id := public.create_business_with_owner(
@@ -13,22 +15,17 @@ begin
     where business_id=v_business_id and user_id=auth.uid() and role='owner'
   ) then raise exception 'owner membership was not created atomically'; end if;
 
-  declare
-    v_second_business_id uuid;
-    v_second_slug text;
-  begin
-    v_second_business_id := public.create_business_with_owner(
+  v_second_business_id := public.create_business_with_owner(
       'Duplicada','empresa-atomica',null,null,null,null,null,null,null,null,true
-    );
-    select slug into v_second_slug from public.businesses where id=v_second_business_id;
-    if v_second_slug is null or v_second_slug='empresa-atomica' then
-      raise exception 'duplicate business slug was not allocated a unique fallback';
-    end if;
-    if not exists (
-      select 1 from public.business_members
-      where business_id=v_second_business_id and user_id=auth.uid() and role='owner'
-    ) then raise exception 'owner membership missing after collision-safe creation'; end if;
-  end;
+  );
+  select slug into v_second_slug from public.businesses where id=v_second_business_id;
+  if v_second_slug is null or v_second_slug='empresa-atomica' then
+    raise exception 'duplicate business slug was not allocated a unique fallback';
+  end if;
+  if not exists (
+    select 1 from public.business_members
+    where business_id=v_second_business_id and user_id=auth.uid() and role='owner'
+  ) then raise exception 'owner membership missing after collision-safe creation'; end if;
   select count(*) into v_count from public.businesses;
   if v_count <> 2 then raise exception 'collision-safe creation did not persist exactly two businesses'; end if;
 
