@@ -676,6 +676,81 @@ jobs:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-ad-payment-expiry.sql
 
+
+  business-governance-atomic-chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Build shared business governance fixture for sequential migrations
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-business-member-management.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          alter table public.businesses
+            add column name text not null default 'Empresa de teste',
+            add column slug text not null default 'empresa-existente',
+            add column description text,
+            add column category_id uuid,
+            add column location text,
+            add column phone text,
+            add column email text,
+            add column website text,
+            add column logo_url text,
+            add column cover_url text;
+          create unique index businesses_slug_chain_test_uidx on public.businesses(slug);
+          alter table public.business_portfolio_media
+            add column title text,
+            add column sort_order integer not null default 0;
+          SQL
+      - name: Apply team governance migration then verify archive boundaries
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261217160000_b8_t13_exclude_archived_businesses_from_team_admin_scope.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-business-member-management.sql
+      - name: Apply atomic business and portfolio mutation migration on the same schema
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          # Remove only fixture rows created by the T13 scenario; retain the schema and policies.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "truncate table public.businesses cascade"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261217170000_b8_t14_atomic_business_and_portfolio_mutations.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-atomic-business-mutations.sql
+      - name: Assert combined migration contract and grants
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          do $assert$
+          begin
+            if to_regprocedure('public.create_business_with_owner(text,text,text,uuid,text,text,text,text,text,text,boolean)') is null
+               or to_regprocedure('public.update_business_with_portfolio(uuid,text,text,uuid,text,text,text,text,text,text,boolean,jsonb)') is null then
+              raise exception 'atomic business RPCs missing after sequential migration chain';
+            end if;
+            if has_function_privilege('anon','public.create_business_with_owner(text,text,text,uuid,text,text,text,text,text,text,boolean)','EXECUTE')
+               or has_function_privilege('anon','public.update_business_with_portfolio(uuid,text,text,uuid,text,text,text,text,text,text,boolean,jsonb)','EXECUTE') then
+              raise exception 'anonymous role can execute atomic business RPCs';
+            end if;
+          end
+          $assert$;
+          SQL
+
   advertising-event-atomicity:
     runs-on: ubuntu-latest
     timeout-minutes: 5
