@@ -8,6 +8,7 @@ describe("B8 transversal advertising admin boundary", () => {
   const advertisingPage = read("app/dashboard/admin/publicidade/page.tsx");
   const monetizationPage = read("app/dashboard/admin/monetizacao/page.tsx");
   const controlPage = read("app/dashboard/admin/page.tsx");
+  const partnerManagementPage = read("app/dashboard/admin/parceiros/gestao/page.tsx");
   const migration = read("supabase/migrations/20261217100000_b8_transversal_advertising_reconciliation.sql");
 
   it("keeps the privileged client server-only and behind the Super Admin guard", () => {
@@ -34,6 +35,10 @@ describe("B8 transversal advertising admin boundary", () => {
     expect(monetizationPage).not.toContain('supabase.from("ad_delivery_events")');
     expect(controlPage).toContain('adminRead.from("partner_ad_campaigns")');
     expect(controlPage).not.toContain('supabase.from("partner_ad_campaigns")');
+    for (const table of ["partner_ad_products", "partner_ad_campaigns", "partner_ad_campaign_status_events"]) {
+      expect(partnerManagementPage).toContain(`adminRead.from("${table}")`);
+      expect(partnerManagementPage).not.toContain(`supabase.from("${table}")`);
+    }
   });
 
   it("preserves settlement evidence immutability and F4.05 deadline semantics", () => {
