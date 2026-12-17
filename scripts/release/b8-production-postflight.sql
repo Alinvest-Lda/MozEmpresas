@@ -53,6 +53,33 @@ begin
 
   if not exists(
     select 1 from pg_policies
+    where schemaname='storage' and tablename='objects'
+      and policyname='published listing attachments storage read'
+      and qual ilike '%storage.foldername(name)%'
+      and qual ilike '%auth.uid()%'
+  ) or not exists(
+    select 1 from pg_policies
+    where schemaname='storage' and tablename='objects'
+      and policyname='published opportunity attachments storage read'
+      and qual ilike '%storage.foldername(name)%'
+      and qual ilike '%auth.uid()%'
+  ) then
+    raise exception 'B8_POSTFLIGHT: owner-scoped Storage uploader read policies are incomplete';
+  end if;
+
+  if not exists(
+    select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname='advertising_admin_events' and c.relrowsecurity
+  ) then
+    raise exception 'B8_POSTFLIGHT: advertising admin event RLS is not enabled';
+  end if;
+  if to_regprocedure('public.admin_transition_partner_ad_campaign(uuid,text,text)') is null
+     or to_regprocedure('public.admin_advertising_delivery_metrics_f377(uuid[],uuid[])') is null then
+    raise exception 'B8_POSTFLIGHT: reasoned partner campaign or advertising metrics RPC is missing';
+  end if;
+
+  if not exists(
+    select 1 from pg_policies
     where schemaname='public' and tablename='business_portfolio_media'
       and policyname='public can read business portfolio'
       and qual ilike '%archived_at IS NULL%'
@@ -87,7 +114,8 @@ begin
     raise exception 'B8_POSTFLIGHT: update-business RPC grants are incorrect';
   end if;
 
-  if not exists(select 1 from supabase_migrations.schema_migrations where version='20261217100000')
+  if not exists(select 1 from supabase_migrations.schema_migrations where version='20261216181500')
+     or not exists(select 1 from supabase_migrations.schema_migrations where version='20261217100000')
      or not exists(select 1 from supabase_migrations.schema_migrations where version='20261217153000')
      or not exists(select 1 from supabase_migrations.schema_migrations where version='20261217160000')
      or not exists(select 1 from supabase_migrations.schema_migrations where version='20261217170000') then
