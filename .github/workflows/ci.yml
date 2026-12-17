@@ -718,10 +718,14 @@ jobs:
             add column title text,
             add column sort_order integer not null default 0;
           SQL
-      - name: Apply team governance migration then verify archive boundaries
+      - name: Apply sequential team governance migrations then verify archive boundaries
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: |
+          # Reproduce the real migration chain: base ownership guards, admin-only
+          # membership policies, then archived-business scope restrictions.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216152450_b8_t09_business_access_invariants_and_atomic_audit.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216200551_restrict_business_member_management_to_admins.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261217160000_b8_t13_exclude_archived_businesses_from_team_admin_scope.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-business-member-management.sql
       - name: Apply atomic business and portfolio mutation migration on the same schema
