@@ -113,13 +113,16 @@ The CI run for `0ee1c31dc23a923aaacac9e2e1d429cd74df3422` had one infrastructure
 
 The workflow was updated in commit `8f7cd0b07b263019628f6a91cf705fbc064ec892` to use a named isolated CLI stack (`--stack ci`) for start, status and stop. This uses the CLI's isolated local-project port allocation instead of the fixed default local-development ports.
 
-A fresh CI run has started for the new commit. Its checks were still queued/in progress at the time of this update; no success is claimed yet.
+A fresh CI run for commit `a1c417214dca5d8f708b6932f781f8a6193a4183` completed successfully: all 17/17 check-runs passed, including the HTTP Storage integration job. The named isolated CLI stack (`--stack ci`) resolved the fixed-port collision observed in the earlier run.
 
 ### Current release gate
 
 - Public schema RLS: 92/92 base tables have RLS enabled.
 - SECURITY DEFINER public functions: 131; all have explicit function-level search_path settings.
-- Authenticated-executable SECURITY DEFINER functions: 76 remain under function-by-function authorisation review; 70 reference `auth.uid()`, 12 reference admin helper functions, and 6 partner-account read functions delegate to the verified current-account helper.
+- Authenticated-executable SECURITY DEFINER functions: 76. Catalogue review shows 70 reference `auth.uid()` and 6 partner-account read functions delegate to `current_partner_account_id()`. The six delegated functions were inspected individually: the helper enforces authenticated identity, active membership, active and portal-enabled partner account, active partner profile, and exactly one eligible account; anonymous EXECUTE is denied. Twelve functions reference administrative helper checks. This is a scoped review result, not a blanket approval of every function; remaining mutation and sensitive-read paths still require individual semantic review.
 - Multiple permissive policy findings: 29; reviewed by table/command groups, with known archived-business gaps addressed in branch migrations but not yet deployed.
 - Migration history equivalence: unresolved; name-only differences are not pending-migration counts.
+- Current branch head: `a1c417214dca5d8f708b6932f781f8a6193a4183`.
+- PR #15 remains open and blocked pending required review; no branch-protection bypass or merge was performed.
+- CI for the current branch head: 17/17 checks successful, including the named-stack Storage integration job.
 - Production migration and deployment: not performed.
