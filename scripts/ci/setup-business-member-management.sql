@@ -24,6 +24,7 @@ create table public.businesses (
   id uuid primary key,
   owner_id uuid not null,
   archived_at timestamptz,
+  is_public boolean not null default true,
   updated_at timestamptz not null default now()
 );
 create table public.business_members (
@@ -63,7 +64,19 @@ create table public.access_audit_log (
 );
 create table public.listings (
   id uuid primary key default gen_random_uuid(),
-  owner_id uuid not null
+  owner_id uuid not null,
+  business_id uuid references public.businesses(id),
+  status text not null default 'PUBLISHED'
+);
+create table public.business_promotions (
+  id uuid primary key default gen_random_uuid(),
+  business_id uuid not null references public.businesses(id),
+  status text not null default 'PENDING'
+);
+create table public.business_portfolio_media (
+  id uuid primary key default gen_random_uuid(),
+  business_id uuid not null references public.businesses(id),
+  image_url text not null
 );
 
 create or replace function private.user_managed_business_ids()
@@ -81,9 +94,16 @@ grant execute on function auth.uid(),private.user_managed_business_ids() to auth
 grant select,update,delete on public.business_members to authenticated;
 grant select,update on public.businesses to authenticated;
 grant select on public.platform_members to authenticated;
+grant select,insert,update,delete on public.listings to authenticated;
+grant select,insert,update,delete on public.business_promotions to authenticated;
+grant select,insert,update,delete on public.business_portfolio_media to authenticated;
+grant select on public.business_portfolio_media to anon;
 
 alter table public.businesses enable row level security;
 alter table public.business_members enable row level security;
+alter table public.listings enable row level security;
+alter table public.business_promotions enable row level security;
+alter table public.business_portfolio_media enable row level security;
 create policy members_select_own on public.business_members
 for select to authenticated
 using (user_id=(select auth.uid()) or business_id in (select private.user_managed_business_ids()));
@@ -101,9 +121,35 @@ create policy business_managers_update on public.businesses
 for update to authenticated
 using (id in (select private.user_managed_business_ids()))
 with check (id in (select private.user_managed_business_ids()));
+create policy businesses_owner_update on public.businesses
+for update to authenticated
+using (owner_id=(select auth.uid()))
+with check (owner_id=(select auth.uid()));
 
-insert into public.businesses(id,owner_id) values
-('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001');
+create policy "business managers update listings" on public.listings
+for update to authenticated
+using (owner_id=(select auth.uid()) or business_id in (select private.user_managed_business_ids()))
+with check (business_id is null or business_id in (select private.user_managed_business_ids()));
+create policy "business managers delete listings" on public.listings
+for delete to authenticated
+using (owner_id=(select auth.uid()) or business_id in (select private.user_managed_business_ids()));
+
+create policy "business owners manage portfolio" on public.business_portfolio_media
+for all to authenticated
+using (exists(select 1 from public.businesses b where b.id=business_id and b.owner_id=(select auth.uid())))
+with check (exists(select 1 from public.businesses b where b.id=business_id and b.owner_id=(select auth.uid())));
+create policy "public can read business portfolio" on public.business_portfolio_media
+for select to anon,authenticated
+using (exists(select 1 from public.businesses b where b.id=business_id and b.is_public=true));
+
+insert into public.businesses(id,owner_id,is_public) values
+('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',true);
+insert into public.listings(id,owner_id,business_id,status) values
+('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','PUBLISHED');
+insert into public.business_promotions(id,business_id,status) values
+('40000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','ACTIVE');
+insert into public.business_portfolio_media(id,business_id,image_url) values
+('50000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','https://example.test/image.jpg');
 insert into public.business_members(business_id,user_id,role) values
 ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','owner'),
 ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000004','admin'),
