@@ -60,3 +60,30 @@ Before production application:
 - Record the applied migration versions and retain the CI run and post-application evidence.
 
 Do not use a blanket schema push or manually mark migrations as applied to bypass this gate.
+
+## Updated reconciliation snapshot — 17 December 2026, 21:56 CAT
+
+### Migration history identity check
+
+A fresh read returned 270 remote migration-history records (latest version remains `20261216204404`) and 307 local migration files on `integration/transversal-e2e-closure`.
+
+After removing timestamp prefixes and normalising punctuation/case, 225 local filenames match a remote migration name. There are 82 local names without an exact normalised-name match and 43 remote names without an exact normalised-name match.
+
+These are identity differences only. They include legacy naming, renamed or consolidated migrations, and possible historical entries; they must not be treated as 82 pending migrations or 43 missing source files. The semantic/effect mapping is still open. No attempt was made to mark migration history records manually or to apply unmatched files.
+
+### Fresh remote catalog security snapshot
+
+Direct PostgreSQL catalog queries returned:
+
+- 92 public base tables.
+- 0 public base tables with RLS disabled.
+- 131 public SECURITY DEFINER functions.
+- 0 public SECURITY DEFINER functions without an explicit function-level `search_path` setting.
+
+The Supabase security issue report still flags 76 authenticated-executable SECURITY DEFINER functions for individual review, alongside 29 multiple-permissive-policy findings and a warning that compromised-password protection is disabled. These findings require function-by-function authorisation review; they do not justify blanket revocation. The available checks did not provide a way to enable the compromised-password setting from this workflow.
+
+This snapshot does not replace the object-level checks above and does not imply that every policy or function is correct. It narrows the current database hardening work to policy composition, function authorisation semantics, and the known release-schema gaps.
+
+### Pull request state
+
+PR #15 remains open and is mergeable at head `a07dc26057ab334306ef738ca3ed94b3cec12a37`. The repository's required review gate remains in force. The most recent successful full CI evidence is still the 17/17 run for `b5ba511d1b19b05c90a63caf04ce681f0d27ff02`; the later documentation-only commit did not produce a new CI run. No production migration or deployment was performed in this update.
