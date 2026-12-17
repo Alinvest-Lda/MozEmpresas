@@ -86,7 +86,7 @@ This snapshot does not replace the object-level checks above and does not imply 
 
 ### Pull request state
 
-PR #15 remains open and is mergeable at head `a07dc26057ab334306ef738ca3ed94b3cec12a37`. The repository's required review gate remains in force. The most recent successful full CI evidence is still the 17/17 run for `b5ba511d1b19b05c90a63caf04ce681f0d27ff02`; the later documentation-only commit did not produce a new CI run. No production migration or deployment was performed in this update.
+PR #15 remains open at head `8a45b4d836f8f436a9c3392c9f4a2c25ac3e522f`. GitHub reports it mergeable at the Git level but blocked by repository review requirements. The full CI run for this exact head completed successfully with 17/17 checks. No production migration or deployment was performed.
 
 ## Policy composition and CI follow-up — 17 December 2026
 
@@ -122,7 +122,26 @@ A fresh CI run for commit `a1c417214dca5d8f708b6932f781f8a6193a4183` completed s
 - Authenticated-executable SECURITY DEFINER functions: 76. Catalogue review shows 70 reference `auth.uid()` and 6 partner-account read functions delegate to `current_partner_account_id()`. The six delegated functions were inspected individually: the helper enforces authenticated identity, active membership, active and portal-enabled partner account, active partner profile, and exactly one eligible account; anonymous EXECUTE is denied. Twelve functions reference administrative helper checks. This is a scoped review result, not a blanket approval of every function; remaining mutation and sensitive-read paths still require individual semantic review.
 - Multiple permissive policy findings: 29; reviewed by table/command groups, with known archived-business gaps addressed in branch migrations but not yet deployed.
 - Migration history equivalence: unresolved; name-only differences are not pending-migration counts.
-- Current branch head: `a1c417214dca5d8f708b6932f781f8a6193a4183`.
+- Current branch head: `8a45b4d836f8f436a9c3392c9f4a2c25ac3e522f`.
 - PR #15 remains open and blocked pending required review; no branch-protection bypass or merge was performed.
-- CI for the current branch head: 17/17 checks successful, including the named-stack Storage integration job.
+- CI for the current branch head: 17/17 checks successful, including the named-stack Storage integration job. Run: `50175129984`.
 - Production migration and deployment: not performed.
+
+
+### Remote schema comparison for release migrations — 18 December 2026
+
+A read-only catalogue comparison against the current remote database confirms that the effects of the six 17 December branch migrations are not yet fully present remotely. The following release-critical objects are still absent:
+
+- `public.advertising_admin_events` does not exist.
+- `public.advertising_requests` is missing five expected settlement/audit columns: `payment_method`, `payment_reference`, `paid_amount_mzn`, `paid_at`, and `verified_by`.
+- `public.business_promotions` is missing `payment_reference` and `paid_at`.
+- The atomic business RPCs `public.create_business_with_owner(...)` and `public.update_business_with_portfolio(...)` do not exist remotely.
+- `private.user_managed_business_ids()` and `private.user_administered_business_ids()` do not yet filter archived businesses.
+
+These are direct object-presence checks, not inferences from migration names. They confirm that T13/T14 and the advertising reconciliation changes must remain in the controlled release set. T12/T15/T16 must also be reconciled against their exact policy and privilege effects before application. The presence of some related objects does not prove the full migration effect.
+
+The current local/remote history comparison remains 307 local SQL migration files versus 270 remote history records. The 82 local-only and 43 remote-only name-normalised differences remain classification work, not a pending-migration count. No history rows were inserted or altered, no migration was applied, and no production data was changed.
+
+### CI confirmation — 18 December 2026
+
+The full workflow for branch head `8a45b4d836f8f436a9c3392c9f4a2c25ac3e522f` completed successfully. All 17/17 checks passed, including validation, migration hardening, archived-business boundary suites, and private-media HTTP integration. This is CI evidence for the branch commit only; it does not establish production schema equivalence or authorise a production release.
