@@ -17,7 +17,7 @@ as $uid$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $
 
 create or replace function storage.foldername(p_name text) returns text[]
 language sql immutable
-as $folder$ select string_to_array(p_name,'/')[1:array_length(string_to_array(p_name,'/'),1)-1] $folder$;
+as $folder$ select (string_to_array(p_name,'/'))[1:array_length(string_to_array(p_name,'/'),1)-1] $folder$;
 
 create table public.businesses(
   id uuid primary key,
