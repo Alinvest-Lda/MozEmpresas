@@ -1,8 +1,8 @@
 \set ON_ERROR_STOP on
 
 -- Owner and administrator may manage team membership.
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
-set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+set role authenticated;
 do $owner_update$
 declare v_count integer;
 begin
@@ -15,8 +15,8 @@ end
 $owner_update$;
 reset role;
 
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
-set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',false);
+set role authenticated;
 do $admin_update$
 declare v_count integer;
 begin
@@ -30,8 +30,8 @@ $admin_update$;
 reset role;
 
 -- Operators retain operational scope but cannot change or revoke memberships.
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
-set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+set role authenticated;
 do $operator_denied$
 declare v_count integer; v_admin_scope boolean; v_operational_scope boolean;
 begin
@@ -61,8 +61,8 @@ $operator_denied$;
 reset role;
 
 -- Ordinary members cannot change or revoke other members either.
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000008',true);
-set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000008',false);
+set role authenticated;
 do $member_denied$
 declare v_count integer;
 begin
@@ -76,8 +76,8 @@ $member_denied$;
 reset role;
 
 -- Administrators can revoke ordinary members, but cannot remove the owner.
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
-set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',false);
+set role authenticated;
 do $admin_revoke$
 declare v_count integer;
 begin
@@ -97,8 +97,8 @@ $admin_revoke$;
 reset role;
 
 -- Owner-only roles and ownership changes remain protected by the database guards.
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
-set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',false);
+set role authenticated;
 do $owner_role_guard$
 begin
   begin
@@ -121,7 +121,7 @@ end
 $owner_role_guard$;
 reset role;
 
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 set role authenticated;
 do $owner_transfer_context$
 begin
@@ -190,7 +190,7 @@ end
 $active_public_listing$;
 reset role;
 
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 set role authenticated;
 do $active_owner_subscription$
 declare v_count integer;
@@ -203,7 +203,7 @@ $active_owner_subscription$;
 reset role;
 
 -- The owner may archive an active business through the self-service path.
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 set role authenticated;
 do $owner_archive$
 declare v_count integer;
@@ -220,7 +220,7 @@ reset role;
 insert into public.business_members(business_id,user_id,role)
 values('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000009','member');
 
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',false);
 set role authenticated;
 do $archived_admin_denied$
 declare v_count integer;
@@ -264,7 +264,7 @@ values('10000000-0000-4000-8000-000000000005',true,'super_admin');
 
 -- Archived business records are hidden from owners and ordinary members, but remain
 -- available to active Super Admins for operational review.
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 set role authenticated;
 do $owner_archived_reads$
 declare v_count integer;
@@ -279,7 +279,7 @@ end
 $owner_archived_reads$;
 reset role;
 
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',false);
 set role authenticated;
 do $admin_archived_reads$
 declare v_count integer;
@@ -305,7 +305,7 @@ end
 $anon_archived_listing$;
 reset role;
 
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',false);
 set role authenticated;
 do $super_admin_archived_reads$
 declare v_count integer;
@@ -326,7 +326,7 @@ for update to authenticated
 using (exists(select 1 from public.platform_members pm where pm.user_id=(select auth.uid()) and pm.active=true and pm.role='super_admin'))
 with check (exists(select 1 from public.platform_members pm where pm.user_id=(select auth.uid()) and pm.active=true and pm.role='super_admin'));
 
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 set role authenticated;
 do $owner_restore_denied$
 declare v_count integer;
@@ -355,7 +355,7 @@ $owner_restore_denied$;
 reset role;
 
 -- Super Admin direct table updates are also blocked; the audited SECURITY DEFINER RPC is the only restore path.
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',false);
 set role authenticated;
 do $admin_direct_restore_denied$
 begin
