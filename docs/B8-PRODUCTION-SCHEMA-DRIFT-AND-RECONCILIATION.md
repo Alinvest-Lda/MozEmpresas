@@ -39,7 +39,8 @@ No production history rows were returned for the integration migrations introduc
 - `20261217100000_b8_transversal_advertising_reconciliation.sql`
 - `20261217153000_b8_t12_block_archived_business_service_purchases.sql`
 - `20261217160000_b8_t13_exclude_archived_businesses_from_team_admin_scope.sql`
-- `20261217170000_b8_t14_atomic_business_and_portfolio_mutations.sql`\n- `20261217180000_b8_t15_archived_business_secondary_resource_boundaries.sql`
+- `20261217170000_b8_t14_atomic_business_and_portfolio_mutations.sql`
+- `20261217180000_b8_t15_archived_business_secondary_resource_boundaries.sql`
 
 The migration history is not a substitute for schema inspection; both were checked for the specific objects and functions listed above.
 
