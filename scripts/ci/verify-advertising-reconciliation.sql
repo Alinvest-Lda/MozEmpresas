@@ -1,7 +1,7 @@
 -- Verify schema reconciliation, Super Admin guards, lifecycle, audit and evidence immutability.
 do $verify$
 declare
-  v_admin uuid:='10000000-0000-0000-0000-000000000001';
+  v_admin uuid:='90000000-0000-0000-0000-000000000099';
   v_promotion uuid:='20000000-0000-0000-0000-000000000001';
   v_business uuid:='20000000-0000-4000-8000-000000000001';
   v_request uuid:='30000000-0000-0000-0000-000000000001';
