@@ -63,7 +63,7 @@ alter table public.business_promotions
 create or replace function public.guard_business_promotion_settlement_evidence()
 returns trigger language plpgsql
 set search_path=pg_catalog,public,pg_temp
-as $
+as $guard$
 begin
   if old.paid_at is not null and (
     new.payment_reference is distinct from old.payment_reference
@@ -73,7 +73,7 @@ begin
   end if;
   return new;
 end;
-$;
+$guard$;
 revoke all on function public.guard_business_promotion_settlement_evidence() from public,anon,authenticated;
 drop trigger if exists business_promotion_settlement_evidence_guard on public.business_promotions;
 create trigger business_promotion_settlement_evidence_guard
