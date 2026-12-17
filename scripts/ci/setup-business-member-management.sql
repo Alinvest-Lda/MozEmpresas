@@ -90,7 +90,7 @@ create table public.business_promotions (
 create table public.business_portfolio_media (
   id uuid primary key default gen_random_uuid(),
   business_id uuid not null references public.businesses(id),
-  image_url text not null
+  image_url text not null check (image_url <> 'https://fail.example')
 );
 
 create or replace function private.user_managed_business_ids()
