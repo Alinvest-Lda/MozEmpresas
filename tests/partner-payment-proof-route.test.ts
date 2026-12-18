@@ -10,29 +10,29 @@ const mocks=vi.hoisted(()=>({
 }));
 
 vi.mock("@/lib/supabase/server",()=>({
-  createClient:vi.fn(async()=>({
-    auth:{getUser:mocks.getUser},
-    from:vi.fn(()=>({
-      select:vi.fn(()=>({
-        eq:vi.fn(()=>({
-          maybeSingle:mocks.orderMaybeSingle,
-        })),
-      })),
-    })),
-  })),
+  createClient:vi.fn(async()=>{
+    const orderChain={eq:vi.fn(),maybeSingle:mocks.orderMaybeSingle};
+    orderChain.eq.mockReturnValue(orderChain);
+    return {
+      auth:{getUser:mocks.getUser},
+      from:vi.fn(()=>({select:vi.fn(()=>orderChain)})),
+    };
+  }),
 }));
 
 vi.mock("@/lib/supabase/service-role",()=>({
-  createServiceRoleClient:vi.fn(()=>({
-    storage:{from:vi.fn(()=>({upload:mocks.upload,remove:mocks.remove}))},
-    from:vi.fn(()=>({
-      update:vi.fn((payload)=>{mocks.updatePayload(payload);return {
-        eq:vi.fn(()=>({eq:vi.fn(()=>({eq:vi.fn(()=>({eq:vi.fn(()=>({is:vi.fn(()=>({
-          select:vi.fn(()=>({maybeSingle:mocks.updateMaybeSingle}),
-        }))}))}))}))}))}),
-      };}),
-    })),
-  })),
+  createServiceRoleClient:vi.fn(()=>{
+    const updateChain={eq:vi.fn(),is:vi.fn(),select:vi.fn(),maybeSingle:mocks.updateMaybeSingle};
+    updateChain.eq.mockReturnValue(updateChain);
+    updateChain.is.mockReturnValue(updateChain);
+    updateChain.select.mockReturnValue(updateChain);
+    return {
+      storage:{from:vi.fn(()=>({upload:mocks.upload,remove:mocks.remove}))},
+      from:vi.fn(()=>({
+        update:vi.fn((payload)=>{mocks.updatePayload(payload);return updateChain;}),
+      })),
+    };
+  }),
 }));
 
 import { POST } from "@/app/api/parceiro/publicidade/comprovativo/route";
