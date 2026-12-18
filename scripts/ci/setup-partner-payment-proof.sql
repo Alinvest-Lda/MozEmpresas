@@ -21,7 +21,7 @@ create table storage.objects(id uuid primary key default gen_random_uuid(),bucke
 create or replace function storage.foldername(name text) returns text[] language sql immutable as $$
   select regexp_split_to_array(name,'/')
 $$;
-create table public.partner_account_members(account_id uuid not null,user_id uuid not null,active boolean not null default true);
+create table if not exists public.partner_account_members(account_id uuid not null,user_id uuid not null,active boolean not null default true);
 create table public.partner_ad_payment_orders(
   id uuid primary key,account_id uuid not null,payment_method text not null,status text not null,proof_path text
 );
