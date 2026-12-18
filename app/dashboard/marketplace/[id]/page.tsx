@@ -115,6 +115,7 @@ export default async function ManageListingPage({ params, searchParams }: { para
               <p>Adicione novas imagens ou documentos no formulário e remova os ficheiros que já não devem acompanhar a oferta.</p>
             </div>
             {attachmentRows.length ? <div style={{display:"grid",gap:10}}>{attachmentRows.map((attachment) => <div key={attachment.id} style={{display:"flex",alignItems:"center",gap:12,padding:"12px 14px",border:"1px solid #e5e7eb",borderRadius:12}}>{attachment.kind === "IMAGE" ? <img src={attachment.url} alt="" style={{width:64,height:48,objectFit:"cover",borderRadius:8}} /> : <span style={{width:64,height:48,display:"grid",placeItems:"center",background:"#f3f4f6",borderRadius:8,fontSize:11,fontWeight:800}}>DOC</span>}<div style={{minWidth:0,flex:1}}><strong style={{display:"block",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{attachment.file_name}</strong><small>{Math.ceil(attachment.size_bytes / 1024)} KB</small></div><a className="text-link" href={attachment.url} target="_blank" rel="noreferrer">Abrir</a>{listing.status !== "ARCHIVED" && <form action={deleteListingAttachment}><input type="hidden" name="attachment_id" value={attachment.id}/><button className="btn" type="submit">Remover</button></form>}</div>)}</div> : <p className="muted">Ainda não existem anexos nesta oferta.</p>}
+          </section>
           <section className="business-form-card" style={{marginTop:18}}>
             <div className="business-form-heading" style={{marginTop:0}}>
               <span className="dashboard-kicker">Auditoria</span>
@@ -122,7 +123,6 @@ export default async function ManageListingPage({ params, searchParams }: { para
               <p>Registo cronológico das alterações de publicação desta oferta.</p>
             </div>
             {(moderationEvents ?? []).length ? <ol style={{display:"grid",gap:12,paddingLeft:20,margin:0}}>{(moderationEvents ?? []).map((event) => <li key={event.id}><strong>{event.old_status || "Criação"} → {event.new_status}</strong><div className="muted" style={{fontSize:12}}>{new Date(event.created_at).toLocaleString("pt-MZ", { timeZone: "Africa/Maputo" })}</div>{event.action_reason && <p style={{margin:"4px 0 0",fontSize:13}}>Motivo: {event.action_reason}</p>}</li>)}</ol> : <p className="muted">Ainda não existem alterações de estado registadas.</p>}
-          </section>
           </section>
         </div>
       </div>
