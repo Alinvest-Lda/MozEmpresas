@@ -275,6 +275,7 @@ export async function updateListing(_state: { error?: string; success?: string }
     .maybeSingle();
 
   if (existingError || !existing) redirect("/dashboard/marketplace?status=forbidden");
+  if (existing.status === "ARCHIVED") redirect("/dashboard/marketplace?status=invalid-transition");
   if (status !== existing.status && !canTransitionListing(existing.status, status)) {
     redirect("/dashboard/marketplace?status=invalid-transition");
   }
@@ -399,10 +400,10 @@ export async function deleteListingAttachment(formData: FormData) {
 
   const { data: listing } = await supabase
     .from("listings")
-    .select("id,business_id")
+    .select("id,business_id,status")
     .eq("id", attachment.listing_id)
     .maybeSingle();
-  if (!listing || !(await canManageBusiness(supabase, userId, listing.business_id || ""))) {
+  if (!listing || listing.status === "ARCHIVED" || !(await canManageBusiness(supabase, userId, listing.business_id || ""))) {
     redirect("/dashboard/marketplace?status=forbidden");
   }
 
