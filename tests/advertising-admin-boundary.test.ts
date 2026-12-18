@@ -99,6 +99,16 @@ describe("B8 transversal advertising admin boundary", () => {
     expect(partnerStyles).toContain(".partner-form-error,.partner-form-ok{font-size:12px");
   });
 
+  it("keeps the partner mobile navigation keyboard-accessible", () => {
+    const mobileMenu = read("components/partner-mobile-menu.tsx");
+    expect(mobileMenu).toContain('aria-expanded={open}');
+    expect(mobileMenu).toContain('aria-controls="partner-mobile-menu"');
+    expect(mobileMenu).toContain('event.key==="Escape"');
+    expect(mobileMenu).toContain('event.key!=="Tab"');
+    expect(mobileMenu).toContain("triggerRef.current?.focus()");
+    expect(mobileMenu).toContain("panelRef.current");
+  });
+
   it("does not reopen direct client reads on protected advertising telemetry", () => {
     expect(migration).not.toMatch(/grant\s+select\s+on\s+(?:table\s+)?public\.ad_delivery_events\s+to\s+(?:anon|authenticated)/i);
     expect(migration).not.toMatch(/grant\s+select\s+on\s+(?:table\s+)?public\.advertising_requests\s+to\s+(?:anon|authenticated)/i);
