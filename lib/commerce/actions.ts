@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireNormalAccount } from "@/lib/auth/access";
 import { canManageBusiness } from "@/lib/businesses/permissions";
-import { canTransitionCommerceOrder, canTransitionListing, commerceOrderTransitions } from "@/lib/commerce/state-machine";
+import { canTransitionCommerceOrder, commerceOrderTransitions } from "@/lib/commerce/state-machine";
 import { MARKETPLACE_ATTACHMENT_TYPES, validateAttachmentContentSelection, validateAttachmentSelection } from "@/lib/publications/attachment-validation";
 
 function text(value: FormDataEntryValue | null) {
@@ -372,7 +372,7 @@ export async function deleteListingAttachment(formData: FormData) {
 
   const { data: attachment } = await supabase
     .from("listing_attachments")
-    .select("id,listing_id,storage_path")
+    .select("id,listing_id,storage_path,mime_type")
     .eq("id", attachmentId)
     .maybeSingle();
   if (!attachment) redirect("/dashboard/marketplace?status=error");
