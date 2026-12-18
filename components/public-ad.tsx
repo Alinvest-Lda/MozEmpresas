@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { safeHref } from "@/lib/security/safe-href";
+import { requestAdDecision } from "@/lib/advertising/client-decision";
 
 type Ad={campaign_source:"business"|"partner";campaign_id:string;title:string;headline:string|null;body:string|null;image_url:string|null;target_url:string|null;cta_label:string|null;alt_text:string|null;creative_type:string;score:number};
 type Props={surface:"HOME"|"DIRECTORY"|"MARKETPLACE"|"OPPORTUNITIES";slot?:"HERO"|"BILLBOARD"|"EXCLUSIVE"|"FEATURED"|"INFEED"|"CONTEXT";variant?:"standard"|"billboard";className?:string;context?:Record<string,string>;interests?:string[]};
@@ -29,15 +30,12 @@ export function PublicAd({surface,slot="BILLBOARD",variant="standard",className=
  const boundedInterests=[...new Set(interests.map(value=>value.trim().slice(0,100)).filter(Boolean))].slice(0,20);
  useEffect(()=>{
   let active=true;
-  const controller=new AbortController();
   setAd(null);
   const key=visitorKey();
-  if(!key)return ()=>{active=false;controller.abort();};
-  fetch("/api/ads/decision",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitorKey:key,surface,slot,context:boundedContext,interests:boundedInterests}),signal:controller.signal})
-   .then(r=>r.ok?r.json():null)
-   .then(v=>{if(active)setAd(v?.ad??null)})
-   .catch(()=>{if(active)setAd(null)});
-  return ()=>{active=false;controller.abort();};
+  if(!key)return ()=>{active=false;};
+  requestAdDecision<Ad>({visitorKey:key,surface,slot,context:boundedContext,interests:boundedInterests})
+   .then(value=>{if(active)setAd(value)});
+  return ()=>{active=false;};
  },[surface,slot,JSON.stringify(context),JSON.stringify(interests)]);
  if(!ad)return null;
  const safeImageUrl=safeHref(ad.image_url);
