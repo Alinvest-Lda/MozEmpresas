@@ -114,7 +114,9 @@ export async function createOpportunity(formData: FormData) {
     p_opportunity_id: createdOpportunity.id,
     p_new_status: "PUBLISHED",
   });
-  if (publishError) redirect("/dashboard/oportunidades?publish=error");
+  if (publishError) redirect(publishError.message?.includes("OPPORTUNITY_OUTSIDE_PUBLICATION_WINDOW")
+    ? "/dashboard/oportunidades?publish=deadline"
+    : "/dashboard/oportunidades?publish=error");
 
   revalidatePath("/dashboard/oportunidades");
   revalidatePath("/oportunidades");
@@ -146,7 +148,9 @@ export async function completeDraftOpportunity(formData: FormData) {
     p_opportunity_id: opportunityId,
     p_new_status: "PUBLISHED",
   });
-  if (error) redirect("/dashboard/oportunidades?publish=error");
+  if (error) redirect(error.message?.includes("OPPORTUNITY_OUTSIDE_PUBLICATION_WINDOW")
+    ? "/dashboard/oportunidades?publish=deadline"
+    : "/dashboard/oportunidades?publish=error");
 
   revalidatePath("/dashboard/oportunidades");
   revalidatePath("/oportunidades");
