@@ -55,6 +55,7 @@ export default async function MyOpportunities({
   const feedback: Record<string, { kind: "success" | "error" | "warning"; message: string }> = {
     success: { kind: "success", message: "Oportunidade publicada." },
     "attachments-error": { kind: "warning", message: "A oportunidade ficou guardada como rascunho porque não foi possível anexar todos os ficheiros. Corrija os anexos antes de publicar." },
+    deadline: { kind: "warning", message: "A oportunidade está fora da janela de publicação definida. Ajuste as datas antes de concluir a publicação." },
     updated: { kind: "success", message: "Estado da oportunidade actualizado." },
     unchanged: { kind: "warning", message: "A oportunidade já se encontra nesse estado." },
     error: { kind: "error", message: "Não foi possível concluir a operação. Verifique os campos e tente novamente." },
