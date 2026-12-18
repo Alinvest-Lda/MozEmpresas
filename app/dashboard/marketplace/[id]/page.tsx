@@ -13,9 +13,11 @@ export default async function ManageListingPage({ params, searchParams }: { para
   const { status } = await searchParams;
   const attachmentMessage = status === "attachments-error"
     ? "Não foi possível concluir a operação dos anexos. Verifique o armazenamento e tente novamente."
-    : status === "attachment-deleted"
-      ? "Anexo removido com sucesso."
-      : "";
+    : status === "attachment-recovery-error"
+      ? "A remoção do anexo ficou incompleta e a recuperação automática falhou. O registo foi preservado; contacte o suporte para reconciliação do ficheiro."
+      : status === "attachment-deleted"
+        ? "Anexo removido com sucesso."
+        : "";
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
