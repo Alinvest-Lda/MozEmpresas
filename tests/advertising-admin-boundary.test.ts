@@ -6,7 +6,6 @@ const read = (path: string) => readFileSync(path, "utf8");
 describe("B8 transversal advertising admin boundary", () => {
   const helper = read("lib/admin/super-admin-read.ts");
   const advertisingPage = read("app/dashboard/admin/publicidade/page.tsx");
-  const monetizationPage = read("app/dashboard/admin/monetizacao/page.tsx");
   const controlPage = read("app/dashboard/admin/page.tsx");
   const monetizationPage = read("app/dashboard/admin/monetizacao/page.tsx");
   const migration = read("supabase/migrations/20261217100000_b8_transversal_advertising_reconciliation.sql");
