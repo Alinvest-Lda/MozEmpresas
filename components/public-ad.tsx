@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { safeHref } from "@/lib/security/safe-href";
 
 type Ad={campaign_source:"business"|"partner";campaign_id:string;title:string;headline:string|null;body:string|null;image_url:string|null;target_url:string|null;cta_label:string|null;alt_text:string|null;creative_type:string;score:number};
 type Props={surface:"HOME"|"DIRECTORY"|"MARKETPLACE"|"OPPORTUNITIES";slot?:"HERO"|"BILLBOARD"|"EXCLUSIVE"|"FEATURED"|"INFEED"|"CONTEXT";variant?:"standard"|"billboard";className?:string;context?:Record<string,string>;interests?:string[]};
@@ -38,21 +39,23 @@ export function PublicAd({surface,slot="BILLBOARD",variant="standard",className=
   return ()=>{active=false;controller.abort();};
  },[surface,slot,JSON.stringify(context),JSON.stringify(interests)]);
  if(!ad)return null;
+ const safeImageUrl=safeHref(ad.image_url);
+ const safeTargetUrl=safeHref(ad.target_url);
  const click=()=>{
   const key=visitorKey();
   void fetch("/api/ads/event",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({visitorKey:key,campaignSource:ad.campaign_source,campaignId:ad.campaign_id,surface,slot,eventType:"CLICK",context:boundedContext})}).catch(()=>{});
  };
  if(variant==="billboard") return <aside className={"public-ad public-ad-billboard "+className} aria-label={ad.campaign_source==="partner"?"Publicidade de parceiro":"Publicidade empresarial"}>
-  {ad.image_url?<img className="public-ad-billboard-image" src={ad.image_url} alt={ad.alt_text||ad.headline||ad.title}/>:<div className="public-ad-billboard-image-fallback"/>}
+  {safeImageUrl?<img className="public-ad-billboard-image" src={safeImageUrl} alt={ad.alt_text||ad.headline||ad.title}/>:<div className="public-ad-billboard-image-fallback"/>}
   <div className="public-ad-billboard-overlay"/>
   <div className="public-ad-billboard-content">
    <span className="public-ad-billboard-kicker">{ad.campaign_source==="partner"?"Parceiro em destaque":"Publicidade empresarial"}</span>
    <div className="public-ad-billboard-copy"><h2>{ad.headline||ad.title}</h2>{ad.body&&<p>{ad.body}</p>}</div>
-   {ad.target_url&&<a href={ad.target_url} onClick={click} className="public-ad-billboard-cta">{ad.cta_label||"Saber mais"} <b>→</b></a>}
+   {safeTargetUrl&&<a href={safeTargetUrl} onClick={click} className="public-ad-billboard-cta">{ad.cta_label||"Saber mais"} <b>→</b></a>}
   </div>
  </aside>;
  return <aside className={"public-ad "+className} aria-label="Publicidade">
-  <div className="public-ad-media">{ad.image_url?<img src={ad.image_url} alt={ad.alt_text||ad.headline||ad.title}/>:<span>PUBLICIDADE</span>}</div>
-  <div className="public-ad-copy"><small>Publicidade</small><h3>{ad.headline||ad.title}</h3>{ad.body&&<p>{ad.body}</p>}{ad.target_url&&<a href={ad.target_url} onClick={click} className="btn primary">{ad.cta_label||"Saber mais"} →</a>}</div>
+  <div className="public-ad-media">{safeImageUrl?<img src={safeImageUrl} alt={ad.alt_text||ad.headline||ad.title}/>:<span>PUBLICIDADE</span>}</div>
+  <div className="public-ad-copy"><small>Publicidade</small><h3>{ad.headline||ad.title}</h3>{ad.body&&<p>{ad.body}</p>}{safeTargetUrl&&<a href={safeTargetUrl} onClick={click} className="btn primary">{ad.cta_label||"Saber mais"} →</a>}</div>
  </aside>;
 }
