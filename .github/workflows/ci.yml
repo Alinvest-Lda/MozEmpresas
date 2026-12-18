@@ -188,6 +188,17 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-account-hardening.sql
 
 
+      - name: Verify B6.2 private partner bank transfer proof lifecycle on isolated PostgreSQL
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -c "begin" \
+            -f scripts/ci/setup-partner-payment-proof.sql \
+            -f supabase/migrations/20261218143000_b6_partner_bank_transfer_proof_upload.sql \
+            -f scripts/ci/verify-partner-payment-proof.sql \
+            -c "rollback"
+
       - name: Verify public ad decision RPCs are server-only on isolated PostgreSQL
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
