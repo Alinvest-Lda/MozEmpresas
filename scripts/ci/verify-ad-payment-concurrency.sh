@@ -70,14 +70,14 @@ payment_id="$(psql "$DATABASE_URL" -Atqc "select financial_payment_id from publi
 
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
 create or replace function public.ci_delay_financial_payment_settlement()
-returns trigger language plpgsql as $
+returns trigger language plpgsql as $function$
 begin
   if old.status='PENDING' and new.status='CONFIRMED' then
     perform pg_sleep(2);
   end if;
   return new;
 end;
-$;
+$function$;
 drop trigger if exists ci_delay_financial_payment_settlement on public.financial_payments;
 create trigger ci_delay_financial_payment_settlement
 before update of status on public.financial_payments
