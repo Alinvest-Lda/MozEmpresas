@@ -44,3 +44,11 @@
 .partner-form-head{padding-bottom:16px;margin-bottom:18px;border-bottom:1px solid var(--p-line)}.partner-form-head h2{font-size:16px;letter-spacing:-.025em;margin:4px 0}.partner-form-head p{font-size:9px;line-height:1.5;color:var(--p-muted);margin:0;max-width:680px}.opportunity-type-option{transition:border-color .12s ease,background .12s ease}.opportunity-type-option:hover{border-color:#b8cec2}.partner-form-card .btn:not(.primary){border:1px solid var(--p-line-strong);background:#fff;color:var(--p-muted);border-radius:5px;padding:9px 13px;font-size:9px;font-weight:800;cursor:pointer}.partner-form-card .btn:not(.primary):hover{background:#f7f9f8;color:var(--p-ink)}
 @media(max-width:900px){.partner-pub-table-head{display:none}.partner-pub-row{grid-template-columns:1fr auto;gap:8px;padding:13px}.partner-pub-cell{grid-column:1}.partner-pub-action{grid-column:2;grid-row:1 / span 3;align-self:center}.partner-pub-summary{grid-template-columns:1fr}}
 @media(max-width:600px){.partner-pub-toolbar{display:block}.partner-pub-filter{margin-bottom:8px}.partner-pub-sort{font-size:8px}.partner-pub-row{padding:12px 10px}.partner-pub-title strong{font-size:10px}.partner-pub-summary{margin-top:8px}}
+
+/* B6.4: improve readability and touch targets in partner campaign forms. */
+.partner-form-card label{font-size:12px;line-height:1.45}
+.partner-form-card label small{font-size:11px;line-height:1.45}
+.partner-form-card input,.partner-form-card select,.partner-form-card textarea{font-size:14px;line-height:1.4;min-height:44px}
+.partner-form-card textarea{min-height:88px}
+.partner-form-card .btn{min-height:44px;font-size:12px}
+.partner-form-error,.partner-form-ok{font-size:12px;line-height:1.5}
