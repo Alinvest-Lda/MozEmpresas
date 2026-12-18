@@ -404,7 +404,7 @@ export async function deleteListingAttachment(formData: FormData) {
   const { data: deletedAttachment, error } = await supabase.from("listing_attachments").delete().eq("id", attachmentId).select("id").maybeSingle();
   if (error || !deletedAttachment) {
     const { error: restoreError } = await supabase.storage.from("listing-media").upload(
-      attachment.storage_path, backup, { contentType: attachment.mime_type || "application/octet-stream", upsert: true },
+      attachment.storage_path, backup, { contentType: attachment.mime_type || "application/octet-stream" },
     );
     redirect(restoreError
       ? "/dashboard/marketplace/" + attachment.listing_id + "?status=attachment-recovery-error"
