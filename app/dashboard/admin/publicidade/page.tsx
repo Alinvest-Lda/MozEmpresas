@@ -16,7 +16,7 @@ type Campaign = {
   price_mzn?: number | null; budget?: number | null; currency?: string | null; payment_method?: string | null; payment_reference?: string | null; paid_at?: string | null; credits_charged?: number | null;
   impressions_count?: number | null; clicks_count?: number | null; target_url?: string | null;
   business?: { name?: string | null } | { name?: string | null }[] | null;
-  payment?: { id: string; status: string; payment_method: string; payment_reference: string; amount_mzn: number; confirmed_at?: string | null; campaign_id?: string; created_at?: string; financial_payment_id?: string | null; expires_at?: string | null }[] | null;
+  payment?: { id: string; status: string; payment_method: string; payment_reference: string; amount_mzn: number; confirmed_at?: string | null; campaign_id?: string; created_at?: string; financial_payment_id?: string | null; expires_at?: string | null; proof_path?: string | null; proof_submitted_at?: string | null; proof_mime_type?: string | null; proof_size_bytes?: number | null }[] | null;
 };
 type AdvertisingRequest = {
   id: string; company_name: string; contact_name: string; email: string; phone: string | null;
