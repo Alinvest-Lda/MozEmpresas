@@ -20,7 +20,7 @@ begin
   end;
   if not v_blocked then raise exception 'archived listing was allowed to reopen'; end if;
 
-  perform set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+  perform set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000004',false);
   v_blocked := false;
   begin
     perform public.owner_change_listing_status_f375(
@@ -31,8 +31,9 @@ begin
   end;
   if not v_blocked then raise exception 'unrelated user changed a listing'; end if;
 
+  perform set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
   perform public.owner_change_listing_status_f375(
-    '10000000-0000-4000-8000-000000000001','PUBLISHED'
+    '10000000-0000-4000-8000-000000000002','PAUSED'
   );
 
   perform set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',false);
