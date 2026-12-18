@@ -52,3 +52,13 @@
 .partner-form-card textarea{min-height:88px}
 .partner-form-card .btn{min-height:44px;font-size:12px}
 .partner-form-error,.partner-form-ok{font-size:12px;line-height:1.5}
+
+
+.partner-proof-form,.partner-proof-status{display:grid;gap:8px;margin-top:10px;padding:12px;border:1px solid var(--partner-border,rgba(127,127,127,.28));border-radius:12px}
+.partner-proof-form label{display:grid;gap:6px;font-size:12px;font-weight:700}
+.partner-proof-form input[type=file]{width:100%;min-height:44px;font:inherit}
+.partner-proof-form small,.partner-proof-status span{font-size:12px;line-height:1.5;opacity:.78}
+.partner-proof-form p[role=alert]{font-size:12px;color:#b42318}
+.partner-proof-form p[role=status]{font-size:12px}
+.partner-proof-form button{min-height:44px;justify-self:start}
+.partner-proof-status strong{font-size:13px}
