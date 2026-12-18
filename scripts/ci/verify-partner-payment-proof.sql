@@ -1,8 +1,8 @@
-insert into auth.users(id) values('11111111-1111-4111-8111-111111111111');
+insert into auth.users(id) values('20000000-0000-4000-8000-000000000001');
 insert into public.partner_account_members(account_id,user_id,active)
-values('22222222-2222-4222-8222-222222222222','11111111-1111-4111-8111-111111111111',true);
+values('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',true);
 insert into public.partner_ad_payment_orders(id,account_id,payment_method,status)
-values('33333333-3333-4333-8333-333333333333','22222222-2222-4222-8222-222222222222','BANK_TRANSFER','PENDING');
+values('33333333-3333-4333-8333-333333333333','10000000-0000-4000-8000-000000000001','BANK_TRANSFER','PENDING');
 
 do $verify$
 declare v_bucket storage.buckets%rowtype;
@@ -24,14 +24,14 @@ end
 $verify$;
 
 set local role authenticated;
-select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
 insert into storage.objects(bucket_id,name)
-values('partner-payment-proofs','11111111-1111-4111-8111-111111111111/33333333-3333-4333-8333-333333333333/proof.pdf');
+values('partner-payment-proofs','20000000-0000-4000-8000-000000000001/33333333-3333-4333-8333-333333333333/proof.pdf');
 
 reset role;
 update public.partner_ad_payment_orders
-set proof_path='11111111-1111-4111-8111-111111111111/33333333-3333-4333-8333-333333333333/proof.pdf',
-    proof_submitted_at=now(),proof_submitted_by='11111111-1111-4111-8111-111111111111',
+set proof_path='20000000-0000-4000-8000-000000000001/33333333-3333-4333-8333-333333333333/proof.pdf',
+    proof_submitted_at=now(),proof_submitted_by='20000000-0000-4000-8000-000000000001',
     proof_mime_type='application/pdf',proof_size_bytes=1024
 where id='33333333-3333-4333-8333-333333333333';
 
