@@ -51,22 +51,16 @@ if [ "$second_status" -eq 0 ] || ! grep -q "CAMPAIGN_PAYMENT_ALREADY_ISSUED" "$t
   exit 1
 fi
 
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v campaign_id="$campaign_id" <<'SQL'
-do $verify$
-declare
-  v_campaign uuid := :'campaign_id';
-begin
-  if (select count(*) from public.financial_payments where campaign_id=v_campaign) <> 1 then
-    raise exception 'Concurrent issuance created more than one financial payment';
-  end if;
-  if (select count(*) from public.partner_ad_payment_orders where campaign_id=v_campaign) <> 1 then
-    raise exception 'Concurrent issuance created more than one payment order';
-  end if;
-  if (select status from public.partner_ad_payment_orders where campaign_id=v_campaign) <> 'PENDING' then
-    raise exception 'Concurrent issuance left the payment order in an unexpected state';
-  end if;
-end
-$verify$;
+payment_count="$(psql "$DATABASE_URL" -Atqc "select count(*) from public.financial_payments where campaign_id='${campaign_id}'")"
+order_count="$(psql "$DATABASE_URL" -Atqc "select count(*) from public.partner_ad_payment_orders where campaign_id='${campaign_id}'")"
+order_status="$(psql "$DATABASE_URL" -Atqc "select status from public.partner_ad_payment_orders where campaign_id='${campaign_id}'")"
+
+if [ "$payment_count" != "1" ] || [ "$order_count" != "1" ] || [ "$order_status" != "PENDING" ]; then
+  echo "Unexpected concurrent issuance result: payments=$payment_count orders=$order_count status=$order_status" >&2
+  exit 1
+fi
+
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
 drop trigger if exists ci_delay_campaign_status_update on public.partner_ad_campaigns;
 drop function if exists public.ci_delay_campaign_status_update();
 SQL
