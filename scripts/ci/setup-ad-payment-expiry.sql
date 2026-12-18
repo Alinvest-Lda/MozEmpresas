@@ -134,6 +134,7 @@ begin
    financial_payment_id=v_payment,amount_mzn=v_amount,financial_document_id=null,updated_at=now()
   where id=v_order.id;
  end if;
+ update public.partner_ad_campaigns set status='APPROVED',updated_at=now() where id=p_campaign_id;
  return jsonb_build_object('campaign_id',p_campaign_id,'payment_id',v_payment,'status','PENDING');
 end;
 $function$;
