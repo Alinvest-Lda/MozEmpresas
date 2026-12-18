@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 describe("marketplace listing lifecycle boundary", () => {
   const actions = readFileSync("lib/commerce/actions.ts", "utf8");
+  const dashboard = readFileSync("app/dashboard/marketplace/[id]/page.tsx", "utf8");
   const migration = readFileSync(
     "supabase/migrations/20261218050000_f375_atomic_listing_lifecycle.sql",
     "utf8",
@@ -34,6 +35,13 @@ describe("marketplace listing lifecycle boundary", () => {
     expect(archiveAction).toContain('p_new_status: "ARCHIVED"');
     expect(archiveAction).not.toContain('.delete()');
     expect(archiveAction).not.toContain('storage.from("listing-media").remove');
+  });
+
+  it("preserves audit history and makes archived listings read-only in the dashboard", () => {
+    expect(dashboard).toContain('from("listing_moderation_events")');
+    expect(dashboard).toContain("Histórico de estados");
+    expect(dashboard).toContain('listing.status === "ARCHIVED"');
+    expect(dashboard).toContain("O conteúdo, os anexos e o histórico foram preservados");
   });
 
   it("locks rows and checks active business management at the database boundary", () => {
