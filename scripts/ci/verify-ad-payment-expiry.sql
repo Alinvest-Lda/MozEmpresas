@@ -307,3 +307,42 @@ begin
  end if;
 end
 $f401_negative$;
+
+-- B6.1 reference replay protection: the same bank-transfer reference cannot settle
+-- a second financial payment, even when submitted against another partner account.
+do $f401_reference_reuse$
+declare
+ v_first uuid:='50000000-0000-4000-8000-000000000020';
+ v_second uuid:='50000000-0000-4000-8000-000000000021';
+ v_reference text:='CI-REFERENCE-REUSE-001';
+ v_rejected boolean:=false;
+begin
+ insert into public.financial_payments(
+   id,partner_account_id,user_id,amount_mzn,currency,method,status,reference,created_at
+ ) values(
+   v_first,'10000000-0000-4000-8000-000000000020',
+   '20000000-0000-4000-8000-000000000001',250,'MZN','BANK_TRANSFER','PENDING',v_reference,now()
+ );
+
+ begin
+   insert into public.financial_payments(
+     id,partner_account_id,user_id,amount_mzn,currency,method,status,reference,created_at
+   ) values(
+     v_second,'10000000-0000-4000-8000-000000000021',
+     '20000000-0000-4000-8000-000000000001',250,'MZN','BANK_TRANSFER','PENDING',v_reference,now()
+   );
+ exception when unique_violation then
+   v_rejected:=true;
+ end;
+
+ if not v_rejected then
+   raise exception 'B6.1 accepted a reused bank-transfer reference';
+ end if;
+ if exists(select 1 from public.financial_payments where id=v_second) then
+   raise exception 'B6.1 persisted a second payment with a reused reference';
+ end if;
+ if (select count(*) from public.financial_payments where reference=v_reference)<>1 then
+   raise exception 'B6.1 reference replay protection did not preserve exactly one payment';
+ end if;
+end
+$f401_reference_reuse$;
