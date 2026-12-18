@@ -356,3 +356,52 @@ begin
  end if;
 end
 $f401_reference_reuse$;
+
+-- B6.2 authorization: the isolated fixture must enforce actual Super Admin membership,
+-- not merely the presence of an authenticated user.
+do $b62_authorization$
+declare
+ v_member uuid:='20000000-0000-4000-8000-000000000002';
+ v_campaign uuid:='30000000-0000-4000-8000-000000000003';
+ v_request uuid:='70000000-0000-4000-8000-000000000003';
+ v_payment uuid;
+ v_blocked boolean;
+begin
+ insert into public.platform_members(user_id,active,role) values(v_member,true,'member');
+ insert into public.advertising_requests(id,status,created_at) values(v_request,'AWAITING_PAYMENT',now());
+ select id into v_payment from public.financial_payments
+  where campaign_id=v_campaign and status='PENDING' order by created_at desc limit 1;
+ if v_payment is null then raise exception 'B6.2 authorization fixture payment missing'; end if;
+ perform set_config('request.jwt.claim.sub',v_member::text,true);
+
+ v_blocked:=false;
+ begin
+  perform public.admin_confirm_partner_bank_transfer(v_payment,'unauthorized member attempt');
+ exception when others then v_blocked:=sqlerrm='FORBIDDEN'; end;
+ if not v_blocked then raise exception 'B6.2 non-admin member confirmed a bank transfer'; end if;
+ if (select status from public.financial_payments where id=v_payment)<>'PENDING' then
+  raise exception 'B6.2 unauthorized confirmation changed payment state';
+ end if;
+
+ v_blocked:=false;
+ begin
+  perform public.admin_issue_partner_ad_payment(v_campaign,'BANK_TRANSFER',1500);
+ exception when others then v_blocked:=sqlerrm='FORBIDDEN'; end;
+ if not v_blocked then raise exception 'B6.2 non-admin member issued a partner payment'; end if;
+
+ v_blocked:=false;
+ begin
+  perform public.admin_cancel_partner_ad_campaign('30000000-0000-4000-8000-000000000002','unauthorized member cancellation attempt','CI-UNAUTH-REF');
+ exception when others then v_blocked:=sqlerrm='FORBIDDEN'; end;
+ if not v_blocked then raise exception 'B6.2 non-admin member cancelled a partner campaign'; end if;
+
+ v_blocked:=false;
+ begin
+  perform public.admin_update_advertising_status('ADVERTISING_REQUEST',v_request,'CANCELLED','unauthorized member status change',null,null,null);
+ exception when others then v_blocked:=sqlerrm='FORBIDDEN'; end;
+ if not v_blocked then raise exception 'B6.2 non-admin member changed advertising request status'; end if;
+ if (select status from public.advertising_requests where id=v_request)<>'AWAITING_PAYMENT' then
+  raise exception 'B6.2 unauthorized status change mutated request';
+ end if;
+end
+$b62_authorization$;
