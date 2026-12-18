@@ -222,7 +222,9 @@ begin
   'public.admin_issue_partner_ad_payment(uuid,text,numeric)'::regprocedure,
   'public.admin_confirm_partner_bank_transfer(uuid,text)'::regprocedure,
   'public.confirm_mpesa_partner_ad_payment(text,text,numeric,text)'::regprocedure,
-  'public.fail_mpesa_partner_ad_payment(text,text,numeric,text)'::regprocedure
+  'public.fail_mpesa_partner_ad_payment(text,text,numeric,text)'::regprocedure,
+  'public.admin_cancel_partner_ad_campaign(uuid,text,text)'::regprocedure,
+  'public.admin_update_advertising_status(text,uuid,text,text,text,text,numeric)'::regprocedure
  ] loop
   select proconfig into v_paths from pg_proc where oid=v_oid;
   if v_paths is null or not (array_to_string(v_paths,';') like '%search_path=pg_catalog, public, pg_temp%') then
@@ -243,7 +245,17 @@ begin
  end if;
  if has_function_privilege('anon','public.fail_mpesa_partner_ad_payment(text,text,numeric,text)','EXECUTE')
     or not has_function_privilege('authenticated','public.fail_mpesa_partner_ad_payment(text,text,numeric,text)','EXECUTE') then
-   raise exception 'F401 M-Pesa failure grants are too broad or missing';
+   raise exception 'F401 provider failure grants are too broad or missing';
+ end if;
+ if has_function_privilege('anon','public.admin_cancel_partner_ad_campaign(uuid,text,text)','EXECUTE')
+    or has_function_privilege('public','public.admin_cancel_partner_ad_campaign(uuid,text,text)','EXECUTE')
+    or not has_function_privilege('authenticated','public.admin_cancel_partner_ad_campaign(uuid,text,text)','EXECUTE') then
+   raise exception 'F401 campaign refund grants are too broad or missing';
+ end if;
+ if has_function_privilege('anon','public.admin_update_advertising_status(text,uuid,text,text,text,text,numeric)','EXECUTE')
+    or has_function_privilege('public','public.admin_update_advertising_status(text,uuid,text,text,text,text,numeric)','EXECUTE')
+    or not has_function_privilege('authenticated','public.admin_update_advertising_status(text,uuid,text,text,text,text,numeric)','EXECUTE') then
+   raise exception 'F401 advertising status grants are too broad or missing';
  end if;
 end
 $f401$;
