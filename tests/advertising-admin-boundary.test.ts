@@ -92,6 +92,13 @@ describe("B8 transversal advertising admin boundary", () => {
     expect(partnerActions).toContain("aria-busy={p}");
   });
 
+  it("keeps partner campaign form controls readable and touch-accessible", () => {
+    const partnerStyles = read("app/parceiro/partner.css");
+    expect(partnerStyles).toContain(".partner-form-card input,.partner-form-card select,.partner-form-card textarea{font-size:14px");
+    expect(partnerStyles).toContain("min-height:44px");
+    expect(partnerStyles).toContain(".partner-form-error,.partner-form-ok{font-size:12px");
+  });
+
   it("does not reopen direct client reads on protected advertising telemetry", () => {
     expect(migration).not.toMatch(/grant\s+select\s+on\s+(?:table\s+)?public\.ad_delivery_events\s+to\s+(?:anon|authenticated)/i);
     expect(migration).not.toMatch(/grant\s+select\s+on\s+(?:table\s+)?public\.advertising_requests\s+to\s+(?:anon|authenticated)/i);
