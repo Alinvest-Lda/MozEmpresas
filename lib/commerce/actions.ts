@@ -73,16 +73,26 @@ export async function createListing(formData: FormData) {
   const uploadedStoragePaths: string[] = [];
 
   async function cleanupDraftListing(): Promise<boolean> {
+    // Remove relational metadata before deleting the draft so no attachment row
+    // can survive while pointing to an object that has already been removed.
+    const { error: metadataCleanupError } = await supabase
+      .from("listing_attachments")
+      .delete()
+      .eq("listing_id", listingIdPlaceholder);
+    if (metadataCleanupError) return false;
+
+    let storageCleanupFailed = false;
     if (uploadedStoragePaths.length) {
       const { error: storageCleanupError } = await supabase.storage.from("listing-media").remove(uploadedStoragePaths);
-      if (storageCleanupError) return false;
+      storageCleanupFailed = Boolean(storageCleanupError);
     }
+
     const { error: listingCleanupError } = await supabase
       .from("listings")
       .delete()
       .eq("id", listingIdPlaceholder)
       .eq("status", "DRAFT");
-    return !listingCleanupError;
+    return !storageCleanupFailed && !listingCleanupError;
   }
 
   for (const file of attachments) {
@@ -103,14 +113,11 @@ export async function createListing(formData: FormData) {
     }
   }
 
-  const { data: publishedListing, error: publishError } = await supabase
-    .from("listings")
-    .update({ status: "PUBLISHED", updated_at: new Date().toISOString() })
-    .eq("id", listingIdPlaceholder)
-    .eq("status", "DRAFT")
-    .select("id")
-    .maybeSingle();
-  if (publishError || !publishedListing) {
+  const { error: publishError } = await supabase.rpc("owner_change_listing_status_f375", {
+    p_listing_id: listingIdPlaceholder,
+    p_new_status: "PUBLISHED",
+  });
+  if (publishError) {
     const cleaned = await cleanupDraftListing();
     redirect(cleaned ? "/dashboard/marketplace?publish=error" : "/dashboard/marketplace?publish=cleanup-error");
   }
