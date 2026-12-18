@@ -134,6 +134,7 @@ jobs:
             -c "begin" \
             -f scripts/ci/setup-commerce-rls-recursion.sql \
             -f supabase/migrations/20261216194446_break_commerce_order_rls_recursion.sql \
+            -f supabase/migrations/20261218010000_b8_t16_commerce_order_active_business_guard.sql \
             -f scripts/ci/verify-commerce-rls-recursion.sql \
             -c "rollback"
 
@@ -158,7 +159,21 @@ jobs:
             -f scripts/ci/setup-business-member-management.sql \
             -f supabase/migrations/20261216152450_b8_t09_business_access_invariants_and_atomic_audit.sql \
             -f supabase/migrations/20261216200551_restrict_business_member_management_to_admins.sql \
+            -f supabase/migrations/20261217160000_b8_t13_exclude_archived_businesses_from_team_admin_scope.sql \
+            -f supabase/migrations/20261218020000_b8_t17_atomic_business_archival.sql \
             -f scripts/ci/verify-business-member-management.sql \
+            -c "rollback"
+
+      - name: Verify atomic business creation and portfolio updates on isolated PostgreSQL
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -c "begin" \
+            -f scripts/ci/setup-atomic-business-mutations.sql \
+            -f supabase/migrations/20261217170000_b8_t14_atomic_business_and_portfolio_mutations.sql \
+            -f supabase/migrations/20261218030000_b8_t18_collision_safe_business_creation.sql \
+            -f scripts/ci/verify-atomic-business-mutations.sql \
             -c "rollback"
 
       - name: Verify marketplace RLS, service requests and notifications on isolated PostgreSQL
@@ -213,6 +228,13 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216160000_partner_access_validation_server_only.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-access-validation.sql
 
+      - name: Verify private partner invitation grants enforce RLS
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261217190000_b8_private_partner_access_grants_rls.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-access-grants-rls.sql
+
       - name: Verify advertising request reads remain server-only on isolated PostgreSQL
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
@@ -242,6 +264,152 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216180000_b8_mpesa_super_admin_configuration_defaults.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216180500_b8_mpesa_shortcode_and_vault_rotation_fix.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-b8-mpesa-config.sql
+
+      - name: Verify B8 advertising reconciliation on isolated PostgreSQL
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql() {
+            docker run --rm -i --network host \
+              -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+              public.ecr.aws/docker/library/postgres:16 psql "$@"
+          }
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-advertising-reconciliation.sql
+          # First application must create the missing audit table; the second
+          # application verifies the forward repair is safe to re-run.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261217100000_b8_transversal_advertising_reconciliation.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261217100000_b8_transversal_advertising_reconciliation.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-advertising-reconciliation.sql
+
+
+
+  owner-opportunity-lifecycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Setup isolated owner opportunity lifecycle fixture
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-owner-opportunity-lifecycle.sql
+      - name: Apply atomic owner opportunity lifecycle migration
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261218040000_f373_atomic_owner_opportunity_lifecycle.sql
+      - name: Verify owner, partner-scope, transition and privilege boundaries
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-owner-opportunity-lifecycle.sql
+
+  owner-listing-lifecycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Setup isolated owner listing lifecycle fixture
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-owner-listing-lifecycle.sql
+      - name: Apply atomic owner listing lifecycle migration
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261218050000_f375_atomic_listing_lifecycle.sql
+      - name: Verify owner, business-scope, archive and privilege boundaries
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-owner-listing-lifecycle.sql
+
+  archived-business-service-purchase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Setup isolated archived-business purchase fixture
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-archived-business-service-purchase.sql
+      - name: Apply archived-business service purchase guard
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261217153000_b8_t12_block_archived_business_service_purchases.sql
+      - name: Verify archived businesses are blocked and active members retain access
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-archived-business-service-purchase.sql
+
+  archived-business-secondary-resources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Setup archived-business secondary-resource fixture
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-archived-business-secondary-resources.sql
+      - name: Apply archived-business secondary-resource boundaries
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261217180000_b8_t15_archived_business_secondary_resource_boundaries.sql
+      - name: Verify archived listing media, leads, partnerships, promotions and service requests
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-archived-business-secondary-resources.sql
 
   business-governance-notifications:
     runs-on: ubuntu-latest
@@ -366,19 +534,20 @@ jobs:
         with:
           version: ^2
       - name: Start isolated local Supabase stack
-        run: supabase start
+        run: supabase start --stack ci
       - name: Export isolated API and database credentials
         run: |
-          # Supabase CLI emits shell-quoted values; GitHub's environment file
-          # treats quotes literally, so normalize values before exporting.
-          supabase status --env | sed -E "s/^([A-Z0-9_]+)=['\\\"](.*)['\\\"]$/\\1=\\2/" >> "$GITHUB_ENV"
+          # Use the named CI stack so Supabase allocates isolated ports rather
+          # than binding the repository's fixed default local-development ports.
+          # Normalize shell-quoted values before writing to GitHub's environment file.
+          supabase status --stack ci --env | sed -E "s/^([A-Z0-9_]+)=['\\\"](.*)['\\\"]$/\\1=\\2/" >> "$GITHUB_ENV"
       - name: Install application dependencies
         run: npm ci --no-audit --no-fund
       - name: Exercise real Storage HTTP API, Auth and application compensation
         run: npx vitest run tests/private-media-storage-http.integration.test.ts
       - name: Stop isolated local Supabase stack
         if: always()
-        run: supabase stop
+        run: supabase stop --stack ci
 
   service-request-history:
     runs-on: ubuntu-latest
@@ -582,6 +751,89 @@ jobs:
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-ad-payment-expiry.sql
+
+
+  business-governance-atomic-chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Build shared business governance fixture for sequential migrations
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-business-member-management.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          alter table public.businesses
+            add column name text not null default 'Empresa de teste',
+            add column slug text not null default 'empresa-existente',
+            add column description text,
+            add column category_id uuid,
+            add column location text,
+            add column phone text,
+            add column email text,
+            add column website text,
+            add column logo_url text,
+            add column cover_url text;
+          create unique index businesses_slug_chain_test_uidx on public.businesses(slug);
+          alter table public.business_portfolio_media
+            add column title text,
+            add column sort_order integer not null default 0;
+          SQL
+      - name: Apply sequential team governance migrations then verify archive boundaries
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          # Reproduce the real migration chain: base ownership guards, admin-only
+          # membership policies, then archived-business scope restrictions.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216152450_b8_t09_business_access_invariants_and_atomic_audit.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216200551_restrict_business_member_management_to_admins.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261217160000_b8_t13_exclude_archived_businesses_from_team_admin_scope.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261218020000_b8_t17_atomic_business_archival.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-business-member-management.sql
+      - name: Apply atomic business and portfolio mutation migration on the same schema
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          # Remove only fixture rows created by the T13 scenario; retain the schema and policies.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "truncate table public.businesses cascade"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261217170000_b8_t14_atomic_business_and_portfolio_mutations.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261218030000_b8_t18_collision_safe_business_creation.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-atomic-business-mutations.sql
+      - name: Assert combined migration contract and grants
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          do $assert$
+          begin
+            if to_regprocedure('public.create_business_with_owner(text,text,text,uuid,text,text,text,text,text,text,boolean)') is null
+               or to_regprocedure('public.update_business_with_portfolio(uuid,text,text,uuid,text,text,text,text,text,text,boolean,jsonb)') is null
+               or to_regprocedure('public.archive_business(uuid)') is null then
+              raise exception 'atomic business lifecycle RPCs missing after sequential migration chain';
+            end if;
+            if has_function_privilege('anon','public.create_business_with_owner(text,text,text,uuid,text,text,text,text,text,text,boolean)','EXECUTE')
+               or has_function_privilege('anon','public.update_business_with_portfolio(uuid,text,text,uuid,text,text,text,text,text,text,boolean,jsonb)','EXECUTE')
+               or has_function_privilege('anon','public.archive_business(uuid)','EXECUTE') then
+              raise exception 'anonymous role can execute atomic business lifecycle RPCs';
+            end if;
+          end
+          $assert$;
+          SQL
 
   advertising-event-atomicity:
     runs-on: ubuntu-latest

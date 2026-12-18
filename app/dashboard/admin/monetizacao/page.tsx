@@ -34,7 +34,7 @@ export default async function AdminMonetizationPage() {
     supabase.from("ad_products").select("id,code,name,placement,slot,description,duration_days,direct_price_mzn,credit_price,capacity,active").order("placement").order("name"),
     adminRead.from("partner_ad_products").select("id,code,name,placement,surface,slot,description,duration_days,price_mzn,capacity,active").order("surface").order("placement"),
     adminRead.from("ad_delivery_events").select("id", { count: "exact", head: true }).eq("event_type", "IMPRESSION"),
-    supabase.from("ad_delivery_events").select("id", { count: "exact", head: true }).eq("event_type", "CLICK"),
+    adminRead.from("ad_delivery_events").select("id", { count: "exact", head: true }).eq("event_type", "CLICK"),
     supabase.rpc("admin_financial_operations_overview"),
     supabase.rpc("admin_financial_reconciliation_f327"),
     supabase.rpc("admin_financial_audit_f328"),

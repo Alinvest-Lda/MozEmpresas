@@ -1,4 +1,5 @@
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
+import { createSuperAdminReadClient } from "@/lib/admin/super-admin-read";
 import {
   createInstitutionalPartner, createPartnerContract, createPartnerEngagement,
   issuePartnerInvoice, recordPartnerBankTransfer, verifyPartnerBankTransfer,
@@ -33,6 +34,7 @@ const saved: Record<string,string> = {"entitlement":"Benefício ou exclusividade
 export default async function InstitutionalPartnersPage({searchParams}:{searchParams:Promise<{error?:string;saved?:string}>}) {
   const {supabase,authorized}=await getSuperAdminContext();
   if(!authorized) return null;
+  const adminRead=createSuperAdminReadClient(authorized);
   const params=await searchParams;
   const [{data:partners,error:partnerError},{data:contracts,error:contractsError},{data:engagements,error:engagementsError},{data:payments,error:paymentsError},{data:documents,error:documentsError},{data:contacts,error:contactsError},{data:reports,error:reportsError},{data:contractFinance,error:contractFinanceError},{data:adProducts,error:adProductsError},{data:campaigns,error:campaignsError},{data:staff,error:staffError}] = await Promise.all([
     supabase.from("partner_accounts").select("id,name,legal_name,tax_id,billing_address,billing_city,operating_model,portal_enabled,status,contact_email,contact_phone,description,internal_notes,created_at").order("created_at",{ascending:false}).limit(250),
@@ -43,14 +45,14 @@ export default async function InstitutionalPartnersPage({searchParams}:{searchPa
     supabase.from("partner_contacts").select("id,account_id,full_name,role_title,email,phone,is_primary,is_billing_contact,receives_reports,active").order("created_at",{ascending:false}).limit(200),
     supabase.from("partner_report_deliveries").select("id,account_id,contract_id,engagement_id,campaign_id,title,report_type,period_start,period_end,delivery_channel,status,recipient_emails,delivered_at,external_url,storage_path").order("created_at",{ascending:false}).limit(200),
     supabase.from("partner_contract_financial_summary").select("contract_id,invoiced_amount_mzn,received_amount_mzn,outstanding_amount_mzn"),
-    supabase.from("partner_ad_products").select("id,name,price_mzn,duration_days,capacity").eq("active",true).order("name"),
-    supabase.from("partner_ad_campaigns").select("id,account_id,product_id,contract_id,assigned_operations_user_id,title,status,request_source,price_mzn,starts_at,ends_at,created_at").order("created_at",{ascending:false}).limit(100),
+    adminRead.from("partner_ad_products").select("id,name,price_mzn,duration_days,capacity").eq("active",true).order("name"),
+    adminRead.from("partner_ad_campaigns").select("id,account_id,product_id,contract_id,assigned_operations_user_id,title,status,request_source,price_mzn,starts_at,ends_at,created_at").order("created_at",{ascending:false}).limit(100),
     supabase.rpc("admin_list_platform_staff"),
   ]);
   const {data:relationshipAudit,error:relationshipAuditError}=await supabase.from("partner_relationship_audit").select("id,entity_type,entity_id,account_id,actor_user_id,action,before_state,after_state,reason,created_at").order("created_at",{ascending:false}).limit(250);
   const {data:operationalAudit,error:operationalAuditError}=await supabase.from("partner_operational_audit").select("id,account_id,entity_type,entity_id,action,actor_user_id,before_state,after_state,reason,created_at").order("created_at",{ascending:false}).limit(400);
   const {data:partnerDocuments,error:partnerDocumentsError}=await supabase.from("partner_documents").select("id,account_id,document_type,parent_type,parent_id,title,original_filename,mime_type,size_bytes,version_number,storage_path,created_at").order("created_at",{ascending:false}).limit(300);
-  const {data:campaignStatusEvents,error:campaignStatusEventsError}=await supabase.from("partner_ad_campaign_status_events").select("id,campaign_id,account_id,old_status,new_status,event_type,actor_user_id,created_at").order("created_at",{ascending:false}).limit(250);
+  const {data:campaignStatusEvents,error:campaignStatusEventsError}=await adminRead.from("partner_ad_campaign_status_events").select("id,campaign_id,account_id,old_status,new_status,event_type,actor_user_id,created_at").order("created_at",{ascending:false}).limit(250);
   const {data:entitlements,error:entitlementsError}=await supabase.from("partner_entitlements").select("id,account_id,entitlement_type,name,description,scope,starts_at,ends_at,status").order("created_at",{ascending:false}).limit(300);
   const entitlementRows=entitlements??[];
   const partnerDocumentRows=partnerDocuments??[];

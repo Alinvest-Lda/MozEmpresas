@@ -8,6 +8,8 @@ describe("B8 transversal advertising admin boundary", () => {
   const advertisingPage = read("app/dashboard/admin/publicidade/page.tsx");
   const monetizationPage = read("app/dashboard/admin/monetizacao/page.tsx");
   const controlPage = read("app/dashboard/admin/page.tsx");
+  const partnerManagementPage = read("app/dashboard/admin/parceiros/gestao/page.tsx");
+  const privilegedPages = [advertisingPage, monetizationPage, controlPage, partnerManagementPage];
   const migration = read("supabase/migrations/20261217100000_b8_transversal_advertising_reconciliation.sql");
 
   it("keeps the privileged client server-only and behind the Super Admin guard", () => {
@@ -34,9 +36,17 @@ describe("B8 transversal advertising admin boundary", () => {
     expect(monetizationPage).not.toContain('supabase.from("ad_delivery_events")');
     expect(controlPage).toContain('adminRead.from("partner_ad_campaigns")');
     expect(controlPage).not.toContain('supabase.from("partner_ad_campaigns")');
+    for (const table of ["partner_ad_products", "partner_ad_campaigns", "partner_ad_campaign_status_events"]) {
+      expect(partnerManagementPage).toContain(`adminRead.from("${table}")`);
+      expect(partnerManagementPage).not.toContain(`supabase.from("${table}")`);
+    }
   });
 
   it("preserves settlement evidence immutability and F4.05 deadline semantics", () => {
+    expect(migration).toContain("add column if not exists payment_reference text");
+    expect(migration).toContain("add column if not exists paid_at timestamptz");
+    expect(migration).toContain("BUSINESS_PROMOTION_SETTLEMENT_EVIDENCE_IMMUTABLE");
+    expect(migration).toContain("guard_business_promotion_settlement_evidence");
     expect(migration).toContain("ADVERTISING_SETTLEMENT_EVIDENCE_IMMUTABLE");
     expect(migration).toContain("bank_transfer_expires_at<=now()");
     expect(migration).toContain("now()+interval '24 hours'");
@@ -44,6 +54,18 @@ describe("B8 transversal advertising admin boundary", () => {
     expect(migration).toContain("BANK_TRANSFER_CONFIRMATION_EXPIRED");
     expect(migration).toContain("admin_advertising_delivery_metrics_f377");
     expect(migration).toContain("admin_transition_partner_ad_campaign");
+  });
+
+
+  it("authorises the Super Admin session before constructing privileged read clients", () => {
+    for (const page of privilegedPages) {
+      const auth = page.indexOf("getSuperAdminContext");
+      const guard = Math.max(page.indexOf("if (!authorized)"), page.indexOf("if(!authorized)"));
+      const client = page.indexOf("createSuperAdminReadClient(authorized)");
+      expect(auth).toBeGreaterThanOrEqual(0);
+      expect(guard).toBeGreaterThan(auth);
+      expect(client).toBeGreaterThan(guard);
+    }
   });
 
   it("does not reopen direct client reads on protected advertising telemetry", () => {
