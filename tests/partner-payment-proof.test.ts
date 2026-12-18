@@ -49,7 +49,7 @@ describe("B6.2 partner bank transfer proof lifecycle",()=>{
     expect(adminPage).toContain("/api/admin/partner-ad-payment-orders/");
     expect(adminPage).toContain("Abrir comprovativo (acesso protegido)");
     expect(adminRoute).toContain("getSuperAdminContext()");
-    expect(adminRoute).toContain("createSignedUrl(order.proof_path,TTL)");
+    expect(adminRoute).toContain("createSignedUrl(order.proof_path,TTL,{download:true})");
     expect(adminRoute).toContain('status:303');
   });
 });
