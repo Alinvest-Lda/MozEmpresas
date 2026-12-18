@@ -67,7 +67,7 @@ describe("owner opportunity lifecycle boundary", () => {
 
   it("persists a new opportunity as draft and only publishes after attachments", () => {
     const draftInsert = actions.indexOf('status: "DRAFT"');
-    const attachmentSave = actions.indexOf("savePublicationAttachments");
+    const attachmentSave = actions.indexOf("await savePublicationAttachments");
     const publishRpc = actions.indexOf('rpc("owner_change_opportunity_status_f373"');
     expect(draftInsert).toBeGreaterThan(-1);
     expect(attachmentSave).toBeGreaterThan(draftInsert);
