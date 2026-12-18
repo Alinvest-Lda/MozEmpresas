@@ -121,6 +121,38 @@ export async function createOpportunity(formData: FormData) {
   redirect("/dashboard/oportunidades?publish=success");
 }
 
+export async function completeDraftOpportunity(formData: FormData) {
+  const { supabase, userId } = await user();
+  const opportunityId = text(formData.get("opportunity_id"));
+  if (!isValidOpportunityId(opportunityId)) redirect("/dashboard/oportunidades?publish=error");
+
+  const { data: draft, error: lookupError } = await supabase
+    .from("opportunities")
+    .select("id")
+    .eq("id", opportunityId)
+    .eq("owner_id", userId)
+    .eq("partner_account_id", null)
+    .eq("status", "DRAFT")
+    .maybeSingle();
+  if (lookupError || !draft) redirect("/dashboard/oportunidades?status=forbidden");
+
+  try {
+    await savePublicationAttachments(supabase, userId, "OPPORTUNITY", opportunityId, formData.getAll("attachments"));
+  } catch {
+    redirect("/dashboard/oportunidades?publish=attachments-error");
+  }
+
+  const { error } = await supabase.rpc("owner_change_opportunity_status_f373", {
+    p_opportunity_id: opportunityId,
+    p_new_status: "PUBLISHED",
+  });
+  if (error) redirect("/dashboard/oportunidades?publish=error");
+
+  revalidatePath("/dashboard/oportunidades");
+  revalidatePath("/oportunidades");
+  redirect("/dashboard/oportunidades?publish=success");
+}
+
 export async function updateOpportunityStatus(formData: FormData) {
   const { supabase } = await user();
   const opportunityId = text(formData.get("opportunity_id"));
