@@ -60,6 +60,7 @@ describe("partner application state machine", () => {
 
 describe("owner opportunity lifecycle boundary", () => {
   const actions = readFileSync("lib/opportunities/actions.ts", "utf8");
+  const dashboard = readFileSync("app/dashboard/oportunidades/page.tsx", "utf8");
   const migration = readFileSync(
     "supabase/migrations/20261218040000_f373_atomic_owner_opportunity_lifecycle.sql",
     "utf8",
@@ -72,6 +73,12 @@ describe("owner opportunity lifecycle boundary", () => {
     expect(draftInsert).toBeGreaterThan(-1);
     expect(attachmentSave).toBeGreaterThan(draftInsert);
     expect(publishRpc).toBeGreaterThan(attachmentSave);
+  });
+
+  it("provides a recovery path for draft opportunities when attachment persistence fails", () => {
+    expect(actions).toContain("export async function completeDraftOpportunity");
+    expect(dashboard).toContain("action={completeDraftOpportunity}");
+    expect(dashboard).toContain("Concluir e publicar");
   });
 
   it("routes owner status changes through the database transition boundary", () => {
