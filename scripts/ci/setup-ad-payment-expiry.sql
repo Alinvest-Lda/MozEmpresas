@@ -118,7 +118,7 @@ declare
 begin
  if v_user is null or not public.is_super_admin() then raise exception 'FORBIDDEN'; end if;
  if p_payment_method not in ('MPESA','CREDITS') then raise exception 'INVALID_PAYMENT_METHOD'; end if;
- select account_id as id into v_account from public.partner_ad_campaigns where id=p_campaign_id;
+ select account_id as id into v_account from public.partner_ad_campaigns where id=p_campaign_id for update;
  select * into v_order from public.partner_ad_payment_orders where campaign_id=p_campaign_id for update;
  if found and v_order.status not in ('FAILED') then raise exception 'CAMPAIGN_PAYMENT_ALREADY_ISSUED'; end if;
  insert into public.financial_payments(
