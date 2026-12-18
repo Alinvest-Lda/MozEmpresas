@@ -123,6 +123,62 @@ export async function createOpportunity(formData: FormData) {
   redirect("/dashboard/oportunidades?publish=success");
 }
 
+export async function updateOpportunity(formData: FormData) {
+  const { supabase, userId } = await user();
+  const opportunityId = text(formData.get("opportunity_id"));
+  const title = text(formData.get("title"));
+  const type = text(formData.get("type")).toUpperCase();
+  const description = text(formData.get("description"));
+  const organization = text(formData.get("organization")) || null;
+  const location = text(formData.get("location")) || null;
+  const requirements = text(formData.get("requirements")) || null;
+  const opensDate = parseMaputoDate(text(formData.get("opens_at")) || null);
+  const closesDate = parseMaputoDate(text(formData.get("closes_at")) || null);
+  const allowedTypes = ["CALL", "TENDER", "FUNDING", "PARTNERSHIP", "TRAINING", "EVENT", "BUSINESS", "OTHER"];
+
+  if (!isValidOpportunityId(opportunityId)
+    || title.length < 4 || title.length > 180
+    || description.length < 10 || description.length > 10000
+    || !allowedTypes.includes(type)
+    || (organization && organization.length > 180)
+    || (location && location.length > 180)
+    || (requirements && requirements.length > 5000)
+    || (text(formData.get("opens_at")) && !opensDate)
+    || (text(formData.get("closes_at")) && !closesDate)
+    || (opensDate && closesDate && closesDate.getTime() < opensDate.getTime())) {
+    redirect("/dashboard/oportunidades?edit=error");
+  }
+
+  const { data: existing, error: lookupError } = await supabase
+    .from("opportunities")
+    .select("id,slug,status")
+    .eq("id", opportunityId)
+    .eq("owner_id", userId)
+    .is("partner_account_id", null)
+    .neq("status", "ARCHIVED")
+    .maybeSingle();
+  if (lookupError || !existing) redirect("/dashboard/oportunidades?status=forbidden");
+
+  const { error } = await supabase.from("opportunities").update({
+    title, type, description, organization, location, requirements,
+    opens_at: opensDate?.toISOString() ?? null,
+    closes_at: closesDate?.toISOString() ?? null,
+    updated_at: new Date().toISOString(),
+  }).eq("id", opportunityId).eq("owner_id", userId).is("partner_account_id", null).neq("status", "ARCHIVED");
+  if (error) redirect("/dashboard/oportunidades?edit=error");
+
+  try {
+    await savePublicationAttachments(supabase, userId, "OPPORTUNITY", opportunityId, formData.getAll("attachments"));
+  } catch {
+    redirect("/dashboard/oportunidades?edit=attachments-error");
+  }
+
+  revalidatePath("/dashboard/oportunidades");
+  revalidatePath("/oportunidades");
+  revalidatePath("/oportunidades/" + existing.slug);
+  redirect("/dashboard/oportunidades?edit=updated");
+}
+
 export async function completeDraftOpportunity(formData: FormData) {
   const { supabase, userId } = await user();
   const opportunityId = text(formData.get("opportunity_id"));
