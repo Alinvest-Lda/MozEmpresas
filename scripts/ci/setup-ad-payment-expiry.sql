@@ -44,6 +44,12 @@ create table public.financial_payments(
  confirmed_at timestamptz, created_at timestamptz not null default now(),
  expires_at timestamptz, verified_by uuid, verified_at timestamptz, verification_notes text
 );
+-- Match production-level reference uniqueness so the isolated lifecycle tests exercise replay protection.
+create unique index financial_payments_reference_unique
+  on public.financial_payments(reference) where reference is not null;
+create unique index financial_payments_reference_method_pending_uidx
+  on public.financial_payments(method,reference) where reference is not null;
+
 create table public.partner_ad_payment_orders(
  id uuid primary key, campaign_id uuid not null, payment_method text not null, status text not null,
  financial_payment_id uuid, amount_mzn numeric(14,2) not null, financial_document_id uuid,
