@@ -1,4 +1,4 @@
-"use client";import{useState}from"react";import type{FormEvent}from"react";import{useRouter}from"next/navigation";import{maputoDateTimeLocalInputValue,parseMaputoLocalDateTime}from"@/lib/advertising/purchase-validation";import{createClient}from"@/lib/supabase/client";function F({error,ok}:{error:string;ok:string}){return <>{error&&<p className="partner-form-error">{error}</p>}{ok&&<p className="partner-form-ok">{ok}</p>}</>}export function PartnerAdRequestForm({productId,productName,productPrice,durationDays,creditPrice,creditPaymentAvailable}:{productId:string;productName:string;productPrice:number|null;durationDays:number|null;creditPrice:number|null;creditPaymentAvailable:boolean}){
+"use client";import{useState}from"react";import type{FormEvent}from"react";import{useRouter}from"next/navigation";import{maputoDateTimeLocalInputValue,parseMaputoLocalDateTime}from"@/lib/advertising/purchase-validation";import{createClient}from"@/lib/supabase/client";function F({error,ok}:{error:string;ok:string}){return <>{error&&<p className="partner-form-error" role="alert" aria-live="assertive">{error}</p>}{ok&&<p className="partner-form-ok" role="status" aria-live="polite">{ok}</p>}</>}export function PartnerAdRequestForm({productId,productName,productPrice,durationDays,creditPrice,creditPaymentAvailable}:{productId:string;productName:string;productPrice:number|null;durationDays:number|null;creditPrice:number|null;creditPaymentAvailable:boolean}){
  const r=useRouter();const[p,setP]=useState(false),[e,setE]=useState(""),[ok,setOk]=useState("");
  async function sub(x:FormEvent<HTMLFormElement>){
   x.preventDefault();if(p)return;setP(true);setE("");setOk("");
@@ -31,7 +31,7 @@
    setE("Não foi possível contactar o servidor. Verifique a ligação e tente novamente.");
   }finally{setP(false);}
  }
- return <form className="partner-form-card" onSubmit={sub}>
+ return <form className="partner-form-card" onSubmit={sub} aria-label="Pedido de campanha publicitária" aria-busy={p}>
   <div className="partner-form-head"><div><span className="dashboard-kicker">Pedido de campanha</span><h3>{productName}</h3><p>{productPrice!=null?Number(productPrice).toLocaleString("pt-MZ")+" MZN":"Preço sob proposta"}{durationDays?" · até "+durationDays+" dias":""}</p></div></div>
   <label>Forma de pagamento<select name="payment_method" defaultValue="MPESA"><option value="MPESA">M-Pesa · {productPrice!=null?Number(productPrice).toLocaleString("pt-MZ")+" MZN":"preço sob proposta"}</option>{creditPaymentAvailable&&creditPrice!=null?<option value="CREDITS">{creditPrice.toLocaleString("pt-MZ")} créditos · débito após aprovação</option>:null}</select>{!creditPaymentAvailable?<small>Pagamento por créditos indisponível nesta conta/formato; pode continuar por M-Pesa.</small>:null}</label>
   <label>Nome da campanha<input name="title" required maxLength={160} placeholder="Ex.: Campanha institucional Q4"/></label>
