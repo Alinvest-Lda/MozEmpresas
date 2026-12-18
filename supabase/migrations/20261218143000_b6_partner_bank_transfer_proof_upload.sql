@@ -27,7 +27,9 @@ alter table public.partner_ad_payment_orders
     (proof_path is null and proof_submitted_at is null and proof_submitted_by is null and proof_mime_type is null and proof_size_bytes is null)
     or
     (proof_path is not null and proof_submitted_at is not null and proof_submitted_by is not null
+      and proof_mime_type is not null
       and proof_mime_type in ('application/pdf','image/jpeg','image/png')
+      and proof_size_bytes is not null
       and proof_size_bytes between 1 and 10485760)
   );
 
