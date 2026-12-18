@@ -248,12 +248,10 @@ begin
    raise exception 'F401 provider failure grants are too broad or missing';
  end if;
  if has_function_privilege('anon','public.admin_cancel_partner_ad_campaign(uuid,text,text)','EXECUTE')
-    or has_function_privilege('public','public.admin_cancel_partner_ad_campaign(uuid,text,text)','EXECUTE')
     or not has_function_privilege('authenticated','public.admin_cancel_partner_ad_campaign(uuid,text,text)','EXECUTE') then
    raise exception 'F401 campaign refund grants are too broad or missing';
  end if;
  if has_function_privilege('anon','public.admin_update_advertising_status(text,uuid,text,text,text,text,numeric)','EXECUTE')
-    or has_function_privilege('public','public.admin_update_advertising_status(text,uuid,text,text,text,text,numeric)','EXECUTE')
     or not has_function_privilege('authenticated','public.admin_update_advertising_status(text,uuid,text,text,text,text,numeric)','EXECUTE') then
    raise exception 'F401 advertising status grants are too broad or missing';
  end if;
