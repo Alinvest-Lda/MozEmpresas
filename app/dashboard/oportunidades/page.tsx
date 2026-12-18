@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { completeDraftOpportunity, createOpportunity, updateOpportunityStatus } from "@/lib/opportunities/actions";
+import { completeDraftOpportunity, createOpportunity, updateOpportunity, updateOpportunityStatus } from "@/lib/opportunities/actions";
 
 const typeLabels: Record<string, string> = {
   CALL: "Concurso / chamada",
@@ -15,6 +15,8 @@ const typeLabels: Record<string, string> = {
   BUSINESS: "Oportunidade de negócio",
   OTHER: "Outra oportunidade",
 };
+const dateTimeLocal = (value: string | null) => value ? new Date(value).toLocaleString("sv-SE", { timeZone: "Africa/Maputo", hour12: false }).replace(" ", "T").slice(0, 16) : "";
+
 const statusLabels: Record<string, string> = {
   DRAFT: "Rascunho",
   PUBLISHED: "Publicada",
@@ -25,7 +27,7 @@ const statusLabels: Record<string, string> = {
 export default async function MyOpportunities({
   searchParams,
 }: {
-  searchParams?: Promise<{ publish?: string; status?: string }>;
+  searchParams?: Promise<{ publish?: string; status?: string; edit?: string }>;
 }) {
   const params = await searchParams;
   const supabase = await createClient();
@@ -35,7 +37,7 @@ export default async function MyOpportunities({
   const [{ data: opportunities }, { data: profile }] = await Promise.all([
     supabase
       .from("opportunities")
-      .select("id,title,slug,type,status,organization,location,opens_at,closes_at,created_at")
+      .select("id,title,slug,type,status,organization,location,description,requirements,opens_at,closes_at,created_at")
       .eq("owner_id", user.id)
       .order("created_at", { ascending: false })
       .limit(100),
@@ -56,6 +58,9 @@ export default async function MyOpportunities({
     success: { kind: "success", message: "Oportunidade publicada." },
     "attachments-error": { kind: "warning", message: "A oportunidade ficou guardada como rascunho porque não foi possível anexar todos os ficheiros. Corrija os anexos antes de publicar." },
     deadline: { kind: "warning", message: "A oportunidade está fora da janela de publicação definida. Ajuste as datas antes de concluir a publicação." },
+    "edit-updated": { kind: "success", message: "Conteúdo da oportunidade actualizado." },
+    "edit-error": { kind: "error", message: "Não foi possível actualizar o conteúdo da oportunidade. Verifique os campos e tente novamente." },
+    "edit-attachments-error": { kind: "warning", message: "O conteúdo foi actualizado, mas os novos anexos não foram guardados. Tente anexá-los novamente." },
     updated: { kind: "success", message: "Estado da oportunidade actualizado." },
     unchanged: { kind: "warning", message: "A oportunidade já se encontra nesse estado." },
     error: { kind: "error", message: "Não foi possível concluir a operação. Verifique os campos e tente novamente." },
@@ -63,7 +68,7 @@ export default async function MyOpportunities({
     "invalid-transition": { kind: "error", message: "A transição solicitada não é permitida para o estado actual." },
     deadline: { kind: "warning", message: "A oportunidade está fora da janela de publicação definida." },
   };
-  const messageKey = params?.publish === "success" ? "success" : params?.publish === "attachments-error" ? "attachments-error" : params?.publish === "error" ? "error" : params?.status;
+  const messageKey = params?.publish === "success" ? "success" : params?.publish === "attachments-error" ? "attachments-error" : params?.publish === "deadline" ? "deadline" : params?.publish === "error" ? "error" : params?.edit ? "edit-" + params.edit : params?.status;
   const notice = messageKey ? feedback[messageKey] : null;
 
   return (
@@ -119,6 +124,7 @@ export default async function MyOpportunities({
                   </div>
                   <div className="opportunity-list-actions">
                     {item.status !== "ARCHIVED" && <Link href={"/oportunidades/" + item.slug} className="text-link">Ver publicação →</Link>}
+                    {item.status !== "ARCHIVED" && <details className="opportunity-history"><summary>Editar oportunidade</summary><form action={updateOpportunity} className="business-form" encType="multipart/form-data"><input type="hidden" name="opportunity_id" value={item.id} /><label>Título<input name="title" defaultValue={item.title} required minLength={4} maxLength={180} /></label><label>Tipo<select name="type" defaultValue={item.type}>{Object.entries(typeLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label><label>Organização<input name="organization" defaultValue={item.organization || ""} maxLength={180} /></label><label>Localização<input name="location" defaultValue={item.location || ""} maxLength={180} /></label><label>Abertura<input type="datetime-local" name="opens_at" defaultValue={dateTimeLocal(item.opens_at)} /></label><label>Encerramento<input type="datetime-local" name="closes_at" defaultValue={dateTimeLocal(item.closes_at)} /></label><label>Descrição<textarea name="description" rows={5} defaultValue={item.description} required minLength={10} maxLength={10000} /></label><label>Requisitos / instruções<textarea name="requirements" rows={3} defaultValue={item.requirements || ""} maxLength={5000} /></label><label>Novos anexos<input type="file" name="attachments" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp" /></label><button className="btn secondary" type="submit">Guardar alterações</button></form></details>}
                     {item.status === "DRAFT" && <form action={completeDraftOpportunity} encType="multipart/form-data"><input type="hidden" name="opportunity_id" value={item.id} /><label className="field-label">Anexar documentos pendentes<input type="file" name="attachments" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp" /></label><button className="btn primary" type="submit">Concluir e publicar</button></form>}
                     {item.status === "PUBLISHED" && <form action={updateOpportunityStatus}><input type="hidden" name="opportunity_id" value={item.id} /><input type="hidden" name="status" value="CLOSED" /><button className="btn secondary" type="submit">Encerrar</button></form>}
                     {item.status === "CLOSED" && <form action={updateOpportunityStatus}><input type="hidden" name="opportunity_id" value={item.id} /><input type="hidden" name="status" value="PUBLISHED" /><button className="btn secondary" type="submit">Reabrir</button></form>}
