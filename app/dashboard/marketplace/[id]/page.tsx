@@ -55,6 +55,13 @@ export default async function ManageListingPage({ params, searchParams }: { para
     .eq("listing_id", id)
     .order("created_at", { ascending: true });
 
+  const { data: moderationEvents } = await supabase
+    .from("listing_moderation_events")
+    .select("id,old_status,new_status,action_reason,created_at")
+    .eq("listing_id", id)
+    .order("created_at", { ascending: false })
+    .limit(30);
+
   const signedUrls = await createSignedStorageUrlMap(supabase, "listing-media", (attachments ?? []).map((attachment) => attachment.storage_path));
   const attachmentRows = (attachments ?? []).flatMap((attachment) => {
     const url = signedUrls.get(attachment.storage_path);
@@ -85,9 +92,11 @@ export default async function ManageListingPage({ params, searchParams }: { para
             <h2>Dados da oferta</h2>
             <p>Mantenha título, descrição, preço e estado actualizados para evitar informação comercial desactualizada.</p>
           </div>
-          <ListingEditForm action={updateListing} listing={listing} businesses={businesses} categories={(await supabase.from("business_categories").select("id,name").order("name").limit(100)).data ?? []} />
+          {listing.status === "ARCHIVED"
+            ? <p className="muted">Esta oferta está arquivada. O conteúdo, os anexos e o histórico foram preservados e já não podem ser alterados.</p>
+            : <ListingEditForm action={updateListing} listing={listing} businesses={businesses} categories={(await supabase.from("business_categories").select("id,name").order("name").limit(100)).data ?? []} />}
 
-          <form action={updateListingStatus} style={{marginTop:18,padding:18,border:"1px solid #e5e7eb",borderRadius:14}}>
+          {listing.status !== "ARCHIVED" && <form action={updateListingStatus} style={{marginTop:18,padding:18,border:"1px solid #e5e7eb",borderRadius:14}}>
             <span className="dashboard-kicker">Publicação</span>
             <p className="muted">Altere rapidamente o estado desta oferta sem apagar o histórico comercial.</p>
             <input type="hidden" name="listing_id" value={listing.id} />
@@ -98,14 +107,22 @@ export default async function ManageListingPage({ params, searchParams }: { para
               </select>
               <button className="btn" type="submit" disabled={!listingTransitions[listing.status]?.length}>Actualizar estado</button>
             </div>
-          </form>
+          </form>}
           <section className="business-form-card" style={{marginTop:18}}>
             <div className="business-form-heading" style={{marginTop:0}}>
               <span className="dashboard-kicker">Media</span>
               <h2>Anexos da oferta</h2>
               <p>Adicione novas imagens ou documentos no formulário e remova os ficheiros que já não devem acompanhar a oferta.</p>
             </div>
-            {attachmentRows.length ? <div style={{display:"grid",gap:10}}>{attachmentRows.map((attachment) => <div key={attachment.id} style={{display:"flex",alignItems:"center",gap:12,padding:"12px 14px",border:"1px solid #e5e7eb",borderRadius:12}}>{attachment.kind === "IMAGE" ? <img src={attachment.url} alt="" style={{width:64,height:48,objectFit:"cover",borderRadius:8}} /> : <span style={{width:64,height:48,display:"grid",placeItems:"center",background:"#f3f4f6",borderRadius:8,fontSize:11,fontWeight:800}}>DOC</span>}<div style={{minWidth:0,flex:1}}><strong style={{display:"block",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{attachment.file_name}</strong><small>{Math.ceil(attachment.size_bytes / 1024)} KB</small></div><a className="text-link" href={attachment.url} target="_blank" rel="noreferrer">Abrir</a><form action={deleteListingAttachment}><input type="hidden" name="attachment_id" value={attachment.id}/><button className="btn" type="submit">Remover</button></form></div>)}</div> : <p className="muted">Ainda não existem anexos nesta oferta.</p>}
+            {attachmentRows.length ? <div style={{display:"grid",gap:10}}>{attachmentRows.map((attachment) => <div key={attachment.id} style={{display:"flex",alignItems:"center",gap:12,padding:"12px 14px",border:"1px solid #e5e7eb",borderRadius:12}}>{attachment.kind === "IMAGE" ? <img src={attachment.url} alt="" style={{width:64,height:48,objectFit:"cover",borderRadius:8}} /> : <span style={{width:64,height:48,display:"grid",placeItems:"center",background:"#f3f4f6",borderRadius:8,fontSize:11,fontWeight:800}}>DOC</span>}<div style={{minWidth:0,flex:1}}><strong style={{display:"block",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{attachment.file_name}</strong><small>{Math.ceil(attachment.size_bytes / 1024)} KB</small></div><a className="text-link" href={attachment.url} target="_blank" rel="noreferrer">Abrir</a>{listing.status !== "ARCHIVED" && <form action={deleteListingAttachment}><input type="hidden" name="attachment_id" value={attachment.id}/><button className="btn" type="submit">Remover</button></form>}</div>)}</div> : <p className="muted">Ainda não existem anexos nesta oferta.</p>}
+          <section className="business-form-card" style={{marginTop:18}}>
+            <div className="business-form-heading" style={{marginTop:0}}>
+              <span className="dashboard-kicker">Auditoria</span>
+              <h2>Histórico de estados</h2>
+              <p>Registo cronológico das alterações de publicação desta oferta.</p>
+            </div>
+            {(moderationEvents ?? []).length ? <ol style={{display:"grid",gap:12,paddingLeft:20,margin:0}}>{(moderationEvents ?? []).map((event) => <li key={event.id}><strong>{event.old_status || "Criação"} → {event.new_status}</strong><div className="muted" style={{fontSize:12}}>{new Date(event.created_at).toLocaleString("pt-MZ", { timeZone: "Africa/Maputo" })}</div>{event.action_reason && <p style={{margin:"4px 0 0",fontSize:13}}>Motivo: {event.action_reason}</p>}</li>)}</ol> : <p className="muted">Ainda não existem alterações de estado registadas.</p>}
+          </section>
           </section>
         </div>
       </div>
