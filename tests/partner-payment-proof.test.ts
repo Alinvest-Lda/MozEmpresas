@@ -1,0 +1,55 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const read=(path:string)=>readFileSync(path,"utf8");
+
+describe("B6.2 partner bank transfer proof lifecycle",()=>{
+  const migration=read("supabase/migrations/20261218143000_b6_partner_bank_transfer_proof_upload.sql");
+  const uploadRoute=read("app/api/parceiro/publicidade/comprovativo/route.ts");
+  const adminRoute=read("app/api/admin/partner-ad-payment-orders/[id]/proof/route.ts");
+  const partnerPage=read("app/parceiro/publicidade/page.tsx");
+  const partnerComponent=read("components/partner-bank-transfer-proof.tsx");
+  const adminPage=read("app/dashboard/admin/publicidade/page.tsx");
+
+  it("stores proof privately and scopes upload to an active partner member and pending bank transfer",()=>{
+    expect(migration).toContain("'partner-payment-proofs'");
+    expect(migration).toContain("public=false");
+    expect(migration).toContain("o.payment_method='BANK_TRANSFER'");
+    expect(migration).toContain("o.status='PENDING'");
+    expect(migration).toContain("o.proof_path is null");
+    expect(migration).toContain("m.active=true");
+    expect(migration).toContain("partner_ad_payment_orders_proof_path_unique");
+  });
+
+  it("validates identity, ownership, size, MIME and file signature before storage",()=>{
+    expect(uploadRoute).toContain("supabase.auth.getUser()");
+    expect(uploadRoute).toContain('file.size > MAX_BYTES');
+    expect(uploadRoute).toContain("TYPES[file.type");
+    expect(uploadRoute).toContain("type.signature(bytes)");
+    expect(uploadRoute).toContain('order.payment_method !== "BANK_TRANSFER"');
+    expect(uploadRoute).toContain('order.status !== "PENDING"');
+    expect(uploadRoute).toContain("order.proof_path");
+    expect(uploadRoute).toContain('.is("proof_path", null)');
+    expect(uploadRoute).toContain('await admin.storage.from("partner-payment-proofs").remove([path])');
+  });
+
+  it("does not settle or activate a campaign when proof is submitted",()=>{
+    expect(uploadRoute).toContain("proof_submitted_at");
+    expect(uploadRoute).not.toContain("status: \"PAID\"");
+    expect(uploadRoute).not.toContain("status: \"CONFIRMED\"");
+    expect(uploadRoute).not.toContain("partner_ad_campaigns");
+    expect(partnerComponent).toContain("O pagamento permanece pendente");
+    expect(partnerComponent).toContain("O envio não confirma nem activa a campanha");
+  });
+
+  it("lets the partner submit one proof and shows the admin a protected review link",()=>{
+    expect(partnerPage).toContain("PartnerBankTransferProof");
+    expect(partnerPage).toContain("proof_submitted_at");
+    expect(adminPage).toContain("proof_path");
+    expect(adminPage).toContain("/api/admin/partner-ad-payment-orders/");
+    expect(adminPage).toContain("Abrir comprovativo (acesso protegido)");
+    expect(adminRoute).toContain("getSuperAdminContext()");
+    expect(adminRoute).toContain("createSignedUrl(order.proof_path,TTL)");
+    expect(adminRoute).toContain('status:303');
+  });
+});
