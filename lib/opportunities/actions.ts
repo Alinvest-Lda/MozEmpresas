@@ -159,13 +159,13 @@ export async function updateOpportunity(formData: FormData) {
     .maybeSingle();
   if (lookupError || !existing) redirect("/dashboard/oportunidades?status=forbidden");
 
-  const { error } = await supabase.from("opportunities").update({
+  const { data: updated, error } = await supabase.from("opportunities").update({
     title, type, description, organization, location, requirements,
     opens_at: opensDate?.toISOString() ?? null,
     closes_at: closesDate?.toISOString() ?? null,
     updated_at: new Date().toISOString(),
-  }).eq("id", opportunityId).eq("owner_id", userId).is("partner_account_id", null).neq("status", "ARCHIVED");
-  if (error) redirect("/dashboard/oportunidades?edit=error");
+  }).eq("id", opportunityId).eq("owner_id", userId).is("partner_account_id", null).neq("status", "ARCHIVED").select("id").maybeSingle();
+  if (error || !updated) redirect("/dashboard/oportunidades?edit=error");
 
   try {
     await savePublicationAttachments(supabase, userId, "OPPORTUNITY", opportunityId, formData.getAll("attachments"));
