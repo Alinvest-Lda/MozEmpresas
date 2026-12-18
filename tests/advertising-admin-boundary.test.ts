@@ -57,6 +57,15 @@ describe("B8 transversal advertising admin boundary", () => {
     expect(monetizationPage).not.toContain("Number(x.credits ?? 0)");
     expect(monetizationPage).not.toContain("Number(x.credits_charged ?? 0)");
   });
+  it("renders only safe HTTP(S) URLs for public advertising creatives", () => {
+    const publicAd = read("components/public-ad.tsx");
+    expect(publicAd).toContain('import { safeHref } from "@/lib/security/safe-href"');
+    expect(publicAd).toContain("const safeImageUrl=safeHref(ad.image_url)");
+    expect(publicAd).toContain("const safeTargetUrl=safeHref(ad.target_url)");
+    expect(publicAd).not.toContain("src={ad.image_url}");
+    expect(publicAd).not.toContain("href={ad.target_url}");
+  });
+
   it("does not reopen direct client reads on protected advertising telemetry", () => {
     expect(migration).not.toMatch(/grant\s+select\s+on\s+(?:table\s+)?public\.ad_delivery_events\s+to\s+(?:anon|authenticated)/i);
     expect(migration).not.toMatch(/grant\s+select\s+on\s+(?:table\s+)?public\.advertising_requests\s+to\s+(?:anon|authenticated)/i);
