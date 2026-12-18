@@ -172,6 +172,7 @@ jobs:
             -c "begin" \
             -f scripts/ci/setup-atomic-business-mutations.sql \
             -f supabase/migrations/20261217170000_b8_t14_atomic_business_and_portfolio_mutations.sql \
+            -f supabase/migrations/20261218030000_b8_t18_collision_safe_business_creation.sql \
             -f scripts/ci/verify-atomic-business-mutations.sql \
             -c "rollback"
 
