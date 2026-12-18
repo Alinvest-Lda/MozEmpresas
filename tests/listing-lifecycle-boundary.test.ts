@@ -52,7 +52,7 @@ describe("marketplace listing lifecycle boundary", () => {
     );
     expect(createAction).toContain('from("listing_attachments").delete()');
     expect(createAction).toContain('rpc("owner_change_listing_status_f375"');
-    expect(createAction).not.toMatch(/from\\("listings"\\)[\\s\\S]{0,180}update\\(\\{ status: "PUBLISHED"/);
+    expect(createAction).not.toContain('.update({ status: "PUBLISHED"');
   });
 
   it("keeps listing attachment records consistent when storage or metadata operations fail", () => {
