@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   canTransitionOpportunity,
@@ -54,5 +55,37 @@ describe("partner application state machine", () => {
       expect(targets).not.toContain("DRAFT");
     }
     expect(canTransitionPartnerApplication("SUBMITTED", "UNKNOWN")).toBe(false);
+  });
+});
+
+describe("owner opportunity lifecycle boundary", () => {
+  const actions = readFileSync("lib/opportunities/actions.ts", "utf8");
+  const migration = readFileSync(
+    "supabase/migrations/20261218040000_f373_atomic_owner_opportunity_lifecycle.sql",
+    "utf8",
+  );
+
+  it("persists a new opportunity as draft and only publishes after attachments", () => {
+    const draftInsert = actions.indexOf('status: "DRAFT"');
+    const attachmentSave = actions.indexOf("savePublicationAttachments");
+    const publishRpc = actions.indexOf('rpc("owner_change_opportunity_status_f373"');
+    expect(draftInsert).toBeGreaterThan(-1);
+    expect(attachmentSave).toBeGreaterThan(draftInsert);
+    expect(publishRpc).toBeGreaterThan(attachmentSave);
+  });
+
+  it("routes owner status changes through the database transition boundary", () => {
+    expect(actions).toContain('rpc("owner_change_opportunity_status_f373"');
+    expect(actions).not.toMatch(/\.from\("opportunities"\)\s*\n\s*\.update\(\{ status/);
+  });
+
+  it("locks the opportunity row, scopes ownership and restricts RPC execution", () => {
+    expect(migration).toContain("and owner_id = v_actor");
+    expect(migration).toContain("and partner_account_id is null");
+    expect(migration).toContain("for update");
+    expect(migration).toContain("INVALID_OPPORTUNITY_STATUS_TRANSITION");
+    expect(migration).toContain("OPPORTUNITY_OUTSIDE_PUBLICATION_WINDOW");
+    expect(migration).toContain("from public, anon, service_role");
+    expect(migration).toContain("to authenticated");
   });
 });
