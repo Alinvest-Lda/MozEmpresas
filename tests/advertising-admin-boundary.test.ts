@@ -84,7 +84,9 @@ describe("B8 transversal advertising admin boundary", () => {
       expect(page).toContain(`surface="${surface}"`);
     }
     const publicAd = read("components/public-ad.tsx");
-    expect(publicAd).toContain('fetch("/api/ads/decision"');
+    const decisionClient = read("lib/advertising/client-decision.ts");
+    expect(publicAd).toContain("requestAdDecision<Ad>");
+    expect(decisionClient).toContain('fetch("/api/ads/decision"');
     expect(publicAd).toContain('eventType:"CLICK"');
   });
 
