@@ -19,10 +19,14 @@ describe("B6.2 partner bank transfer proof lifecycle",()=>{
     expect(migration).toContain("o.proof_path is null");
     expect(migration).toContain("m.active=true");
     expect(migration).toContain("partner_ad_payment_orders_proof_path_unique");
+    expect(migration).toContain("references auth.users(id) on delete restrict");
+    expect(migration).toContain("proof_size_bytes is not null");
   });
 
   it("validates identity, ownership, size, MIME and file signature before storage",()=>{
     expect(uploadRoute).toContain("supabase.auth.getUser()");
+    expect(uploadRoute).toContain("request.headers.get(\"origin\")");
+    expect(uploadRoute).toContain("contentLength > MAX_BYTES + 256 * 1024");
     expect(uploadRoute).toContain('file.size > MAX_BYTES');
     expect(uploadRoute).toContain("TYPES[file.type");
     expect(uploadRoute).toContain("type.signature(bytes)");
