@@ -418,25 +418,27 @@ export async function deleteListingAttachment(formData: FormData) {
 }
 
 export async function deleteListing(formData: FormData) {
-  const { supabase, userId } = await currentUser();
+  const { supabase } = await currentUser();
   const listingId = text(formData.get("listing_id"));
   if (!listingId) redirect("/dashboard/marketplace?status=error");
 
-  const { data: listing } = await supabase.from("listings").select("id,business_id").eq("id",listingId).maybeSingle();
-  if (!listing || !listing.business_id || !(await canManageBusiness(supabase, userId, listing.business_id))) {
-    redirect("/dashboard/marketplace?status=forbidden");
+  // Preserve the listing, its attachments and moderation history. Removal from
+  // active marketplace inventory is represented by the terminal ARCHIVED state.
+  const { error } = await supabase.rpc("owner_change_listing_status_f375", {
+    p_listing_id: listingId,
+    p_new_status: "ARCHIVED",
+  });
+  if (error) {
+    const message = error.message || "";
+    redirect(message.includes("INVALID_LISTING_STATUS_TRANSITION") || message.includes("LISTING_STATUS_UNCHANGED")
+      ? "/dashboard/marketplace?status=invalid-transition"
+      : message.includes("LISTING_FORBIDDEN") ? "/dashboard/marketplace?status=forbidden"
+      : "/dashboard/marketplace?status=error");
   }
-
-  const { data: attachments, error: attachmentsError } = await supabase.from("listing_attachments").select("storage_path").eq("listing_id",listingId);
-  if (attachmentsError) redirect("/dashboard/marketplace/" + listingId + "?status=attachments-error");
-  if (attachments?.length) {
-    const { error: storageError } = await supabase.storage.from("listing-media").remove(attachments.map(a=>a.storage_path));
-    if (storageError) redirect("/dashboard/marketplace/" + listingId + "?status=attachments-error");
-  }
-  const { data: deletedListing, error } = await supabase.from("listings").delete().eq("id",listingId).select("id").maybeSingle();
-  if (error || !deletedListing) redirect("/dashboard/marketplace/" + listingId + "?status=error");
 
   revalidatePath("/dashboard/marketplace");
+  revalidatePath("/dashboard/marketplace/" + listingId);
+  revalidatePath("/marketplace/" + listingId);
   redirect("/dashboard/marketplace?status=updated");
 }
 
