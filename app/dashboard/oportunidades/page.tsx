@@ -66,7 +66,6 @@ export default async function MyOpportunities({
     error: { kind: "error", message: "Não foi possível concluir a operação. Verifique os campos e tente novamente." },
     forbidden: { kind: "error", message: "Não tem permissão para alterar esta oportunidade." },
     "invalid-transition": { kind: "error", message: "A transição solicitada não é permitida para o estado actual." },
-    deadline: { kind: "warning", message: "A oportunidade está fora da janela de publicação definida." },
   };
   const messageKey = params?.publish === "success" ? "success" : params?.publish === "attachments-error" ? "attachments-error" : params?.publish === "deadline" ? "deadline" : params?.publish === "error" ? "error" : params?.edit ? "edit-" + params.edit : params?.status;
   const notice = messageKey ? feedback[messageKey] : null;
