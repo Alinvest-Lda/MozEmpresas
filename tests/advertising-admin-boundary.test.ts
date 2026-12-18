@@ -55,6 +55,8 @@ describe("B8 transversal advertising admin boundary", () => {
     expect(monetizationPage).not.toContain("audit328.total_issues ?? 0");
     expect(monetizationPage).not.toContain("audit328.error_count ?? 0");
     expect(monetizationPage).not.toContain("audit328.warning_count ?? 0");
+    expect(monetizationPage).not.toContain("Number(x.credits ?? 0)");
+    expect(monetizationPage).not.toContain("Number(x.credits_charged ?? 0)");
   });
   it("does not reopen direct client reads on protected advertising telemetry", () => {
     expect(migration).not.toMatch(/grant\s+select\s+on\s+(?:table\s+)?public\.ad_delivery_events\s+to\s+(?:anon|authenticated)/i);
