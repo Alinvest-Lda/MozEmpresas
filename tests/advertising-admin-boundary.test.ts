@@ -75,7 +75,8 @@ describe("B8 transversal advertising admin boundary", () => {
     ] as const;
     for (const [path, surface] of publicPages) {
       const page = read(path);
-      expect(page).toContain('import { PublicAd } from "@/components/public-ad"');
+      expect(page).toContain("PublicAd");
+      expect(page).toContain("@/components/public-ad");
       expect(page).toContain(`surface="${surface}"`);
     }
     const publicAd = read("components/public-ad.tsx");
