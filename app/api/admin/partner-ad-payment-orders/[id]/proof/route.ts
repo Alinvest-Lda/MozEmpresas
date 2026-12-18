@@ -17,7 +17,7 @@ export async function GET(_request:Request,{params}:{params:Promise<{id:string}>
   let admin;
   try { admin=createServiceRoleClient(); }
   catch { return NextResponse.json({error:"Armazenamento seguro indisponível."},{status:503}); }
-  const {data,error:signError}=await admin.storage.from("partner-payment-proofs").createSignedUrl(order.proof_path,TTL);
+  const {data,error:signError}=await admin.storage.from("partner-payment-proofs").createSignedUrl(order.proof_path,TTL,{download:true});
   if(signError||!data?.signedUrl) return NextResponse.json({error:"Não foi possível abrir o comprovativo."},{status:503});
   return NextResponse.redirect(data.signedUrl,{status:303,headers:{"Cache-Control":"private, no-store, max-age=0"}});
 }
