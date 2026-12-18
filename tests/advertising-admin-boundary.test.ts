@@ -66,6 +66,23 @@ describe("B8 transversal advertising admin boundary", () => {
     expect(publicAd).not.toContain("href={ad.target_url}");
   });
 
+  it("routes every public advertising surface through the canonical decision component", () => {
+    const publicPages = [
+      ["app/page.tsx", "HOME"],
+      ["app/empresas/page.tsx", "DIRECTORY"],
+      ["app/marketplace/page.tsx", "MARKETPLACE"],
+      ["app/oportunidades/page.tsx", "OPPORTUNITIES"],
+    ] as const;
+    for (const [path, surface] of publicPages) {
+      const page = read(path);
+      expect(page).toContain('import { PublicAd } from "@/components/public-ad"');
+      expect(page).toContain(`surface="${surface}"`);
+    }
+    const publicAd = read("components/public-ad.tsx");
+    expect(publicAd).toContain('fetch("/api/ads/decision"');
+    expect(publicAd).toContain('eventType:"CLICK"');
+  });
+
   it("does not reopen direct client reads on protected advertising telemetry", () => {
     expect(migration).not.toMatch(/grant\s+select\s+on\s+(?:table\s+)?public\.ad_delivery_events\s+to\s+(?:anon|authenticated)/i);
     expect(migration).not.toMatch(/grant\s+select\s+on\s+(?:table\s+)?public\.advertising_requests\s+to\s+(?:anon|authenticated)/i);
