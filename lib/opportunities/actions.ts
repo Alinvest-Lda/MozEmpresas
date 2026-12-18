@@ -131,7 +131,7 @@ export async function completeDraftOpportunity(formData: FormData) {
     .select("id")
     .eq("id", opportunityId)
     .eq("owner_id", userId)
-    .eq("partner_account_id", null)
+    .is("partner_account_id", null)
     .eq("status", "DRAFT")
     .maybeSingle();
   if (lookupError || !draft) redirect("/dashboard/oportunidades?status=forbidden");
