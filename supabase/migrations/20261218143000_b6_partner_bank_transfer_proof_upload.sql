@@ -16,7 +16,7 @@ on conflict(id) do update set
 alter table public.partner_ad_payment_orders
   add column if not exists proof_path text,
   add column if not exists proof_submitted_at timestamptz,
-  add column if not exists proof_submitted_by uuid references auth.users(id) on delete set null,
+  add column if not exists proof_submitted_by uuid references auth.users(id) on delete restrict,
   add column if not exists proof_mime_type text,
   add column if not exists proof_size_bytes bigint;
 
