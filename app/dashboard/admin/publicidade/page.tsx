@@ -128,7 +128,7 @@ export default async function AdminAdvertisingPage({ searchParams }: { searchPar
     partnerQueueQuery,
     requestQueueQuery,
     adminRead.from("ad_delivery_events").select("id", { count: "exact", head: true }).eq("event_type", "IMPRESSION"),
-    supabase.from("ad_delivery_events").select("id", { count: "exact", head: true }).eq("event_type", "CLICK"),
+    adminRead.from("ad_delivery_events").select("id", { count: "exact", head: true }).eq("event_type", "CLICK"),
     adminRead.from("partner_ad_products").select("id,name,price_mzn,credit_price,active").order("name").limit(100),
   ]);
 
