@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { createOpportunity, updateOpportunityStatus } from "@/lib/opportunities/actions";
+import { completeDraftOpportunity, createOpportunity, updateOpportunityStatus } from "@/lib/opportunities/actions";
 
 const typeLabels: Record<string, string> = {
   CALL: "Concurso / chamada",
@@ -118,6 +118,7 @@ export default async function MyOpportunities({
                   </div>
                   <div className="opportunity-list-actions">
                     {item.status !== "ARCHIVED" && <Link href={"/oportunidades/" + item.slug} className="text-link">Ver publicação →</Link>}
+                    {item.status === "DRAFT" && <form action={completeDraftOpportunity} encType="multipart/form-data"><input type="hidden" name="opportunity_id" value={item.id} /><label className="field-label">Anexar documentos pendentes<input type="file" name="attachments" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp" /></label><button className="btn primary" type="submit">Concluir e publicar</button></form>}
                     {item.status === "PUBLISHED" && <form action={updateOpportunityStatus}><input type="hidden" name="opportunity_id" value={item.id} /><input type="hidden" name="status" value="CLOSED" /><button className="btn secondary" type="submit">Encerrar</button></form>}
                     {item.status === "CLOSED" && <form action={updateOpportunityStatus}><input type="hidden" name="opportunity_id" value={item.id} /><input type="hidden" name="status" value="PUBLISHED" /><button className="btn secondary" type="submit">Reabrir</button></form>}
                     {item.status !== "ARCHIVED" && <form action={updateOpportunityStatus}><input type="hidden" name="opportunity_id" value={item.id} /><input type="hidden" name="status" value="ARCHIVED" /><button className="text-link" type="submit">Arquivar</button></form>}
