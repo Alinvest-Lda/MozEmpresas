@@ -84,6 +84,14 @@ describe("B8 transversal advertising admin boundary", () => {
     expect(publicAd).toContain('eventType:"CLICK"');
   });
 
+  it("announces partner campaign form errors and success to assistive technology", () => {
+    const partnerActions = read("components/partner-actions.tsx");
+    expect(partnerActions).toContain('role="alert" aria-live="assertive"');
+    expect(partnerActions).toContain('role="status" aria-live="polite"');
+    expect(partnerActions).toContain('aria-label="Pedido de campanha publicitária"');
+    expect(partnerActions).toContain("aria-busy={p}");
+  });
+
   it("does not reopen direct client reads on protected advertising telemetry", () => {
     expect(migration).not.toMatch(/grant\s+select\s+on\s+(?:table\s+)?public\.ad_delivery_events\s+to\s+(?:anon|authenticated)/i);
     expect(migration).not.toMatch(/grant\s+select\s+on\s+(?:table\s+)?public\.advertising_requests\s+to\s+(?:anon|authenticated)/i);
