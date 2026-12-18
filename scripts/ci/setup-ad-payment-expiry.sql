@@ -63,6 +63,12 @@ create table public.notifications(
  resource_type text, resource_id uuid
 );
 create table public.platform_members(user_id uuid,active boolean,role text);
+create or replace function public.is_super_admin() returns boolean language sql stable as $
+ select exists(
+  select 1 from public.platform_members pm
+  where pm.user_id=auth.uid() and pm.active=true and pm.role='super_admin'
+ )
+$;
 create table public.business_credit_wallets(id uuid primary key default gen_random_uuid(),business_id uuid unique,balance_credits numeric(14,2),updated_at timestamptz);
 create table public.credit_transactions(wallet_id uuid,package_id uuid,type text,credits numeric(14,2),amount_mzn numeric(14,2),reference_type text,reference_id uuid,description text);
 create table public.partner_ad_payment_adjustments(
