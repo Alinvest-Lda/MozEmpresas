@@ -1,6 +1,10 @@
 insert into auth.users(id) values('20000000-0000-4000-8000-000000000001');
 insert into public.partner_ad_payment_orders(id,account_id,payment_method,status)
 values('33333333-3333-4333-8333-333333333333','10000000-0000-4000-8000-000000000001','BANK_TRANSFER','PENDING');
+insert into public.partner_ad_payment_orders(id,account_id,payment_method,status)
+values
+ ('44444444-4444-4444-8444-444444444444','10000000-0000-4000-8000-000000000001','MPESA','PENDING'),
+ ('55555555-5555-4555-8555-555555555555','10000000-0000-4000-8000-000000000001','BANK_TRANSFER','FAILED');
 
 do $verify$
 declare v_bucket storage.buckets%rowtype;
@@ -26,12 +30,43 @@ select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001'
 insert into storage.objects(bucket_id,name)
 values('partner-payment-proofs','20000000-0000-4000-8000-000000000001/33333333-3333-4333-8333-333333333333/proof.pdf');
 
+do $deny_invalid_orders$
+begin
+  begin
+    insert into storage.objects(bucket_id,name)
+    values('partner-payment-proofs','20000000-0000-4000-8000-000000000001/44444444-4444-4444-8444-444444444444/mpesa.pdf');
+    raise exception 'B6.2 accepted proof for a non-bank-transfer order';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into storage.objects(bucket_id,name)
+    values('partner-payment-proofs','20000000-0000-4000-8000-000000000001/55555555-5555-4555-8555-555555555555/failed.pdf');
+    raise exception 'B6.2 accepted proof for a failed order';
+  exception when insufficient_privilege then null;
+  end;
+end
+$deny_invalid_orders$;
+
 reset role;
 update public.partner_ad_payment_orders
 set proof_path='20000000-0000-4000-8000-000000000001/33333333-3333-4333-8333-333333333333/proof.pdf',
     proof_submitted_at=now(),proof_submitted_by='20000000-0000-4000-8000-000000000001',
     proof_mime_type='application/pdf',proof_size_bytes=1024
 where id='33333333-3333-4333-8333-333333333333';
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
+do $deny_duplicate$
+begin
+  begin
+    insert into storage.objects(bucket_id,name)
+    values('partner-payment-proofs','20000000-0000-4000-8000-000000000001/33333333-3333-4333-8333-333333333333/second.pdf');
+    raise exception 'B6.2 accepted a second proof for an order with evidence';
+  exception when insufficient_privilege then null;
+  end;
+end
+$deny_duplicate$;
+reset role;
 
 do $constraint$
 begin
