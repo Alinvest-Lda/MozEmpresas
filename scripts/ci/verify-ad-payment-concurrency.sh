@@ -60,13 +60,13 @@ if [ "$payment_count" != "1" ] || [ "$order_count" != "1" ] || [ "$order_status"
   exit 1
 fi
 
-campaign_status="$(psql "$DATABASE_URL" -Atqc "select status from public.partner_ad_campaigns where id='\${campaign_id}'")"
+campaign_status="$(psql "$DATABASE_URL" -Atqc "select status from public.partner_ad_campaigns where id='${campaign_id}'")"
 if [ "$campaign_status" = "ACTIVE" ]; then
   echo "Campaign became active before payment settlement" >&2
   exit 1
 fi
 
-payment_id="$(psql "$DATABASE_URL" -Atqc "select financial_payment_id from public.partner_ad_payment_orders where campaign_id='\${campaign_id}'")"
+payment_id="$(psql "$DATABASE_URL" -Atqc "select financial_payment_id from public.partner_ad_payment_orders where campaign_id='${campaign_id}'")"
 
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
 create or replace function public.ci_delay_financial_payment_settlement()
@@ -84,7 +84,7 @@ before update of status on public.financial_payments
 for each row execute function public.ci_delay_financial_payment_settlement();
 SQL
 
-confirm_sql="select set_config('request.jwt.claim.sub','\${super_admin_id}',false); select public.admin_confirm_partner_bank_transfer('\${payment_id}','CI concurrent settlement');"
+confirm_sql="select set_config('request.jwt.claim.sub','${super_admin_id}',false); select public.admin_confirm_partner_bank_transfer('${payment_id}','CI concurrent settlement');"
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atqc "$confirm_sql" >"$tmp_dir/confirm-first.log" 2>&1 &
 confirm_first_pid=$!
 sleep 0.2
@@ -108,10 +108,10 @@ if [ "$confirm_second_status" -eq 0 ] || ! grep -q "PAYMENT_NOT_PENDING" "$tmp_d
   exit 1
 fi
 
-payment_status="$(psql "$DATABASE_URL" -Atqc "select status from public.financial_payments where id='\${payment_id}'")"
-order_status="$(psql "$DATABASE_URL" -Atqc "select status from public.partner_ad_payment_orders where campaign_id='\${campaign_id}'")"
-campaign_status="$(psql "$DATABASE_URL" -Atqc "select status from public.partner_ad_campaigns where id='\${campaign_id}'")"
-notification_count="$(psql "$DATABASE_URL" -Atqc "select count(*) from public.notifications where resource_id='\${campaign_id}' and title='Transferência bancária confirmada'")"
+payment_status="$(psql "$DATABASE_URL" -Atqc "select status from public.financial_payments where id='${payment_id}'")"
+order_status="$(psql "$DATABASE_URL" -Atqc "select status from public.partner_ad_payment_orders where campaign_id='${campaign_id}'")"
+campaign_status="$(psql "$DATABASE_URL" -Atqc "select status from public.partner_ad_campaigns where id='${campaign_id}'")"
+notification_count="$(psql "$DATABASE_URL" -Atqc "select count(*) from public.notifications where resource_id='${campaign_id}' and title='Transferência bancária confirmada'")"
 
 if [ "$payment_status" != "CONFIRMED" ] || [ "$order_status" != "PAID" ] || [ "$campaign_status" != "APPROVED" ] || [ "$notification_count" != "1" ]; then
   echo "Unexpected concurrent settlement result: payment=$payment_status order=$order_status campaign=$campaign_status notifications=$notification_count" >&2
