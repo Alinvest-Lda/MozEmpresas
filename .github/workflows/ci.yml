@@ -160,6 +160,7 @@ jobs:
             -f supabase/migrations/20261216152450_b8_t09_business_access_invariants_and_atomic_audit.sql \
             -f supabase/migrations/20261216200551_restrict_business_member_management_to_admins.sql \
             -f supabase/migrations/20261217160000_b8_t13_exclude_archived_businesses_from_team_admin_scope.sql \
+            -f supabase/migrations/20261218020000_b8_t17_atomic_business_archival.sql \
             -f scripts/ci/verify-business-member-management.sql \
             -c "rollback"
 
