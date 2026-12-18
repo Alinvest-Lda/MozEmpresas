@@ -64,6 +64,10 @@ describe("B8 transversal advertising admin boundary", () => {
     expect(publicAd).toContain("const safeTargetUrl=safeHref(ad.target_url)");
     expect(publicAd).not.toContain("src={ad.image_url}");
     expect(publicAd).not.toContain("href={ad.target_url}");
+    expect(publicAd).toContain("failedImageUrl!==safeImageUrl");
+    expect(publicAd).toContain("onError={imageFallback}");
+    expect(publicAd).toContain("public-ad-billboard-image-fallback");
+    expect(publicAd).toContain("<span>PUBLICIDADE</span>");
   });
 
   it("routes every public advertising surface through the canonical decision component", () => {
