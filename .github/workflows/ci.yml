@@ -583,6 +583,10 @@ jobs:
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-ad-payment-expiry.sql
+      - name: Verify concurrent partner campaign payment issuance is serialized
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: bash scripts/ci/verify-ad-payment-concurrency.sh
 
   advertising-event-atomicity:
     runs-on: ubuntu-latest
