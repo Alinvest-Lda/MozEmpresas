@@ -23,8 +23,9 @@ describe("marketplace listing lifecycle boundary", () => {
       actions.indexOf("export async function updateListing("),
       actions.indexOf("export async function updateListingStatus"),
     );
-    expect(updateAction).toContain('rpc("owner_change_listing_status_f375"');
-    expect(updateAction).not.toMatch(/update\(\{[\s\S]{0,220}?status, slug/);
+    expect(updateAction).not.toContain('formData.get("status")');
+    expect(updateAction).not.toContain('owner_change_listing_status_f375');
+    expect(updateAction).not.toMatch(/update\\(\\{[\\s\\S]{0,220}?status, slug/);
   });
 
   it("archives rather than hard-deleting listings and their moderation history", () => {
@@ -42,6 +43,17 @@ describe("marketplace listing lifecycle boundary", () => {
     expect(dashboard).toContain("Histórico de estados");
     expect(dashboard).toContain('listing.status === "ARCHIVED"');
     expect(dashboard).toContain("O conteúdo, os anexos e o histórico foram preservados");
+  });
+
+  it("keeps listing attachment records consistent when storage or metadata operations fail", () => {
+    const deleteAction = actions.slice(
+      actions.indexOf("export async function deleteListingAttachment"),
+      actions.indexOf("export async function deleteListing("),
+    );
+    expect(deleteAction).toContain('download(attachment.storage_path)');
+    expect(deleteAction).toContain('upsert: true');
+    expect(deleteAction).toContain('attachment-recovery-error');
+    expect(deleteAction).toContain('listing?.owner_id === userId');
   });
 
   it("locks rows and checks active business management at the database boundary", () => {
