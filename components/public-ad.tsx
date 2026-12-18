@@ -24,6 +24,7 @@ function visitorKey(){
 
 export function PublicAd({surface,slot="BILLBOARD",variant="standard",className="",context={},interests=[]}:Props){
  const[ad,setAd]=useState<Ad|null>(null);
+ const[failedImageUrl,setFailedImageUrl]=useState<string|null>(null);
  const boundedContext=Object.fromEntries(Object.entries(context).slice(0,20).map(([key,value])=>[key.slice(0,80),String(value).slice(0,160)]));
  const boundedInterests=[...new Set(interests.map(value=>value.trim().slice(0,100)).filter(Boolean))].slice(0,20);
  useEffect(()=>{
@@ -41,12 +42,15 @@ export function PublicAd({surface,slot="BILLBOARD",variant="standard",className=
  if(!ad)return null;
  const safeImageUrl=safeHref(ad.image_url);
  const safeTargetUrl=safeHref(ad.target_url);
+ const showImage=Boolean(safeImageUrl&&failedImageUrl!==safeImageUrl);
+ const imageFallback=()=>setFailedImageUrl(safeImageUrl);
  const click=()=>{
   const key=visitorKey();
+  if(!key)return;
   void fetch("/api/ads/event",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({visitorKey:key,campaignSource:ad.campaign_source,campaignId:ad.campaign_id,surface,slot,eventType:"CLICK",context:boundedContext})}).catch(()=>{});
  };
  if(variant==="billboard") return <aside className={"public-ad public-ad-billboard "+className} aria-label={ad.campaign_source==="partner"?"Publicidade de parceiro":"Publicidade empresarial"}>
-  {safeImageUrl?<img className="public-ad-billboard-image" src={safeImageUrl} alt={ad.alt_text||ad.headline||ad.title}/>:<div className="public-ad-billboard-image-fallback"/>}
+  {showImage?<img className="public-ad-billboard-image" src={safeImageUrl!} alt={ad.alt_text||ad.headline||ad.title} onError={imageFallback}/>:<div className="public-ad-billboard-image-fallback" aria-hidden="true"/>}
   <div className="public-ad-billboard-overlay"/>
   <div className="public-ad-billboard-content">
    <span className="public-ad-billboard-kicker">{ad.campaign_source==="partner"?"Parceiro em destaque":"Publicidade empresarial"}</span>
@@ -55,7 +59,7 @@ export function PublicAd({surface,slot="BILLBOARD",variant="standard",className=
   </div>
  </aside>;
  return <aside className={"public-ad "+className} aria-label="Publicidade">
-  <div className="public-ad-media">{safeImageUrl?<img src={safeImageUrl} alt={ad.alt_text||ad.headline||ad.title}/>:<span>PUBLICIDADE</span>}</div>
+  <div className="public-ad-media">{showImage?<img src={safeImageUrl!} alt={ad.alt_text||ad.headline||ad.title} onError={imageFallback}/>:<span>PUBLICIDADE</span>}</div>
   <div className="public-ad-copy"><small>Publicidade</small><h3>{ad.headline||ad.title}</h3>{ad.body&&<p>{ad.body}</p>}{safeTargetUrl&&<a href={safeTargetUrl} onClick={click} className="btn primary">{ad.cta_label||"Saber mais"} →</a>}</div>
  </aside>;
 }
