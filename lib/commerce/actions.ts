@@ -329,7 +329,7 @@ export async function updateListing(_state: { error?: string; success?: string }
   }
 
   const { data: updatedListing, error: listingUpdateError } = await supabase.from("listings").update({
-    title, description, type, business_id: businessId, category_id: categoryId, location, price, currency: "MZN", status, slug,
+    title, description, type, business_id: businessId, category_id: categoryId, location, price, currency: "MZN", slug,
     updated_at: new Date().toISOString(),
   }).eq("id", listingId).eq("status", existing.status).select("id").maybeSingle();
 
@@ -338,6 +338,19 @@ export async function updateListing(_state: { error?: string; success?: string }
     redirect(cleaned ? "/dashboard/marketplace?status=error" : "/dashboard/marketplace/" + listingId + "?status=attachments-error");
   }
 
+  if (status !== existing.status) {
+    const { error: transitionError } = await supabase.rpc("owner_change_listing_status_f375", {
+      p_listing_id: listingId,
+      p_new_status: status,
+    });
+    if (transitionError) {
+      const message = transitionError.message || "";
+      redirect(message.includes("INVALID_LISTING_STATUS_TRANSITION") || message.includes("LISTING_STATUS_UNCHANGED")
+        ? "/dashboard/marketplace?status=invalid-transition"
+        : message.includes("LISTING_FORBIDDEN") ? "/dashboard/marketplace?status=forbidden"
+        : "/dashboard/marketplace?status=error");
+    }
+  }
 
   revalidatePath("/dashboard/marketplace");
   revalidatePath("/dashboard/marketplace/" + listingId);
@@ -347,31 +360,27 @@ export async function updateListing(_state: { error?: string; success?: string }
 }
 
 export async function updateListingStatus(formData: FormData) {
-  const { supabase, userId } = await currentUser();
+  const { supabase } = await currentUser();
   const listingId = text(formData.get("listing_id"));
   const status = text(formData.get("status")).toUpperCase();
   if (!listingId || !["DRAFT","PUBLISHED","PAUSED","SOLD_OUT","ARCHIVED"].includes(status)) {
     redirect("/dashboard/marketplace?status=error");
   }
 
-  const { data: listing } = await supabase.from("listings").select("id,business_id,status").eq("id", listingId).maybeSingle();
-  if (!listing || !listing.business_id || !(await canManageBusiness(supabase, userId, listing.business_id))) {
-    redirect("/dashboard/marketplace?status=forbidden");
+  const { error } = await supabase.rpc("owner_change_listing_status_f375", {
+    p_listing_id: listingId,
+    p_new_status: status,
+  });
+  if (error) {
+    const message = error.message || "";
+    redirect(message.includes("INVALID_LISTING_STATUS_TRANSITION") || message.includes("LISTING_STATUS_UNCHANGED")
+      ? "/dashboard/marketplace?status=invalid-transition"
+      : message.includes("LISTING_FORBIDDEN") ? "/dashboard/marketplace?status=forbidden"
+      : "/dashboard/marketplace?status=error");
   }
-  if (!canTransitionListing(listing.status, status)) {
-    redirect("/dashboard/marketplace?status=invalid-transition");
-  }
-
-  const { data: updatedListing, error } = await supabase
-    .from("listings")
-    .update({ status, updated_at: new Date().toISOString() })
-    .eq("id", listingId)
-    .eq("status", listing.status)
-    .select("id")
-    .maybeSingle();
-  if (error || !updatedListing) redirect("/dashboard/marketplace?status=invalid-transition");
 
   revalidatePath("/dashboard/marketplace");
+  revalidatePath("/dashboard/marketplace/" + listingId);
   revalidatePath("/marketplace/" + listingId);
   redirect("/dashboard/marketplace?status=updated");
 }
