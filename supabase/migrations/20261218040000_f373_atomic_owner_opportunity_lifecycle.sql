@@ -15,7 +15,7 @@ begin
   if v_actor is null then
     raise exception 'AUTHENTICATION_REQUIRED' using errcode = '42501';
   end if;
-  if p_opportunity_id is null
+  if p_opportunity_id is null or p_new_status is null
      or p_new_status not in ('DRAFT','PUBLISHED','CLOSED','ARCHIVED') then
     raise exception 'INVALID_OPPORTUNITY_STATUS_INPUT' using errcode = '22023';
   end if;
