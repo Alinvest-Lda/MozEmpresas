@@ -45,6 +45,16 @@ describe("marketplace listing lifecycle boundary", () => {
     expect(dashboard).toContain("O conteúdo, os anexos e o histórico foram preservados");
   });
 
+  it("creates and publishes listings only after attachment metadata is complete", () => {
+    const createAction = actions.slice(
+      actions.indexOf("export async function createListing"),
+      actions.indexOf("export async function createOrder"),
+    );
+    expect(createAction).toContain('from("listing_attachments").delete()');
+    expect(createAction).toContain('rpc("owner_change_listing_status_f375"');
+    expect(createAction).not.toMatch(/from\\("listings"\\)[\\s\\S]{0,180}update\\(\\{ status: "PUBLISHED"/);
+  });
+
   it("keeps listing attachment records consistent when storage or metadata operations fail", () => {
     const deleteAction = actions.slice(
       actions.indexOf("export async function deleteListingAttachment"),
