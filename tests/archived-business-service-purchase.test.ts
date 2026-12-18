@@ -7,12 +7,12 @@ describe("B8-T12 archived-business service purchase guard", () => {
   const migration = read("supabase/migrations/20261217153000_b8_t12_block_archived_business_service_purchases.sql");
   const permissions = read("lib/businesses/permissions.ts");
 
-  it("requires an active business for both M-Pesa and credit purchases", () => {
+  it("requires an active business for both service purchase functions", () => {
     for (const functionName of [
       "create_mpesa_platform_service_order",
       "purchase_platform_service_with_credits",
     ]) {
-      const start = migration.indexOf(\`function public.\${functionName}\`);
+      const start = migration.indexOf("function public." + functionName);
       expect(start).toBeGreaterThan(-1);
       const nextFunction = migration.indexOf("create or replace function public.", start + 30);
       const body = migration.slice(start, nextFunction === -1 ? undefined : nextFunction);
