@@ -75,6 +75,13 @@ describe("owner opportunity lifecycle boundary", () => {
     expect(publishRpc).toBeGreaterThan(attachmentSave);
   });
 
+  it("provides owner-scoped editing without allowing the form to change lifecycle status", () => {
+    expect(actions).toContain("export async function updateOpportunity");
+    expect(actions).toContain('.is("partner_account_id", null)');
+    expect(actions).toContain('.neq("status", "ARCHIVED")');
+    expect(dashboard).toContain("action={updateOpportunity}");
+  });
+
   it("provides a recovery path for draft opportunities when attachment persistence fails", () => {
     expect(actions).toContain("export async function completeDraftOpportunity");
     expect(dashboard).toContain("action={completeDraftOpportunity}");
