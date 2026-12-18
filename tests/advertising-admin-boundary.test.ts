@@ -8,6 +8,7 @@ describe("B8 transversal advertising admin boundary", () => {
   const advertisingPage = read("app/dashboard/admin/publicidade/page.tsx");
   const monetizationPage = read("app/dashboard/admin/monetizacao/page.tsx");
   const controlPage = read("app/dashboard/admin/page.tsx");
+  const monetizationPage = read("app/dashboard/admin/monetizacao/page.tsx");
   const migration = read("supabase/migrations/20261217100000_b8_transversal_advertising_reconciliation.sql");
 
   it("keeps the privileged client server-only and behind the Super Admin guard", () => {
@@ -46,6 +47,15 @@ describe("B8 transversal advertising admin boundary", () => {
     expect(migration).toContain("admin_transition_partner_ad_campaign");
   });
 
+  it("does not turn incomplete financial audit metrics into zero values", () => {
+    expect(monetizationPage).toContain("const formatMetric = (value: unknown)");
+    expect(monetizationPage).toContain("!f327Complete");
+    expect(monetizationPage).toContain("!audit328Complete");
+    expect(monetizationPage).toContain("!queue329Complete");
+    expect(monetizationPage).not.toContain("audit328.total_issues ?? 0");
+    expect(monetizationPage).not.toContain("audit328.error_count ?? 0");
+    expect(monetizationPage).not.toContain("audit328.warning_count ?? 0");
+  });
   it("does not reopen direct client reads on protected advertising telemetry", () => {
     expect(migration).not.toMatch(/grant\s+select\s+on\s+(?:table\s+)?public\.ad_delivery_events\s+to\s+(?:anon|authenticated)/i);
     expect(migration).not.toMatch(/grant\s+select\s+on\s+(?:table\s+)?public\.advertising_requests\s+to\s+(?:anon|authenticated)/i);
