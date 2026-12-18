@@ -55,7 +55,26 @@ begin
   if v_count<>0 then raise exception 'Decision RPC returned an invalid DIRECTORY/EXCLUSIVE placement'; end if;
   select count(*) into v_count from public.get_ad_decision('visitor-000000000008',null,'MARKETPLACE','EXCLUSIVE','{}');
   if v_count<>1 then raise exception 'Decision RPC rejected a valid MARKETPLACE/EXCLUSIVE partner placement'; end if;
+  -- Attribution survives an anonymous impression followed by an authenticated click.
+  v:=public.record_ad_delivery_event_f370(
+    'visitor-000000000009',null,'business',
+    '78000000-0000-4000-8000-000000000001','HOME','HERO','IMPRESSION','{"phase":"anonymous"}'
+  );
+  if v is distinct from true then raise exception 'Anonymous impression was not recorded'; end if;
+  v:=public.record_ad_delivery_event_f370(
+    'visitor-000000000009','78200000-0000-4000-8000-000000000001','business',
+    '78000000-0000-4000-8000-000000000001','HOME','HERO','CLICK','{"phase":"authenticated"}'
+  );
+  if v is distinct from true then raise exception 'Authenticated click was not recorded'; end if;
+  if not exists(
+    select 1 from public.ad_delivery_events
+    where visitor_key='visitor-000000000009' and event_type='CLICK'
+      and user_id='78200000-0000-4000-8000-000000000001'
+  ) then
+    raise exception 'Authenticated user attribution was not persisted on click';
+  end if;
+
   select count(*) into v_count from public.ad_delivery_events;
-  if v_count<>3 then raise exception 'Unexpected persisted event count: %',v_count; end if;
+  if v_count<>5 then raise exception 'Unexpected persisted event count: %',v_count; end if;
 end
 $verify$;
