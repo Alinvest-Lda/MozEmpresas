@@ -25,7 +25,7 @@ describe("marketplace listing lifecycle boundary", () => {
     );
     expect(updateAction).not.toContain('formData.get("status")');
     expect(updateAction).not.toContain('owner_change_listing_status_f375');
-    expect(updateAction).not.toMatch(/update\\(\\{[\\s\\S]{0,220}?status, slug/);
+    expect(updateAction).not.toMatch(/update\(\{[\s\S]{0,220}?status, slug/);
   });
 
   it("archives rather than hard-deleting listings and their moderation history", () => {
@@ -51,7 +51,7 @@ describe("marketplace listing lifecycle boundary", () => {
       actions.indexOf("export async function deleteListing("),
     );
     expect(deleteAction).toContain('download(attachment.storage_path)');
-    expect(deleteAction).toContain('upsert: true');
+    expect(deleteAction).toContain('contentType: attachment.mime_type');
     expect(deleteAction).toContain('attachment-recovery-error');
     expect(deleteAction).toContain('listing?.owner_id === userId');
   });
