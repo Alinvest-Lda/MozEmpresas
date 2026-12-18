@@ -99,53 +99,58 @@ export async function createOpportunity(formData: FormData) {
     requirements,
     opens_at: opensDate?.toISOString() ?? null,
     closes_at: closesDate?.toISOString() ?? null,
-    status: "PUBLISHED",
+    status: "DRAFT",
   }).select("id").single();
 
   if (error) redirect("/dashboard/oportunidades?publish=error");
-  let attachmentFailure = false;
   try {
     await savePublicationAttachments(supabase, userId, "OPPORTUNITY", createdOpportunity?.id ?? "", formData.getAll("attachments"));
   } catch {
-    // Publication remains committed, but the user must be told that selected files were not attached.
-    attachmentFailure = formData.getAll("attachments").some((entry) => typeof File !== "undefined" && entry instanceof File && entry.size > 0);
+    // Keep the opportunity in DRAFT if any selected attachment fails.
+    redirect("/dashboard/oportunidades?publish=attachments-error");
   }
-  redirect(attachmentFailure
-    ? "/dashboard/oportunidades?publish=attachments-error"
-    : "/dashboard/oportunidades?publish=success");
+
+  const { error: publishError } = await supabase.rpc("owner_change_opportunity_status_f373", {
+    p_opportunity_id: createdOpportunity.id,
+    p_new_status: "PUBLISHED",
+  });
+  if (publishError) redirect("/dashboard/oportunidades?publish=error");
+
+  revalidatePath("/dashboard/oportunidades");
+  revalidatePath("/oportunidades");
+  redirect("/dashboard/oportunidades?publish=success");
 }
 
 export async function updateOpportunityStatus(formData: FormData) {
-  const { supabase, userId } = await user();
+  const { supabase } = await user();
   const opportunityId = text(formData.get("opportunity_id"));
   const status = text(formData.get("status")).toUpperCase();
-  if (!opportunityId || !["PUBLISHED", "CLOSED", "ARCHIVED"].includes(status)) {
+  if (!isValidOpportunityId(opportunityId) || !["PUBLISHED", "CLOSED", "ARCHIVED"].includes(status)) {
     redirect("/dashboard/oportunidades?status=error");
   }
 
-  const { data: opportunity, error: lookupError } = await supabase
-    .from("opportunities")
-    .select("id,status")
-    .eq("id", opportunityId)
-    .eq("owner_id", userId)
-    .maybeSingle();
-  if (lookupError || !opportunity) redirect("/dashboard/oportunidades?status=forbidden");
-  if (opportunity.status === "ARCHIVED" && status !== "ARCHIVED") {
-    redirect("/dashboard/oportunidades?status=invalid-transition");
+  const { error } = await supabase.rpc("owner_change_opportunity_status_f373", {
+    p_opportunity_id: opportunityId,
+    p_new_status: status,
+  });
+  if (error) {
+    const message = error.message || "";
+    if (message.includes("OPPORTUNITY_NOT_FOUND") || message.includes("OPPORTUNITY_FORBIDDEN")) {
+      redirect("/dashboard/oportunidades?status=forbidden");
+    }
+    if (message.includes("INVALID_OPPORTUNITY_STATUS_TRANSITION")) {
+      redirect("/dashboard/oportunidades?status=invalid-transition");
+    }
+    if (message.includes("OPPORTUNITY_OUTSIDE_PUBLICATION_WINDOW")) {
+      redirect("/dashboard/oportunidades?status=deadline");
+    }
+    if (message.includes("OPPORTUNITY_STATUS_UNCHANGED")) {
+      redirect("/dashboard/oportunidades?status=unchanged");
+    }
+    redirect("/dashboard/oportunidades?status=error");
   }
-  if (opportunity.status === status) redirect("/dashboard/oportunidades?status=unchanged");
-
-  const { data: updated, error } = await supabase
-    .from("opportunities")
-    .update({ status, updated_at: new Date().toISOString() })
-    .eq("id", opportunityId)
-    .eq("owner_id", userId)
-    .select("id")
-    .maybeSingle();
-  if (error || !updated) redirect("/dashboard/oportunidades?status=error");
 
   revalidatePath("/dashboard/oportunidades");
   revalidatePath("/oportunidades");
   redirect("/dashboard/oportunidades?status=updated");
 }
-
