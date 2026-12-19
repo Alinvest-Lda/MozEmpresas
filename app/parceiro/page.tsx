@@ -76,7 +76,7 @@ export default async function PartnerHome() {
           <article><span>Publicações activas da conta</span><strong>{opportunitiesError ? "—" : published}</strong><small>{opportunitiesError ? "Dados indisponíveis" : drafts + " rascunho(s)"}</small></article>
           <article><span>Campanhas activas</span><strong>{activeCampaigns === null ? "—" : activeCampaigns}</strong><small>Publicidade e exposição</small></article>
           <article><span>Pedidos submetidos por si</span><strong>{pending === null ? "—" : pending}</strong><small>Pedidos do responsável único</small></article>
-          <article><span>Benefícios activos da conta</span><strong>{benefits === null ? "—" : benefits}</strong><small>Benefícios atribuídos à organização</small></article>
+          <article><span>Benefícios activos da conta</span><strong>{benefits === null ? "—" : benefits}</strong><small>Direitos actualmente em vigor</small></article>
         </section>
 
         <div className="partner-home-columns">
