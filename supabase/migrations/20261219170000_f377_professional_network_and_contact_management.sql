@@ -57,7 +57,7 @@ alter table public.professional_contact_notes enable row level security;
 
 revoke all on public.professional_profiles,public.professional_connections,public.professional_contact_notes from public,anon;
 grant select,insert,update on public.professional_profiles to authenticated;
-grant select,insert,update on public.professional_connections to authenticated;
+grant select,update on public.professional_connections to authenticated;
 grant select,insert,update,delete on public.professional_contact_notes to authenticated;
 
 drop policy if exists professional_profiles_read on public.professional_profiles;
@@ -84,12 +84,6 @@ drop policy if exists professional_connections_read_participant on public.profes
 create policy professional_connections_read_participant on public.professional_connections for select to authenticated
 using (requester_id=auth.uid() or recipient_id=auth.uid());
 drop policy if exists professional_connections_request on public.professional_connections;
-create policy professional_connections_request on public.professional_connections for insert to authenticated
-with check (
-  requester_id=auth.uid() and status='PENDING'
-  and exists(select 1 from public.profiles p where p.id=recipient_id and p.account_status='ACTIVE')
-  and exists(select 1 from public.professional_profiles pp where pp.user_id=recipient_id and pp.allow_connection_requests=true and pp.visibility<>'PRIVATE')
-);
 drop policy if exists professional_connections_respond on public.professional_connections;
 create policy professional_connections_respond on public.professional_connections for update to authenticated
 using (recipient_id=auth.uid() and status='PENDING')
