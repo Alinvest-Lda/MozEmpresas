@@ -185,7 +185,7 @@ export async function updateOrderStatus(formData: FormData) {
   });
   if (error) {
     const code = error.message ?? "";
-    redirect(code.includes("INVALID_TRANSITION") || code.includes("ORDER_ALREADY_CHANGED")
+    redirect(code.includes("INVALID_TRANSITION") || code.includes("ORDER_ALREADY_CHANGED") || code.includes("ORDER_REFUND_REQUIRED_BEFORE_CANCELLATION") || code.includes("ORDER_FULFILMENT_ALREADY_STARTED")
       ? "/dashboard/marketplace?status=invalid-transition"
       : code.includes("ORDER_FORBIDDEN") ? "/dashboard/marketplace?status=forbidden"
       : "/dashboard/marketplace?status=error");

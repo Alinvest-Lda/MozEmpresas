@@ -82,6 +82,8 @@ export default async function MarketplaceWorkspace({
                       ? "Esta mudança de estado não é permitida a partir da fase actual."
                       : params.status === "invalid-progress"
                         ? "A actualização de pagamento ou execução não respeita a sequência permitida. Reveja o estado actual antes de tentar novamente."
+                        : params.status === "invalid-cancellation"
+                          ? "Para encerrar uma negociação acordada, registe primeiro a restituição de um pagamento confirmado e confirme que a execução ainda não foi iniciada."
                         : params.status === "progress-after-agreement"
                           ? "O acompanhamento de pagamento e execução só fica disponível depois de a negociação ser acordada."
                           : params.status === "error"
@@ -167,7 +169,7 @@ export default async function MarketplaceWorkspace({
 
   const sellerOrderIds = [...new Set((sellerItems ?? []).map((item) => item.order_id))];
   const { data: sellerOrders, error: sellerOrdersError } = sellerOrderIds.length
-    ? await supabase.from("commerce_orders").select("id,status,notes,created_at,payment_status,fulfillment_status").in("id", sellerOrderIds).order("created_at", { ascending: false })
+    ? await supabase.from("commerce_orders").select("id,status,notes,created_at,payment_status,payment_reference,fulfillment_status").in("id", sellerOrderIds).order("created_at", { ascending: false })
     : { data: [] as Order[], error: null };
   const sellerNegotiationsUnavailable = Boolean(sellerItemsError || sellerOrdersError);
 
@@ -433,13 +435,13 @@ export default async function MarketplaceWorkspace({
                 {order.status === "INTERESTED" && <><select name="status" defaultValue="CONTACTED"><option value="CONTACTED">Contactar</option><option value="CANCELLED">Encerrar</option></select><button className="btn" type="submit">Actualizar</button></>}
                 {order.status === "CONTACTED" && <><select name="status" defaultValue="NEGOTIATING"><option value="NEGOTIATING">Em negociação</option><option value="CANCELLED">Encerrar</option></select><button className="btn" type="submit">Actualizar</button></>}
                 {order.status === "NEGOTIATING" && <><select name="status" defaultValue="AGREED"><option value="AGREED">Acordado</option><option value="CANCELLED">Encerrar</option></select><button className="btn" type="submit">Actualizar</button></>}
-                {order.status === "AGREED" && <><select name="status" defaultValue="COMPLETED"><option value="COMPLETED">Concluído</option><option value="CANCELLED">Encerrar</option></select><button className="btn" type="submit">Actualizar</button></>}
+                {order.status === "AGREED" && <><select name="status" defaultValue="COMPLETED"><option value="COMPLETED">Concluído</option>{order.payment_status !== "PAID" && (order.fulfillment_status || "NOT_STARTED") === "NOT_STARTED" && <option value="CANCELLED">Encerrar</option>}</select><button className="btn" type="submit">Actualizar</button></>}
               </form><div className="commerce-progress"><small>Pagamento: <strong>{order.payment_status || "NOT_REQUIRED"}</strong> · Execução: <strong>{order.fulfillment_status || "NOT_STARTED"}</strong></small>{(() => {
                 const paymentStatus = order.payment_status || "NOT_REQUIRED";
                 const fulfillmentStatus = order.fulfillment_status || "NOT_STARTED";
                 const canManageProgress = ["AGREED", "COMPLETED"].includes(order.status);
                 const canRefundCancelled = order.status === "CANCELLED" && paymentStatus === "PAID";
-                const paymentOptions = getCommercePaymentTransitions(paymentStatus);
+                const paymentOptions = canRefundCancelled ? ["REFUNDED"] : getCommercePaymentTransitions(paymentStatus);
                 const fulfillmentOptions = getCommerceFulfillmentTransitions(fulfillmentStatus);
                 const paymentLabels: Record<string,string> = { NOT_REQUIRED:"Sem pagamento na plataforma", PENDING:"Pagamento pendente", PROOF_SUBMITTED:"Comprovativo recebido", PAID:"Pago", FAILED:"Falhou", REFUNDED:"Reembolsado" };
                 const fulfillmentLabels: Record<string,string> = { NOT_STARTED:"Não iniciado", IN_PROGRESS:"Em execução", DELIVERED:"Entregue", COMPLETED:"Concluído", CANCELLED:"Cancelado" };
