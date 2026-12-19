@@ -30,6 +30,7 @@ A matriz de fecho funcional e regras de negócio é a referência de trabalho pa
 
 - Landing page e navegação pública
 - Directório empresarial e perfis públicos
+- Rede profissional e empresarial integrada: perfis, descoberta, ligações e gestão privada de contactos
 - Marketplace de produtos e serviços
 - Autenticação, dashboard e gestão de empresas/acessos
 - Catálogo e pedidos de serviços MozEmpresas
