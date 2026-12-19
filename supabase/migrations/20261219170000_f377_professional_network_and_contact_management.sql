@@ -31,7 +31,8 @@ create table if not exists public.professional_connections (
   constraint professional_connection_message_length check (message is null or length(message)<=500)
 );
 create unique index if not exists professional_connections_pair_unique
-  on public.professional_connections(least(requester_id,recipient_id),greatest(requester_id,recipient_id));
+  on public.professional_connections(least(requester_id,recipient_id),greatest(requester_id,recipient_id))
+  where status in ('PENDING','ACCEPTED');
 create index if not exists professional_connections_recipient_status_idx
   on public.professional_connections(recipient_id,status,created_at desc);
 create index if not exists professional_connections_requester_status_idx
