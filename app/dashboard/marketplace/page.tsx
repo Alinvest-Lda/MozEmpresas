@@ -87,16 +87,22 @@ export default async function MarketplaceWorkspace({
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const [{ data: owned }, { data: memberships }, { data: buyerCategories }] = await Promise.all([
+  const [
+    { data: owned, error: ownedBusinessesError },
+    { data: memberships, error: membershipsError },
+    { data: buyerCategories, error: buyerCategoriesError },
+  ] = await Promise.all([
     supabase.from("businesses").select("id,name").eq("owner_id", user.id).is("archived_at", null).order("name"),
     supabase.from("business_members").select("business_id,role").eq("user_id", user.id).in("role", ["owner", "admin", "operator"]),
     supabase.from("business_categories").select("id,name,slug").order("name").limit(100),
   ]);
+  const businessAccessError = Boolean(ownedBusinessesError || membershipsError);
 
   const memberIds = [...new Set((memberships ?? []).map((x) => x.business_id))];
-  const { data: memberBusinesses } = memberIds.length
+  const { data: memberBusinesses, error: memberBusinessesError } = memberIds.length
     ? await supabase.from("businesses").select("id,name").in("id", memberIds).is("archived_at", null)
-    : { data: [] as Business[] };
+    : { data: [] as Business[], error: null };
+  const businessDirectoryError = businessAccessError || Boolean(memberBusinessesError);
 
   const businesses: Business[] = [
     ...(owned ?? []),
@@ -327,6 +333,8 @@ export default async function MarketplaceWorkspace({
 
       <div className="dashboard-content">
         {flash && <div className="commerce-flash" role="status">{flash}</div>}
+        {businessDirectoryError ? <div className="notice" role="alert">Não foi possível carregar integralmente as empresas associadas à sua conta. As opções de publicação e gestão podem estar incompletas; actualize a página antes de efectuar alterações.</div> : null}
+        {buyerCategoriesError ? <div className="notice" role="alert">Não foi possível carregar o catálogo de categorias. Pode continuar a consultar ofertas, mas as preferências e publicações podem ter opções incompletas.</div> : null}
 
         <header className="commerce-hero">
           <div>
@@ -381,7 +389,7 @@ export default async function MarketplaceWorkspace({
           <section id="vender" className="commerce-split" style={{marginTop:18}}>
             <div className="commerce-panel">
               <div className="commerce-panel-head"><div><span className="commerce-eyebrow">Vender</span><h2>Apresente o que a sua empresa oferece.</h2><p>Crie uma publicação comercial completa, com informação clara, imagens e documentos de apoio para facilitar a avaliação por potenciais compradores.</p></div></div>
-              {businesses.length ? (
+              {businessDirectoryError ? <div className="commerce-empty"><strong>Gestão de ofertas temporariamente indisponível.</strong><p>Não foi possível confirmar todas as empresas que representa. Actualize a página antes de publicar para evitar associar a oferta à empresa errada.</p></div> : businesses.length ? (
                 <form action={createListing} className="commerce-form-grid" encType="multipart/form-data">
                   <label>Empresa<select name="business_id" required><option value="">Seleccione a empresa</option>{businesses.map((business) => <option value={business.id} key={business.id}>{business.name}</option>)}</select></label>
                   <label>Tipo<select name="type" required><option value="PRODUCT">Produto</option><option value="SERVICE">Serviço</option></select></label>\n                  <label>Categoria<select name="category_id"><option value="">Sem categoria</option>{(buyerCategories ?? []).map((cat) => <option value={cat.id} key={cat.id}>{cat.name}</option>)}</select></label>
