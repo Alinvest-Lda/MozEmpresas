@@ -246,3 +246,8 @@ O portal passa a expor os direitos atribuídos à conta com tipo, âmbito, descr
 ## 19/12/2026 — revogação de convites empresariais
 
 O ciclo de convites de equipa passa a contemplar revogação explícita de convites ainda pendentes. A implementação acrescenta estado de revogação, actor e motivo na auditoria; a aceitação rejeita convites revogados e a gestão permite revogar apenas convites pendentes, mediante justificação. A migration está preparada no repositório, mas depende de aplicação na base de dados de produção. Até essa aplicação, a revogação não fica activa em produção. Não foram executados testes nem deploy.
+
+
+## 3.6. Acompanhamento do comprador no marketplace (2026-12-19)
+
+Foi acrescentado um percurso próprio para o comprador consultar cada pedido comercial, com controlo de acesso por utilizador comprador ou empresa que representa. O detalhe reúne itens solicitados, empresa vendedora, estado da negociação, estados de pagamento/execução registados pela parte vendedora e histórico de eventos. A interface explicita que o MozEmpresas apenas regista actualizações comunicadas pelas partes; negociação, facturação, pagamento, entrega e execução decorrem fora da plataforma. O fluxo não altera o modelo comercial nem introduz processamento financeiro na plataforma. A validação E2E e a confirmação das políticas de acesso continuam reservadas à fase transversal final.
