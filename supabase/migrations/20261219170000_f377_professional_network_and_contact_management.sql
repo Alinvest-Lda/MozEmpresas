@@ -251,3 +251,35 @@ revoke all on function public.notify_professional_connection_accepted_f377() fro
 drop trigger if exists professional_connection_accepted_notification on public.professional_connections;
 create trigger professional_connection_accepted_notification after update on public.professional_connections
 for each row execute function public.notify_professional_connection_accepted_f377();
+
+
+-- A participant may see the limited identity of people with whom a connection request or accepted relation exists,
+-- even when the other person's professional profile is set to private.
+create or replace function public.professional_connection_directory_f377(p_user_ids uuid[])
+returns table(user_id uuid,full_name text,location text,headline text,business_name text)
+language plpgsql security definer set search_path=pg_catalog,public,auth,pg_temp as $$
+declare v_actor uuid:=auth.uid();
+begin
+  if v_actor is null or not exists(select 1 from public.profiles p where p.id=v_actor and p.account_status='ACTIVE') then
+    raise exception 'AUTHENTICATED_ACTIVE_ACCOUNT_REQUIRED' using errcode='42501';
+  end if;
+  if coalesce(cardinality(p_user_ids),0)>100 then
+    raise exception 'TOO_MANY_CONNECTION_IDENTITIES' using errcode='22023';
+  end if;
+  return query
+  select p.id,p.full_name,p.location,pp.headline,
+    case when b.is_public=true and b.archived_at is null then b.name else null end
+  from public.profiles p
+  left join public.professional_profiles pp on pp.user_id=p.id
+  left join public.businesses b on b.id=pp.business_id
+  where p.id=any(coalesce(p_user_ids,'{}'::uuid[]))
+    and p.account_status='ACTIVE'
+    and exists(
+      select 1 from public.professional_connections c
+      where (c.requester_id=v_actor and c.recipient_id=p.id)
+         or (c.recipient_id=v_actor and c.requester_id=p.id)
+    );
+end;
+$$;
+revoke all on function public.professional_connection_directory_f377(uuid[]) from public,anon;
+grant execute on function public.professional_connection_directory_f377(uuid[]) to authenticated;
