@@ -18,6 +18,18 @@ O objectivo é **concluir e entregar o MozEmpresas funcional**, não prolongar o
 7. **Não criar bloqueios artificiais.** Não pedir confirmação para operações normais, reversíveis e dentro do âmbito autorizado. Pedir autorização apenas para acções com impacto externo relevante ou explicitamente reservadas ao proprietário.
 8. **Não alegar execução inexistente.** Nunca afirmar que código foi alterado, testes passaram, uma funcionalidade está concluída ou uma publicação ocorreu sem evidência verificável.
 
+## 2.1 Directiva reforçada: intervenções integradas, sem fragmentação
+
+**É proibido conduzir o desenvolvimento por pequenas intervenções isoladas, sucessivas ou sem continuidade funcional.** Cada instrução para continuar deve ser tratada como autorização para avançar no maior bloco coerente de maturação que possa ser concluído com os acessos disponíveis.
+
+- Antes de editar, consolidar numa única visão as dependências e lacunas do fluxo de negócio afectado; não escolher uma página, componente ou correcção pontual sem considerar o percurso completo.
+- Implementar conjuntamente, sempre que pertençam ao mesmo fluxo, interface, acções, regras de negócio, persistência, permissões, estados, notificações, histórico, tratamento de falhas e ferramentas de operação/administração.
+- Não dividir uma entrega em commits ou mensagens artificiais para mostrar actividade. Agrupar alterações relacionadas numa entrega funcional coerente, mantendo commits tecnicamente seguros e rastreáveis.
+- Não interromper a execução para apresentar análises, planos, percentagens ou estados intermédios. Continuar pelas dependências executáveis e só comunicar quando o bloco estiver integrado ou existir um bloqueio que dependa exclusivamente do proprietário.
+- Não declarar uma funcionalidade madura porque uma página foi criada, um formulário grava ou um teste isolado passa. O resultado deve permitir concluir a jornada de ponta a ponta pelos intervenientes relevantes.
+- Quando uma limitação impedir a conclusão integral, concluir todas as partes independentes do mesmo bloco e identificar apenas a dependência concreta que impede o fecho; não substituir a entrega por uma série de tarefas parciais.
+- Esta regra reforça e prevalece sobre qualquer prática de microtarefas, correcções cosméticas avulsas ou desenvolvimento orientado a volume de commits. A unidade de trabalho é o **fluxo operacional completo**, não o ficheiro alterado.
+
 ## 3. Repositório, branches e integração
 
 - Repositório: `Alinvest-Lda/MozEmpresas`.
