@@ -47,7 +47,7 @@ begin
     elsif v_is_seller then
       if v_order.status not in ('INTERESTED','CONTACTED','NEGOTIATING','AGREED') then raise exception 'INVALID_TRANSITION' using errcode='23514'; end if;
       if v_order.payment_status='PAID' then raise exception 'ORDER_REFUND_REQUIRED_BEFORE_CANCELLATION' using errcode='23514'; end if;
-      if v_order.fulfillment_status<>'NOT_STARTED' then raise exception 'ORDER_FULFILMENT_ALREADY_STARTED' using errcode='23514'; end if;
+      if v_order.fulfillment_status not in ('NOT_STARTED','CANCELLED') then raise exception 'ORDER_FULFILMENT_ALREADY_STARTED' using errcode='23514'; end if;
     else
       raise exception 'ORDER_FORBIDDEN' using errcode='42501';
     end if;

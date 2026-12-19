@@ -185,10 +185,12 @@ export async function updateOrderStatus(formData: FormData) {
   });
   if (error) {
     const code = error.message ?? "";
-    redirect(code.includes("INVALID_TRANSITION") || code.includes("ORDER_ALREADY_CHANGED") || code.includes("ORDER_REFUND_REQUIRED_BEFORE_CANCELLATION") || code.includes("ORDER_FULFILMENT_ALREADY_STARTED")
-      ? "/dashboard/marketplace?status=invalid-transition"
-      : code.includes("ORDER_FORBIDDEN") ? "/dashboard/marketplace?status=forbidden"
-      : "/dashboard/marketplace?status=error");
+    redirect(code.includes("ORDER_REFUND_REQUIRED_BEFORE_CANCELLATION") || code.includes("ORDER_FULFILMENT_ALREADY_STARTED")
+      ? "/dashboard/marketplace?status=invalid-cancellation"
+      : code.includes("INVALID_TRANSITION") || code.includes("ORDER_ALREADY_CHANGED")
+        ? "/dashboard/marketplace?status=invalid-transition"
+        : code.includes("ORDER_FORBIDDEN") ? "/dashboard/marketplace?status=forbidden"
+        : "/dashboard/marketplace?status=error");
   }
   if (!result) redirect("/dashboard/marketplace?status=error");
   revalidatePath("/dashboard/marketplace");
@@ -258,7 +260,7 @@ export async function updateOrderProgress(formData: FormData) {
     p_fulfillment_status: fulfillmentStatus,
     p_payment_reference: paymentReference,
   });
-  if (error) redirect(error.message.includes("INVALID_COMMERCE_PAYMENT_TRANSITION") || error.message.includes("INVALID_COMMERCE_FULFILLMENT_TRANSITION") || error.message.includes("COMMERCE_ORDER_PROGRESS_REQUIRES_AGREEMENT") || error.message.includes("ORDER_REFUND_REQUIRED_BEFORE_CANCELLATION") ? "/dashboard/marketplace?status=invalid-progress" : "/dashboard/marketplace?status=error");
+  if (error) redirect(error.message.includes("INVALID_COMMERCE_PAYMENT_TRANSITION") || error.message.includes("INVALID_COMMERCE_FULFILLMENT_TRANSITION") || error.message.includes("COMMERCE_ORDER_PROGRESS_REQUIRES_AGREEMENT") || error.message.includes("ORDER_REFUND_REQUIRED_BEFORE_CANCELLATION") || error.message.includes("COMMERCE_ORDER_CANCELLED_PROGRESS_LOCKED") ? "/dashboard/marketplace?status=invalid-progress" : "/dashboard/marketplace?status=error");
   revalidatePath("/dashboard/marketplace");
   redirect("/dashboard/marketplace?status=updated");
 }
