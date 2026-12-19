@@ -42,6 +42,7 @@ export function DashboardSidebarNav({ platformAccess, unreadNotifications = 0 }:
       ["/dashboard/admin/monetizacao", "Monetização"],
       ["/dashboard/admin/configuracoes/mpesa", "Configuração M-Pesa"],
       ["/dashboard/admin/parceiros", "Acessos de parceiros"],
+      ["/dashboard/contactos", "Contactos empresariais"],
       ["/dashboard/notificacoes", "Notificações"],
       ["/dashboard/conta", "Conta e segurança"],
     ];
