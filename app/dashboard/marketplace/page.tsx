@@ -51,7 +51,7 @@ const statusClass = (status: string) => {
 export default async function MarketplaceWorkspace({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; publish?: string; request?: string; status?: string; ofertasPagina?: string }>;
+  searchParams: Promise<{ tab?: string; publish?: string; request?: string; status?: string; ofertasPagina?: string; comprasPagina?: string }>;
 }) {
   const params = await searchParams;
   const activeTab = ["comprar", "vender", "negociacoes"].includes(params.tab || "") ? params.tab! : "comprar";
@@ -104,14 +104,28 @@ export default async function MarketplaceWorkspace({
   ];
   const businessIds = businesses.map((b) => b.id);
   const buyerBusinessIds = businesses.map((b) => b.id);
-  const buyerOrderQuery = supabase
-    .from("commerce_orders")
-    .select("id,status,notes,created_at,buyer_user_id,payment_status,fulfillment_status,buyer_business_id");
-  const { data: buyerOrders } = await (buyerBusinessIds.length
-    ? buyerOrderQuery.or(`buyer_user_id.eq.${user.id},buyer_business_id.in.(${buyerBusinessIds.join(",")})`)
-    : buyerOrderQuery.eq("buyer_user_id", user.id))
-    .order("created_at", { ascending: false })
-    .limit(20);
+  const buyerOrderPageSize = 10;
+  const requestedBuyerPage = Math.max(1, Math.min(10000, Number.parseInt(params.comprasPagina ?? "1", 10) || 1));
+  const buyerOrderQuery = () => {
+    const base = supabase
+      .from("commerce_orders")
+      .select("id,status,notes,created_at,buyer_user_id,payment_status,fulfillment_status,buyer_business_id", { count: "exact" });
+    return (buyerBusinessIds.length
+      ? base.or(`buyer_user_id.eq.${user.id},buyer_business_id.in.(${buyerBusinessIds.join(",")})`)
+      : base.eq("buyer_user_id", user.id))
+      .order("created_at", { ascending: false });
+  };
+  let buyerPage = requestedBuyerPage;
+  let buyerOrdersResult = await buyerOrderQuery().range((buyerPage - 1) * buyerOrderPageSize, buyerPage * buyerOrderPageSize - 1);
+  const buyerOrdersCount = buyerOrdersResult.count ?? 0;
+  const buyerPageCount = Math.max(1, Math.ceil(buyerOrdersCount / buyerOrderPageSize));
+  if (buyerPage > buyerPageCount) {
+    buyerPage = buyerPageCount;
+    buyerOrdersResult = await buyerOrderQuery().range((buyerPage - 1) * buyerOrderPageSize, buyerPage * buyerOrderPageSize - 1);
+  }
+  const buyerOrders = buyerOrdersResult.data;
+  const buyerOrdersError = buyerOrdersResult.error;
+  const buyerOrdersPageHref = (page: number) => "/dashboard/marketplace?tab=comprar&comprasPagina=" + page;
   const { data: buyerInterests } = buyerBusinessIds.length ? await supabase.from("business_buyer_interests").select("id,business_id,category_id,location,listing_type").in("business_id", buyerBusinessIds).order("created_at", { ascending: false }).limit(40) : { data: [] };
 
   const listingPageSize = 10;
@@ -351,7 +365,8 @@ export default async function MarketplaceWorkspace({
                 {interests.length > 0 && <div className="buyer-interest-list">{interests.map((interest) => <div className="buyer-interest-item" key={interest.id}><span>{interest.category_id ? categoryNames.get(interest.category_id) : "Qualquer categoria"}{interest.listing_type ? " · " + (interest.listing_type === "PRODUCT" ? "Produto" : "Serviço") : ""}{interest.location ? " · " + interest.location : ""}</span><form action={removeBuyerInterest}><input type="hidden" name="id" value={interest.id}/><button className="text-link" type="submit">Remover</button></form></div>)}</div>}
               </section>
 
-              {orders.length ? <div className="commerce-list">{orders.slice(0, 5).map((order) => <div className="commerce-list-row" key={order.id}><div className="commerce-list-main"><strong>Solicitação #{order.id.slice(0, 8)}</strong><span>{new Date(order.created_at).toLocaleDateString("pt-MZ")}</span></div><span className={"commerce-status " + statusClass(order.status)}>{statusLabels[order.status] || order.status}</span>{order.buyer_user_id === user.id && ["INTERESTED","CONTACTED","NEGOTIATING"].includes(order.status) && <form action={cancelOrder}><input type="hidden" name="order_id" value={order.id}/><button className="btn" type="submit">Encerrar</button></form>}</div>)}</div> : <div className="commerce-empty"><strong>Nenhum interesse iniciado.</strong><p>Abra uma oferta e manifeste o seu interesse para começar uma relação comercial.</p><Link href="/marketplace" className="btn primary">Encontrar ofertas</Link></div>}
+              {buyerOrdersError ? <p className="commerce-note" role="alert">Não foi possível carregar o histórico de interesses de compra. Os registos não foram apresentados como vazios.</p> : orders.length ? <div className="commerce-list">{orders.map((order) => <div className="commerce-list-row" key={order.id}><div className="commerce-list-main"><strong>Solicitação #{order.id.slice(0, 8)}</strong><span>{new Date(order.created_at).toLocaleDateString("pt-MZ")}</span></div><span className={"commerce-status " + statusClass(order.status)}>{statusLabels[order.status] || order.status}</span>{order.buyer_user_id === user.id && ["INTERESTED","CONTACTED","NEGOTIATING"].includes(order.status) && <form action={cancelOrder}><input type="hidden" name="order_id" value={order.id}/><button className="btn" type="submit">Encerrar</button></form>}</div>)}</div> : <div className="commerce-empty"><strong>Nenhum interesse iniciado.</strong><p>Abra uma oferta e manifeste o seu interesse para começar uma relação comercial.</p><Link href="/marketplace" className="btn primary">Encontrar ofertas</Link></div>}
+              {!buyerOrdersError && buyerOrdersCount > buyerOrderPageSize ? <nav className="commerce-note" aria-label="Paginação dos interesses de compra"><span>Página {buyerPage} de {buyerPageCount} · {buyerOrdersCount.toLocaleString("pt-MZ")} interesses</span>{buyerPage > 1 ? <Link className="commerce-link" href={buyerOrdersPageHref(buyerPage - 1)}>Anterior</Link> : null}{buyerPage < buyerPageCount ? <Link className="commerce-link" href={buyerOrdersPageHref(buyerPage + 1)}>Seguinte</Link> : null}</nav> : null}
             </div>
           </section>
         )}
