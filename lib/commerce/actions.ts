@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireNormalAccount } from "@/lib/auth/access";
 import { canManageBusiness } from "@/lib/businesses/permissions";
-import { canTransitionCommerceOrder, commerceOrderTransitions } from "@/lib/commerce/state-machine";
+import { canTransitionCommerceOrder, canTransitionCommercePayment, canTransitionCommerceFulfillment, commerceOrderTransitions } from "@/lib/commerce/state-machine";
 import { MARKETPLACE_ATTACHMENT_TYPES, validateAttachmentContentSelection, validateAttachmentSelection } from "@/lib/publications/attachment-validation";
 
 function text(value: FormDataEntryValue | null) {
@@ -226,7 +226,8 @@ export async function updateOrderProgress(formData: FormData) {
   const paymentReference = text(formData.get("payment_reference")) || null;
   const allowedPayments = ["NOT_REQUIRED","PENDING","PROOF_SUBMITTED","PAID","FAILED","REFUNDED"];
   const allowedFulfillment = ["NOT_STARTED","IN_PROGRESS","DELIVERED","COMPLETED","CANCELLED"];
-  if (!orderId || !allowedPayments.includes(paymentStatus) || !allowedFulfillment.includes(fulfillmentStatus)) redirect("/dashboard/marketplace?status=error");
+  if (!orderId || !allowedPayments.includes(paymentStatus) || !allowedFulfillment.includes(fulfillmentStatus)
+    || (paymentReference && paymentReference.length > 200)) redirect("/dashboard/marketplace?status=error");
 
   const { data: items } = await supabase.from("commerce_order_items").select("seller_business_id").eq("order_id", orderId);
   const sellerIds = [...new Set((items ?? []).map(item => item.seller_business_id).filter(Boolean))];
@@ -234,9 +235,22 @@ export async function updateOrderProgress(formData: FormData) {
   for (const businessId of sellerIds) if (await canManageBusiness(supabase, userId, businessId)) { authorized = true; break; }
   if (!authorized) redirect("/dashboard/marketplace?status=forbidden");
 
-  const { data: current } = await supabase.from("commerce_orders").select("status,payment_status,fulfillment_status").eq("id", orderId).maybeSingle();
-  if (!current) redirect("/dashboard/marketplace?status=error");
-  if (paymentStatus === "PAID" && current.status !== "AGREED" && current.status !== "COMPLETED") redirect("/dashboard/marketplace?status=invalid-transition");
+  const { data: current, error: currentError } = await supabase.from("commerce_orders")
+    .select("status,payment_status,fulfillment_status,payment_reference").eq("id", orderId).maybeSingle();
+  if (currentError || !current) redirect("/dashboard/marketplace?status=error");
+  const currentPayment = current.payment_status || "NOT_REQUIRED";
+  const currentFulfillment = current.fulfillment_status || "NOT_STARTED";
+  if (!canTransitionCommercePayment(currentPayment, paymentStatus)
+    || !canTransitionCommerceFulfillment(currentFulfillment, fulfillmentStatus)) {
+    redirect("/dashboard/marketplace?status=invalid-progress");
+  }
+  if (current.status === "CANCELLED") {
+    if (currentPayment !== "PAID" || paymentStatus !== "REFUNDED" || fulfillmentStatus !== currentFulfillment) {
+      redirect("/dashboard/marketplace?status=invalid-progress");
+    }
+  } else if (current.status !== "AGREED" && current.status !== "COMPLETED") {
+    redirect("/dashboard/marketplace?status=progress-after-agreement");
+  }
 
   const { error } = await supabase.rpc("update_commerce_order_progress", {
     p_order_id: orderId,
@@ -244,7 +258,7 @@ export async function updateOrderProgress(formData: FormData) {
     p_fulfillment_status: fulfillmentStatus,
     p_payment_reference: paymentReference,
   });
-  if (error) redirect("/dashboard/marketplace?status=error");
+  if (error) redirect(error.message.includes("INVALID_COMMERCE_PAYMENT_TRANSITION") || error.message.includes("INVALID_COMMERCE_FULFILLMENT_TRANSITION") || error.message.includes("COMMERCE_ORDER_PROGRESS_REQUIRES_AGREEMENT") || error.message.includes("ORDER_REFUND_REQUIRED_BEFORE_CANCELLATION") ? "/dashboard/marketplace?status=invalid-progress" : "/dashboard/marketplace?status=error");
   revalidatePath("/dashboard/marketplace");
   redirect("/dashboard/marketplace?status=updated");
 }

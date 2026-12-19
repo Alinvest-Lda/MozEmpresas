@@ -25,3 +25,36 @@ export const listingTransitions: Record<string, readonly string[]> = {
 export function canTransitionListing(from: string, to: string): boolean {
   return listingTransitions[from]?.includes(to) ?? false;
 }
+
+export const commercePaymentTransitions: Record<string, readonly string[]> = {
+  NOT_REQUIRED: ["PENDING", "PAID"],
+  PENDING: ["PROOF_SUBMITTED", "PAID", "FAILED", "NOT_REQUIRED"],
+  PROOF_SUBMITTED: ["PENDING", "PAID", "FAILED"],
+  FAILED: ["PENDING", "NOT_REQUIRED"],
+  PAID: ["REFUNDED"],
+  REFUNDED: [],
+};
+
+export const commerceFulfillmentTransitions: Record<string, readonly string[]> = {
+  NOT_STARTED: ["IN_PROGRESS", "CANCELLED"],
+  IN_PROGRESS: ["DELIVERED", "COMPLETED", "CANCELLED"],
+  DELIVERED: ["COMPLETED"],
+  COMPLETED: [],
+  CANCELLED: [],
+};
+
+export function canTransitionCommercePayment(from: string, to: string): boolean {
+  return from === to || (commercePaymentTransitions[from]?.includes(to) ?? false);
+}
+
+export function canTransitionCommerceFulfillment(from: string, to: string): boolean {
+  return from === to || (commerceFulfillmentTransitions[from]?.includes(to) ?? false);
+}
+
+export function getCommercePaymentTransitions(status: string): string[] {
+  return [status, ...(commercePaymentTransitions[status] ?? [])];
+}
+
+export function getCommerceFulfillmentTransitions(status: string): string[] {
+  return [status, ...(commerceFulfillmentTransitions[status] ?? [])];
+}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { cancelOrder, createListing, updateOrderStatus, updateOrderProgress, saveBuyerInterest, removeBuyerInterest } from "@/lib/commerce/actions";
 import { createSignedStorageUrlMap } from "@/lib/storage/signed-attachments";
+import { getCommercePaymentTransitions, getCommerceFulfillmentTransitions } from "@/lib/commerce/state-machine";
 
 type Business = { id: string; name: string };
 type Listing = {
@@ -19,7 +20,7 @@ type Listing = {
   image_url?: string | null;
   status?: string | null;
 };
-type Order = { id: string; status: string; notes: string | null; created_at: string; buyer_user_id?: string; buyer_business_id?: string | null; payment_status?: string | null; fulfillment_status?: string | null };
+type Order = { id: string; status: string; notes: string | null; created_at: string; buyer_user_id?: string; buyer_business_id?: string | null; payment_status?: string | null; fulfillment_status?: string | null; payment_reference?: string | null };
 type OrderEvent = { id: string; order_id: string; from_status: string | null; to_status: string; note: string | null; created_at: string };
 type OrderItem = {
   id: string;
@@ -79,7 +80,11 @@ export default async function MarketplaceWorkspace({
                     ? "Não tem permissão para alterar esta negociação ou oferta."
                     : params.status === "invalid-transition"
                       ? "Esta mudança de estado não é permitida a partir da fase actual."
-                      : params.status === "error"
+                      : params.status === "invalid-progress"
+                        ? "A actualização de pagamento ou execução não respeita a sequência permitida. Reveja o estado actual antes de tentar novamente."
+                        : params.status === "progress-after-agreement"
+                          ? "O acompanhamento de pagamento e execução só fica disponível depois de a negociação ser acordada."
+                          : params.status === "error"
                         ? "Não foi possível concluir a operação. Verifique o estado actual e tente novamente."
                         : "";
 
@@ -429,7 +434,23 @@ export default async function MarketplaceWorkspace({
                 {order.status === "CONTACTED" && <><select name="status" defaultValue="NEGOTIATING"><option value="NEGOTIATING">Em negociação</option><option value="CANCELLED">Encerrar</option></select><button className="btn" type="submit">Actualizar</button></>}
                 {order.status === "NEGOTIATING" && <><select name="status" defaultValue="AGREED"><option value="AGREED">Acordado</option><option value="CANCELLED">Encerrar</option></select><button className="btn" type="submit">Actualizar</button></>}
                 {order.status === "AGREED" && <><select name="status" defaultValue="COMPLETED"><option value="COMPLETED">Concluído</option><option value="CANCELLED">Encerrar</option></select><button className="btn" type="submit">Actualizar</button></>}
-              </form><div className="commerce-progress"><small>Pagamento: <strong>{order.payment_status || "NOT_REQUIRED"}</strong> · Execução: <strong>{order.fulfillment_status || "NOT_STARTED"}</strong></small><form action={updateOrderProgress} style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:7}}><input type="hidden" name="order_id" value={order.id}/><select name="payment_status" defaultValue={order.payment_status || "NOT_REQUIRED"}><option value="NOT_REQUIRED">Sem pagamento na plataforma</option><option value="PENDING">Pagamento pendente</option><option value="PROOF_SUBMITTED">Comprovativo recebido</option><option value="PAID">Pago</option><option value="FAILED">Falhou</option><option value="REFUNDED">Reembolsado</option></select><select name="fulfillment_status" defaultValue={order.fulfillment_status || "NOT_STARTED"}><option value="NOT_STARTED">Não iniciado</option><option value="IN_PROGRESS">Em execução</option><option value="DELIVERED">Entregue</option><option value="COMPLETED">Concluído</option><option value="CANCELLED">Cancelado</option></select><input name="payment_reference" placeholder="Referência (opcional)" /><button className="btn" type="submit">Guardar progresso</button></form></div>{orderEventsError ? <p className="commerce-note" role="alert">O histórico desta negociação não pôde ser carregado. Os eventos não serão apresentados como inexistentes.</p> : <div className="commerce-timeline">{(eventsByOrder.get(order.id) ?? []).slice(0, 4).map((event) => <div key={event.id}><span>{statusLabels[event.to_status] || event.to_status}</span><small>{new Date(event.created_at).toLocaleDateString("pt-MZ")} · {event.note || "Estado actualizado."}</small></div>)}</div>}
+              </form><div className="commerce-progress"><small>Pagamento: <strong>{order.payment_status || "NOT_REQUIRED"}</strong> · Execução: <strong>{order.fulfillment_status || "NOT_STARTED"}</strong></small>{(() => {
+                const paymentStatus = order.payment_status || "NOT_REQUIRED";
+                const fulfillmentStatus = order.fulfillment_status || "NOT_STARTED";
+                const canManageProgress = ["AGREED", "COMPLETED"].includes(order.status);
+                const canRefundCancelled = order.status === "CANCELLED" && paymentStatus === "PAID";
+                const paymentOptions = getCommercePaymentTransitions(paymentStatus);
+                const fulfillmentOptions = getCommerceFulfillmentTransitions(fulfillmentStatus);
+                const paymentLabels: Record<string,string> = { NOT_REQUIRED:"Sem pagamento na plataforma", PENDING:"Pagamento pendente", PROOF_SUBMITTED:"Comprovativo recebido", PAID:"Pago", FAILED:"Falhou", REFUNDED:"Reembolsado" };
+                const fulfillmentLabels: Record<string,string> = { NOT_STARTED:"Não iniciado", IN_PROGRESS:"Em execução", DELIVERED:"Entregue", COMPLETED:"Concluído", CANCELLED:"Cancelado" };
+                return canManageProgress || canRefundCancelled ? <form action={updateOrderProgress} style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:7}}>
+                  <input type="hidden" name="order_id" value={order.id}/>
+                  <select name="payment_status" defaultValue={paymentStatus}>{paymentOptions.map(value=><option key={value} value={value}>{paymentLabels[value]||value}</option>)}</select>
+                  {canManageProgress ? <select name="fulfillment_status" defaultValue={fulfillmentStatus}>{fulfillmentOptions.map(value=><option key={value} value={value}>{fulfillmentLabels[value]||value}</option>)}</select> : <input type="hidden" name="fulfillment_status" value={fulfillmentStatus}/>}
+                  <input name="payment_reference" maxLength={200} defaultValue={order.payment_reference||""} placeholder="Referência (opcional)" />
+                  <button className="btn" type="submit">Guardar progresso</button>
+                </form> : <p className="commerce-note">{order.status === "CANCELLED" ? "Negociação encerrada; apenas uma eventual restituição de pagamento ainda pode ser registada." : "O acompanhamento de pagamento e execução fica disponível depois de a negociação ser acordada."}</p>;
+              })()}</div>{orderEventsError ? <p className="commerce-note" role="alert">O histórico desta negociação não pôde ser carregado. Os eventos não serão apresentados como inexistentes.</p> : <div className="commerce-timeline">{(eventsByOrder.get(order.id) ?? []).slice(0, 4).map((event) => <div key={event.id}><span>{statusLabels[event.to_status] || event.to_status}</span><small>{new Date(event.created_at).toLocaleDateString("pt-MZ")} · {event.note || "Estado actualizado."}</small></div>)}</div>}
             </div>;
           })}</div> : <div className="commerce-empty"><strong>Nenhuma negociação pendente.</strong><p>Os novos interesses aparecerão aqui automaticamente quando alguém demonstrar interesse numa das suas ofertas.</p></div>}
         </section>}
