@@ -17,7 +17,7 @@ const statuses = [
   ["CANCELLED", "Cancelado"],
 ] as const;
 
-type SearchParams = Promise<{ result?: string; action?: string; alerta?: string }>;
+type SearchParams = Promise<{ result?: string; action?: string; alerta?: string; estado?: string; pagina?: string }>;
 type PlatformStaffRow = { user_id: string; full_name: string; role: string; active: boolean };
 
 export default async function AdminPage({ searchParams }: { searchParams?: SearchParams }) {
@@ -25,6 +25,9 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
   const result = params?.result === "success" || params?.result === "error" ? params.result : "";
   const action = ["business", "listing", "service"].includes(params?.action ?? "") ? params?.action ?? "" : "";
   const staleOnly = params?.alerta === "sem-actualizacao";
+  const selectedStatus = statuses.some(([value]) => value === params?.estado) ? params?.estado ?? "ALL" : "ALL";
+  const requestPage = Math.max(1, Math.min(10000, Number.parseInt(params?.pagina ?? "1", 10) || 1));
+  const requestPageSize = 15;
   const { supabase, authorized } = await getSuperAdminContext();
   if (!authorized) return null;
   const adminRead = createSuperAdminReadClient(authorized);
@@ -32,8 +35,9 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
   const now = new Date();
   const nowIso = now.toISOString();
   const staleCutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-  let serviceRequestsQuery = supabase.from("service_requests").select("id,status,requested_price,currency,notes,created_at,updated_at,requester_user_id,requester_business_id,assigned_to,assigned_at,platform_services(name),businesses:requester_business_id(name)").order("created_at", { ascending: false }).limit(30);
+  let serviceRequestsQuery = supabase.from("service_requests").select("id,status,requested_price,currency,notes,created_at,updated_at,requester_user_id,requester_business_id,assigned_to,assigned_at,platform_services(name),businesses:requester_business_id(name)", { count: "exact" }).order("created_at", { ascending: false });
   if (staleOnly) serviceRequestsQuery = serviceRequestsQuery.in("status", ["REQUESTED", "UNDER_REVIEW", "QUOTED", "ACCEPTED", "IN_PROGRESS"]).lt("updated_at", staleCutoff);
+  if (selectedStatus !== "ALL") serviceRequestsQuery = serviceRequestsQuery.eq("status", selectedStatus);
   const [
     requestsResult,
     newRequestsResult,
@@ -48,7 +52,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
     expiredPartnerCampaignsResult,
     staleServiceRequestsResult,
   ] = await Promise.all([
-    serviceRequestsQuery,
+    serviceRequestsQuery.range((requestPage - 1) * requestPageSize, requestPage * requestPageSize - 1),
     supabase.from("service_requests").select("id", { count: "exact", head: true }).eq("status", "REQUESTED"),
     supabase.from("service_requests").select("id", { count: "exact", head: true }).eq("status", "UNDER_REVIEW"),
     supabase.from("service_requests").select("id", { count: "exact", head: true }).eq("status", "ACCEPTED"),
@@ -85,6 +89,12 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
     (requestPriority.get(b.status as typeof statuses[number][0]) ?? 99) ||
     new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
   );
+  const requestTotal = requestsResult.count ?? 0;
+  const requestPageCount = Math.max(1, Math.ceil(requestTotal / requestPageSize));
+  const requestFilterParams = new URLSearchParams();
+  if (staleOnly) requestFilterParams.set("alerta", "sem-actualizacao");
+  if (selectedStatus !== "ALL") requestFilterParams.set("estado", selectedStatus);
+  const requestPageHref = (page: number) => `/dashboard/admin?${[requestFilterParams.toString(), `pagina=${page}`].filter(Boolean).join("&")}#pedidos-servico`;
   const serviceRequestIds = (requests ?? []).map((request) => request.id);
   const { data: serviceAdminEvents, error: serviceAdminEventsError } = serviceRequestIds.length
     ? await supabase.from("service_request_admin_events").select("id,service_request_id,event_type,old_status,new_status,old_requested_price,new_requested_price,old_assigned_to,new_assigned_to,action_reason,created_at").in("service_request_id", serviceRequestIds).order("created_at", { ascending: false })
@@ -154,9 +164,20 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
       {staleOnly ? <p className="notice admin-filter-notice">Filtro activo: pedidos não concluídos nem cancelados, sem actualização há mais de 7 dias. <a href="/dashboard/admin#pedidos-servico">Ver todos os pedidos</a></p> : null}
       <div className="dashboard-section-head">
         <div><span className="dashboard-kicker">Operação prioritária</span><h2>Pedidos de serviços MozEmpresas</h2><p>Acompanhe os pedidos recebidos e actualize o estado operacional.</p></div>
-        <span className="directory-results-summary"><strong>{requests?.length ?? 0}</strong><span>pedidos recentes</span></span>
+        <span className="directory-results-summary"><strong>{adminDataError ? "—" : requestTotal.toLocaleString("pt-MZ")}</strong><span>pedidos encontrados</span></span>
       </div>
 
+      <form method="get" className="admin-request-form" aria-label="Filtrar pedidos de serviço">
+        {staleOnly ? <input type="hidden" name="alerta" value="sem-actualizacao" /> : null}
+        <Field label="Estado do pedido" htmlFor="admin-service-status-filter">
+          <Select id="admin-service-status-filter" name="estado" defaultValue={selectedStatus}>
+            <option value="ALL">Todos os estados</option>
+            {statuses.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+          </Select>
+        </Field>
+        <Button variant="secondary" type="submit">Filtrar pedidos</Button>
+        <a className="btn" href={staleOnly ? "/dashboard/admin?alerta=sem-actualizacao#pedidos-servico" : "/dashboard/admin#pedidos-servico"}>Limpar filtro</a>
+      </form>
       <div className="admin-request-list">
         {requestsResult.error ? <div className="admin-request-empty" role="alert"><strong>Não foi possível carregar os pedidos.</strong><span>O painel não apresenta um estado vazio quando a consulta falha.</span></div> : prioritizedRequests.length ? prioritizedRequests.map((request) => {
           const service = Array.isArray(request.platform_services) ? request.platform_services[0] : request.platform_services;
@@ -205,6 +226,11 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
           </article>;
         }) : <div className="admin-request-empty"><strong>Nenhum pedido de serviço recebido.</strong><span>Quando uma empresa solicitar um add-on, o pedido aparecerá aqui.</span></div>}
       </div>
+      {requestTotal > requestPageSize ? <nav className="admin-request-form" aria-label="Paginação de pedidos de serviço">
+        <span className="muted">Página {requestPage} de {requestPageCount} · {requestTotal.toLocaleString("pt-MZ")} pedidos</span>
+        {requestPage > 1 ? <a className="btn" href={requestPageHref(requestPage - 1)}>Anterior</a> : null}
+        {requestPage < requestPageCount ? <a className="btn primary" href={requestPageHref(requestPage + 1)}>Seguinte</a> : null}
+      </nav> : null}
     </section>
 
   </div></main>;
