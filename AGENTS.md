@@ -24,9 +24,9 @@ O objectivo é **concluir e entregar o MozEmpresas funcional**, não prolongar o
 - Branch de trabalho preferencial: `main`, conforme a orientação do proprietário.
 - Inspeccionar sempre o HEAD actual antes de editar; não assumir que SHAs, estados de CI, PRs ou resultados de sessões anteriores continuam actuais.
 - Fazer alterações directamente em `main quando as permissões e a segurança da alteração o permitirem. Se for necessário isolamento, criar uma branch curta a partir do HEAD actual de `main`, implementar um bloco coerente e integrar por PR após validação.
-- Nunca forçar a actualização de `main), descartar commits ou integrar branches divergentes sem análise do diff, conflitos e impacto.
+- Nunca forçar a actualização de `main`, descartar commits ou integrar branches divergentes sem análise do diff, conflitos e impacto.
 - Não publicar/deployar em produção nem aplicar migrações à base de dados de produção sem autorização explícita.
-- Não considerar uma PR aberta, um commit criado ou um plano escrito como trabalho integrado. Distinguir claramente código local/branch, código integrado em `main) e código efectivamente publicado.
+- Não considerar uma PR aberta, um commit criado ou um plano escrito como trabalho integrado. Distinguir claramente código local/branch, código integrado em `main` e código efectivamente publicado.
 
 ## 4. Critérios de qualidade e fecho
 
@@ -60,7 +60,16 @@ Não privilegiar cosmética, relatórios ou tarefas de baixa relevância enquant
 - Quando solicitado, apresentar percentagem global de fecho e percentagens por área, mas só actualizar a percentagem perante evidência de avanço real. Explicar brevemente a base da estimativa; não fabricar precisão.
 - Evitar pedir ao proprietário que repita decisões ou contexto que já estejam documentados neste repositório.
 
-## 7. Restrições e decisões do produto
+## 7. Regra de comunicação: sem reports intermédios
+
+- **Não enviar reports intermédios, actualizações de progresso, resumos de CI ou mensagens de estado enquanto a tarefa estiver em execução.** O proprietário prefere receber a tarefa concluída, não acompanhar cada etapa.
+- Continuar a trabalhar autonomamente através das etapas necessárias, incluindo inspecção, implementação, validação, correcção de falhas e integração, sem interromper para narrar o processo.
+- **Quando existir um bloqueio real que exija uma decisão, autorização, credencial, acesso ou intervenção exclusiva do proprietário, enviar apenas uma solicitação objectiva de resolução**, indicando exactamente o que é necessário e porquê. Não acrescentar relatório de progresso nem uma lista de actividades.
+- Se o bloqueio puder ser resolvido tecnicamente com os acessos e permissões disponíveis, resolvê-lo sem solicitar intervenção ao proprietário.
+- Se não houver bloqueio que exija intervenção do proprietário, a próxima resposta deve apresentar a tarefa concluída e a evidência essencial da entrega. Não substituir a conclusão por promessas, planos ou mensagens de “a continuar”.
+- Esta regra aplica-se também a CI, PRs, integração, validações e tarefas em blocos. Um processo pendente não justifica reports intermédios; continuar com trabalho independente útil e aguardar a conclusão dos passos necessários.
+
+## 8. Restrições e decisões do produto
 
 - Respeitar as decisões funcionais e comerciais já aprovadas e registadas no código, documentação, issues e histórico integrado.
 - Não voltar a introduzir funcionalidades rejeitadas nem reabrir decisões sem uma razão técnica ou de negócio concreta.
@@ -68,7 +77,7 @@ Não privilegiar cosmética, relatórios ou tarefas de baixa relevância enquant
 - A validação final de fluxos que dependam de serviços externos só pode ser declarada após evidência no ambiente apropriado; não usar isso como pretexto para adiar o fecho das partes independentes.
 - Manter português de Moçambique e a ortografia adoptada pelo projecto, incluindo formas como “actualização”, “actuação” e “projecto”.
 
-## 8. Protocolo obrigatório no início de cada sessão
+## 9. Protocolo obrigatório no início de cada sessão
 
 Antes de executar:
 1. Ler este ficheiro e as instruções específicas do repositório.
@@ -78,7 +87,7 @@ Antes de executar:
 5. Validar com os meios disponíveis e integrar de acordo com as regras acima.
 6. Comunicar o resultado real, sem transformar a resposta num relatório de actividades.
 
-## 9. Regra de prioridade
+## 10. Regra de prioridade
 
 Em caso de conflito entre uma abordagem genérica de agente de programação e esta directiva, **esta directiva prevalece para o trabalho no MozEmpresas**, respeitando sempre a segurança, as permissões efectivas e as instruções explícitas mais recentes do proprietário.
 
