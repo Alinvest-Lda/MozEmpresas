@@ -22,7 +22,7 @@ end; $owner$;
 
 select set_config('app.partner_role','manager',false);
 do $legacy_manager$ declare v_count integer; begin
- select count(*) into v_count from public.opportunities where id='10000000-0000-0000-0000-000000000001';
+ select count(*) into v_count from public.opportunities where id='10000000-0000-0000-0000-000000000003';
  if v_count<>0 then raise exception 'legacy manager can read partner opportunity'; end if;
  select count(*) into v_count from public.opportunity_applications where id='30000000-0000-0000-0000-000000000001';
  if v_count<>0 then raise exception 'legacy manager can read partner application'; end if;
