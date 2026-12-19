@@ -1,5 +1,5 @@
 insert into public.opportunities(id,partner_account_id,owner_id,status)
-values ('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001','DRAFT');
+values ('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','60000000-0000-0000-0000-000000000001','DRAFT');
 insert into public.opportunity_applications(id,opportunity_id,applicant_user_id,status)
 values ('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','50000000-0000-0000-0000-000000000001','SUBMITTED');
 
@@ -17,7 +17,7 @@ do $owner$ declare v_count integer; begin
  get diagnostics v_count = row_count;
  if v_count<>0 then raise exception 'owner bypassed application state machine through direct table UPDATE'; end if;
  insert into public.opportunities(id,partner_account_id,owner_id,status)
- values ('10000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001','DRAFT');
+ values ('10000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000001','60000000-0000-0000-0000-000000000001','DRAFT');
 end; $owner$;
 
 select set_config('app.partner_role','manager',false);
@@ -31,7 +31,7 @@ do $legacy_manager$ declare v_count integer; begin
  if v_count<>0 then raise exception 'legacy manager can update partner opportunity'; end if;
  begin
   insert into public.opportunities(id,partner_account_id,owner_id,status)
-  values ('10000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001','DRAFT');
+  values ('10000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000001','60000000-0000-0000-0000-000000000001','DRAFT');
   raise exception 'legacy manager unexpectedly inserted partner opportunity';
  exception when insufficient_privilege then null;
  end;
