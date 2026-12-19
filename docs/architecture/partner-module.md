@@ -151,7 +151,7 @@ partner_account
  ├── publicidade
  ├── serviços
  ├── inteligência
- └── gestores
+ └── responsável único
 ```
 
 Não implementar papéis operacionais adicionais nem convites de gestores enquanto vigorar a regra de utilizador único. O papel `manager` pode existir em registos históricos, mas não deve autorizar novas operações de oportunidades.
@@ -234,7 +234,6 @@ ACTIVIDADE
 CONTA
   • Perfil da entidade
   • Acesso
-  • Acesso
 ```
 
 Os nomes podem ser refinados durante a implementação se a informação real do backend exigir outra nomenclatura, mas a separação conceptual fica fechada.
@@ -262,7 +261,7 @@ Uma empresa pode aparecer como contexto de uma oportunidade ou de um dado de mer
 
 O projecto Supabase activo `zikjvjzbbfzrelbkaaci` contém `public.partner_accounts`, `public.partner_account_members` e `private.partner_access_grants`. As duas tabelas públicas têm RLS activado; `partner_accounts` contém identidade/contactos/estado da entidade e `partner_account_members` liga utilizadores à conta com papel e flag `active`. A função activa `partner_access_claim` valida que o utilizador autenticado corresponde ao convite, cria a conta quando o utilizador ainda não está associado a uma, e insere o membro com papel `owner`. Portanto, a estrutura base de conta **já existe no esquema activo**; a lacuna não é simplesmente “criar as tabelas”, mas confirmar constraints, papéis, gestão de gestores, ciclo de vida e coerência entre migrations, UI e acções.
 
-A função activa `current_partner_account_id()` selecciona uma conta de membership activa sem validar `partner_accounts.status` nem `profiles.account_status` e sem ordenação explícita. Já `current_partner_opportunity_role()` valida estado da conta e do perfil. Este comportamento desigual é um ponto de auditoria prioritário: não alterar RLS nem funções em produção antes de reproduzir o caso e preparar testes/migração controlada.
+**Observação histórica de 29/10/2026 — corrigida:** a função activa `current_partner_account_id()` foi posteriormente reforçada. A leitura read-only de 19/12/2026 confirmou validação de membership activa, conta activa e com portal habilitado, perfil de parceiro activo e contexto elegível único. O texto original não descreve o comportamento actual.
 
 Estruturas existentes que podem ser reutilizadas:
 - `profiles` para identidade/autenticação;
