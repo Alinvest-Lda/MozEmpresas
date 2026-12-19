@@ -33,7 +33,7 @@ export default async function ProfessionalNetworkPage({searchParams}:{searchPara
  const participantIds=[...new Set([...incoming.map(c=>c.requester_id),...outgoing.map(c=>c.recipient_id),...contactIds])];
  const {data:contactProfiles}=participantIds.length?await supabase.rpc("professional_connection_directory_f377",{p_user_ids:participantIds}):{data:[]};
  const directoryRows=(contactProfiles??[]) as ContactDirectoryEntry[];
- const contactMap=new Map(directoryRows.map((p)=>[p.user_id,p] as const));
+  const contactMap=new Map(((contactProfiles??[]) as ContactDirectoryEntry[]).map((p:ContactDirectoryEntry)=>[p.user_id,p] as const));
  const noteMap=new Map((notes??[]).map(n=>[n.contact_user_id,n.note] as const));
  const displayError=params.error==="profile"?"Verifique os campos do perfil.":params.error==="profile-save"?"Não foi possível guardar o perfil. Confirme a associação à empresa.":params.error==="request"?"Não foi possível enviar o pedido. Pode já existir uma relação ou o perfil não aceitar pedidos.":params.error==="response"?"Não foi possível actualizar o pedido.":params.error==="cancel"?"Não foi possível cancelar o pedido.":params.error==="note"?"Não foi possível guardar a nota.":null;
  return <main className="dashboard-main"><div className="dashboard-content">
