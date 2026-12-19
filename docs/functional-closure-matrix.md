@@ -241,3 +241,8 @@ Migration adicionada ao repositório: `20261219180000_b8_partner_opportunity_sav
 ## 19/12/2026 — direitos e exclusividades no workspace Parceiro
 
 O portal passa a expor os direitos atribuídos à conta com tipo, âmbito, descrição, vigência em hora de Maputo e estado interpretado face ao período (incluindo benefícios agendados e períodos terminados cuja rotina de expiração ainda não tenha actualizado o estado persistido). O indicador de benefícios activos considera simultaneamente o estado e a janela de validade. No backoffice, a criação converte explicitamente `datetime-local` de Maputo para UTC+02:00, rejeita datas de calendário inválidas e compara instantes normalizados, evitando dependência do fuso horário do servidor. Não houve alteração de esquema, aplicação de migration, testes ou deploy. A elegibilidade efectiva dos catálogos e o efeito operacional dos entitlements continuam por validar.
+
+
+## 19/12/2026 — revogação de convites empresariais
+
+O ciclo de convites de equipa passa a contemplar revogação explícita de convites ainda pendentes. A implementação acrescenta estado de revogação, actor e motivo na auditoria; a aceitação rejeita convites revogados e a gestão permite revogar apenas convites pendentes, mediante justificação. A migration está preparada no repositório, mas depende de aplicação na base de dados de produção. Até essa aplicação, a revogação não fica activa em produção. Não foram executados testes nem deploy.

@@ -127,3 +127,26 @@ export async function removeBusinessMember(formData: FormData) {
   revalidatePath("/dashboard");
   redirect("/dashboard/acessos?status=access-revoked");
 }
+
+
+export async function revokeBusinessInvitation(formData: FormData) {
+  const parsed = z.object({
+    invitationId: z.string().uuid(),
+    reason: z.string().trim().min(8).max(500),
+  }).safeParse({
+    invitationId: formData.get("invitationId"),
+    reason: formData.get("reason"),
+  });
+  if (!parsed.success) redirect("/dashboard/acessos?view=convites&status=invalid-request");
+
+  const context = await requireNormalAccount();
+  if (!context.user) redirect("/login");
+  const { error } = await context.supabase.rpc("revoke_business_invitation", {
+    p_invitation_id: parsed.data.invitationId,
+    p_reason: parsed.data.reason,
+  });
+  if (error) redirect(error.message.includes("INVITATION_NOT_PENDING") ? "/dashboard/acessos?view=convites&status=invitation-stale" : "/dashboard/acessos?view=convites&status=invitation-revoke-error");
+
+  revalidatePath("/dashboard/acessos");
+  redirect("/dashboard/acessos?view=convites&status=invitation-revoked");
+}

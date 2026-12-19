@@ -4,7 +4,7 @@ import Link from "next/link";
 import { InviteForm } from "@/components/access-invite-form";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { updateBusinessMemberRole, removeBusinessMember } from "@/lib/businesses/access-actions";
+import { updateBusinessMemberRole, removeBusinessMember, revokeBusinessInvitation } from "@/lib/businesses/access-actions";
 const roleLabels: Record<string, string> = {
   owner: "Proprietário", admin: "Administrador", operator: "Operador", member: "Membro", viewer: "Consulta",
 };
@@ -33,6 +33,9 @@ export default async function AcessosPage({searchParams}:{searchParams?:Promise<
     "owner-protected": { kind: "warning", message: "A função do proprietário principal não pode ser alterada nem revogada por esta acção." },
     "self-change-protected": { kind: "warning", message: "Não pode alterar a sua própria função nem revogar o seu próprio acesso. Peça a outro administrador para o fazer." },
     "invalid-request": { kind: "error", message: "Os dados enviados são inválidos. Actualize a página e tente novamente." },
+    "invitation-revoked": { kind: "success", message: "Convite revogado. O link deixou de poder ser aceite." },
+    "invitation-stale": { kind: "warning", message: "Este convite já foi aceite, expirou ou foi revogado. Actualize a lista." },
+    "invitation-revoke-error": { kind: "error", message: "Não foi possível revogar o convite. Verifique as permissões e tente novamente." },
   };
   const inviteFeedback: Record<string, { kind: "success" | "warning" | "error"; message: string }> = {
     accepted: { kind: "success", message: "Convite aceite. A empresa já está associada à sua conta." },
@@ -67,7 +70,7 @@ export default async function AcessosPage({searchParams}:{searchParams?:Promise<
 
   const profileMap = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
   const {data:auditLogs}=businessIds.length?await supabase.from("access_audit_log").select("id,business_id,actor_user_id,target_user_id,action,role_from,role_to,created_at").in("business_id",businessIds).order("created_at",{ascending:false}).limit(50):{data:[]};
-  const {data:invitations}=businessIds.length?await supabase.from("business_invitations").select("id,business_id,email,role,invited_by,expires_at,accepted_at,created_at").in("business_id",businessIds).order("created_at",{ascending:false}).limit(50):{data:[]};
+  const {data:invitations}=businessIds.length?await supabase.from("business_invitations").select("id,business_id,email,role,invited_by,expires_at,accepted_at,revoked_at,created_at").in("business_id",businessIds).order("created_at",{ascending:false}).limit(50):{data:[]};
   const businessMap = new Map((businesses ?? []).map((business) => [business.id, business]));
 
   return (
@@ -127,7 +130,18 @@ export default async function AcessosPage({searchParams}:{searchParams?:Promise<
           </aside>
         </div>}
 
-        {view==="convites" && <section className="dashboard-section"><div className="dashboard-section-head"><div><span className="dashboard-kicker">Convites</span><h2>Convites de acesso</h2><p>Controle convites pendentes e o seu prazo.</p></div></div>{(invitations??[]).length?(invitations??[]).map(i=><div className="credit-request-row" key={i.id}><div><strong>{i.email} · {roleLabels[i.role]||i.role}</strong><small>{businessMap.get(i.business_id)?.name||"Empresa"} · criado {new Date(i.created_at).toLocaleString("pt-MZ")} · expira {new Date(i.expires_at).toLocaleString("pt-MZ")}</small></div><span>{i.accepted_at ? "Aceite" : new Date(i.expires_at).getTime() <= Date.now() ? "Expirado" : "Pendente"}</span></div>):<p className="muted">Não existem convites registados.</p>}</section>}
+        {view==="convites" && <section className="dashboard-section"><div className="dashboard-section-head"><div><span className="dashboard-kicker">Convites</span><h2>Convites de acesso</h2><p>Controle convites pendentes e o seu prazo.</p></div></div>{(invitations??[]).length?(invitations??[]).map(i=>{
+          const invitationState=i.accepted_at?"Aceite":i.revoked_at?"Revogado":new Date(i.expires_at).getTime()<=Date.now()?"Expirado":"Pendente";
+          return <div className="credit-request-row" key={i.id}>
+            <div><strong>{i.email} · {roleLabels[i.role]||i.role}</strong><small>{businessMap.get(i.business_id)?.name||"Empresa"} · criado {new Date(i.created_at).toLocaleString("pt-MZ")} · expira {new Date(i.expires_at).toLocaleString("pt-MZ")}{i.revoked_at?" · revogado "+new Date(i.revoked_at).toLocaleString("pt-MZ"):""}</small></div>
+            <span>{invitationState}</span>
+            {invitationState==="Pendente"&&<form action={revokeBusinessInvitation} className="access-role-form">
+              <input type="hidden" name="invitationId" value={i.id}/>
+              <input name="reason" required minLength={8} maxLength={500} placeholder="Motivo da revogação"/>
+              <button className="btn danger" type="submit">Revogar convite</button>
+            </form>}
+          </div>;
+        }):<p className="muted">Não existem convites registados.</p>}</section>}
 
         {view==="auditoria" && <section className="dashboard-section"><div className="dashboard-section-head"><div><span className="dashboard-kicker">Segurança</span><h2>Auditoria de acessos</h2><p>Registo das alterações de função e eventos de acesso associados às empresas que administra.</p></div></div>{(auditLogs??[]).length?(auditLogs??[]).map(log=><div className="credit-request-row" key={log.id}><div><strong>{log.action}</strong><small>{businessMap.get(log.business_id)?.name||"Empresa"} · actor {profileMap.get(log.actor_user_id)?.full_name || (log.actor_user_id ? log.actor_user_id.slice(0,8) : "—")} · alvo {profileMap.get(log.target_user_id)?.full_name || (log.target_user_id ? log.target_user_id.slice(0,8) : "—")}</small></div><span>{log.role_from&&log.role_to?log.role_from+" → "+log.role_to:new Date(log.created_at).toLocaleString("pt-MZ")}</span></div>):<p className="muted">Ainda não existem eventos de auditoria.</p>}</section>}
       </div></main>
