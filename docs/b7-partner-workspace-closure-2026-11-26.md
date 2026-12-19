@@ -90,3 +90,10 @@ The partner workspace navigation is shared from `partnerNavGroups` across deskto
 - T03/T09: the partner opportunity applications page now defines and aggregates the auxiliary business/profile/event query errors before rendering its partial-data warning. This repairs an undefined reference in the page and makes the warning derive from the actual auxiliary query outcomes. Commit `3afdd1f`. No tests or build validation were run.
 
 - T07: partner document grouping labels now follow the canonical `partner_documents.parent_type` vocabulary (`GENERAL`, `CONTRACT`, `ENGAGEMENT`, `REPORT`, `CAMPAIGN`). The prior UI mapped non-existent values such as `PARTNER_ACCOUNT` and `SERVICE_REQUEST`, leaving valid `GENERAL`/`REPORT` records in generic fallback labels. Commit `45d0c0a`.
+
+### B7-T07/T10 — atomic institutional contact creation (F3.76)
+- The Super Admin contact-creation path previously cleared the existing primary contact and inserted the new contact in separate requests. If insertion failed, the organisation could be left without a primary contact; concurrent submissions could also race for the unique primary-contact slot.
+- Replaced the split writes with `admin_create_partner_contact_f376`: one database transaction locks the partner account, verifies active status and Super Admin identity, demotes the prior active primary contact when requested, inserts the new contact, and relies on the existing immutable relationship-audit trigger to record the change.
+- The server action now calls the transactional RPC; the existing contact update/deactivation lifecycle remains unchanged.
+- Migration: `20261219160000_f376_atomic_partner_contact_creation.sql`.
+- Implementation is integrated in `main`; no tests, CI, migration application, E2E or deployment were run. Runtime acceptance remains pending.
