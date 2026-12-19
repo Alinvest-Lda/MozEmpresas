@@ -30,9 +30,11 @@ begin
   if p_title is null or length(btrim(p_title))<4 or length(btrim(p_title))>180
      or p_description is null or length(btrim(p_description))<10 or length(btrim(p_description))>10000
      or p_organization is null or length(btrim(p_organization))<2 or length(btrim(p_organization))>180
+     or p_type is null
+     or p_status is null
      or p_type not in ('FUNDING','PROGRAM','YOUTH_INITIATIVE','TRAINING','ENTREPRENEUR_SUPPORT',
        'EXPORT_INTERNATIONAL','AWARD_SCHOLARSHIP','PARTNERSHIP','EXPRESSION_OF_INTEREST','INNOVATION_TECH')
-     or p_status not in ('DRAFT','PUBLISHED')
+     or p_status not in ('DRAFT','PUBLISHED','CLOSED','ARCHIVED')
      or (p_location is not null and length(btrim(p_location))>180)
      or (p_requirements is not null and length(btrim(p_requirements))>5000)
      or (p_opens_at is not null and p_closes_at is not null and p_closes_at<p_opens_at) then
@@ -47,6 +49,9 @@ begin
   end if;
 
   if p_opportunity_id is null then
+    if p_status not in ('DRAFT','PUBLISHED') then
+      raise exception 'INVALID_PARTNER_OPPORTUNITY_INPUT' using errcode='22023';
+    end if;
     v_slug:=trim(both '-' from regexp_replace(lower(btrim(p_title)),'[^a-z0-9]+','-','g'));
     v_slug:=left(coalesce(nullif(v_slug,''),'oportunidade'),70)||'-'||substr(replace(gen_random_uuid()::text,'-',''),1,8);
     insert into public.opportunities(
