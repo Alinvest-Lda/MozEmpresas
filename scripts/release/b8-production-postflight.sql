@@ -19,6 +19,41 @@ begin
     raise exception 'B8_POSTFLIGHT: one or more atomic business, commerce, listing or opportunity lifecycle RPCs are missing';
   end if;
 
+  if not has_function_privilege('authenticated','public.partner_change_opportunity_status_f372(uuid,text)','EXECUTE')
+     or has_function_privilege('anon','public.partner_change_opportunity_status_f372(uuid,text)','EXECUTE')
+     or not has_function_privilege('authenticated','public.partner_change_application_status_f372(uuid,text)','EXECUTE')
+     or has_function_privilege('anon','public.partner_change_application_status_f372(uuid,text)','EXECUTE') then
+    raise exception 'B8_POSTFLIGHT: partner lifecycle RPC grants are incorrect';
+  end if;
+
+  if exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='opportunities'
+      and policyname='partner account managers manage opportunities'
+  ) or exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='opportunity_applications'
+      and policyname='partner managers update opportunity applications'
+  ) then
+    raise exception 'B8_POSTFLIGHT: legacy direct partner write policy remains active';
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='opportunities'
+      and policyname='partner owners create opportunities' and cmd='a'
+  ) or not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='opportunities'
+      and policyname='partner opportunities owner read' and cmd='r'
+  ) or not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='opportunity_applications'
+      and policyname='partner opportunity applications owner read' and cmd='r'
+  ) then
+    raise exception 'B8_POSTFLIGHT: partner opportunity owner-only RLS policies are incomplete';
+  end if;
+
   select pg_get_functiondef('public.create_mpesa_platform_service_order(uuid,uuid,uuid,uuid)'::regprocedure) into v_def;
   if position('b.archived_at is null' in lower(v_def))=0 then
     raise exception 'B8_POSTFLIGHT: M-Pesa purchase RPC lacks active-business guard';
