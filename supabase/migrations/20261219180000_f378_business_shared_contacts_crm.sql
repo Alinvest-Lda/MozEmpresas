@@ -71,3 +71,25 @@ begin
 revoke all on function public.guard_business_contact_scope_f378() from public,anon,authenticated;
 drop trigger if exists business_contact_scope_guard on public.business_contacts;
 create trigger business_contact_scope_guard before insert or update on public.business_contacts for each row execute function public.guard_business_contact_scope_f378();
+-- Atomic status transition and history event.
+create or replace function public.transition_business_contact_status_f378(p_contact_id uuid,p_status text)
+returns void language plpgsql security definer set search_path=pg_catalog,public,auth,pg_temp as $$
+declare v_actor uuid:=auth.uid(); v_business uuid; v_old_status text;
+begin
+ if v_actor is null or p_status not in ('NEW','CONTACTED','QUALIFIED','PROPOSAL','WON','LOST') then
+  raise exception 'INVALID_BUSINESS_CONTACT_TRANSITION' using errcode='22023';
+ end if;
+ select c.business_id,c.status into v_business,v_old_status
+ from public.business_contacts c where c.id=p_contact_id for update;
+ if v_business is null then raise exception 'BUSINESS_CONTACT_NOT_FOUND' using errcode='P0002'; end if;
+ if not exists(select 1 from public.businesses b where b.id=v_business and b.archived_at is null and
+  (b.owner_id=v_actor or exists(select 1 from public.business_members bm where bm.business_id=b.id and bm.user_id=v_actor and bm.role in ('owner','admin','operator')))) then
+  raise exception 'BUSINESS_CONTACT_MANAGEMENT_REQUIRED' using errcode='42501';
+ end if;
+ if v_old_status=p_status then return; end if;
+ update public.business_contacts set status=p_status,updated_at=now() where id=p_contact_id;
+ insert into public.business_contact_interactions(contact_id,business_id,actor_id,interaction_type,summary)
+ values(p_contact_id,v_business,v_actor,'STATUS_CHANGE','Estado alterado de '||v_old_status||' para '||p_status||'.');
+end $$;
+revoke all on function public.transition_business_contact_status_f378(uuid,text) from public,anon;
+grant execute on function public.transition_business_contact_status_f378(uuid,text) to authenticated;
