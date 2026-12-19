@@ -256,3 +256,10 @@ Foi acrescentado um percurso próprio para o comprador consultar cada pedido com
 ## 3.7. Acompanhamento partilhado de pedidos por comprador e vendedor (2026-12-19)
 
 O detalhe do pedido passou a servir os dois intervenientes autorizados: comprador (utilizador ou empresa que representa) e vendedor (gestor da empresa associada aos itens). O acesso é verificado no servidor contra a identidade do comprador ou a capacidade efectiva de gerir pelo menos uma empresa vendedora; a leitura continua sujeita às políticas RLS existentes. A área de negociações recebidas liga cada pedido ao mesmo histórico, evitando percursos separados e divergentes. Utilizadores sem relação com o pedido recebem a resposta de não encontrado. Não foram alteradas políticas ou dados de produção.
+
+
+## 3.8. Correcção da privacidade das notificações de suporte (19/12/2026)
+
+Foi identificada uma regressão na função `notify_support_message_recipient()`: a actualização posterior de notificações não bloqueantes voltou a incluir excertos do corpo das mensagens nos registos de notificação, contrariando a regra de privacidade introduzida pela F3.64. A migration `20261219210000_b11_restore_support_notification_privacy.sql` restaura notificações sem conteúdo da conversa, mantendo o encaminhamento para o responsável activo ou para a equipa Super Admin e o registo não bloqueante de falhas de entrega. O conteúdo integral continua disponível apenas na conversa autenticada.
+
+A migration está preparada no repositório e **não foi aplicada em produção**. A correcção só terá efeito no ambiente activo após reconciliação e autorização de release. Não foram executados testes nem deploy.
