@@ -71,7 +71,7 @@ export default function NewPartnerOpportunity(){
   async function submit(ev:FormEvent<HTMLFormElement>){
     ev.preventDefault();setPending(true);setError("");
     const f=new FormData(ev.currentTarget),submitter=(ev.nativeEvent as SubmitEvent).submitter as HTMLButtonElement|null;
-    const status=submitter?.value==="DRAFT"?"DRAFT":"PUBLISHED";
+    const status=String(submitter?.value||"PUBLISHED");
     const title=String(f.get("title")||"").trim(),description=String(f.get("description")||"").trim(),organization=String(f.get("organization")||"").trim(),selectedType=String(f.get("type")||"");
     const opens=String(f.get("opens_at")||""),closes=String(f.get("closes_at")||"");
     if(!title||!description||!organization){setError("Preencha o título, a descrição e a entidade publicadora.");setPending(false);return}
