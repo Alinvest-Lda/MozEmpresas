@@ -156,9 +156,9 @@ export default async function ServicesPage({
                     <strong>{serviceNames.get(request.service_id) || "Serviço MozEmpresas"}</strong>
                     <small>Pedido de {new Date(request.created_at).toLocaleDateString("pt-MZ")}</small>
                     {request.notes ? <p>{request.notes}</p> : null}
-                    {request.requested_price != null ? <small>Proposta: {Number(request.requested_price).toLocaleString("pt-MZ")} {request.currency || "MZN"}</small>
+                    {request.requested_price != null ? <small>Proposta: {Number(request.requested_price).toLocaleString("pt-MZ")} {request.currency || "MZN"}</small> : null}
                     {request.status === "QUOTED" && request.quote_expires_at ? <small>Válida até {new Date(request.quote_expires_at).toLocaleString("pt-MZ", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Maputo" })}</small> : null}
-                    {request.status === "QUOTED" && request.quote_expires_at && new Date(request.quote_expires_at).getTime() <= Date.now() ? <p className="notice" role="status">O prazo desta proposta terminou. Solicite à equipa uma nova proposta para continuar.</p> : null} : null}
+                    {request.status === "QUOTED" && request.quote_expires_at && new Date(request.quote_expires_at).getTime() <= Date.now() ? <p className="notice" role="status">O prazo desta proposta terminou. Solicite à equipa uma nova proposta para continuar.</p> : null}
                     {(requestEventsById.get(request.id) ?? []).length ? (
                       <div className="service-request-history" aria-label="Histórico do pedido">
                         <small><strong>Histórico</strong></small>

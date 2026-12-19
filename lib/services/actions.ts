@@ -63,8 +63,8 @@ export async function updatePlatformServiceRequest(formData: FormData) {
   const reason = String(formData.get("reason") || "").trim();
   if (reason.length < 8 || reason.length > 500) return { error: "A justificação deve ter entre 8 e 500 caracteres." };
   const completionSummary = String(formData.get("completionSummary") || "").trim();
-  const quoteExpiryInput = String(formData.get("quoteExpiresAt") || "").trim();
-  const quoteExpiresAt = quoteExpiryInput ? new Date(quoteExpiryInput) : null;
+  const quoteExpiryInput = status === "QUOTED" ? String(formData.get("quoteExpiresAt") || "").trim() : "";
+  const quoteExpiresAt = quoteExpiryInput ? new Date(`${quoteExpiryInput}:00+02:00`) : null;
   if (quoteExpiryInput && (!quoteExpiresAt || Number.isNaN(quoteExpiresAt.getTime()) || quoteExpiresAt.getTime() <= Date.now())) {
     return { error: "O prazo de aceitação deve ser uma data futura válida." };
   }
