@@ -15,9 +15,11 @@ export default async function ProfessionalNetworkPage({searchParams}:{searchPara
  const tab=["network","incoming","outgoing"].includes(params.tab||"")?params.tab!:"network";
  const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser(); if(!user) redirect("/login");
  const managedBusinessIds=await getManagedBusinessIds(supabase,user.id);
+ const {data:memberships}=await supabase.from("business_members").select("business_id").eq("user_id",user.id);
+ const businessIds=[...new Set([...managedBusinessIds,...(memberships??[]).map(row=>row.business_id)])];
  const [{data:myProfessional},{data:businesses},{data:searchResults},{data:connections},{data:notes}] = await Promise.all([
   supabase.from("professional_profiles").select("headline,about,skills,experience_summary,business_id,visibility,allow_connection_requests").eq("user_id",user.id).maybeSingle(),
-  managedBusinessIds.length?supabase.from("businesses").select("id,name").in("id",managedBusinessIds).is("archived_at",null).order("name"):Promise.resolve({data:[]}),
+  businessIds.length?supabase.from("businesses").select("id,name").in("id",businessIds).is("archived_at",null).order("name"):Promise.resolve({data:[]}),
   supabase.rpc("search_professional_network_f377",{p_query:q||null,p_limit:30}),
   supabase.from("professional_connections").select("id,requester_id,recipient_id,status,message,created_at").or("requester_id.eq."+user.id+",recipient_id.eq."+user.id).order("created_at",{ascending:false}).limit(100),
   supabase.from("professional_contact_notes").select("contact_user_id,note").eq("owner_id",user.id),
