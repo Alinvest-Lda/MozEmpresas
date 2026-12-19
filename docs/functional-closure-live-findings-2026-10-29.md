@@ -169,3 +169,19 @@ Assim, o achado de 29/10 relativo à ausência de validação do estado da conta
 - Consultas exclusivamente read-only; nenhuma migration, grant, policy ou configuração de Auth foi alterada.
 - A integração de código na `main` tem CI verde no commit `ccf226cc4a77969a130350319deaf0fd8569abc0` (18/18 jobs).
 - O CI verde não resolve a divergência do ledger nem substitui validação de RLS/Storage no ambiente isolado.
+
+
+### 7.5. Oportunidades de Parceiro — permissões RLS directas e bypass das transições
+
+A leitura read-only de 19/12 identificou uma fronteira adicional no módulo de oportunidades:
+
+- `authenticated` tem privilégio de `UPDATE` sobre `public.opportunities`.
+- A política ampla `partner account managers manage opportunities` usa `FOR ALL` e autoriza tanto `owner` como `manager`.
+- A política de leitura das oportunidades e candidaturas também reconhecia papéis legados de gestor/analista/visualizador.
+- As RPCs F3.72 já aplicavam transições condicionais e bloqueio por linha, mas a política `FOR ALL` permitia que um utilizador elegível tentasse alterar directamente a tabela, contornando essa máquina de estados.
+
+**Correcção versionada:** `20261219060000_b8_partner_opportunity_owner_only_authorization.sql` limita o acesso de parceiro ao único `owner`, substitui a política `FOR ALL` por uma política apenas de inserção, remove a política de actualização directa de candidaturas e mantém as mudanças de estado exclusivamente nas RPCs atómicas. A leitura privada de oportunidades/candidaturas fica igualmente limitada ao owner, preservando a leitura pública de oportunidades publicadas e a leitura do candidato sobre a própria candidatura.
+
+**Validação:** testes de PostgreSQL isolado no CI cobrem transições via RPC para owner, negação ao papel legado `manager`, bloqueio de leitura e escrita directa para manager, bloqueio de actualização directa mesmo para owner e preservação da criação de oportunidades pelo owner.
+
+**Limite de produção:** a migration está versionada no repositório, mas não foi aplicada ao Supabase activo. Até à publicação controlada desta migration, o esquema de produção mantém as políticas anteriores. Não considerar o bypass eliminado em produção antes da aplicação e verificação pós-migração.
