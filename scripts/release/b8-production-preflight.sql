@@ -36,10 +36,13 @@ begin
   if exists (
     select 1 from supabase_migrations.schema_migrations
     where version in (
-      '20261217100000','20261217153000','20261217160000','20261217170000','20261217180000'
+      '20261216181500',
+      '20261217100000','20261217153000','20261217160000','20261217170000','20261217180000',
+      '20261218010000','20261218020000','20261218030000','20261218040000','20261218050000',
+      '20261219060000'
     )
   ) then
-    raise exception 'B8_PREFLIGHT: one or more B8 target versions already exist in history; inspect partial/manual application before continuing';
+    raise exception 'B8_PREFLIGHT: one or more release-target versions already exist in history; inspect partial/manual application before continuing';
   end if;
 
   if to_regclass('public.businesses') is null
