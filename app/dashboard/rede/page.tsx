@@ -3,6 +3,7 @@ export const dynamic="force-dynamic";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getManagedBusinessIds } from "@/lib/businesses/permissions";
 import { saveProfessionalProfile,requestProfessionalConnection,respondProfessionalConnection,cancelProfessionalConnection,saveProfessionalContactNote } from "@/lib/network/actions";
 import styles from "./rede.module.css";
 
@@ -13,10 +14,11 @@ export default async function ProfessionalNetworkPage({searchParams}:{searchPara
  const params=await searchParams; const q=(params.q||"").trim().slice(0,100);
  const tab=["network","incoming","outgoing"].includes(params.tab||"")?params.tab!:"network";
  const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser(); if(!user) redirect("/login");
+ const managedBusinessIds=await getManagedBusinessIds(supabase,user.id);
  const [{data:profile},{data:myProfessional},{data:businesses},{data:searchResults},{data:connections},{data:notes}] = await Promise.all([
   supabase.from("profiles").select("full_name,location,bio").eq("id",user.id).maybeSingle(),
   supabase.from("professional_profiles").select("headline,about,skills,experience_summary,business_id,visibility,allow_connection_requests").eq("user_id",user.id).maybeSingle(),
-  supabase.from("businesses").select("id,name").eq("owner_id",user.id).eq("is_public",true).is("archived_at",null).order("name"),
+  managedBusinessIds.length?supabase.from("businesses").select("id,name").in("id",managedBusinessIds).eq("is_public",true).is("archived_at",null).order("name"):Promise.resolve({data:[]}),
   supabase.rpc("search_professional_network_f377",{p_query:q||null,p_limit:30}),
   supabase.from("professional_connections").select("id,requester_id,recipient_id,status,message,created_at").or("requester_id.eq."+user.id+",recipient_id.eq."+user.id).order("created_at",{ascending:false}).limit(100),
   supabase.from("professional_contact_notes").select("contact_user_id,note").eq("owner_id",user.id),
@@ -26,7 +28,8 @@ export default async function ProfessionalNetworkPage({searchParams}:{searchPara
  const outgoing=connectionRows.filter(c=>c.requester_id===user.id&&c.status==="PENDING");
  const accepted=connectionRows.filter(c=>c.status==="ACCEPTED");
  const contactIds=accepted.map(c=>c.requester_id===user.id?c.recipient_id:c.requester_id);
- const {data:contactProfiles}=contactIds.length?await supabase.from("profiles").select("id,full_name,location,bio").in("id",contactIds):{data:[]};
+ const participantIds=[...new Set([...incoming.map(c=>c.requester_id),...outgoing.map(c=>c.recipient_id),...contactIds])];
+ const {data:contactProfiles}=participantIds.length?await supabase.from("public_profiles").select("id,full_name,location,bio").in("id",participantIds):{data:[]};
  const {data:contactDetails}=contactIds.length?await supabase.from("professional_profiles").select("user_id,headline,business_id,skills").in("user_id",contactIds):{data:[]};
  const contactMap=new Map((contactProfiles??[]).map(p=>[p.id,p]));
  const detailMap=new Map((contactDetails??[]).map(p=>[p.user_id,p]));
@@ -48,8 +51,8 @@ export default async function ProfessionalNetworkPage({searchParams}:{searchPara
     </section>
     <section className={styles.panel}><div className={styles.panelHead}><span className="eyebrow">A sua rede</span><h2>Gestão de contactos</h2><p>Os contactos ligados ficam organizados numa lista privada, com notas visíveis apenas por si.</p></div>
      <nav className={styles.tabs}><Link className={tab==="network"?styles.activeTab:""} href="/dashboard/rede?tab=network">Contactos ({accepted.length})</Link><Link className={tab==="incoming"?styles.activeTab:""} href="/dashboard/rede?tab=incoming">Recebidos ({incoming.length})</Link><Link className={tab==="outgoing"?styles.activeTab:""} href="/dashboard/rede?tab=outgoing">Enviados ({outgoing.length})</Link></nav>
-     {tab==="incoming"&&<div className={styles.connectionList}>{incoming.length?incoming.map(c=><article className={styles.connection} key={c.id}><div><strong>{c.requester_id}</strong><p>{c.message||"Pretende estabelecer uma ligação profissional."}</p></div><div className={styles.inlineActions}><form action={respondProfessionalConnection}><input type="hidden" name="connectionId" value={c.id}/><input type="hidden" name="decision" value="ACCEPTED"/><button className="btn primary" type="submit">Aceitar</button></form><form action={respondProfessionalConnection}><input type="hidden" name="connectionId" value={c.id}/><input type="hidden" name="decision" value="DECLINED"/><button className="btn" type="submit">Recusar</button></form></div></article>):<p className={styles.empty}>Não tem pedidos de ligação por responder.</p>}</div>}
-     {tab==="outgoing"&&<div className={styles.connectionList}>{outgoing.length?outgoing.map(c=><article className={styles.connection} key={c.id}><div><strong>{c.recipient_id}</strong><p>{c.message||"Pedido enviado; aguarda resposta."}</p></div><form action={cancelProfessionalConnection}><input type="hidden" name="connectionId" value={c.id}/><button className="btn" type="submit">Cancelar pedido</button></form></article>):<p className={styles.empty}>Não tem pedidos enviados pendentes.</p>}</div>}
+     {tab==="incoming"&&<div className={styles.connectionList}>{incoming.length?incoming.map(c=><article className={styles.connection} key={c.id}><div><strong>{contactProfiles?.find(p=>p.id===c.requester_id)?.full_name||"Profissional"}</strong><p>{c.message||"Pretende estabelecer uma ligação profissional."}</p></div><div className={styles.inlineActions}><form action={respondProfessionalConnection}><input type="hidden" name="connectionId" value={c.id}/><input type="hidden" name="decision" value="ACCEPTED"/><button className="btn primary" type="submit">Aceitar</button></form><form action={respondProfessionalConnection}><input type="hidden" name="connectionId" value={c.id}/><input type="hidden" name="decision" value="DECLINED"/><button className="btn" type="submit">Recusar</button></form></div></article>):<p className={styles.empty}>Não tem pedidos de ligação por responder.</p>}</div>}
+     {tab==="outgoing"&&<div className={styles.connectionList}>{outgoing.length?outgoing.map(c=><article className={styles.connection} key={c.id}><div><strong>{contactProfiles?.find(p=>p.id===c.recipient_id)?.full_name||"Profissional"}</strong><p>{c.message||"Pedido enviado; aguarda resposta."}</p></div><form action={cancelProfessionalConnection}><input type="hidden" name="connectionId" value={c.id}/><button className="btn" type="submit">Cancelar pedido</button></form></article>):<p className={styles.empty}>Não tem pedidos enviados pendentes.</p>}</div>}
      {tab==="network"&&<div className={styles.connectionList}>{accepted.length?accepted.map(c=>{const id=c.requester_id===user.id?c.recipient_id:c.requester_id;const p=contactMap.get(id);const d=detailMap.get(id);return <article className={styles.connection} key={c.id}><div className={styles.contactIdentity}><div className={styles.avatar}>{(p?.full_name||"P").slice(0,1).toUpperCase()}</div><div><strong>{p?.full_name||"Profissional"}</strong><p>{[d?.headline,p?.location].filter(Boolean).join(" · ")}</p></div></div><form action={saveProfessionalContactNote} className={styles.noteForm}><input type="hidden" name="contactId" value={id}/><textarea name="note" defaultValue={noteMap.get(id)||""} placeholder="Nota privada: contexto, reunião, próximo passo..." maxLength={2000} rows={2}/><button className="btn" type="submit">Guardar nota</button></form></article>}):<p className={styles.empty}>A sua rede ainda está vazia. Pesquise profissionais e envie pedidos de ligação.</p>}</div>}
     </section>
    </section>
@@ -62,8 +65,7 @@ export default async function ProfessionalNetworkPage({searchParams}:{searchPara
       <label>Experiência profissional<textarea name="experience" defaultValue={myProfessional?.experience_summary||""} rows={3} maxLength={2000}/></label>
       <label>Associar à empresa<select name="businessId" defaultValue={myProfessional?.business_id||""}><option value="">Sem associação pública</option>{(businesses??[]).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
       <label>Visibilidade<select name="visibility" defaultValue={myProfessional?.visibility||"PUBLIC"}><option value="PUBLIC">Público — pode ser descoberto</option><option value="NETWORK">Apenas contactos ligados</option><option value="PRIVATE">Privado — não aparece na pesquisa</option></select></label>
-      <label className={styles.check}><input type="checkbox" name="allowRequests" value="true" defaultChecked={myProfessional?.allow_connection_requests!==false}/> Permitir pedidos de ligação</label>
-      <input type="hidden" name="allowRequests" value="false"/>
+      <label>Pedidos de ligação<select name="allowRequests" defaultValue={myProfessional?.allow_connection_requests===false?"false":"true"}><option value="true">Permitir pedidos</option><option value="false">Não permitir pedidos</option></select></label>
       <button className="btn primary full" type="submit">Guardar perfil profissional</button>
      </form>
     </section>
