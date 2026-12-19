@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { PlatformServicesCatalog } from "@/components/platform-services-catalog";
 import { getManagedBusinessIds } from "@/lib/businesses/permissions";
@@ -25,41 +26,54 @@ function termLabel(order: { starts_at: string | null; ends_at: string | null; re
   return "Até " + end;
 }
 
-export default async function ServicesPage() {
+export default async function ServicesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ pedidosPagina?: string; contratacoesPagina?: string }>;
+}) {
+  const params = await searchParams;
+  const requestPageSize = 10;
+  const orderPageSize = 10;
+  const requestPage = Math.max(1, Math.min(10000, Number.parseInt(params.pedidosPagina ?? "1", 10) || 1));
+  const orderPage = Math.max(1, Math.min(10000, Number.parseInt(params.contratacoesPagina ?? "1", 10) || 1));
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
   const managedBusinessIds = await getManagedBusinessIds(supabase, user.id);
-  const [{ data: serviceRows }, { data: orders }, { data: serviceRequests }] = await Promise.all([
+  let ordersQuery = supabase
+    .from("platform_service_orders")
+    .select("id,service_id,business_id,status,amount_mzn,currency,starts_at,ends_at,renewal_period,auto_renew,created_at", { count: "exact" })
+    .order("created_at", { ascending: false });
+  if (managedBusinessIds.length) ordersQuery = ordersQuery.in("business_id", managedBusinessIds);
+  else ordersQuery = ordersQuery.eq("business_id", "00000000-0000-4000-8000-000000000000");
+
+  let requestsQuery = supabase
+    .from("service_requests")
+    .select("id,service_id,requester_business_id,status,requested_price,currency,notes,created_at,updated_at", { count: "exact" })
+    .order("created_at", { ascending: false });
+  if (managedBusinessIds.length) {
+    requestsQuery = requestsQuery.or(`requester_user_id.eq.${user.id},requester_business_id.in.(${managedBusinessIds.join(",")})`);
+  } else {
+    requestsQuery = requestsQuery.eq("requester_user_id", user.id);
+  }
+
+  const [{ data: serviceRows }, ordersResult, requestsResult] = await Promise.all([
     supabase
       .from("platform_services")
       .select("id,slug,name,description,category,price,currency,billing,default_term_days")
       .eq("active", true)
       .order("category")
       .order("name"),
-    managedBusinessIds.length
-      ? supabase
-          .from("platform_service_orders")
-          .select("id,service_id,business_id,status,amount_mzn,currency,starts_at,ends_at,renewal_period,auto_renew,created_at")
-          .in("business_id", managedBusinessIds)
-          .order("created_at", { ascending: false })
-          .limit(8)
-      : Promise.resolve({ data: [] as { id: string; service_id: string; business_id: string; status: string; amount_mzn: number; currency: string; starts_at: string | null; ends_at: string | null; renewal_period: string | null; auto_renew: boolean; created_at: string }[] }),
-    managedBusinessIds.length
-      ? supabase
-          .from("service_requests")
-          .select("id,service_id,requester_business_id,status,requested_price,currency,notes,created_at,updated_at")
-          .or(`requester_user_id.eq.${user.id},requester_business_id.in.(${managedBusinessIds.join(",")})`)
-          .order("created_at", { ascending: false })
-          .limit(20)
-      : supabase
-          .from("service_requests")
-          .select("id,service_id,requester_business_id,status,requested_price,currency,notes,created_at,updated_at")
-          .eq("requester_user_id", user.id)
-          .order("created_at", { ascending: false })
-          .limit(20),
+    ordersQuery.range((orderPage - 1) * orderPageSize, orderPage * orderPageSize - 1),
+    requestsQuery.range((requestPage - 1) * requestPageSize, requestPage * requestPageSize - 1),
   ]);
+  const orders = ordersResult.data;
+  const serviceRequests = requestsResult.data;
+  const ordersTotal = ordersResult.count ?? 0;
+  const requestsTotal = requestsResult.count ?? 0;
+  const ordersPageCount = Math.max(1, Math.ceil(ordersTotal / orderPageSize));
+  const requestsPageCount = Math.max(1, Math.ceil(requestsTotal / requestPageSize));
 
   const requestIds = (serviceRequests ?? []).map(request => request.id);
   const { data: requestEvents } = requestIds.length
@@ -116,7 +130,7 @@ export default async function ServicesPage() {
 
         <div className="services-catalog-surface"><div className="responsive-next-step"><span className="dashboard-kicker">Próxima acção</span><strong>Escolha o apoio que precisa de executar agora.</strong><span>O acompanhamento das contratações fica logo abaixo.</span></div><PlatformServicesCatalog services={services} /></div>
 
-        <section className="dashboard-section service-orders">
+        <section className="dashboard-section service-orders" id="pedidos-personalizados">
           <div className="dashboard-section-head">
             <div>
               <span className="dashboard-kicker">Pedidos personalizados</span>
@@ -156,9 +170,16 @@ export default async function ServicesPage() {
           ) : (
             <p className="muted">Ainda não submeteu pedidos personalizados de serviço.</p>
           )}
+          {requestsTotal > requestPageSize ? (
+            <nav className="admin-request-form" aria-label="Paginação de pedidos personalizados">
+              <span className="muted">Página {requestPage} de {requestsPageCount} · {requestsTotal.toLocaleString("pt-MZ")} pedidos</span>
+              {requestPage > 1 ? <Link className="btn" href={`/dashboard/servicos?pedidosPagina=${requestPage - 1}#pedidos-personalizados`}>Anterior</Link> : null}
+              {requestPage < requestsPageCount ? <Link className="btn primary" href={`/dashboard/servicos?pedidosPagina=${requestPage + 1}#pedidos-personalizados`}>Seguinte</Link> : null}
+            </nav>
+          ) : null}
         </section>
 
-        <section className="dashboard-section service-orders">
+        <section className="dashboard-section service-orders" id="servicos-contratados">
           <div className="dashboard-section-head">
             <div>
               <span className="dashboard-kicker">Acompanhamento</span>
@@ -199,6 +220,13 @@ export default async function ServicesPage() {
           ) : (
             <p className="muted">Ainda não tem serviços contratados. Explore as opções acima para começar.</p>
           )}
+          {ordersTotal > orderPageSize ? (
+            <nav className="admin-request-form" aria-label="Paginação de serviços contratados">
+              <span className="muted">Página {orderPage} de {ordersPageCount} · {ordersTotal.toLocaleString("pt-MZ")} contratações</span>
+              {orderPage > 1 ? <Link className="btn" href={`/dashboard/servicos?contratacoesPagina=${orderPage - 1}#servicos-contratados`}>Anterior</Link> : null}
+              {orderPage < ordersPageCount ? <Link className="btn primary" href={`/dashboard/servicos?contratacoesPagina=${orderPage + 1}#servicos-contratados`}>Seguinte</Link> : null}
+            </nav>
+          ) : null}
         </section>
       </div>
     </main>
