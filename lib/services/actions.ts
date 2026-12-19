@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
 import { requireNormalAccount } from "@/lib/auth/access";
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
 import { canManageBusiness } from "@/lib/businesses/permissions";
@@ -78,6 +79,40 @@ export async function updatePlatformServiceRequest(formData: FormData) {
   revalidatePath("/dashboard/admin");
   revalidatePath("/dashboard/servicos");
   return { success: true };
+}
+
+export async function respondToPlatformServiceRequest(formData: FormData) {
+  const requestId = String(formData.get("requestId") || "").trim();
+  const decision = String(formData.get("decision") || "").trim().toUpperCase();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)
+      || !["ACCEPT", "CANCEL"].includes(decision)) {
+    return { error: "Pedido ou decisão inválida." };
+  }
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Inicie sessão para responder ao pedido." };
+
+  const { error } = await supabase.rpc("respond_to_service_request", {
+    p_request_id: requestId,
+    p_decision: decision,
+  });
+  if (error) {
+    const message = error.message || "";
+    return { error: message.includes("SERVICE_REQUEST_NOT_FOUND")
+      ? "O pedido já não está disponível."
+      : message.includes("SERVICE_REQUEST_QUOTE_REQUIRED")
+        ? "A proposta ainda não tem um valor válido para aceitação."
+        : message.includes("INVALID_SERVICE_REQUEST_DECISION")
+          ? "Esta decisão já não é permitida no estado actual do pedido."
+          : message.includes("SERVICE_REQUEST_NOT_REQUESTER")
+            ? "Apenas o solicitante original pode responder a este pedido."
+            : "Não foi possível actualizar o pedido. Actualize a página e tente novamente." };
+  }
+
+  revalidatePath("/dashboard/servicos");
+  revalidatePath("/dashboard/admin");
+  return { success: true as const, decision };
 }
 
 export async function assignPlatformServiceRequest(formData: FormData): Promise<void> {

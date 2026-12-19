@@ -6,6 +6,16 @@ import { getSuperAdminContext } from "@/lib/auth/super-admin";
 import { createSuperAdminReadClient } from "@/lib/admin/super-admin-read";
 import { redirect } from "next/navigation";
 import { Button, Field, Input, Select } from "@/components/ui";
+ 
+const adminServiceTransitions: Record<string, string[]> = {
+  REQUESTED: ["UNDER_REVIEW", "CANCELLED"],
+  UNDER_REVIEW: ["QUOTED", "CANCELLED"],
+  QUOTED: ["CANCELLED"],
+  ACCEPTED: ["IN_PROGRESS", "CANCELLED"],
+  IN_PROGRESS: ["COMPLETED", "CANCELLED"],
+  COMPLETED: [],
+  CANCELLED: [],
+};
 
 const statuses = [
   ["REQUESTED", "Recebido"],
@@ -197,7 +207,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
             <form action={async (formData) => { "use server"; const outcome = await updatePlatformServiceRequest(formData); redirect(`/dashboard/admin?result=${"error" in outcome ? "error" : "success"}&action=service`); }} className="admin-request-form">
               <input type="hidden" name="requestId" value={request.id} />
               <Field label="Estado" htmlFor={`request-status-${request.id}`}>
-                <Select id={`request-status-${request.id}`} name="status" defaultValue={request.status}>{statuses.map(([value,label]) => <option value={value} key={value}>{label}</option>)}</Select>
+                <Select id={`request-status-${request.id}`} name="status" defaultValue={request.status}>{statuses.filter(([value]) => value === request.status || (adminServiceTransitions[request.status] ?? []).includes(value)).map(([value,label]) => <option value={value} key={value}>{label}</option>)}</Select>
               </Field>
               <Field label="Valor proposto" htmlFor={`request-price-${request.id}`} hint="Deixe em branco se ainda não houver orçamento.">
                 <Input id={`request-price-${request.id}`} name="requestedPrice" type="number" min="0" step="0.01" defaultValue={request.requested_price ?? ""} placeholder="Por definir" />

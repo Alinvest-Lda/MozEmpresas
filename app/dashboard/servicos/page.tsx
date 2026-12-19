@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { PlatformServicesCatalog } from "@/components/platform-services-catalog";
+import { PlatformServiceRequestActions } from "@/components/platform-service-request-actions";
 import { getManagedBusinessIds } from "@/lib/businesses/permissions";
 
 function orderStatus(status: string) {
@@ -50,7 +51,7 @@ export default async function ServicesPage({
 
   let requestsQuery = supabase
     .from("service_requests")
-    .select("id,service_id,requester_business_id,status,requested_price,currency,notes,created_at,updated_at", { count: "exact" })
+    .select("id,service_id,requester_user_id,requester_business_id,status,requested_price,currency,notes,created_at,updated_at", { count: "exact" })
     .order("created_at", { ascending: false });
   if (managedBusinessIds.length) {
     requestsQuery = requestsQuery.or(`requester_user_id.eq.${user.id},requester_business_id.in.(${managedBusinessIds.join(",")})`);
@@ -160,6 +161,9 @@ export default async function ServicesPage({
                           </small>
                         ))}
                       </div>
+                    ) : null}
+                    {request.requester_user_id === user.id && ["REQUESTED", "UNDER_REVIEW", "QUOTED", "ACCEPTED"].includes(request.status) ? (
+                      <PlatformServiceRequestActions requestId={request.id} status={request.status} quotedPrice={request.requested_price} />
                     ) : null}
                   </div>
                   <div className="service-order-meta">
