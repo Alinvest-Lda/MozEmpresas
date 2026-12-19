@@ -14,6 +14,8 @@ declare
   v_actor uuid := auth.uid();
   v_request public.service_requests%rowtype;
   v_next_status text;
+  v_last_event_actor uuid;
+  v_last_event_status text;
 begin
   if v_actor is null then raise exception 'FORBIDDEN' using errcode = '42501'; end if;
   if p_request_id is null or p_decision is null or p_decision not in ('ACCEPT','CANCEL') then
@@ -34,12 +36,20 @@ begin
   -- State is authoritative: a requester can only reach these terminal
   -- decision states through this RPC, so replaying the same decision is safe.
   if v_request.status = v_next_status then
+    select actor_user_id, to_status
+      into v_last_event_actor, v_last_event_status
+    from public.service_request_status_events
+    where service_request_id = p_request_id
+    order by created_at desc, id desc
+    limit 1;
+    if v_last_event_actor = v_actor and v_last_event_status = v_next_status then
     return jsonb_build_object(
       'request_id', p_request_id,
       'previous_status', v_request.status,
       'status', v_next_status,
       'already_applied', true
     );
+    end if;
   end if;
 
   if p_decision = 'ACCEPT' then
