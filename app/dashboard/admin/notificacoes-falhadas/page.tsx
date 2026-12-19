@@ -24,18 +24,32 @@ function dateLabel(value: string) {
 }
 
 export default async function NotificationFailuresPage({ searchParams }: {
-  searchParams?: Promise<{ result?: string; estado?: string }>;
+  searchParams?: Promise<{ result?: string; estado?: string; page?: string }>;
 }) {
   const params = await searchParams;
   const { supabase, authorized } = await getSuperAdminContext();
   if (!authorized) redirect("/login?next=/dashboard/admin/notificacoes-falhadas");
 
   const state = params?.estado === "revistas" ? "revistas" : "abertas";
-  const query = supabase.from("notification_delivery_failures")
-    .select("id,source_module,source_function,resource_type,resource_id,sqlstate_code,occurred_at,acknowledged_at,acknowledgement_note")
-    .order("occurred_at", { ascending: false }).limit(100);
-  const { data, error } = await (state === "revistas" ? query.not("acknowledged_at", "is", null) : query.is("acknowledged_at", null));
+  const pageSize = 25;
+  const requestedPage = Math.max(1, Math.min(10000, Number.parseInt(params?.page ?? "1", 10) || 1));
+  const query = () => {
+    const base = supabase.from("notification_delivery_failures")
+      .select("id,source_module,source_function,resource_type,resource_id,sqlstate_code,occurred_at,acknowledged_at,acknowledgement_note", { count: "exact" })
+      .order("occurred_at", { ascending: false });
+    return state === "revistas" ? base.not("acknowledged_at", "is", null) : base.is("acknowledged_at", null);
+  };
+  let currentPage = requestedPage;
+  let result = await query().range((currentPage - 1) * pageSize, currentPage * pageSize - 1);
+  const total = result.count ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  if (currentPage > pageCount) {
+    currentPage = pageCount;
+    result = await query().range((currentPage - 1) * pageSize, currentPage * pageSize - 1);
+  }
+  const { data, error } = result;
   const failures = (data ?? []) as Failure[];
+  const pageHref = (page: number) => "/dashboard/admin/notificacoes-falhadas?" + new URLSearchParams({ ...(state === "revistas" ? { estado: state } : {}), page: String(page) }).toString();
 
   return <main className="dashboard-main"><div className="dashboard-content">
     <header className="dashboard-section-head">
@@ -47,8 +61,8 @@ export default async function NotificationFailuresPage({ searchParams }: {
     {params?.result === "success" ? <p className="notice" role="status">Falha marcada como revista.</p> : null}
     {params?.result === "error" || params?.result === "stale" ? <p className="notice" role="alert">Não foi possível actualizar o registo. Actualize a página e confirme se já foi tratado.</p> : null}
     <nav aria-label="Filtro de falhas" className="admin-filter-nav">
-      <a href="/dashboard/admin/notificacoes-falhadas">Por rever</a>
-      <a href="/dashboard/admin/notificacoes-falhadas?estado=revistas">Revistas</a>
+      <a href="/dashboard/admin/notificacoes-falhadas" aria-current={state === "abertas" ? "page" : undefined}>Por rever</a>
+      <a href="/dashboard/admin/notificacoes-falhadas?estado=revistas" aria-current={state === "revistas" ? "page" : undefined}>Revistas</a>
     </nav>
     {error ? <div className="notice" role="alert">Não foi possível consultar os registos de falha. A informação não será apresentada como se estivesse vazia.</div>
       : failures.length ? <div className="admin-request-list">
@@ -67,6 +81,7 @@ export default async function NotificationFailuresPage({ searchParams }: {
             <button className="btn secondary" type="submit">Marcar como revista</button>
           </form> : null}
         </article>)}
-      </div> : <div className="admin-request-empty"><strong>Não existem falhas neste filtro.</strong><p>O histórico apresenta até 100 registos recentes.</p></div>}
+      </div> : <div className="admin-request-empty"><strong>Não existem falhas neste filtro.</strong><p>Não há registos para apresentar nesta vista.</p></div>}
+    {!error && total > pageSize ? <nav className="admin-filter-nav" aria-label="Paginação das falhas de notificação"><span>Página {currentPage} de {pageCount} · {total.toLocaleString("pt-MZ")} registos</span>{currentPage > 1 ? <a href={pageHref(currentPage - 1)}>Anterior</a> : null}{currentPage < pageCount ? <a href={pageHref(currentPage + 1)}>Seguinte</a> : null}</nav> : null}
   </div></main>;
 }
