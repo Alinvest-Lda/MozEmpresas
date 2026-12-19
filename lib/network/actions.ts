@@ -60,10 +60,10 @@ export async function respondProfessionalConnection(formData:FormData){
   const decision=String(formData.get("decision")||"");
   if(!z.string().uuid().safeParse(id).success || !["ACCEPTED","DECLINED"].includes(decision)) redirect("/dashboard/rede?error=response");
   const {supabase,user}=await currentUser();
-  const {error}=await supabase.from("professional_connections").update({
-    status:decision,responded_at:new Date().toISOString(),updated_at:new Date().toISOString(),
-  }).eq("id",id).eq("recipient_id",user.id).eq("status","PENDING");
-  if(error) redirect("/dashboard/rede?error=response");
+  const {data,error}=await supabase.from("professional_connections").update({
+    status:decision,updated_at:new Date().toISOString(),
+  }).eq("id",id).eq("recipient_id",user.id).eq("status","PENDING").select("id").maybeSingle();
+  if(error||!data) redirect("/dashboard/rede?error=response");
   revalidatePath("/dashboard/rede");
   redirect("/dashboard/rede?updated=1");
 }
@@ -72,10 +72,10 @@ export async function cancelProfessionalConnection(formData:FormData){
   const id=String(formData.get("connectionId")||"");
   if(!z.string().uuid().safeParse(id).success) redirect("/dashboard/rede?error=cancel");
   const {supabase,user}=await currentUser();
-  const {error}=await supabase.from("professional_connections").update({
+  const {data,error}=await supabase.from("professional_connections").update({
     status:"CANCELLED",updated_at:new Date().toISOString(),
-  }).eq("id",id).eq("requester_id",user.id).eq("status","PENDING");
-  if(error) redirect("/dashboard/rede?error=cancel");
+  }).eq("id",id).eq("requester_id",user.id).eq("status","PENDING").select("id").maybeSingle();
+  if(error||!data) redirect("/dashboard/rede?error=cancel");
   revalidatePath("/dashboard/rede");
   redirect("/dashboard/rede?updated=1");
 }
