@@ -24,20 +24,22 @@ function dateLabel(value: string) {
 }
 
 export default async function NotificationFailuresPage({ searchParams }: {
-  searchParams?: Promise<{ result?: string; estado?: string; page?: string }>;
+  searchParams?: Promise<{ result?: string; estado?: string; page?: string; q?: string }>;
 }) {
   const params = await searchParams;
   const { supabase, authorized } = await getSuperAdminContext();
   if (!authorized) redirect("/login?next=/dashboard/admin/notificacoes-falhadas");
 
   const state = params?.estado === "revistas" ? "revistas" : "abertas";
+  const search = (params?.q ?? "").trim().slice(0, 120).replace(/[%,_()]/g, " ").trim();
   const pageSize = 25;
   const requestedPage = Math.max(1, Math.min(10000, Number.parseInt(params?.page ?? "1", 10) || 1));
   const query = () => {
     const base = supabase.from("notification_delivery_failures")
       .select("id,source_module,source_function,resource_type,resource_id,sqlstate_code,occurred_at,acknowledged_at,acknowledgement_note", { count: "exact" })
       .order("occurred_at", { ascending: false });
-    return state === "revistas" ? base.not("acknowledged_at", "is", null) : base.is("acknowledged_at", null);
+    const filtered = state === "revistas" ? base.not("acknowledged_at", "is", null) : base.is("acknowledged_at", null);
+    return search ? filtered.or(`source_module.ilike.%${search}%,source_function.ilike.%${search}%,resource_type.ilike.%${search}%,resource_id.ilike.%${search}%`) : filtered;
   };
   let currentPage = requestedPage;
   let result = await query().range((currentPage - 1) * pageSize, currentPage * pageSize - 1);
@@ -49,7 +51,7 @@ export default async function NotificationFailuresPage({ searchParams }: {
   }
   const { data, error } = result;
   const failures = (data ?? []) as Failure[];
-  const pageHref = (page: number) => "/dashboard/admin/notificacoes-falhadas?" + new URLSearchParams({ ...(state === "revistas" ? { estado: state } : {}), page: String(page) }).toString();
+  const pageHref = (page: number) => "/dashboard/admin/notificacoes-falhadas?" + new URLSearchParams({ ...(state === "revistas" ? { estado: state } : {}), ...(search ? { q: search } : {}), page: String(page) }).toString();
 
   return <main className="dashboard-main"><div className="dashboard-content">
     <header className="dashboard-section-head">
@@ -61,9 +63,16 @@ export default async function NotificationFailuresPage({ searchParams }: {
     {params?.result === "success" ? <p className="notice" role="status">Falha marcada como revista.</p> : null}
     {params?.result === "error" || params?.result === "stale" ? <p className="notice" role="alert">Não foi possível actualizar o registo. Actualize a página e confirme se já foi tratado.</p> : null}
     <nav aria-label="Filtro de falhas" className="admin-filter-nav">
-      <a href="/dashboard/admin/notificacoes-falhadas" aria-current={state === "abertas" ? "page" : undefined}>Por rever</a>
-      <a href="/dashboard/admin/notificacoes-falhadas?estado=revistas" aria-current={state === "revistas" ? "page" : undefined}>Revistas</a>
+      <a href={"/dashboard/admin/notificacoes-falhadas" + (search ? "?q=" + encodeURIComponent(search) : "")} aria-current={state === "abertas" ? "page" : undefined}>Por rever</a>
+      <a href={"/dashboard/admin/notificacoes-falhadas?estado=revistas" + (search ? "&q=" + encodeURIComponent(search) : "")} aria-current={state === "revistas" ? "page" : undefined}>Revistas</a>
     </nav>
+    <form method="get" className="admin-filter-nav" role="search">
+      {state === "revistas" ? <input type="hidden" name="estado" value="revistas"/> : null}
+      <label htmlFor="failure-search">Pesquisar por módulo, operação ou registo</label>
+      <input id="failure-search" name="q" type="search" maxLength={120} defaultValue={search} placeholder="Módulo, função, tipo ou ID do registo"/>
+      <button className="btn secondary" type="submit">Pesquisar</button>
+      {search ? <a href={"/dashboard/admin/notificacoes-falhadas" + (state === "revistas" ? "?estado=revistas" : "")}>Limpar pesquisa</a> : null}
+    </form>
     {error ? <div className="notice" role="alert">Não foi possível consultar os registos de falha. A informação não será apresentada como se estivesse vazia.</div>
       : failures.length ? <div className="admin-request-list">
         {failures.map((item) => <article className="admin-request-card" key={item.id}>
