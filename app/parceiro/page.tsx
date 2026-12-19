@@ -26,11 +26,12 @@ export default async function PartnerHome() {
     : { data: null, error: accountError || new Error("PARTNER_ACCOUNT_REQUIRED") };
 
   const name = account?.account_name || user.email?.split("@")[0] || "Parceiro";
-  const published = opportunitiesError ? null : (opportunities ?? []).filter((x) => x.status === "PUBLISHED").length;
+  const now = Date.now();
+  const published = opportunitiesError ? null : (opportunities ?? []).filter((x) => x.status === "PUBLISHED" && (!x.closes_at || new Date(x.closes_at).getTime() > now)).length;
   const drafts = opportunitiesError ? null : (opportunities ?? []).filter((x) => x.status === "DRAFT").length;
   const pending = requestsError ? null : (requests ?? []).filter((x) => ["REQUESTED", "UNDER_REVIEW", "QUOTED"].includes(x.status)).length;
-  const activeCampaigns = campaignsError ? null : (campaigns ?? []).filter((x: any) => ["ACTIVE", "RUNNING", "PUBLISHED"].includes(x.status)).length;
-  const benefits = entitlementsError ? null : (entitlements ?? []).filter((x: any) => x.status === "ACTIVE").length;
+  const activeCampaigns = campaignsError ? null : (campaigns ?? []).filter((x: any) => x.status === "ACTIVE").length;
+  const benefits = entitlementsError ? null : (entitlements ?? []).filter((x: any) => x.status === "ACTIVE" && (!x.starts_at || new Date(x.starts_at).getTime() <= now) && (!x.ends_at || new Date(x.ends_at).getTime() > now)).length;
   const date = (v: string) => new Date(v).toLocaleDateString("pt-MZ", { day: "2-digit", month: "short" });
   const next = opportunitiesError
     ? { label: "Tentar carregar as publicações", href: "/parceiro", kind: "DADOS" }
