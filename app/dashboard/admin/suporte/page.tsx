@@ -27,12 +27,25 @@ export default async function AdminSupport({ searchParams }: { searchParams?: Se
   const { supabase, authorized } = await getSuperAdminContext();
   if (!authorized) return null;
 
+  const businessSearch = (p.business ?? "").trim().slice(0, 120);
+  const isBusinessId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(businessSearch);
+  const { data: matchingBusinesses, error: businessSearchError } = businessSearch && !isBusinessId
+    ? await supabase.from("businesses").select("id").ilike("name", "%" + businessSearch.replace(/[%_,]/g, " ") + "%").limit(100)
+    : { data: [], error: null };
   let query = supabase.from("support_tickets").select("id,user_id,business_id,area,subject,status,priority,assigned_to,created_at,updated_at", { count: "exact" }).order("updated_at", { ascending: false }).range(from, from + pageSize - 1);
   if (area) query = query.eq("area", area);
   if (status) query = query.eq("status", status);
-  if (p.business) query = query.eq("business_id", p.business);
+  if (businessSearch) {
+    if (isBusinessId) query = query.eq("business_id", businessSearch);
+    else if (businessSearchError) query = query.eq("business_id", "00000000-0000-4000-8000-000000000000");
+    else {
+      const matchingIds = (matchingBusinesses ?? []).map(b => b.id);
+      query = matchingIds.length ? query.in("business_id", matchingIds) : query.eq("business_id", "00000000-0000-4000-8000-000000000000");
+    }
+  }
   if (subject) query = query.ilike("subject", "%" + subject.replace(/[%_,]/g, " ") + "%");
-  const { data: tickets, error, count } = await query;
+  const { data: tickets, error: ticketQueryError, count } = await query;
+  const error = ticketQueryError || businessSearchError;
   const rows = tickets ?? [];
   const totalTickets = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalTickets / pageSize));
@@ -94,7 +107,7 @@ export default async function AdminSupport({ searchParams }: { searchParams?: Se
           <form className={styles.filters} method="get">
             <label>Área<Select name="area" defaultValue={area}>{areas.map(a => <option key={a} value={a}>{a || "Todas as áreas"}</option>)}</Select></label>
             <label>Estado<Select name="status" defaultValue={status}>{statuses.map(s => <option key={s} value={s}>{s ? statusLabels[s] : "Todos os estados"}</option>)}</Select></label>
-            <label>Empresa<Select name="business" defaultValue={p.business || ""}><option value="">Todas as empresas</option>{businessOptions.map(b => <option value={b.id} key={b.id}>{b.name}</option>)}</Select></label>
+            <label>Empresa (nome)<Input name="business" defaultValue={businessSearch} maxLength={120} placeholder="Pesquisar pelo nome da empresa" /></label>
             <label>Assunto<Input name="subject" defaultValue={subject} maxLength={100} placeholder="Pesquisar por assunto" /></label>
             <div className={styles.filterActions}><button className="btn primary" type="submit">Aplicar filtros</button><a className={styles.clear} href="/dashboard/admin/suporte">Limpar</a></div>
           </form>
