@@ -41,7 +41,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
   const requestPage = Math.max(1, Math.min(10000, Number.parseInt(params?.pagina ?? "1", 10) || 1));
   const requestPageSize = 15;
   const { supabase, authorized, user } = await getSuperAdminContext();
-  if (!authorized) return null;
+  if (!authorized || !user) return null;
   const adminRead = createSuperAdminReadClient(authorized);
 
   const now = new Date();
