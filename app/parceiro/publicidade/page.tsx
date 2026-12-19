@@ -34,7 +34,8 @@ export default async function PartnerAds(){
   const {data:statusEvents,error:statusEventsError}=campaignIds.length?await s.from("partner_ad_campaign_status_events").select("id,campaign_id,old_status,new_status,event_type,action_reason,created_at").in("campaign_id",campaignIds).order("created_at",{ascending:false}):{data:[]};
   const eventsByCampaign=new Map<string,any[]>();
   (statusEvents??[]).forEach((event:any)=>{const list=eventsByCampaign.get(event.campaign_id)||[];list.push(event);eventsByCampaign.set(event.campaign_id,list)});
-  const active=campaignsError?null:(campaigns??[]).filter((x:any)=>x.status==="ACTIVE").length;
+  const now=Date.now();
+  const active=campaignsError?null:(campaigns??[]).filter((x:any)=>x.status==="ACTIVE"&&(!x.starts_at||new Date(x.starts_at).getTime()<=now)&&(!x.ends_at||new Date(x.ends_at).getTime()>now)).length;
   const pending=campaignsError?null:(campaigns??[]).filter((x:any)=>["REQUESTED","APPROVED"].includes(x.status)).length;
   const impressions=metricsError?null:measuredCampaigns.reduce((sum:number,x:any)=>sum+x.impressions,0);
   const clicks=metricsError?null:measuredCampaigns.reduce((sum:number,x:any)=>sum+x.clicks,0);
