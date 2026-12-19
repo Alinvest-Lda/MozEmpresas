@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { safeHref } from "@/lib/security/safe-href";
 import { createSuperAdminReadClient } from "@/lib/admin/super-admin-read";
+import { getSuperAdminContext } from "@/lib/auth/super-admin";
 import { Input, Select } from "@/components/ui";
 import { moderateBusinessPromotion, moderatePartnerCampaign, updateAdvertisingRequest, cancelBusinessPromotion, confirmBusinessPromotionMpesaPayment, issuePartnerAdPayment, cancelPartnerAdCampaign, confirmPartnerAdBankTransfer } from "@/lib/admin/advertising-actions";
 import { updatePartnerAdCreditPrice } from "@/lib/admin/partner-billing-actions";
@@ -74,7 +75,7 @@ export default async function AdminAdvertisingPage({ searchParams }: { searchPar
   const result = params.result ?? "";
   const now = new Date();
   const nowIso = now.toISOString();
-  const { supabase, authorized } = await (await import("@/lib/auth/super-admin")).getSuperAdminContext();
+  const { supabase, authorized } = await getSuperAdminContext();
   if (!authorized) return <main className={`dashboard-main admin-workspace ${styles.page}`}><div className={`dashboard-content ${styles.content}`}><div className="notice">Acesso reservado ao Super Admin.</div></div></main>;
   const adminRead = createSuperAdminReadClient(authorized);
 
