@@ -9,13 +9,13 @@ export default async function PartnerHome() {
   const [
     { data: context, error: contextError },
     { data: accountId, error: accountError },
-    { data: requests, error: requestsError },
+    { count: pendingRequestCount, error: requestsError },
     { data: campaigns, error: campaignsError },
     { data: entitlements, error: entitlementsError },
   ] = await Promise.all([
     supabase.rpc("partner_account_context"),
     supabase.rpc("current_partner_account_id"),
-    supabase.from("service_requests").select("id,status,created_at,requested_price,currency,platform_services(name)").eq("requester_user_id", user.id).order("created_at", { ascending: false }).limit(8),
+    supabase.from("service_requests").select("id", { count: "exact", head: true }).eq("requester_user_id", user.id).in("status", ["REQUESTED", "UNDER_REVIEW", "QUOTED"]),
     supabase.rpc("partner_ad_campaigns_list"),
     supabase.rpc("partner_entitlements_list"),
   ]);
@@ -37,8 +37,8 @@ export default async function PartnerHome() {
   const nowMs = now.getTime();
   const published = opportunitiesError ? null : publishedCount ?? 0;
   const drafts = opportunitiesError ? null : draftCount ?? 0;
-  const pending = requestsError ? null : (requests ?? []).filter((x) => ["REQUESTED", "UNDER_REVIEW", "QUOTED"].includes(x.status)).length;
-  const activeCampaigns = campaignsError ? null : (campaigns ?? []).filter((x: any) => x.status === "ACTIVE").length;
+  const pending = requestsError ? null : pendingRequestCount ?? 0;
+  const activeCampaigns = campaignsError ? null : (campaigns ?? []).filter((x: any) => x.status === "ACTIVE" && (!x.starts_at || new Date(x.starts_at).getTime() <= nowMs) && (!x.ends_at || new Date(x.ends_at).getTime() > nowMs)).length;
   const benefits = entitlementsError ? null : (entitlements ?? []).filter((x: any) => x.status === "ACTIVE" && (!x.starts_at || new Date(x.starts_at).getTime() <= nowMs) && (!x.ends_at || new Date(x.ends_at).getTime() > nowMs)).length;
   const date = (v: string) => new Date(v).toLocaleDateString("pt-MZ", { day: "2-digit", month: "short" });
   const next = opportunitiesError
