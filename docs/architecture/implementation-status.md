@@ -108,3 +108,8 @@ Repo migration files (191) vs Supabase ledger entries (206) remains a reconcilia
 ## 19/12/2026 — gravação atómica de oportunidades Parceiro
 
 A correcção transversal da publicação de oportunidades Parceiro removeu a gravação directa na tabela: criação e edição passam pela RPC `partner_save_opportunity_f377`, que valida o responsável único, a conta proprietária, os campos, a janela de publicação e as transições sob bloqueio da linha. O formulário também valida o papel owner antes de disponibilizar a criação (não apenas a edição) e oferece acções de gravação compatíveis com o estado actual. A migration `20261219180000_b8_partner_opportunity_save_rpc.sql` está apenas no repositório; exige reconciliação e release autorizada antes de o código dependente ser publicado. Sem testes ou deploy nesta tranche.
+
+
+## 19/12/2026 — exposição de benefícios e datas locais no módulo Parceiros
+
+A gestão administrativa de entitlements já existente foi alinhada com a hora de Moçambique: entradas `datetime-local` são interpretadas explicitamente como `Africa/Maputo` (UTC+02:00), com validação estrita da data e comparação dos instantes UTC. O workspace Parceiro agora mostra tipo, âmbito, descrição, período e estado efectivo do benefício, e calcula o indicador de activos dentro da janela temporal. O efeito de cada entitlement sobre elegibilidade de catálogo/serviço/publicidade/inteligência permanece por comprovar. Sem alteração de esquema, aplicação de migrations, testes ou deploy.

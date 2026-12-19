@@ -28,6 +28,16 @@ function validCalendarDate(value: string) {
   const date = new Date(Date.UTC(year, month - 1, day));
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
+function maputoDateTimeToIso(value: string | undefined) {
+  if (!value) return null;
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(value);
+  if (!match) return null;
+  const [, yearText, monthText, dayText, hourText, minuteText] = match;
+  const year=Number(yearText), month=Number(monthText), day=Number(dayText), hour=Number(hourText), minute=Number(minuteText);
+  const check=new Date(Date.UTC(year,month-1,day,hour,minute));
+  if (check.getUTCFullYear()!==year || check.getUTCMonth()!==month-1 || check.getUTCDate()!==day || hour>23 || minute>59) return null;
+  return new Date(value+":00+02:00").toISOString();
+}
 function validLocalDateTime(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return false;
   const date = new Date(value);
@@ -347,9 +357,12 @@ export async function createPartnerEntitlement(formData: FormData) {
     starts_at:value(formData,"starts_at") || undefined,
     ends_at:value(formData,"ends_at") || undefined,
   });
-  if (!parsed.success || (parsed.data.starts_at && Number.isNaN(new Date(parsed.data.starts_at).getTime())) ||
-    (parsed.data.ends_at && Number.isNaN(new Date(parsed.data.ends_at).getTime())) ||
-    (parsed.data.starts_at && parsed.data.ends_at && parsed.data.ends_at < parsed.data.starts_at) ||
+  const startsAtIso=parsed.success?maputoDateTimeToIso(parsed.data.starts_at):null;
+  const endsAtIso=parsed.success?maputoDateTimeToIso(parsed.data.ends_at):null;
+  if (!parsed.success ||
+    (parsed.data.starts_at && !startsAtIso) ||
+    (parsed.data.ends_at && !endsAtIso) ||
+    (startsAtIso && endsAtIso && new Date(endsAtIso).getTime()<new Date(startsAtIso).getTime()) ||
     (parsed.data.entitlement_type === "EXCLUSIVITY" && !parsed.data.scope?.trim())) {
     redirect("/dashboard/admin/parceiros/gestao?error=entitlement");
   }
@@ -361,8 +374,8 @@ export async function createPartnerEntitlement(formData: FormData) {
     name:parsed.data.name,
     description:parsed.data.description || null,
     scope:parsed.data.scope || null,
-    starts_at:parsed.data.starts_at ? new Date(parsed.data.starts_at).toISOString() : null,
-    ends_at:parsed.data.ends_at ? new Date(parsed.data.ends_at).toISOString() : null,
+    starts_at:startsAtIso,
+    ends_at:endsAtIso,
     status:"ACTIVE",
   });
   if(error?.message.includes("PARTNER_EXCLUSIVITY_SCOPE_CONFLICT")) redirect("/dashboard/admin/parceiros/gestao?error=entitlement-conflict");
