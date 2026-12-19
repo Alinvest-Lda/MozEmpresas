@@ -32,7 +32,7 @@ export default async function ProfessionalNetworkPage({searchParams}:{searchPara
  const participantIds=[...new Set([...incoming.map(c=>c.requester_id),...outgoing.map(c=>c.recipient_id),...contactIds])];
  const {data:contactProfiles}=participantIds.length?await supabase.rpc("professional_connection_directory_f377",{p_user_ids:participantIds}):{data:[]};
  const contactMap=new Map((contactProfiles??[]).map(p=>[p.user_id,p] as const));
- const noteMap=new Map((notes??[]).map(n=>[n.contact_user_id,n.note]));
+ const noteMap=new Map((notes??[]).map(n=>[n.contact_user_id,n.note] as const));
  const displayError=params.error==="profile"?"Verifique os campos do perfil.":params.error==="profile-save"?"Não foi possível guardar o perfil. Confirme a associação à empresa.":params.error==="request"?"Não foi possível enviar o pedido. Pode já existir uma relação ou o perfil não aceitar pedidos.":params.error==="response"?"Não foi possível actualizar o pedido.":params.error==="cancel"?"Não foi possível cancelar o pedido.":params.error==="note"?"Não foi possível guardar a nota.":null;
  return <main className="dashboard-main"><div className="dashboard-content">
   <header className={styles.hero}><div><span className="eyebrow">Rede profissional e empresarial</span><h1>Rede MozEmpresas</h1><p>Descubra profissionais, estabeleça relações de confiança e organize os seus contactos de negócio.</p></div><div className={styles.heroStats}><span><strong>{accepted.length}</strong> contactos</span><span><strong>{incoming.length}</strong> pedidos recebidos</span></div></header>
@@ -62,7 +62,7 @@ export default async function ProfessionalNetworkPage({searchParams}:{searchPara
       <label>Competências (separadas por vírgulas)<input name="skills" defaultValue={(myProfessional?.skills||[]).join(", ")} placeholder="Finanças, RH, procurement"/></label>
       <label>Experiência profissional<textarea name="experience" defaultValue={myProfessional?.experience_summary||""} rows={3} maxLength={2000}/></label>
       <label>Associar à empresa<select name="businessId" defaultValue={myProfessional?.business_id||""}><option value="">Sem associação pública</option>{(businesses??[]).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
-      <label>Visibilidade<select name="visibility" defaultValue={myProfessional?.visibility||"PUBLIC"}><option value="PUBLIC">Público — pode ser descoberto</option><option value="NETWORK">Apenas contactos ligados</option><option value="PRIVATE">Privado — não aparece na pesquisa</option></select></label>
+      <label>Visibilidade<select name="visibility" defaultValue={myProfessional?.visibility||"PUBLIC"}><option value="PUBLIC">Visível a utilizadores autenticados</option><option value="NETWORK">Apenas contactos ligados</option><option value="PRIVATE">Privado — não aparece na pesquisa</option></select></label>
       <label>Pedidos de ligação<select name="allowRequests" defaultValue={myProfessional?.allow_connection_requests===false?"false":"true"}><option value="true">Permitir pedidos</option><option value="false">Não permitir pedidos</option></select></label>
       <button className="btn primary full" type="submit">Guardar perfil profissional</button>
      </form>
