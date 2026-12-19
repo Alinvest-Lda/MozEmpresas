@@ -1,7 +1,7 @@
 # MozEmpresas — Matriz de fecho funcional e regras de negócio
 
 **Estado:** auditoria funcional com verificação read-only adicional do esquema Supabase activo; não representa certificação de produção.  
-**Base consultada:** branch `main` e consultas read-only ao projecto Supabase `zikjvjzbbfzrelbkaaci` em 2026-10-29.  
+**Base consultada:** branch `main` e consultas read-only ao projecto Supabase `zikjvjzbbfzrelbkaaci`. A matriz original foi elaborada em 2026-10-29; as actualizações posteriores estão identificadas por data e prevalecem sobre observações históricas que tenham sido corrigidas.  
 **Objectivo:** estabelecer uma única referência de trabalho antes de retomar P0–P5, distinguindo regras definidas, implementação observada e validações ainda necessárias.
 
 ## 1. Como interpretar esta matriz
@@ -55,11 +55,13 @@ Esta revisão é documental e estática. A presença de uma página, acção de 
 
 Consultas read-only ao projecto Supabase activo confirmaram que `partner_accounts`, `partner_account_members`, `private.partner_access_grants`, `credit_purchase_requests`, `platform_service_orders`, `financial_payments`, `business_promotions`, `partner_ad_campaigns`, `advertising_requests`, `support_tickets` e `platform_members` existem. As tabelas públicas verificadas têm RLS activado; `private.partner_access_grants` não tem RLS activado, mas reside no schema `private` e a migração de referência revoga privilégios directos a `anon` e `authenticated`. Os estados financeiros e de publicidade estão definidos por checks na base de dados, incluindo `credit_purchase_requests` (`REQUESTED`, `PAYMENT_PENDING`, `PAID`, `REJECTED`, `CANCELLED`), `platform_service_orders` (`PENDING_PAYMENT`, `PAID`, `PROCESSING`, `COMPLETED`, `CANCELLED`, `FAILED`) e `partner_ad_campaigns` (`DRAFT`, `REQUESTED`, `APPROVED`, `ACTIVE`, `PAUSED`, `ENDED`, `REJECTED`). Isto confirma a existência de estruturas e enumerações, não a conclusão dos fluxos end-to-end.
 
-**Risco confirmado:** `current_partner_account_id()` usa membership activa e perfil `user_type='parceiro'`, mas não verifica `partner_accounts.status` nem `profiles.account_status`; o helper `current_partner_opportunity_role()` já verifica esses estados. Esta diferença deve ser tratada com teste de regressão e migração revista, não com alteração directa em produção.
+**Achado histórico — corrigido em 2026-12-19:** a leitura read-only da função activa `current_partner_account_id()` confirmou que actualmente valida utilizador autenticado, membership activa, conta parceira activa e com portal habilitado, perfil `user_type='parceiro'` e `account_status='ACTIVE'`, e exactamente um contexto elegível. A observação de 2026-10-29 acima fica preservada apenas como histórico; não representa o estado actual. Não foi alterada a base de dados nesta verificação.
 
 ## 3.2. Achados activos de segurança
 
 A verificação read-only e o Security Advisor de 2026-10-29 identificaram tabelas de parceiro com RLS activo mas sem políticas, funções `SECURITY DEFINER` expostas por RPC e a protecção contra palavras-passe comprometidas desactivada. Estes pontos foram registados com detalhe, impacto e critérios de aceitação em [`docs/functional-closure-live-findings-2026-10-29.md`](./functional-closure-live-findings-2026-10-29.md). Não foram feitas alterações ao banco de dados; não revogar funções nem adicionar políticas em massa sem análise por fluxo.
+
+**Actualização read-only de 2026-12-19:** o Security Advisor devolveu 20 tabelas com RLS activo e sem políticas, 76 funções `SECURITY DEFINER` executáveis por `authenticated` e um aviso de protecção contra palavras-passe comprometidas desactivada. Estes valores substituem os números históricos acima para a leitura de 19/12, mas não classificam automaticamente cada ocorrência como vulnerabilidade. A revisão deve continuar função a função, confirmando grants, actor, tenant, `search_path` e consumidores. O estado detalhado e os limites de interpretação estão em [`docs/functional-closure-live-findings-2026-10-29.md`](./functional-closure-live-findings-2026-10-29.md), secção 7.
 
 ## 3.3. Testes de regressão do módulo de Parceiros
 
