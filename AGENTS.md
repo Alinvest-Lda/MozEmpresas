@@ -52,6 +52,34 @@ Não inventar testes visuais, testes E2E, validação em produção ou resultado
 
 Não privilegiar cosmética, relatórios ou tarefas de baixa relevância enquanto existirem bloqueadores funcionais ou estruturais.
 
+
+
+## 5.1 Regra superior de prioridade: fecho orientado ao negócio
+
+**O MozEmpresas deve ser desenvolvido e fechado como um produto de negócio operacional e comercializável, não como um exercício de eliminação de bloqueadores técnicos.** Esta regra prevalece sobre qualquer interpretação que reduza o trabalho a auditorias, hardening, CI, migrações ou segurança isoladamente.
+
+A prioridade de execução deve considerar o valor e a capacidade operacional do produto, seguindo esta ordem integrada:
+
+1. **Operação do negócio pela ALINVEST:** capacidade real de administrar a plataforma, validar e gerir empresas e parceiros, moderar conteúdos, gerir utilizadores, acompanhar actividade, tratar solicitações e controlar a operação diária.
+2. **Jornadas essenciais dos utilizadores:** registo e gestão de empresas, perfis, produtos e serviços, pesquisa e descoberta, contactos, oportunidades e respectivas interacções, com percursos completos e compreensíveis.
+3. **Comercialização e sustentabilidade:** capacidade de configurar, vender, activar, acompanhar e controlar os serviços e fontes de receita aprovados, incluindo publicidade, destaques, parcerias e inteligência, sem reintroduzir ofertas rejeitadas.
+4. **Gestão, supervisão e informação:** painéis operacionais, indicadores, relatórios, histórico, rastreabilidade, notificações e instrumentos necessários para decisões e controlo.
+5. **Integração e consistência E2E:** coerência entre interface, backend, dados, permissões, estados, notificações e processos administrativos/comerciais.
+6. **Segurança, integridade e bloqueadores técnicos:** resolver prioritariamente os riscos que impeçam, comprometam ou exponham as operações; os restantes devem ser tratados de forma proporcional e integrada, sem monopolizar o desenvolvimento.
+7. **Preparação e validação de produção:** configuração, migrações, publicação autorizada, monitorização e validação operacional.
+
+### Regras de aplicação obrigatória
+
+- Antes de escolher a próxima tarefa, avaliar o produto transversalmente sob a perspectiva de **ALINVEST como operadora**, **empresa como cliente/utilizador**, **visitante como utilizador público** e **parceiro como interveniente**, identificando lacunas de negócio e jornadas incompletas.
+- Priorizar o maior bloco E2E que aumente a capacidade de operar, servir utilizadores ou gerar receita, desde que não dependa de um bloqueador crítico por resolver.
+- Um bloqueador técnico só deve dominar a prioridade quando houver evidência de que impede uma jornada essencial, ameaça segurança, autorização, integridade de dados, continuidade operacional ou conformidade necessária.
+- Não considerar CI verde, migrações preparadas, políticas de segurança ou documentação como substitutos de funcionalidades operacionais e comerciais concluídas.
+- Não considerar uma página ou formulário isolado como funcionalidade concluída: verificar o percurso completo, persistência, validações, estados, permissões, notificações, tratamento de falhas e capacidade de gestão.
+- Manter uma visão de fecho do produto por domínios de negócio e jornadas E2E. As actividades técnicas devem servir directamente essa visão.
+- Auditar uma área uma vez, consolidar as lacunas reais e executar as intervenções; não repetir auditorias ou voltar a trabalhar em áreas concluídas sem evidência de regressão.
+- A ausência de validação em produção não justifica adiar o desenvolvimento e a validação isolada das partes que podem ser concluídas antes da publicação.
+- O critério final é um sistema que a ALINVEST consiga efectivamente operar e comercializar e que empresas, parceiros e visitantes consigam utilizar de ponta a ponta — com segurança e estabilidade adequadas.
+
 ## 6. Comunicação ao proprietário
 
 - Ser conciso, directo e orientado a resultados. Não repetir desculpas, promessas, explicações de processo ou ressalvas sem utilidade.
