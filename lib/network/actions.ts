@@ -47,9 +47,12 @@ export async function saveProfessionalProfile(formData:FormData){
 export async function requestProfessionalConnection(formData:FormData){
   const target=String(formData.get("recipientId")||"");
   const message=String(formData.get("message")||"").trim();
-  if(!z.string().uuid().safeParse(target).success || message.length>500) redirect("/dashboard/rede?error=request");
+  const purpose=String(formData.get("purpose")||"COLLABORATION");
+  const purposes:Record<string,string>={SUPPLIER:"Procuro fornecedor",CLIENT:"Procuro cliente",PARTNERSHIP:"Proponho parceria",SERVICE:"Ofereço serviços",COLLABORATION:"Procuro colaboração",KNOWLEDGE:"Partilha de conhecimento",OTHER:"Outro motivo"};
+  if(!z.string().uuid().safeParse(target).success || !purposes[purpose] || message.length>420) redirect("/dashboard/rede?error=request");
+  const connectionMessage=`Finalidade: ${purposes[purpose]}${message?`\\n${message}`:""}`;
   const {supabase}=await currentUser();
-  const {error}=await supabase.rpc("request_professional_connection_f377",{p_recipient_id:target,p_message:message||null});
+  const {error}=await supabase.rpc("request_professional_connection_f377",{p_recipient_id:target,p_message:connectionMessage});
   if(error) redirect("/dashboard/rede?error=request");
   revalidatePath("/dashboard/rede");
   redirect("/dashboard/rede?sent=1");
