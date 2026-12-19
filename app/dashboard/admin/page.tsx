@@ -212,6 +212,11 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
               <Field label="Valor proposto" htmlFor={`request-price-${request.id}`} hint="Deixe em branco se ainda não houver orçamento.">
                 <Input id={`request-price-${request.id}`} name="requestedPrice" type="number" min="0" step="0.01" defaultValue={request.requested_price ?? ""} placeholder="Por definir" />
               </Field>
+              {request.status === "IN_PROGRESS" ? (
+                <Field label="Resumo da entrega (obrigatório para concluir)" htmlFor={`request-completion-${request.id}`}>
+                  <textarea id={`request-completion-${request.id}`} name="completionSummary" minLength={30} maxLength={5000} rows={4} placeholder="Descreva o trabalho realizado, os resultados entregues e eventuais recomendações." className="form-textarea" />
+                </Field>
+              ) : null}
               <Field label="Justificação obrigatória (mín. 8 caracteres)" htmlFor={`request-reason-${request.id}`}><Input id={`request-reason-${request.id}`} name="reason" required minLength={8} maxLength={500} placeholder="Motivo da decisão ou alteração do orçamento" /></Field>
               <p className="muted wide">A descrição enviada pelo solicitante é preservada durante as actualizações de estado e orçamento.</p>
               <Button variant="primary" type="submit">Actualizar pedido</Button>

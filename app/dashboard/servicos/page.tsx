@@ -83,6 +83,13 @@ export default async function ServicesPage({
         .in("service_request_id", requestIds)
         .order("created_at", { ascending: true })
     : { data: [] as { id: string; service_request_id: string; from_status: string | null; to_status: string; created_at: string }[] };
+  const { data: requestDeliveries, error: requestDeliveriesError } = requestIds.length
+    ? await supabase.from("service_request_deliveries")
+        .select("id,service_request_id,summary,completed_at")
+        .in("service_request_id", requestIds)
+        .order("completed_at", { ascending: false })
+    : { data: [] as { id: string; service_request_id: string; summary: string; completed_at: string }[] };
+  const deliveryByRequest = new Map((requestDeliveries ?? []).map(delivery => [delivery.service_request_id, delivery]));
   const requestEventsById = new Map<string, typeof requestEvents>();
   for (const event of requestEvents ?? []) {
     const current = requestEventsById.get(event.service_request_id) ?? [];
@@ -162,6 +169,13 @@ export default async function ServicesPage({
                         ))}
                       </div>
                     ) : null}
+                    {deliveryByRequest.has(request.id) ? (
+                      <div className="service-request-delivery">
+                        <strong>Entrega registada</strong>
+                        <p>{deliveryByRequest.get(request.id)?.summary}</p>
+                        <small>Concluído em {new Date(deliveryByRequest.get(request.id)!.completed_at).toLocaleString("pt-MZ", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Maputo" })}</small>
+                      </div>
+                    ) : null}
                     {request.requester_user_id === user.id && ["REQUESTED", "UNDER_REVIEW", "QUOTED", "ACCEPTED"].includes(request.status) ? (
                       <PlatformServiceRequestActions requestId={request.id} status={request.status} quotedPrice={request.requested_price} />
                     ) : null}
@@ -177,6 +191,7 @@ export default async function ServicesPage({
             <p className="muted">Ainda não submeteu pedidos personalizados de serviço.</p>
           )}
           {requestEventsError && serviceRequests?.length ? <p className="notice" role="alert">O histórico de estados de alguns pedidos não está disponível neste momento.</p> : null}
+          {requestDeliveriesError && serviceRequests?.length ? <p className="notice" role="alert">Os comprovativos de entrega não estão disponíveis neste momento.</p> : null}
           {requestsTotal > requestPageSize ? (
             <nav className="admin-request-form" aria-label="Paginação de pedidos personalizados">
               <span className="muted">Página {requestPage} de {requestsPageCount} · {requestsTotal.toLocaleString("pt-MZ")} pedidos</span>
