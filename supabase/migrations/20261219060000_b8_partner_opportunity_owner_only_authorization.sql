@@ -1,6 +1,7 @@
--- Enforce the single active partner owner rule at both server-action and RPC boundaries.
--- The current product contract has one active user per partner organisation; manager
--- is a legacy role and must not retain opportunity mutation authority.
+-- Align partner opportunity RLS and RPCs with the one-active-owner product rule.
+-- Partner opportunity state changes must go through the atomic RPCs; direct
+-- table UPDATE/DELETE would bypass transition validation and audit semantics.
+
 create or replace function public.partner_change_opportunity_status_f372(
   p_opportunity_id uuid, p_new_status text
 ) returns jsonb language plpgsql security definer
@@ -66,3 +67,40 @@ begin
 end; $$;
 revoke all on function public.partner_change_application_status_f372(uuid,text) from public,anon;
 grant execute on function public.partner_change_application_status_f372(uuid,text) to authenticated;
+
+-- Read access is reserved to the single active partner owner; applicants retain
+-- access to their own submissions through the existing applicant predicate.
+alter policy "opportunities readable by authenticated users and partner accou"
+on public.opportunities using (
+  status='PUBLISHED'
+  or owner_id=(select auth.uid())
+  or (
+    partner_account_id=public.current_partner_account_id()
+    and public.current_partner_opportunity_role()='owner'
+  )
+);
+
+alter policy "opportunity applications readable by applicant or partner accou"
+on public.opportunity_applications using (
+  applicant_user_id=(select auth.uid())
+  or exists (
+    select 1 from public.opportunities o
+    where o.id=opportunity_applications.opportunity_id
+      and o.partner_account_id=public.current_partner_account_id()
+      and public.current_partner_opportunity_role()='owner'
+  )
+);
+
+-- Replace the broad ALL policy with INSERT-only access. Partner status changes
+-- must use the owner-checked, row-locked RPC above; direct updates/deletes are
+-- intentionally unavailable even to the owner.
+drop policy if exists "partner account managers manage opportunities" on public.opportunities;
+create policy "partner owners create opportunities"
+on public.opportunities for insert to authenticated
+with check (
+  partner_account_id=public.current_partner_account_id()
+  and public.current_partner_opportunity_role()='owner'
+);
+
+-- Application status changes also go exclusively through the atomic RPC.
+drop policy if exists "partner managers update opportunity applications" on public.opportunity_applications;
