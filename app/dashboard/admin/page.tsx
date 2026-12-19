@@ -27,7 +27,7 @@ const statuses = [
   ["CANCELLED", "Cancelado"],
 ] as const;
 
-type SearchParams = Promise<{ result?: string; action?: string; alerta?: string; estado?: string; pagina?: string }>;
+type SearchParams = Promise<{ result?: string; action?: string; alerta?: string; estado?: string; responsavel?: string; pagina?: string }>;
 type PlatformStaffRow = { user_id: string; full_name: string; role: string; active: boolean };
 
 export default async function AdminPage({ searchParams }: { searchParams?: SearchParams }) {
@@ -36,6 +36,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
   const action = ["business", "listing", "service"].includes(params?.action ?? "") ? params?.action ?? "" : "";
   const staleOnly = params?.alerta === "sem-actualizacao";
   const selectedStatus = statuses.some(([value]) => value === params?.estado) ? params?.estado ?? "ALL" : "ALL";
+  const selectedAssignee = params?.responsavel === "mine" || params?.responsavel === "unassigned" ? params.responsavel : "ALL";
   const requestPage = Math.max(1, Math.min(10000, Number.parseInt(params?.pagina ?? "1", 10) || 1));
   const requestPageSize = 15;
   const { supabase, authorized, user } = await getSuperAdminContext();
@@ -48,6 +49,8 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
   let serviceRequestsQuery = supabase.from("service_requests").select("id,status,requested_price,currency,notes,created_at,updated_at,requester_user_id,requester_business_id,assigned_to,assigned_at,platform_services(name),businesses:requester_business_id(name)", { count: "exact" }).order("created_at", { ascending: false });
   if (staleOnly) serviceRequestsQuery = serviceRequestsQuery.in("status", ["REQUESTED", "UNDER_REVIEW", "QUOTED", "ACCEPTED", "IN_PROGRESS"]).lt("updated_at", staleCutoff);
   if (selectedStatus !== "ALL") serviceRequestsQuery = serviceRequestsQuery.eq("status", selectedStatus);
+  if (selectedAssignee === "mine") serviceRequestsQuery = serviceRequestsQuery.eq("assigned_to", user.id);
+  if (selectedAssignee === "unassigned") serviceRequestsQuery = serviceRequestsQuery.is("assigned_to", null);
   const [
     requestsResult,
     newRequestsResult,
@@ -61,6 +64,8 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
     expiredBusinessCampaignsResult,
     expiredPartnerCampaignsResult,
     staleServiceRequestsResult,
+    myAssignedRequestsResult,
+    unassignedRequestsResult,
   ] = await Promise.all([
     serviceRequestsQuery.range((requestPage - 1) * requestPageSize, requestPage * requestPageSize - 1),
     supabase.from("service_requests").select("id", { count: "exact", head: true }).eq("status", "REQUESTED"),
@@ -74,6 +79,8 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
     supabase.from("business_promotions").select("id", { count: "exact", head: true }).eq("status", "ACTIVE").lt("ends_at", nowIso),
     adminRead.from("partner_ad_campaigns").select("id", { count: "exact", head: true }).eq("status", "ACTIVE").lt("ends_at", nowIso),
     supabase.from("service_requests").select("id", { count: "exact", head: true }).in("status", ["REQUESTED", "UNDER_REVIEW", "QUOTED", "ACCEPTED", "IN_PROGRESS"]).lt("updated_at", staleCutoff),
+    supabase.from("service_requests").select("id", { count: "exact", head: true }).eq("assigned_to", user.id).in("status", ["REQUESTED", "UNDER_REVIEW", "QUOTED", "ACCEPTED", "IN_PROGRESS"]),
+    supabase.from("service_requests").select("id", { count: "exact", head: true }).is("assigned_to", null).in("status", ["REQUESTED", "UNDER_REVIEW", "QUOTED", "ACCEPTED", "IN_PROGRESS"]),
   ]);
   const { data: platformStaff, error: platformStaffError } = await supabase.rpc("admin_list_platform_staff_governance");
   const platformStaffRows = (platformStaff ?? []) as PlatformStaffRow[];
@@ -90,7 +97,9 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
   const expiredBusinessCampaigns = expiredBusinessCampaignsResult.count;
   const expiredPartnerCampaigns = expiredPartnerCampaignsResult.count;
   const staleServiceRequests = staleServiceRequestsResult.count;
-  const adminDataError = [requestsResult, newRequestsResult, reviewRequestsResult, acceptedRequestsResult, inProgressRequestsResult, draftListingsResult, expiredOpportunitiesResult, pendingBusinessCampaignsResult, pendingPartnerCampaignsResult, expiredBusinessCampaignsResult, expiredPartnerCampaignsResult, staleServiceRequestsResult].some((query) => Boolean(query.error));
+  const myAssignedRequests = myAssignedRequestsResult.count;
+  const unassignedRequests = unassignedRequestsResult.count;
+  const adminDataError = [requestsResult, newRequestsResult, reviewRequestsResult, acceptedRequestsResult, inProgressRequestsResult, draftListingsResult, expiredOpportunitiesResult, pendingBusinessCampaignsResult, pendingPartnerCampaignsResult, expiredBusinessCampaignsResult, expiredPartnerCampaignsResult, staleServiceRequestsResult, myAssignedRequestsResult, unassignedRequestsResult].some((query) => Boolean(query.error));
 
   const statusLabel = new Map(statuses);
   const requestPriority = new Map(statuses.map(([value], index) => [value, index]));
@@ -104,6 +113,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
   const requestFilterParams = new URLSearchParams();
   if (staleOnly) requestFilterParams.set("alerta", "sem-actualizacao");
   if (selectedStatus !== "ALL") requestFilterParams.set("estado", selectedStatus);
+  if (selectedAssignee !== "ALL") requestFilterParams.set("responsavel", selectedAssignee);
   const requestPageHref = (page: number) => `/dashboard/admin?${[requestFilterParams.toString(), `pagina=${page}`].filter(Boolean).join("&")}#pedidos-servico`;
   const serviceRequestIds = (requests ?? []).map((request) => request.id);
   const { data: serviceAdminEvents, error: serviceAdminEventsError } = serviceRequestIds.length
@@ -130,6 +140,12 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
         </a>
         <a className="admin-control-stat" href="#ofertas">
           <span className="admin-control-stat-label">Ofertas em rascunho</span><strong>{adminDataError ? "—" : draftListings ?? 0}</strong><span>Ofertas que ainda precisam de revisão antes da publicação</span><b>Rever ofertas <span aria-hidden="true">→</span></b>
+        </a>
+        <a className="admin-control-stat" href="/dashboard/admin?responsavel=mine#pedidos-servico">
+          <span className="admin-control-stat-label">Atribuídos a mim</span><strong>{adminDataError ? "—" : myAssignedRequests ?? 0}</strong><span>Pedidos activos sob responsabilidade directa.</span><b>Abrir a minha fila <span aria-hidden="true">→</span></b>
+        </a>
+        <a className="admin-control-stat" href="/dashboard/admin?responsavel=unassigned#pedidos-servico">
+          <span className="admin-control-stat-label">Pedidos por atribuir</span><strong>{adminDataError ? "—" : unassignedRequests ?? 0}</strong><span>Pedidos activos sem responsável definido.</span><b>Atribuir pedidos <span aria-hidden="true">→</span></b>
         </a>
         <a className="admin-control-stat" href="#pedidos-servico">
           <span className="admin-control-stat-label">Pedidos em execução</span><strong>{adminDataError ? "—" : inProgressRequests ?? 0}</strong><span>Pedidos com trabalho operacional iniciado</span><b>Acompanhar pedidos <span aria-hidden="true">→</span></b>
@@ -179,6 +195,13 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
 
       <form method="get" className="admin-request-form" aria-label="Filtrar pedidos de serviço">
         {staleOnly ? <input type="hidden" name="alerta" value="sem-actualizacao" /> : null}
+        <Field label="Responsável" htmlFor="admin-service-assignee-filter">
+          <Select id="admin-service-assignee-filter" name="responsavel" defaultValue={selectedAssignee}>
+            <option value="ALL">Todos os responsáveis</option>
+            <option value="mine">Atribuídos a mim</option>
+            <option value="unassigned">Por atribuir</option>
+          </Select>
+        </Field>
         <Field label="Estado do pedido" htmlFor="admin-service-status-filter">
           <Select id="admin-service-status-filter" name="estado" defaultValue={selectedStatus}>
             <option value="ALL">Todos os estados</option>
