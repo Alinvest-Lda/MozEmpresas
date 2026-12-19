@@ -276,8 +276,9 @@ begin
     and p.account_status='ACTIVE'
     and exists(
       select 1 from public.professional_connections c
-      where (c.requester_id=v_actor and c.recipient_id=p.id)
-         or (c.recipient_id=v_actor and c.requester_id=p.id)
+      where c.status in ('PENDING','ACCEPTED')
+        and ((c.requester_id=v_actor and c.recipient_id=p.id)
+          or (c.recipient_id=v_actor and c.requester_id=p.id))
     );
 end;
 $$;
