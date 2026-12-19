@@ -23,6 +23,8 @@ const typeLabels: Record<string, string> = {
   SYSTEM: "Sistema",
   SAVED_SEARCH_MATCH: "Pesquisa guardada",
   PARTNER_OPERATIONS: "Operações institucionais",
+  PROFESSIONAL_CONNECTION_REQUEST: "Rede profissional",
+  PROFESSIONAL_CONNECTION_ACCEPTED: "Rede profissional",
 };
 
 type Notification = {
@@ -166,6 +168,8 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                       {item.resource_type === "SERVICE_REQUEST" ? <Link className={styles.textAction} href="/dashboard/servicos">Abrir serviço <span aria-hidden="true">→</span></Link> : null}
                       {item.resource_type === "SUPPORT_TICKET" ? <Link className={styles.textAction} href={isSuperAdmin ? "/dashboard/admin/suporte" : "/dashboard/suporte#atendimentos"}>Abrir atendimento <span aria-hidden="true">→</span></Link> : null}
                       {item.resource_type === "ORDER" ? <Link className={styles.textAction} href="/dashboard/marketplace?tab=negociacoes">Abrir negociação <span aria-hidden="true">→</span></Link> : null}
+                      {item.type === "PROFESSIONAL_CONNECTION_REQUEST" ? <Link className={styles.textAction} href="/dashboard/rede?tab=incoming">Ver pedido <span aria-hidden="true">→</span></Link> : null}
+                      {item.type === "PROFESSIONAL_CONNECTION_ACCEPTED" ? <Link className={styles.textAction} href="/dashboard/rede?tab=network">Ver contacto <span aria-hidden="true">→</span></Link> : null}
                       {resourceLink ? <Link className={styles.textAction} href={resourceLink}>Abrir registo <span aria-hidden="true">→</span></Link> : null}
                     </div>
                   </article>
