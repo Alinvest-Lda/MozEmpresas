@@ -11,7 +11,7 @@ const surfaces = [
 describe("B6.3 canonical public advertising surfaces", () => {
   it.each(surfaces)("keeps $surface placements on its canonical public page", ({ path, surface }) => {
     const page = readFileSync(path, "utf8");
-    expect(page).toMatch(/import\\s*\\{\\s*PublicAd\\s*\\}\\s*from\\s*["\']@\\/components\\/public-ad["\']/);
+    expect(page).toMatch(/import\s*\{\s*PublicAd\s*\}\s*from\s*["\']@\/components\/public-ad["\']/);
     expect(page).toContain(`<PublicAd surface="${surface}"`);
     expect(page).toMatch(new RegExp(`<PublicAd surface="${surface}" slot="(BILLBOARD|HERO)"`));
   });
