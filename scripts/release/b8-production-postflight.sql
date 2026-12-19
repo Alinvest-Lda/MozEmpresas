@@ -9,8 +9,14 @@ begin
     raise exception 'B8_POSTFLIGHT: advertising_admin_events is missing';
   end if;
   if to_regprocedure('public.create_business_with_owner(text,text,text,uuid,text,text,text,text,text,text,boolean)') is null
-     or to_regprocedure('public.update_business_with_portfolio(uuid,text,text,uuid,text,text,text,text,text,text,boolean,jsonb)') is null then
-    raise exception 'B8_POSTFLIGHT: atomic business RPCs are missing';
+     or to_regprocedure('public.update_business_with_portfolio(uuid,text,text,uuid,text,text,text,text,text,text,boolean,jsonb)') is null
+     or to_regprocedure('public.archive_business(uuid)') is null
+     or to_regprocedure('public.create_commerce_order(uuid,uuid,numeric,text)') is null
+     or to_regprocedure('public.owner_change_opportunity_status_f373(uuid,text)') is null
+     or to_regprocedure('public.owner_change_listing_status_f375(uuid,public.listing_status)') is null
+     or to_regprocedure('public.partner_change_opportunity_status_f372(uuid,text)') is null
+     or to_regprocedure('public.partner_change_application_status_f372(uuid,text)') is null then
+    raise exception 'B8_POSTFLIGHT: one or more atomic business, commerce, listing or opportunity lifecycle RPCs are missing';
   end if;
 
   select pg_get_functiondef('public.create_mpesa_platform_service_order(uuid,uuid,uuid,uuid)'::regprocedure) into v_def;
@@ -157,13 +163,17 @@ begin
     raise exception 'B8_POSTFLIGHT: update-business RPC grants are incorrect';
   end if;
 
-  if not exists(select 1 from supabase_migrations.schema_migrations where version='20261216181500')
-     or not exists(select 1 from supabase_migrations.schema_migrations where version='20261217100000')
-     or not exists(select 1 from supabase_migrations.schema_migrations where version='20261217153000')
-     or not exists(select 1 from supabase_migrations.schema_migrations where version='20261217160000')
-     or not exists(select 1 from supabase_migrations.schema_migrations where version='20261217170000')
-     or not exists(select 1 from supabase_migrations.schema_migrations where version='20261217180000') then
-    raise exception 'B8_POSTFLIGHT: migration history does not record all five 17-Dec B8 migrations and the Storage correction';
+  if exists (
+    select 1 from unnest(array[
+      '20261216181500','20261217100000','20261217153000','20261217160000',
+      '20261217170000','20261217180000','20261218010000','20261218020000',
+      '20261218030000','20261218040000','20261218050000','20261219060000'
+    ]) as required(version)
+    where not exists (
+      select 1 from supabase_migrations.schema_migrations m where m.version=required.version
+    )
+  ) then
+    raise exception 'B8_POSTFLIGHT: migration history does not record the complete approved release set';
   end if;
 
   raise notice 'B8_POSTFLIGHT_OK: business, advertising, RLS, RPC grants and migration history verified';
