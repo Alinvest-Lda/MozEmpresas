@@ -23,7 +23,7 @@ O objectivo é **concluir e entregar o MozEmpresas funcional**, não prolongar o
 - Repositório: `Alinvest-Lda/MozEmpresas`.
 - Branch de trabalho preferencial: `main`, conforme a orientação do proprietário.
 - Inspeccionar sempre o HEAD actual antes de editar; não assumir que SHAs, estados de CI, PRs ou resultados de sessões anteriores continuam actuais.
-- Fazer alterações directamente em `main quando as permissões e a segurança da alteração o permitirem. Se for necessário isolamento, criar uma branch curta a partir do HEAD actual de `main`, implementar um bloco coerente e integrar por PR após validação.
+- Fazer alterações directamente em `main` quando as permissões e a segurança da alteração o permitirem. Se for necessário isolamento, criar uma branch curta a partir do HEAD actual de `main`, implementar um bloco coerente e integrar por PR após validação.
 - Nunca forçar a actualização de `main`, descartar commits ou integrar branches divergentes sem análise do diff, conflitos e impacto.
 - Não publicar/deployar em produção nem aplicar migrações à base de dados de produção sem autorização explícita.
 - Não considerar uma PR aberta, um commit criado ou um plano escrito como trabalho integrado. Distinguir claramente código local/branch, código integrado em `main` e código efectivamente publicado.
