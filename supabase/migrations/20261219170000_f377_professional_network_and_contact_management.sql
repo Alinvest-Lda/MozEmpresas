@@ -179,7 +179,7 @@ grant execute on function public.search_professional_network_f377(text,integer) 
 
 create or replace function public.request_professional_connection_f377(p_recipient_id uuid,p_message text default null)
 returns uuid
-language plpgsql security invoker set search_path=pg_catalog,public,auth,pg_temp as $$
+language plpgsql security definer set search_path=pg_catalog,public,auth,pg_temp as $$
 declare v_actor uuid:=auth.uid(); v_id uuid;
 begin
   if v_actor is null or p_recipient_id is null or p_recipient_id=v_actor
@@ -202,3 +202,51 @@ end;
 $$;
 revoke all on function public.request_professional_connection_f377(uuid,text) from public,anon;
 grant execute on function public.request_professional_connection_f377(uuid,text) to authenticated;
+
+
+-- Connection participants and request content are immutable after creation.
+create or replace function public.guard_professional_connection_update_f377()
+returns trigger language plpgsql set search_path=pg_catalog,public,auth,pg_temp as $$
+begin
+  if new.requester_id is distinct from old.requester_id
+    or new.recipient_id is distinct from old.recipient_id
+    or new.message is distinct from old.message
+    or new.created_at is distinct from old.created_at then
+    raise exception 'PROFESSIONAL_CONNECTION_IDENTITY_IMMUTABLE' using errcode='23514';
+  end if;
+  if old.status<>'PENDING' then
+    raise exception 'PROFESSIONAL_CONNECTION_TERMINAL_STATE' using errcode='23514';
+  end if;
+  if auth.uid()=old.recipient_id then
+    if new.status not in ('ACCEPTED','DECLINED') or new.responded_at is null then
+      raise exception 'INVALID_PROFESSIONAL_CONNECTION_RESPONSE' using errcode='23514';
+    end if;
+  elsif auth.uid()=old.requester_id then
+    if new.status<>'CANCELLED' then
+      raise exception 'INVALID_PROFESSIONAL_CONNECTION_CANCELLATION' using errcode='23514';
+    end if;
+  else
+    raise exception 'FORBIDDEN' using errcode='42501';
+  end if;
+  new.updated_at:=now();
+  return new;
+end $$;
+revoke all on function public.guard_professional_connection_update_f377() from public,anon,authenticated;
+drop trigger if exists professional_connection_update_guard on public.professional_connections;
+create trigger professional_connection_update_guard before update on public.professional_connections
+for each row execute function public.guard_professional_connection_update_f377();
+
+create or replace function public.notify_professional_connection_accepted_f377()
+returns trigger language plpgsql security definer set search_path=pg_catalog,public,auth,pg_temp as $$
+begin
+  if old.status='PENDING' and new.status='ACCEPTED' then
+    insert into public.notifications(user_id,type,title,body,resource_type,resource_id)
+    values(new.requester_id,'PROFESSIONAL_CONNECTION_ACCEPTED','Pedido de ligação aceite',
+      'O seu pedido de ligação profissional foi aceite.','PROFESSIONAL_CONNECTION',new.id);
+  end if;
+  return new;
+end $$;
+revoke all on function public.notify_professional_connection_accepted_f377() from public,anon,authenticated;
+drop trigger if exists professional_connection_accepted_notification on public.professional_connections;
+create trigger professional_connection_accepted_notification after update on public.professional_connections
+for each row execute function public.notify_professional_connection_accepted_f377();
