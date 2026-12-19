@@ -12,7 +12,20 @@ async function run(rpc:string,args:Record<string,unknown>,result:string){
  revalidatePath("/dashboard/admin/empresas");revalidatePath("/empresas");revalidatePath("/dashboard/empresas");
  redirect("/dashboard/admin/empresas?result="+result);
 }
-export async function transferBusinessOwnership(fd:FormData){const b=String(fd.get("businessId")||""),u=String(fd.get("newOwnerId")||""),r=String(fd.get("reason")||"");if(!uuid.safeParse(b).success||!uuid.safeParse(u).success||!reason.safeParse(r).success)redirect("/dashboard/admin/empresas?result=invalid");await run("admin_transfer_business_ownership",{p_business_id:b,p_new_owner_id:u,p_reason:r},"ownership-transferred");}
+export async function transferBusinessOwnership(fd:FormData){
+ const b=String(fd.get("businessId")||""),email=String(fd.get("newOwnerEmail")||"").trim().toLowerCase(),r=String(fd.get("reason")||"");
+ if(!uuid.safeParse(b).success||!z.string().email().max(254).safeParse(email).success||!reason.safeParse(r).success)redirect("/dashboard/admin/empresas?result=invalid");
+ const {supabase,authorized,user}=await getSuperAdminContext();
+ if(!authorized||!user)redirect("/login?next=/dashboard/admin/empresas");
+ const {data:matches,error}=await supabase.rpc("admin_list_platform_users",{
+  p_search:email,p_user_type:null,p_status:"ACTIVE",p_access:null,p_association:null,p_limit:100,p_offset:0
+ });
+ if(error)redirect("/dashboard/admin/empresas?result=operation-failed");
+ const exact=(matches??[]).filter((candidate:any)=>String(candidate.email??"").trim().toLowerCase()===email);
+ if(exact.length===0)redirect("/dashboard/admin/empresas?result=owner-email-not-found");
+ if(exact.length>1)redirect("/dashboard/admin/empresas?result=owner-email-ambiguous");
+ await run("admin_transfer_business_ownership",{p_business_id:b,p_new_owner_id:exact[0].id,p_reason:r},"ownership-transferred");
+}
 export async function setBusinessVisibility(fd:FormData){const b=String(fd.get("businessId")||""),v=String(fd.get("isPublic")||""),r=String(fd.get("reason")||"");if(!uuid.safeParse(b).success||!["true","false"].includes(v)||!reason.safeParse(r).success)redirect("/dashboard/admin/empresas?result=invalid");await run("admin_set_business_visibility",{p_business_id:b,p_is_public:v==="true",p_reason:r},"visibility-updated");}
 export async function archiveBusiness(fd:FormData){const b=String(fd.get("businessId")||""),r=String(fd.get("reason")||"");if(!uuid.safeParse(b).success||!reason.safeParse(r).success)redirect("/dashboard/admin/empresas?result=invalid");await run("admin_archive_business",{p_business_id:b,p_reason:r},"archived");}
 export async function restoreBusiness(fd:FormData){const b=String(fd.get("businessId")||""),r=String(fd.get("reason")||"");if(!uuid.safeParse(b).success||!reason.safeParse(r).success)redirect("/dashboard/admin/empresas?result=invalid");await run("admin_restore_business",{p_business_id:b,p_reason:r},"restored");}
