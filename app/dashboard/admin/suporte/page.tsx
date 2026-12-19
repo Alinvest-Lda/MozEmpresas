@@ -12,7 +12,7 @@ const areas = ["", "Técnico", "Comercial", "Conta e acessos", "Pagamentos e cr�
 const statuses = ["", "OPEN", "IN_PROGRESS", "WAITING_USER", "RESOLVED", "CLOSED"];
 const statusLabels: Record<string, string> = { OPEN: "Aberto", IN_PROGRESS: "Em atendimento", WAITING_USER: "Aguarda utilizador", RESOLVED: "Resolvido", CLOSED: "Fechado" };
 const priorityLabels: Record<string, string> = { LOW: "Baixa", NORMAL: "Normal", MEDIUM: "Média", HIGH: "Alta", URGENT: "Urgente" };
-type SearchParams = Promise<{ area?: string; status?: string; business?: string; subject?: string; result?: string; page?: string }>;
+type SearchParams = Promise<{ area?: string; status?: string; business?: string; subject?: string; priority?: string; assigned?: string; result?: string; page?: string }>;
 
 export default async function AdminSupport({ searchParams }: { searchParams?: SearchParams }) {
   const p = searchParams ? await searchParams : {};
@@ -20,12 +20,15 @@ export default async function AdminSupport({ searchParams }: { searchParams?: Se
   const area = areas.includes(p.area ?? "") ? p.area ?? "" : "";
   const status = statuses.includes(p.status ?? "") ? p.status ?? "" : "";
   const subject = (p.subject ?? "").trim().slice(0, 100);
+  const priorities = ["LOW", "NORMAL", "MEDIUM", "HIGH", "URGENT"];
+  const priority = priorities.includes(p.priority ?? "") ? p.priority ?? "" : "";
+  const assigned = p.assigned === "mine" || p.assigned === "unassigned" ? p.assigned : "";
   const pageSize = 50;
   const requestedPage = Number.parseInt(p.page ?? "1", 10);
   const currentPage = Number.isFinite(requestedPage) ? Math.max(1, Math.min(10000, requestedPage)) : 1;
   const from = (currentPage - 1) * pageSize;
-  const { supabase, authorized } = await getSuperAdminContext();
-  if (!authorized) return null;
+  const { supabase, authorized, user } = await getSuperAdminContext();
+  if (!authorized || !user) return null;
 
   const businessSearch = (p.business ?? "").trim().slice(0, 120);
   const isBusinessId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(businessSearch);
@@ -35,6 +38,9 @@ export default async function AdminSupport({ searchParams }: { searchParams?: Se
   let query = supabase.from("support_tickets").select("id,user_id,business_id,area,subject,status,priority,assigned_to,created_at,updated_at", { count: "exact" }).order("updated_at", { ascending: false }).range(from, from + pageSize - 1);
   if (area) query = query.eq("area", area);
   if (status) query = query.eq("status", status);
+  if (priority) query = query.eq("priority", priority);
+  if (assigned === "mine") query = query.eq("assigned_to", user.id);
+  if (assigned === "unassigned") query = query.is("assigned_to", null);
   if (businessSearch) {
     if (isBusinessId) query = query.eq("business_id", businessSearch);
     else if (businessSearchError) query = query.eq("business_id", "00000000-0000-4000-8000-000000000000");
@@ -54,6 +60,8 @@ export default async function AdminSupport({ searchParams }: { searchParams?: Se
   if (status) pageParams.set("status", status);
   if (p.business) pageParams.set("business", p.business);
   if (subject) pageParams.set("subject", subject);
+  if (priority) pageParams.set("priority", priority);
+  if (assigned) pageParams.set("assigned", assigned);
   const pageHref = (n: number) => { const params = new URLSearchParams(pageParams); params.set("page", String(n)); return "/dashboard/admin/suporte?" + params.toString(); };
   const businessIds = [...new Set(rows.map(t => t.business_id).filter((id): id is string => Boolean(id)))];
   const userIds = [...new Set(rows.map(t => t.user_id))];
@@ -109,6 +117,8 @@ export default async function AdminSupport({ searchParams }: { searchParams?: Se
             <label>Estado<Select name="status" defaultValue={status}>{statuses.map(s => <option key={s} value={s}>{s ? statusLabels[s] : "Todos os estados"}</option>)}</Select></label>
             <label>Empresa (nome)<Input name="business" defaultValue={businessSearch} maxLength={120} placeholder="Pesquisar pelo nome da empresa" /></label>
             <label>Assunto<Input name="subject" defaultValue={subject} maxLength={100} placeholder="Pesquisar por assunto" /></label>
+            <label>Prioridade<Select name="priority" defaultValue={priority}><option value="">Todas as prioridades</option><option value="LOW">Baixa</option><option value="NORMAL">Normal</option><option value="MEDIUM">Média</option><option value="HIGH">Alta</option><option value="URGENT">Urgente</option></Select></label>
+            <label>Responsável<Select name="assigned" defaultValue={assigned}><option value="">Todos os responsáveis</option><option value="mine">Atribuídos a mim</option><option value="unassigned">Sem responsável</option></Select></label>
             <div className={styles.filterActions}><button className="btn primary" type="submit">Aplicar filtros</button><a className={styles.clear} href="/dashboard/admin/suporte">Limpar</a></div>
           </form>
         </section>
