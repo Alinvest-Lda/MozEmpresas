@@ -126,3 +126,46 @@ A lista read-only activa termina em versões até `20261025080200` e inclui vers
 - Nenhuma alteração às definições de Auth.
 - Nenhuma migration aplicada.
 - Os estados de convite, permissões e isolamento continuam a exigir teste num ambiente isolado antes do fecho.
+
+
+## 7. Actualização read-only de 2026-12-19
+
+Foi repetida a leitura do projecto activo após a integração transversal na `main`. Esta secção substitui os números anteriores quando se trata do estado observado em 19/12; não altera o histórico dos snapshots anteriores.
+
+### 7.1. Ledger de migrações — divergência confirmada
+
+- Ficheiros SQL presentes em `supabase/migrations`: **314**.
+- Entradas no ledger activo: **270**.
+- Versões com correspondência exacta entre os dois conjuntos: **109**.
+- Versões locais sem correspondência exacta no ledger: **205**.
+- Versões no ledger sem ficheiro local com a mesma versão: **161**.
+
+A correspondência foi feita pelo prefixo numérico da versão, não pelo nome descritivo. Estes números **não provam** que 205 migrações ainda estejam por aplicar nem que 161 ficheiros possam ser removidos: o histórico inclui versões renomeadas, migrações consolidadas e possíveis equivalências semânticas. Não executar `db push`, `migration repair`, replay, reset ou remoção de ficheiros com base nesta comparação. O fecho exige uma tabela de equivalência por conteúdo/efeito e uma comparação do esquema efectivo.
+
+### 7.2. Security Advisor — estado observado
+
+A leitura actual devolveu:
+
+- **20** tabelas com RLS activo e sem políticas.
+- **76** funções `SECURITY DEFINER` executáveis por `authenticated`.
+- **1** aviso de protecção contra palavras-passe comprometidas desactivada.
+
+Os avisos são sinais para revisão, não prova automática de vulnerabilidade. As tabelas sem políticas podem estar deliberadamente acessíveis apenas por funções controladas; as funções privilegiadas têm de ser classificadas individualmente por finalidade, actor, validação de tenant, grants e search_path. Não aplicar revogações em massa nem políticas genéricas.
+
+### 7.3. Correcção confirmada no contexto de Parceiro
+
+A função activa `public.current_partner_account_id()` já valida simultaneamente:
+
+- utilizador autenticado;
+- membership activa;
+- conta parceira activa e portal habilitado;
+- perfil com tipo `parceiro` e estado `ACTIVE`;
+- existência de exactamente um contexto elegível.
+
+Assim, o achado de 29/10 relativo à ausência de validação do estado da conta/perfil neste helper está **ultrapassado no esquema activo observado em 19/12**. A definição actual foi lida directamente; não foi alterada nesta revisão. Os testes negativos de isolamento e suspensão continuam a ser necessários para provar o comportamento completo dos consumidores.
+
+### 7.4. Limites desta verificação
+
+- Consultas exclusivamente read-only; nenhuma migration, grant, policy ou configuração de Auth foi alterada.
+- A integração de código na `main` tem CI verde no commit `ccf226cc4a77969a130350319deaf0fd8569abc0` (18/18 jobs).
+- O CI verde não resolve a divergência do ledger nem substitui validação de RLS/Storage no ambiente isolado.
