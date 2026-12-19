@@ -21,17 +21,25 @@ export default async function PartnerHome() {
   ]);
 
   const account = Array.isArray(context) ? context[0] : null;
-  const { data: opportunities, error: opportunitiesError } = accountId
+  const now = new Date();
+  const { data: opportunities, error: recentOpportunitiesError } = accountId
     ? await supabase.from("opportunities").select("id,title,slug,type,status,organization,location,closes_at,created_at").eq("partner_account_id", accountId).order("created_at", { ascending: false }).limit(8)
     : { data: null, error: accountError || new Error("PARTNER_ACCOUNT_REQUIRED") };
+  const [{ count: publishedCount, error: publishedCountError }, { count: draftCount, error: draftCountError }] = accountId
+    ? await Promise.all([
+        supabase.from("opportunities").select("id", { count: "exact", head: true }).eq("partner_account_id", accountId).eq("status", "PUBLISHED").or(`closes_at.is.null,closes_at.gt.${now.toISOString()}`),
+        supabase.from("opportunities").select("id", { count: "exact", head: true }).eq("partner_account_id", accountId).eq("status", "DRAFT"),
+      ])
+    : [{ count: null, error: accountError || new Error("PARTNER_ACCOUNT_REQUIRED") }, { count: null, error: accountError || new Error("PARTNER_ACCOUNT_REQUIRED") }];
+  const opportunitiesError = recentOpportunitiesError || publishedCountError || draftCountError;
 
   const name = account?.account_name || user.email?.split("@")[0] || "Parceiro";
-  const now = Date.now();
-  const published = opportunitiesError ? null : (opportunities ?? []).filter((x) => x.status === "PUBLISHED" && (!x.closes_at || new Date(x.closes_at).getTime() > now)).length;
-  const drafts = opportunitiesError ? null : (opportunities ?? []).filter((x) => x.status === "DRAFT").length;
+  const nowMs = now.getTime();
+  const published = opportunitiesError ? null : publishedCount ?? 0;
+  const drafts = opportunitiesError ? null : draftCount ?? 0;
   const pending = requestsError ? null : (requests ?? []).filter((x) => ["REQUESTED", "UNDER_REVIEW", "QUOTED"].includes(x.status)).length;
   const activeCampaigns = campaignsError ? null : (campaigns ?? []).filter((x: any) => x.status === "ACTIVE").length;
-  const benefits = entitlementsError ? null : (entitlements ?? []).filter((x: any) => x.status === "ACTIVE" && (!x.starts_at || new Date(x.starts_at).getTime() <= now) && (!x.ends_at || new Date(x.ends_at).getTime() > now)).length;
+  const benefits = entitlementsError ? null : (entitlements ?? []).filter((x: any) => x.status === "ACTIVE" && (!x.starts_at || new Date(x.starts_at).getTime() <= nowMs) && (!x.ends_at || new Date(x.ends_at).getTime() > nowMs)).length;
   const date = (v: string) => new Date(v).toLocaleDateString("pt-MZ", { day: "2-digit", month: "short" });
   const next = opportunitiesError
     ? { label: "Tentar carregar as publicações", href: "/parceiro", kind: "DADOS" }
