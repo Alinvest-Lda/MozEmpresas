@@ -1,0 +1,92 @@
+# B8 — Production release runbook
+
+**Target:** MozEmpresas Supabase production  
+**Current gate:** BLOCKED — migration-history drift and schema differences require controlled reconciliation.  
+**This document is operational guidance only. No production changes have been made.**
+
+## Release set
+
+After history reconciliation, the intended forward-only release set is:
+
+1. `20261216181500_b8_owner_scoped_private_media_cleanup.sql` — corrects the verified Storage policy gap despite a same-name remote history row under a different version.
+2. `20261217100000_b8_transversal_advertising_reconciliation.sql` — advertising audit, settlement evidence, reasoned transitions and metrics.
+3. `20261217153000_b8_t12_block_archived_business_service_purchases.sql` — blocks service purchases by members of archived businesses.
+4. `20261217160000_b8_t13_exclude_archived_businesses_from_team_admin_scope.sql` — excludes archived businesses from team, listing, subscription and portfolio access; revokes direct promotion DML.
+5. `20261217170000_b8_t14_atomic_business_and_portfolio_mutations.sql` — atomic company creation/owner association and company/portfolio replacement.
+6. `20261217180000_b8_t15_archived_business_secondary_resource_boundaries.sql` — blocks archived-business listing assets, new leads, new partner links, promotion-target changes and service-request creation while retaining historical reads.
+
+Other historical local versions whose effects are already present should be reconciled in the migration ledger only after the equivalence review documented in `B8-MIGRATION-HISTORY-RECONCILIATION.md`.
+
+## Gate A — Before any production mutation
+
+- Confirm the target Supabase project is `zikjvjzbbfzrelbkaaci`.
+- Run `supabase migration list --linked` and preserve the output.
+- Run `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/release/b8-production-preflight.sql`.
+- Confirm the preflight passes against the audited baseline. If the latest migration is no longer `20261216204404`, stop and repeat the schema/history audit.
+- Review the migration-history reconciliation matrix and resolve every local/remote mismatch.
+- Verify a recoverable backup/PITR point and identify the responsible operator.
+- Review the exact SQL diff and confirm that no older F3.73 migration is included.
+- Require explicit release approval.
+
+## Gate B — Migration history
+
+Use Supabase CLI linked to the correct project. Do not manually edit `supabase_migrations.schema_migrations`.
+
+For each historical local migration that has already been proven equivalent in production, the controlled history-repair operation is:
+
+```bash
+supabase migration repair --status applied <verified-local-version>
+```
+
+Do not include `20261216181500` in that repair list; its Storage policy effect is missing.
+
+After the repairs, run:
+
+```bash
+supabase migration list --linked
+supabase db push --dry-run
+```
+
+Stop if the dry run proposes unrelated historical changes, a migration whose equivalent state is uncertain, or anything beyond the approved release set. Do not use `--include-all` to force through unresolved history drift.
+
+## Gate C — Apply and verify
+
+Only after approval and a clean dry run:
+
+1. Apply the reviewed pending migrations through the linked Supabase migration workflow.
+2. Run `scripts/release/b8-production-postflight.sql` with `ON_ERROR_STOP`.
+3. Confirm the migration ledger contains all five 17-Dec B8 versions and the Storage correction version.
+4. Run targeted smoke tests for:
+   - archived owner/member purchase denial through M-Pesa and credits;
+   - archived business listing, attachment, media and subscription read isolation;
+   - Super Admin read/review paths;
+   - direct promotion DML denial;
+   - audited advertising status changes and settlement evidence;
+   - atomic business creation and owner membership;
+   - atomic business and portfolio update rollback;
+   - denial of new lead, partner relationship, promotion-target and service-request operations for archived businesses.
+5. Confirm no existing businesses were orphaned and no portfolio rows were lost.
+6. Preserve all SQL output and the before/after migration ledger.
+
+## Gate D — Application deployment
+
+- Deploy only the application commit whose RPC signatures match the applied database schema.
+- Confirm Vercel production deployment is READY and references the approved commit.
+- Smoke-test public directory, owner dashboard, business creation/editing, archived business behavior, advertising administration and partner portal.
+- If any gate fails, stop promotion and use the approved recovery plan; do not make ad-hoc production edits.
+
+## Current read-only production baseline
+
+At the time of audit:
+
+- Latest migration row: `20261216204404 restrict_business_member_management_to_admins`.
+- 1 business row; 0 archived businesses; 0 missing owner-membership rows.
+- The two atomic B8-T14 RPCs are absent.
+- The B8 advertising admin event table is absent.
+- Direct authenticated DML on `business_promotions` is still granted.
+- Direct SELECT on `advertising_requests` is already revoked.
+- M-Pesa defaults are shortcode `902809` and sandbox test amount `500`; this does not mean credentials or production payments are configured.
+
+## Approval boundary
+
+This runbook does not authorise production changes. Migration-history repair, schema migration, application merge and deployment each require explicit release approval.
