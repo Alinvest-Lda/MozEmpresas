@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireNormalAccount } from "@/lib/auth/access";
 import { canManageBusiness } from "@/lib/businesses/permissions";
-import { canTransitionCommerceOrder, canTransitionListing, commerceOrderTransitions } from "@/lib/commerce/state-machine";
+import { canTransitionCommerceOrder, commerceOrderTransitions } from "@/lib/commerce/state-machine";
 import { MARKETPLACE_ATTACHMENT_TYPES, validateAttachmentContentSelection, validateAttachmentSelection } from "@/lib/publications/attachment-validation";
 
 function text(value: FormDataEntryValue | null) {
@@ -73,16 +73,26 @@ export async function createListing(formData: FormData) {
   const uploadedStoragePaths: string[] = [];
 
   async function cleanupDraftListing(): Promise<boolean> {
+    // Remove relational metadata before deleting the draft so no attachment row
+    // can survive while pointing to an object that has already been removed.
+    const { error: metadataCleanupError } = await supabase
+      .from("listing_attachments")
+      .delete()
+      .eq("listing_id", listingIdPlaceholder);
+    if (metadataCleanupError) return false;
+
+    let storageCleanupFailed = false;
     if (uploadedStoragePaths.length) {
       const { error: storageCleanupError } = await supabase.storage.from("listing-media").remove(uploadedStoragePaths);
-      if (storageCleanupError) return false;
+      storageCleanupFailed = Boolean(storageCleanupError);
     }
+
     const { error: listingCleanupError } = await supabase
       .from("listings")
       .delete()
       .eq("id", listingIdPlaceholder)
       .eq("status", "DRAFT");
-    return !listingCleanupError;
+    return !storageCleanupFailed && !listingCleanupError;
   }
 
   for (const file of attachments) {
@@ -103,14 +113,11 @@ export async function createListing(formData: FormData) {
     }
   }
 
-  const { data: publishedListing, error: publishError } = await supabase
-    .from("listings")
-    .update({ status: "PUBLISHED", updated_at: new Date().toISOString() })
-    .eq("id", listingIdPlaceholder)
-    .eq("status", "DRAFT")
-    .select("id")
-    .maybeSingle();
-  if (publishError || !publishedListing) {
+  const { error: publishError } = await supabase.rpc("owner_change_listing_status_f375", {
+    p_listing_id: listingIdPlaceholder,
+    p_new_status: "PUBLISHED",
+  });
+  if (publishError) {
     const cleaned = await cleanupDraftListing();
     redirect(cleaned ? "/dashboard/marketplace?publish=error" : "/dashboard/marketplace?publish=cleanup-error");
   }
@@ -253,15 +260,11 @@ export async function updateListing(_state: { error?: string; success?: string }
   const location = text(formData.get("location")) || null;
   const priceRaw = text(formData.get("price"));
   const price = priceRaw ? number(priceRaw, NaN) : null;
-  const status = text(formData.get("status")).toUpperCase();
 
   if (!listingId || !title || title.length > 180 || !description || description.length > 8000 || !businessId || !["PRODUCT","SERVICE"].includes(type)) {
     redirect("/dashboard/marketplace?status=error");
   }
   if (price !== null && (!Number.isFinite(price) || price < 0)) {
-    redirect("/dashboard/marketplace?status=error");
-  }
-  if (!["DRAFT","PUBLISHED","PAUSED","SOLD_OUT","ARCHIVED"].includes(status)) {
     redirect("/dashboard/marketplace?status=error");
   }
   if (!(await canManageBusiness(supabase, userId, businessId))) {
@@ -275,9 +278,7 @@ export async function updateListing(_state: { error?: string; success?: string }
     .maybeSingle();
 
   if (existingError || !existing) redirect("/dashboard/marketplace?status=forbidden");
-  if (status !== existing.status && !canTransitionListing(existing.status, status)) {
-    redirect("/dashboard/marketplace?status=invalid-transition");
-  }
+  if (existing.status === "ARCHIVED") redirect("/dashboard/marketplace?status=invalid-transition");
   // Require access to the listing's current business, not merely the destination
   // business supplied in the form. Legacy listings without a business are editable
   // only by their recorded owner.
@@ -329,7 +330,7 @@ export async function updateListing(_state: { error?: string; success?: string }
   }
 
   const { data: updatedListing, error: listingUpdateError } = await supabase.from("listings").update({
-    title, description, type, business_id: businessId, category_id: categoryId, location, price, currency: "MZN", status, slug,
+    title, description, type, business_id: businessId, category_id: categoryId, location, price, currency: "MZN", slug,
     updated_at: new Date().toISOString(),
   }).eq("id", listingId).eq("status", existing.status).select("id").maybeSingle();
 
@@ -337,7 +338,6 @@ export async function updateListing(_state: { error?: string; success?: string }
     const cleaned = await cleanupNewAttachments();
     redirect(cleaned ? "/dashboard/marketplace?status=error" : "/dashboard/marketplace/" + listingId + "?status=attachments-error");
   }
-
 
   revalidatePath("/dashboard/marketplace");
   revalidatePath("/dashboard/marketplace/" + listingId);
@@ -347,31 +347,27 @@ export async function updateListing(_state: { error?: string; success?: string }
 }
 
 export async function updateListingStatus(formData: FormData) {
-  const { supabase, userId } = await currentUser();
+  const { supabase } = await currentUser();
   const listingId = text(formData.get("listing_id"));
   const status = text(formData.get("status")).toUpperCase();
   if (!listingId || !["DRAFT","PUBLISHED","PAUSED","SOLD_OUT","ARCHIVED"].includes(status)) {
     redirect("/dashboard/marketplace?status=error");
   }
 
-  const { data: listing } = await supabase.from("listings").select("id,business_id,status").eq("id", listingId).maybeSingle();
-  if (!listing || !listing.business_id || !(await canManageBusiness(supabase, userId, listing.business_id))) {
-    redirect("/dashboard/marketplace?status=forbidden");
+  const { error } = await supabase.rpc("owner_change_listing_status_f375", {
+    p_listing_id: listingId,
+    p_new_status: status,
+  });
+  if (error) {
+    const message = error.message || "";
+    redirect(message.includes("INVALID_LISTING_STATUS_TRANSITION") || message.includes("LISTING_STATUS_UNCHANGED")
+      ? "/dashboard/marketplace?status=invalid-transition"
+      : message.includes("LISTING_FORBIDDEN") ? "/dashboard/marketplace?status=forbidden"
+      : "/dashboard/marketplace?status=error");
   }
-  if (!canTransitionListing(listing.status, status)) {
-    redirect("/dashboard/marketplace?status=invalid-transition");
-  }
-
-  const { data: updatedListing, error } = await supabase
-    .from("listings")
-    .update({ status, updated_at: new Date().toISOString() })
-    .eq("id", listingId)
-    .eq("status", listing.status)
-    .select("id")
-    .maybeSingle();
-  if (error || !updatedListing) redirect("/dashboard/marketplace?status=invalid-transition");
 
   revalidatePath("/dashboard/marketplace");
+  revalidatePath("/dashboard/marketplace/" + listingId);
   revalidatePath("/marketplace/" + listingId);
   redirect("/dashboard/marketplace?status=updated");
 }
@@ -383,25 +379,44 @@ export async function deleteListingAttachment(formData: FormData) {
 
   const { data: attachment } = await supabase
     .from("listing_attachments")
-    .select("id,listing_id,storage_path")
+    .select("id,listing_id,storage_path,mime_type")
     .eq("id", attachmentId)
     .maybeSingle();
   if (!attachment) redirect("/dashboard/marketplace?status=error");
 
   const { data: listing } = await supabase
     .from("listings")
-    .select("id,business_id")
+    .select("id,owner_id,business_id,status")
     .eq("id", attachment.listing_id)
     .maybeSingle();
-  if (!listing || !(await canManageBusiness(supabase, userId, listing.business_id || ""))) {
+  const managesListing = listing?.business_id
+    ? await canManageBusiness(supabase, userId, listing.business_id)
+    : listing?.owner_id === userId;
+  if (!listing || listing.status === "ARCHIVED" || !managesListing) {
     redirect("/dashboard/marketplace?status=forbidden");
+  }
+
+  // Keep a recoverable copy until the metadata row is safely removed. If the
+  // database delete fails after Storage removal, restore the object so the
+  // visible attachment record never points at a missing file.
+  const { data: backup, error: backupError } = await supabase.storage
+    .from("listing-media").download(attachment.storage_path);
+  if (backupError || !backup) {
+    redirect("/dashboard/marketplace/" + attachment.listing_id + "?status=attachments-error");
   }
 
   const { error: storageError } = await supabase.storage.from("listing-media").remove([attachment.storage_path]);
   if (storageError) redirect("/dashboard/marketplace/" + attachment.listing_id + "?status=attachments-error");
 
   const { data: deletedAttachment, error } = await supabase.from("listing_attachments").delete().eq("id", attachmentId).select("id").maybeSingle();
-  if (error || !deletedAttachment) redirect("/dashboard/marketplace/" + attachment.listing_id + "?status=attachments-error");
+  if (error || !deletedAttachment) {
+    const { error: restoreError } = await supabase.storage.from("listing-media").upload(
+      attachment.storage_path, backup, { contentType: attachment.mime_type || "application/octet-stream" },
+    );
+    redirect(restoreError
+      ? "/dashboard/marketplace/" + attachment.listing_id + "?status=attachment-recovery-error"
+      : "/dashboard/marketplace/" + attachment.listing_id + "?status=attachments-error");
+  }
 
   revalidatePath("/dashboard/marketplace/" + attachment.listing_id);
   revalidatePath("/marketplace/" + attachment.listing_id);
@@ -409,25 +424,27 @@ export async function deleteListingAttachment(formData: FormData) {
 }
 
 export async function deleteListing(formData: FormData) {
-  const { supabase, userId } = await currentUser();
+  const { supabase } = await currentUser();
   const listingId = text(formData.get("listing_id"));
   if (!listingId) redirect("/dashboard/marketplace?status=error");
 
-  const { data: listing } = await supabase.from("listings").select("id,business_id").eq("id",listingId).maybeSingle();
-  if (!listing || !listing.business_id || !(await canManageBusiness(supabase, userId, listing.business_id))) {
-    redirect("/dashboard/marketplace?status=forbidden");
+  // Preserve the listing, its attachments and moderation history. Removal from
+  // active marketplace inventory is represented by the terminal ARCHIVED state.
+  const { error } = await supabase.rpc("owner_change_listing_status_f375", {
+    p_listing_id: listingId,
+    p_new_status: "ARCHIVED",
+  });
+  if (error) {
+    const message = error.message || "";
+    redirect(message.includes("INVALID_LISTING_STATUS_TRANSITION") || message.includes("LISTING_STATUS_UNCHANGED")
+      ? "/dashboard/marketplace?status=invalid-transition"
+      : message.includes("LISTING_FORBIDDEN") ? "/dashboard/marketplace?status=forbidden"
+      : "/dashboard/marketplace?status=error");
   }
-
-  const { data: attachments, error: attachmentsError } = await supabase.from("listing_attachments").select("storage_path").eq("listing_id",listingId);
-  if (attachmentsError) redirect("/dashboard/marketplace/" + listingId + "?status=attachments-error");
-  if (attachments?.length) {
-    const { error: storageError } = await supabase.storage.from("listing-media").remove(attachments.map(a=>a.storage_path));
-    if (storageError) redirect("/dashboard/marketplace/" + listingId + "?status=attachments-error");
-  }
-  const { data: deletedListing, error } = await supabase.from("listings").delete().eq("id",listingId).select("id").maybeSingle();
-  if (error || !deletedListing) redirect("/dashboard/marketplace/" + listingId + "?status=error");
 
   revalidatePath("/dashboard/marketplace");
+  revalidatePath("/dashboard/marketplace/" + listingId);
+  revalidatePath("/marketplace/" + listingId);
   redirect("/dashboard/marketplace?status=updated");
 }
 
