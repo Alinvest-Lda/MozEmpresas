@@ -49,8 +49,8 @@ export async function requestProfessionalConnection(formData:FormData){
   const message=String(formData.get("message")||"").trim();
   const purpose=String(formData.get("purpose")||"COLLABORATION");
   const purposes:Record<string,string>={SUPPLIER:"Procuro fornecedor",CLIENT:"Procuro cliente",PARTNERSHIP:"Proponho parceria",SERVICE:"Ofereço serviços",COLLABORATION:"Procuro colaboração",KNOWLEDGE:"Partilha de conhecimento",OTHER:"Outro motivo"};
-  if(!z.string().uuid().safeParse(target).success || !purposes[purpose] || message.length>420) redirect("/dashboard/rede?error=request");
-  const connectionMessage=`Finalidade: ${purposes[purpose]}${message?`\\n${message}`:""}`;
+  if(!z.string().uuid().safeParse(target).success || !Object.hasOwn(purposes,purpose) || message.length>420) redirect("/dashboard/rede?error=request");
+  const connectionMessage=`Finalidade: ${purposes[purpose]}${message?`\n${message}`:""}`;
   const {supabase}=await currentUser();
   const {error}=await supabase.rpc("request_professional_connection_f377",{p_recipient_id:target,p_message:connectionMessage});
   if(error) redirect("/dashboard/rede?error=request");
