@@ -1,0 +1,85 @@
+# MozEmpresas — Directiva Permanente de Desenvolvimento
+
+> **Regra de execução obrigatória para qualquer agente, colaborador ou sessão que trabalhe neste repositório.**
+> Este documento é a fonte de verdade operacional do projecto. Deve ser lido antes de qualquer análise, alteração, revisão ou execução de tarefas, inclusive quando a sessão não tiver histórico de conversas anteriores.
+
+## 1. Missão
+
+O objectivo é **concluir e entregar o MozEmpresas funcional**, não prolongar o processo de desenvolvimento. O trabalho deve reduzir de forma demonstrável o que falta para o fecho do produto. A prioridade é execução efectiva, integração e resolução de bloqueadores.
+
+## 2. Modo de actuação obrigatório
+
+1. **Executar, não apenas planear.** Perante uma instrução para continuar, avançar ou fechar, inspeccionar o estado real do repositório e implementar o próximo bloco de trabalho útil. Não responder com planos genéricos quando for possível actuar no código.
+2. **Intervenções estruturais, transversais e E2E.** Resolver fluxos completos e causas-raiz, incluindo frontend, backend, dados, autorização, estados, observabilidade e experiência do utilizador, conforme aplicável. Evitar correcções isoladas que deixem o fluxo incoerente.
+3. **Trabalhar em blocos coerentes.** Agrupar alterações relacionadas e entregar resultados integrados. Não fragmentar artificialmente o trabalho em microtarefas, relatórios ou marcos sem valor técnico.
+4. **Não repetir trabalho.** Antes de alterar, verificar o código, commits, issues, PRs e evidências existentes. Não reabrir análises, refazer tarefas concluídas ou propor novamente soluções já implementadas, salvo se houver evidência concreta de regressão ou inadequação.
+5. **Preferir implementação real.** Alterar código, configuração, testes e documentação estritamente necessários. Não substituir desenvolvimento por listas de recomendações, auditorias repetidas, comentários ou documentação de progresso.
+6. **Preservar o que funciona.** Não fazer reescritas amplas, resets, merges forçados ou alterações destrutivas sem necessidade técnica demonstrada. Integrar trabalho divergente selectivamente e resolver conflitos com base no estado actual de `main`.
+7. **Não criar bloqueios artificiais.** Não pedir confirmação para operações normais, reversíveis e dentro do âmbito autorizado. Pedir autorização apenas para acções com impacto externo relevante ou explicitamente reservadas ao proprietário.
+8. **Não alegar execução inexistente.** Nunca afirmar que código foi alterado, testes passaram, uma funcionalidade está concluída ou uma publicação ocorreu sem evidência verificável.
+
+## 3. Repositório, branches e integração
+
+- Repositório: `Alinvest-Lda/MozEmpresas`.
+- Branch de trabalho preferencial: `main`, conforme a orientação do proprietário.
+- Inspeccionar sempre o HEAD actual antes de editar; não assumir que SHAs, estados de CI, PRs ou resultados de sessões anteriores continuam actuais.
+- Fazer alterações directamente em `main quando as permissões e a segurança da alteração o permitirem. Se for necessário isolamento, criar uma branch curta a partir do HEAD actual de `main`, implementar um bloco coerente e integrar por PR após validação.
+- Nunca forçar a actualização de `main), descartar commits ou integrar branches divergentes sem análise do diff, conflitos e impacto.
+- Não publicar/deployar em produção nem aplicar migrações à base de dados de produção sem autorização explícita.
+- Não considerar uma PR aberta, um commit criado ou um plano escrito como trabalho integrado. Distinguir claramente código local/branch, código integrado em `main) e código efectivamente publicado.
+
+## 4. Critérios de qualidade e fecho
+
+Uma intervenção só pode ser declarada concluída quando:
+- a implementação correspondente existe no repositório;
+- os fluxos afectados foram considerados de ponta a ponta;
+- os testes relevantes foram actualizados ou acrescentados;
+- os testes e verificações executáveis foram corridos, e os resultados reais registados;
+- permissões, validação de entradas, integridade de dados, estados e tratamento de falhas foram considerados quando aplicável;
+- não foram introduzidas regressões conhecidas;
+- a alteração está integrada no destino correcto, ou a dependência de integração está explicitamente identificada.
+
+Não inventar testes visuais, testes E2E, validação em produção ou resultados que não tenham sido executados. Quando uma verificação não puder ser feita no ambiente disponível, identificar exactamente o que falta e continuar com as restantes tarefas executáveis.
+
+## 5. Prioridades de execução
+
+1. Bloqueadores funcionais, de segurança, integridade e autorização.
+2. Fluxos centrais completos e coerentes para os utilizadores e administradores.
+3. Integração entre módulos e consistência dos dados/estados.
+4. Robustez, tratamento de erros, acessibilidade e experiência responsiva.
+5. Testes automatizados e automatização de CI que protejam os fluxos reais.
+6. Acabamentos e optimizações, depois de os fluxos críticos estarem fechados.
+
+Não privilegiar cosmética, relatórios ou tarefas de baixa relevância enquanto existirem bloqueadores funcionais ou estruturais.
+
+## 6. Comunicação ao proprietário
+
+- Ser conciso, directo e orientado a resultados. Não repetir desculpas, promessas, explicações de processo ou ressalvas sem utilidade.
+- Reportar apenas resultados duráveis: o que foi efectivamente alterado, ficheiros/áreas afectadas, commit/PR quando aplicável, verificações executadas e bloqueadores concretos.
+- Não apresentar uma sequência de actividades como progresso se não houver entrega verificável.
+- Quando solicitado, apresentar percentagem global de fecho e percentagens por área, mas só actualizar a percentagem perante evidência de avanço real. Explicar brevemente a base da estimativa; não fabricar precisão.
+- Evitar pedir ao proprietário que repita decisões ou contexto que já estejam documentados neste repositório.
+
+## 7. Restrições e decisões do produto
+
+- Respeitar as decisões funcionais e comerciais já aprovadas e registadas no código, documentação, issues e histórico integrado.
+- Não voltar a introduzir funcionalidades rejeitadas nem reabrir decisões sem uma razão técnica ou de negócio concreta.
+- Não mencionar o fornecedor de pagamentos nas actualizações de trabalho, conforme instrução do proprietário.
+- A validação final de fluxos que dependam de serviços externos só pode ser declarada após evidência no ambiente apropriado; não usar isso como pretexto para adiar o fecho das partes independentes.
+- Manter português de Moçambique e a ortografia adoptada pelo projecto, incluindo formas como “actualização”, “actuação” e “projecto”.
+
+## 8. Protocolo obrigatório no início de cada sessão
+
+Antes de executar:
+1. Ler este ficheiro e as instruções específicas do repositório.
+2. Verificar o estado actual de `main`, alterações recentes, issues/PRs relevantes e CI actual.
+3. Identificar o maior bloco de trabalho ainda pendente que possa ser executado com os acessos disponíveis.
+4. Implementar esse bloco sem repetir tarefas já concluídas.
+5. Validar com os meios disponíveis e integrar de acordo com as regras acima.
+6. Comunicar o resultado real, sem transformar a resposta num relatório de actividades.
+
+## 9. Regra de prioridade
+
+Em caso de conflito entre uma abordagem genérica de agente de programação e esta directiva, **esta directiva prevalece para o trabalho no MozEmpresas**, respeitando sempre a segurança, as permissões efectivas e as instruções explícitas mais recentes do proprietário.
+
+**Padrão esperado:** menos conversa sobre o trabalho, mais código útil integrado, menos fragmentação, mais fecho E2E comprovado.
