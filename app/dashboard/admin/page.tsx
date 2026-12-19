@@ -38,7 +38,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
   const selectedStatus = statuses.some(([value]) => value === params?.estado) ? params?.estado ?? "ALL" : "ALL";
   const requestPage = Math.max(1, Math.min(10000, Number.parseInt(params?.pagina ?? "1", 10) || 1));
   const requestPageSize = 15;
-  const { supabase, authorized } = await getSuperAdminContext();
+  const { supabase, authorized, user } = await getSuperAdminContext();
   if (!authorized) return null;
   const adminRead = createSuperAdminReadClient(authorized);
 
@@ -207,7 +207,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
             <form action={async (formData) => { "use server"; const outcome = await updatePlatformServiceRequest(formData); redirect(`/dashboard/admin?result=${"error" in outcome ? "error" : "success"}&action=service`); }} className="admin-request-form">
               <input type="hidden" name="requestId" value={request.id} />
               <Field label="Estado" htmlFor={`request-status-${request.id}`}>
-                <Select id={`request-status-${request.id}`} name="status" defaultValue={request.status}>{statuses.filter(([value]) => value === request.status || (adminServiceTransitions[request.status] ?? []).includes(value)).map(([value,label]) => <option value={value} key={value}>{label}</option>)}</Select>
+                <Select id={`request-status-${request.id}`} name="status" defaultValue={request.status}>{statuses.filter(([value]) => value === request.status || ((adminServiceTransitions[request.status] ?? []).includes(value) && (value !== "COMPLETED" || request.assigned_to === user?.id))).map(([value,label]) => <option value={value} key={value}>{label}</option>)}</Select>
               </Field>
               <Field label="Valor proposto" htmlFor={`request-price-${request.id}`} hint="Deixe em branco se ainda não houver orçamento.">
                 <Input id={`request-price-${request.id}`} name="requestedPrice" type="number" min="0" step="0.01" defaultValue={request.requested_price ?? ""} placeholder="Por definir" />
