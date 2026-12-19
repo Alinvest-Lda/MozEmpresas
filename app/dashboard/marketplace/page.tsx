@@ -144,10 +144,10 @@ export default async function MarketplaceWorkspace({
     listingPage = listingPageCount;
     myListingsResult = await myListingsQuery().range((listingPage - 1) * listingPageSize, listingPage * listingPageSize - 1);
   }
-  const [{ data: sellerItems }, { data: recentListings }] = await Promise.all([
+  const [{ data: sellerItems, error: sellerItemsError }, { data: recentListings }] = await Promise.all([
     businessIds.length
       ? supabase.from("commerce_order_items").select("id,order_id,title,quantity,line_total,currency,seller_business_id,created_at").in("seller_business_id", businessIds).order("created_at", { ascending: false }).limit(30)
-      : Promise.resolve({ data: [] as OrderItem[] }),
+      : Promise.resolve({ data: [] as OrderItem[], error: null }),
     supabase.from("listings").select("id,title,description,type,price,currency,location,business_id,category_id,status").eq("status", "PUBLISHED").order("created_at", { ascending: false }).limit(12),
   ]);
   const myListings = myListingsResult.data;
@@ -155,9 +155,10 @@ export default async function MarketplaceWorkspace({
   const listingsPageHref = (page: number) => "/dashboard/marketplace?tab=vender&ofertasPagina=" + page;
 
   const sellerOrderIds = [...new Set((sellerItems ?? []).map((item) => item.order_id))];
-  const { data: sellerOrders } = sellerOrderIds.length
+  const { data: sellerOrders, error: sellerOrdersError } = sellerOrderIds.length
     ? await supabase.from("commerce_orders").select("id,status,notes,created_at,payment_status,fulfillment_status").in("id", sellerOrderIds).order("created_at", { ascending: false })
-    : { data: [] as Order[] };
+    : { data: [] as Order[], error: null };
+  const sellerNegotiationsUnavailable = Boolean(sellerItemsError || sellerOrdersError);
 
   const businessNames = new Map(businesses.map((b) => [b.id, b.name]));
   const listings = (myListings ?? []) as Listing[];
@@ -399,7 +400,7 @@ export default async function MarketplaceWorkspace({
 
         {activeTab === "negociacoes" && <section id="negociacoes" className="commerce-panel" style={{marginTop:18}}>
           <div className="commerce-panel-head"><div><span className="commerce-eyebrow">Negociações</span><h2>Relações comerciais a acompanhar</h2><p>Veja os interesses recebidos pelas empresas que representa e avance cada negociação por estado.</p></div></div>
-          {activeSellerOrders.length ? <div className="commerce-list">{activeSellerOrders.slice(0, 8).map((order) => {
+          {sellerNegotiationsUnavailable ? <p className="commerce-note" role="alert">Não foi possível carregar integralmente as negociações recebidas. A lista não será apresentada como vazia; actualize a página antes de tomar decisões comerciais.</p> : activeSellerOrders.length ? <div className="commerce-list">{activeSellerOrders.slice(0, 8).map((order) => {
             const item = salesByOrder.get(order.id);
             return <div className="commerce-list-row" key={order.id}>
               <div className="commerce-list-main"><strong>{item?.title || "Interesse comercial"}</strong><span>{businessNames.get(item?.seller_business_id || "") || "A sua empresa"} · {new Date(order.created_at).toLocaleDateString("pt-MZ")}</span></div>
