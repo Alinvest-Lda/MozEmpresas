@@ -109,7 +109,7 @@ export default function NewPartnerOpportunity(){
   const selected=types.find(([v])=>v===type)||null;
 
   return <PartnerPage eyebrow={editId?"Actividade · Editar publicação":"Actividade · Nova publicação"} title={editId?"Editar publicação":"Nova publicação"} description="Prepare uma oportunidade clara, valide as datas e escolha entre guardar um rascunho ou publicar." action={{href:"/parceiro/oportunidades",label:"Voltar às publicações"}}>
-    {loading?<div className="partner-form-card">A carregar publicação…</div>:!canManage?<div className="partner-form-card" role="alert">{error||"Não tem permissões para gerir oportunidades nesta conta."}</div>:<div className="opportunity-publisher-layout">
+    {loading?<div className="partner-form-card">A carregar publicação…</div>:!canManage||(!!editId&&!record)?<div className="partner-form-card" role="alert">{error||"Não tem permissões para gerir oportunidades nesta conta."}</div>:<div className="opportunity-publisher-layout">
       <form className="partner-form-card opportunity-publisher-form" onSubmit={submit}><div className="partner-form-head"><span className="partner-kicker">Publicar</span><h2>Informação da oportunidade</h2><p>Os campos essenciais ajudam o público a perceber rapidamente se deve participar e qual é o próximo passo.</p></div>
         <div className="publisher-step"><span>01</span><div><strong>Defina a oportunidade</strong><small>Este espaço destina-se a financiamento, programas, capacitação, apoio empresarial e internacionalização.</small></div></div>
 
@@ -142,7 +142,7 @@ export default function NewPartnerOpportunity(){
         </div>
 
         {error&&<p className="partner-form-error">{error}</p>}
-        <div className="publisher-form-actions"><button className="btn" type="submit" value="DRAFT" disabled={pending}>{pending?"A guardar…":"Guardar rascunho"}</button><button className="btn primary" type="submit" value="PUBLISHED" disabled={pending}>{pending?"A guardar…":record?.status==="PUBLISHED"?"Guardar e publicar →":"Publicar no MozEmpresas →"}</button><button type="button" className="btn" onClick={()=>r.push("/parceiro/oportunidades")}>Cancelar</button></div>
+        <div className="publisher-form-actions">{(!editId||record?.status==="DRAFT")&&<button className="btn" type="submit" value="DRAFT" disabled={pending}>{pending?"A guardar…":"Guardar rascunho"}</button>}<button className="btn primary" type="submit" value={!editId||record?.status==="DRAFT"||record?.status==="PUBLISHED"?"PUBLISHED":record?.status} disabled={pending}>{pending?"A guardar…":!editId||record?.status==="DRAFT"?"Publicar no MozEmpresas →":"Guardar alterações →"}</button><button type="button" className="btn" onClick={()=>r.push("/parceiro/oportunidades")}>Cancelar</button></div>
       </form>
 
       <aside className="opportunity-publisher-aside">
