@@ -27,27 +27,38 @@ const statusLabels: Record<string, string> = {
 export default async function MyOpportunities({
   searchParams,
 }: {
-  searchParams?: Promise<{ publish?: string; status?: string; edit?: string }>;
+  searchParams?: Promise<{ publish?: string; status?: string; edit?: string; page?: string }>;
 }) {
   const params = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/dashboard/oportunidades");
 
-  const [{ data: opportunities }, { data: profile }] = await Promise.all([
-    supabase
-      .from("opportunities")
-      .select("id,title,slug,type,status,organization,location,description,requirements,opens_at,closes_at,created_at")
-      .eq("owner_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(100),
+  const pageSize = 20;
+  const requestedPage = Math.max(1, Math.min(10000, Number.parseInt(params?.page ?? "1", 10) || 1));
+  const opportunityQuery = () => supabase
+    .from("opportunities")
+    .select("id,title,slug,type,status,organization,location,description,requirements,opens_at,closes_at,created_at", { count: "exact" })
+    .eq("owner_id", user.id)
+    .order("created_at", { ascending: false });
+  let currentPage = requestedPage;
+  let opportunitiesResult = await opportunityQuery().range((currentPage - 1) * pageSize, currentPage * pageSize - 1);
+  const opportunitiesCount = opportunitiesResult.count ?? 0;
+  const pageCount = Math.max(1, Math.ceil(opportunitiesCount / pageSize));
+  if (currentPage > pageCount) {
+    currentPage = pageCount;
+    opportunitiesResult = await opportunityQuery().range((currentPage - 1) * pageSize, currentPage * pageSize - 1);
+  }
+  const [{ data: profile }] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
   ]);
-
+  const opportunities = opportunitiesResult.data;
+  const opportunitiesError = opportunitiesResult.error;
   const opportunityIds = (opportunities ?? []).map((item) => item.id);
-  const { data: lifecycleEvents } = opportunityIds.length
+  const { data: lifecycleEvents, error: lifecycleEventsError } = opportunityIds.length
     ? await supabase.from("opportunity_events").select("id,opportunity_id,event_type,old_status,new_status,action_reason,created_at").in("opportunity_id", opportunityIds).order("created_at", { ascending: false })
-    : { data: [] };
+    : { data: [], error: null };
+  const pageHref = (page: number) => "/dashboard/oportunidades?page=" + page;
   const eventsByOpportunity = new Map<string, any[]>();
   for (const event of lifecycleEvents ?? []) {
     const list = eventsByOpportunity.get(event.opportunity_id) ?? [];
@@ -110,7 +121,7 @@ export default async function MyOpportunities({
             <div><span className="dashboard-kicker">As suas publicações</span><h2>Histórico de oportunidades</h2><p>Altere o estado quando a oportunidade deixar de aceitar respostas ou já não estiver activa.</p></div>
             <Link href="/oportunidades" className="text-link">Ver oportunidades públicas →</Link>
           </div>
-          {opportunities?.length ? (
+          {opportunitiesError ? <p className="notice" role="alert">Não foi possível carregar o histórico das suas oportunidades. Tente novamente; os registos não foram apresentados como vazios.</p> : opportunities?.length ? (
             <div className="opportunity-list">
               {opportunities.map((item) => (
                 <article className="opportunity-list-item" key={item.id}>
@@ -135,6 +146,14 @@ export default async function MyOpportunities({
           ) : (
             <div className="empty"><p>Ainda não publicou oportunidades. A primeira publicação ficará registada aqui.</p></div>
           )}
+          {lifecycleEventsError ? <p className="notice" role="alert">O histórico de alterações não está disponível neste momento; as oportunidades continuam visíveis.</p> : null}
+          {!opportunitiesError && opportunitiesCount > pageSize ? (
+            <nav className="admin-request-form" aria-label="Paginação do histórico de oportunidades">
+              <span className="muted">Página {currentPage} de {pageCount} · {opportunitiesCount.toLocaleString("pt-MZ")} oportunidades</span>
+              {currentPage > 1 ? <Link className="btn" href={pageHref(currentPage - 1)}>Anterior</Link> : null}
+              {currentPage < pageCount ? <Link className="btn" href={pageHref(currentPage + 1)}>Seguinte</Link> : null}
+            </nav>
+          ) : null}
         </section>
       </div>
       <style>{`.opportunity-history{margin-top:8px;font-size:12px}.opportunity-history summary{cursor:pointer;font-weight:700}.opportunity-history ol{display:grid;gap:5px;margin:8px 0;padding-left:18px}.opportunity-history li{display:grid;gap:2px}.opportunity-history li small{color:var(--muted,#687572)}`}</style>
