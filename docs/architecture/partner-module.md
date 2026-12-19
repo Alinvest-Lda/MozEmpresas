@@ -1,6 +1,6 @@
 # MozEmpresas — Fluxo e conceito do módulo de Parceiros
 
-> **CONTRATO VIGENTE (25/11/2026):** Esta especificação foi escrita quando a conta Parceiro podia ter vários responsável único. Essa parte foi substituída: a regra vigente é **um único utilizador activo por organização Parceiro**. Não implementar convites de gestores, papéis manager/analyst/viewer, gestão multiutilizador ou transferências paralelas. Usar `docs/architecture/partner-manager-invitations.md` e `docs/bulk-closure-program-2026-11-25.md` como referência actual. A área de Inteligência fica limitada a indicadores factuais da actividade até haver dados de mercado externos e metodologia.
+> **CONTRATO VIGENTE (25/11/2026):** Esta especificação foi escrita quando a conta Parceiro podia ter vários responsáveis. Essa parte foi substituída: a regra vigente é **um único utilizador activo por organização Parceiro**. Não implementar convites de gestores, papéis manager/analyst/viewer, gestão multiutilizador ou transferências paralelas. Usar `docs/architecture/partner-manager-invitations.md` e `docs/bulk-closure-program-2026-11-25.md` como referência actual. A área de Inteligência fica limitada a indicadores factuais da actividade até haver dados de mercado externos e metodologia.
 
 
 ## 1. Decisão de produto
@@ -17,7 +17,7 @@ A proposta do módulo é gerir e enriquecer essa relação através de:
 - inteligência de mercado;
 - dados, insights e funcionalidades especiais;
 - acompanhamento de actividade, utilização e resultados;
-- gestão da própria conta e dos seus gestores.
+- gestão da própria conta e do seu responsável único.
 
 **Princípio:** o parceiro gere a sua relação com a MozEmpresas; não gere um portefólio de empresas.
 
@@ -140,7 +140,7 @@ Separar claramente:
 - interpretações/recomendações.
 
 ### CONTA E ACESSO
-Uma única entidade parceira pode ter vários gestores.
+Uma única entidade parceira tem um único utilizador activo, com papel `owner`. A substituição do responsável é sequencial e administrada pelo Super Admin. Os papéis `manager`, `analyst` e `viewer` não concedem permissões operacionais no contrato vigente.
 
 Estrutura conceptual:
 ```
@@ -154,14 +154,7 @@ partner_account
  └── gestores
 ```
 
-Papéis internos futuros podem incluir:
-- administrador da conta;
-- gestor de oportunidades;
-- gestor de publicidade;
-- analista;
-- visualizador.
-
-Os gestores não criam novas empresas parceiras. Apenas actuam sobre a conta da mesma entidade.
+Não implementar papéis operacionais adicionais nem convites de gestores enquanto vigorar a regra de utilizador único. O papel `manager` pode existir em registos históricos, mas não deve autorizar novas operações de oportunidades.
 
 ---
 
@@ -359,3 +352,10 @@ Esta especificação fecha o fluxo funcional e serve como contrato para a fase d
 ## 8. Plano de testes de regressão
 
 Antes de qualquer alteração ao esquema, validar em ambiente de teste: conta activa/inactiva; perfil activo/inactivo; membership activa/inactiva; utilizador com zero, uma ou várias memberships; tentativa de alterar oportunidades e candidaturas de outra conta; permissões por papel; convite usado por email diferente; convite expirado ou usado duas vezes; e criação de convites apenas por Super Admin. Para cada caso, confirmar que a operação não autorizada deixa os dados inalterados. Estes testes ainda não foram executados nesta fase.
+
+
+## 12. Actualização de autorização — 19/12/2026
+
+A verificação read-only do esquema activo confirmou uma única membership activa, com papel `owner`, e nenhuma conta de parceiro activa sem responsável. A revisão transversal encontrou permissões residuais para o papel legado `manager` tanto na acção de servidor como nas duas RPCs de alteração de oportunidades/candidaturas.
+
+A migration `20261219060000_b8_partner_opportunity_owner_only_authorization.sql` alinha os dois limites de autorização com a regra vigente: apenas `owner` pode alterar o estado de oportunidades e candidaturas. O papel legado `manager` passa a ser recusado. Os testes unitários e de PostgreSQL isolado verificam autorização do owner, recusa do manager e ausência de execução anónima. Esta migration permanece no repositório até passar pela validação e pelo processo de release aprovado; não foi aplicada ao ambiente de produção.
