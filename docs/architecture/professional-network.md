@@ -5,12 +5,17 @@ A Rede MozEmpresas é uma rede profissional e empresarial integrada no directór
 
 Não pretende reproduzir uma rede social generalista. A unidade de valor é a relação profissional útil e a oportunidade empresarial, não o volume de publicações ou interacções superficiais.
 
-## Princípio de experiência e valor no ecossistema\nA Rede não é um LinkedIn genérico nem um CRM autónomo. É a camada de relações do directório, marketplace e oportunidades: ajuda a pessoa a descobrir o interlocutor certo, explicar por que pretende estabelecer contacto e transformar essa relação numa acção empresarial concreta. O indicador central é a relação útil que avança para conversa, fornecimento, cliente, parceria ou colaboração — não o número bruto de ligações.\n\n## Funcionalidades da primeira entrega
+## Princípio de experiência e valor no ecossistema
+A Rede não é um LinkedIn genérico nem um CRM autónomo. É a camada de relações do directório, marketplace e oportunidades: ajuda a pessoa a descobrir o interlocutor certo, explicar por que pretende estabelecer contacto e transformar essa relação numa acção empresarial concreta. O indicador central é a relação útil que avança para conversa, fornecimento, cliente, parceria ou colaboração — não o número bruto de ligações.
+
+## Funcionalidades da primeira entrega
 - Perfil profissional associado à conta: função/título, apresentação, competências, experiência e associação empresarial opcional.
 - Visibilidade controlada pelo titular: público para utilizadores autenticados, apenas contactos ligados ou privado.
 - Pesquisa de profissionais por nome, função, competências e organização.
 - Pedidos de ligação com finalidade explícita (fornecedor, cliente, parceria, oferta de serviços, colaboração, conhecimento ou outro), contexto opcional, aceitação, recusa e cancelamento. A finalidade é registada no campo de mensagem já existente, sem introduzir uma migração de dados.
-- Lista privada de contactos estabelecidos e notas privadas por contacto, para organizar contexto e próximos passos.\n- Descoberta contextual de oportunidades publicadas no ecossistema e ligação directa ao respectivo detalhe.\n- Acesso directo ao directório empresarial para passar da descoberta de pessoas à descoberta de organizações.
+- Lista privada de contactos estabelecidos e notas privadas por contacto, para organizar contexto e próximos passos.
+- Descoberta contextual de oportunidades publicadas no ecossistema e ligação directa ao respectivo detalhe.
+- Acesso directo ao directório empresarial para passar da descoberta de pessoas à descoberta de organizações.
 - Notificações de pedidos e de ligações aceites.
 - Associação a uma empresa apenas quando o utilizador é proprietário ou membro dessa empresa.
 - Os contactos pessoais e notas privadas não são expostos a outros utilizadores nem vendidos.
