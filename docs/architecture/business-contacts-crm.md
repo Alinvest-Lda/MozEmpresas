@@ -15,5 +15,13 @@ O CRM empresarial permite a uma organização gerir uma base institucional de co
 ## Pipeline
 Novo, Contactado, Qualificado, Proposta, Convertido e Perdido. Cada alteração de estado é registada no histórico.
 
+## Operação de relacionamento
+- Criar e corrigir os dados do contacto, incluindo organização, função, origem, responsável e notas internas.
+- Alterar o estado do pipeline através da RPC transaccional, que regista a mudança no histórico.
+- Registar chamadas, emails, reuniões, mensagens e notas.
+- Associar uma próxima acção a cada interacção, guardada em hora local de Maputo e normalizada para UTC.
+- Consultar a fila cronológica de seguimentos, com identificação dos que estão em atraso e ligação directa ao contacto.
+- O histórico e os lembretes mantêm-se no âmbito da empresa seleccionada e respeitam as políticas RLS existentes.
+
 ## Interface
 A área fica disponível em /dashboard/contactos para utilizadores com permissões de gestão numa empresa activa. A subscrição e limites comerciais devem ser integrados após validação do modelo de negócio; não foram definidos preços.
