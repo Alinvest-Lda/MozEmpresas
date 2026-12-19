@@ -58,7 +58,7 @@ export default async function ServicesPage({
     requestsQuery = requestsQuery.eq("requester_user_id", user.id);
   }
 
-  const [{ data: serviceRows }, ordersResult, requestsResult] = await Promise.all([
+  const [{ data: serviceRows, error: serviceRowsError }, ordersResult, requestsResult] = await Promise.all([
     supabase
       .from("platform_services")
       .select("id,slug,name,description,category,price,currency,billing,default_term_days")
@@ -76,7 +76,7 @@ export default async function ServicesPage({
   const requestsPageCount = Math.max(1, Math.ceil(requestsTotal / requestPageSize));
 
   const requestIds = (serviceRequests ?? []).map(request => request.id);
-  const { data: requestEvents } = requestIds.length
+  const { data: requestEvents, error: requestEventsError } = requestIds.length
     ? await supabase.from("service_request_status_events")
         .select("id,service_request_id,from_status,to_status,created_at")
         .in("service_request_id", requestIds)
@@ -90,7 +90,7 @@ export default async function ServicesPage({
   }
 
   const orderIds = (orders ?? []).map(order => order.id);
-  const { data: adjustments } = orderIds.length
+  const { data: adjustments, error: adjustmentsError } = orderIds.length
     ? await supabase.from("platform_service_adjustments")
         .select("order_id,adjustment_type,amount_mzn,credits,currency,external_refund_reference,reason,created_at")
         .in("order_id", orderIds)
@@ -128,7 +128,7 @@ export default async function ServicesPage({
           </div>
         </header>
 
-        <div className="services-catalog-surface"><div className="responsive-next-step"><span className="dashboard-kicker">Próxima acção</span><strong>Escolha o apoio que precisa de executar agora.</strong><span>O acompanhamento das contratações fica logo abaixo.</span></div><PlatformServicesCatalog services={services} /></div>
+        <div className="services-catalog-surface"><div className="responsive-next-step"><span className="dashboard-kicker">Próxima acção</span><strong>Escolha o apoio que precisa de executar agora.</strong><span>O acompanhamento das contratações fica logo abaixo.</span></div>{serviceRowsError ? <p className="notice" role="alert">Não foi possível carregar o catálogo de serviços. Tente novamente mais tarde.</p> : <PlatformServicesCatalog services={services} />}</div>
 
         <section className="dashboard-section service-orders" id="pedidos-personalizados">
           <div className="dashboard-section-head">
@@ -138,7 +138,9 @@ export default async function ServicesPage({
               <p>Acompanhe os serviços que exigem avaliação de escopo ou proposta antes da contratação.</p>
             </div>
           </div>
-          {serviceRequests?.length ? (
+          {requestsResult.error ? (
+            <p className="notice" role="alert">Não foi possível carregar os seus pedidos personalizados. O histórico não foi apresentado como vazio.</p>
+          ) : serviceRequests?.length ? (
             <div className="service-order-list">
               {serviceRequests.map((request) => (
                 <article className="service-order-row" key={request.id}>
@@ -170,6 +172,7 @@ export default async function ServicesPage({
           ) : (
             <p className="muted">Ainda não submeteu pedidos personalizados de serviço.</p>
           )}
+          {requestEventsError && serviceRequests?.length ? <p className="notice" role="alert">O histórico de estados de alguns pedidos não está disponível neste momento.</p> : null}
           {requestsTotal > requestPageSize ? (
             <nav className="admin-request-form" aria-label="Paginação de pedidos personalizados">
               <span className="muted">Página {requestPage} de {requestsPageCount} · {requestsTotal.toLocaleString("pt-MZ")} pedidos</span>
@@ -188,7 +191,9 @@ export default async function ServicesPage({
             </div>
           </div>
 
-          {orders?.length ? (
+          {ordersResult.error ? (
+            <p className="notice" role="alert">Não foi possível carregar as contratações da sua empresa. Tente novamente mais tarde.</p>
+          ) : orders?.length ? (
             <div className="service-order-list">
               {orders.map((order) => {
                 const serviceName = serviceNames.get(order.service_id) || "Serviço MozEmpresas";
@@ -220,6 +225,7 @@ export default async function ServicesPage({
           ) : (
             <p className="muted">Ainda não tem serviços contratados. Explore as opções acima para começar.</p>
           )}
+          {adjustmentsError && orders?.length ? <p className="notice" role="alert">O histórico de ajustamentos e reembolsos não está disponível neste momento.</p> : null}
           {ordersTotal > orderPageSize ? (
             <nav className="admin-request-form" aria-label="Paginação de serviços contratados">
               <span className="muted">Página {orderPage} de {ordersPageCount} · {ordersTotal.toLocaleString("pt-MZ")} contratações</span>
