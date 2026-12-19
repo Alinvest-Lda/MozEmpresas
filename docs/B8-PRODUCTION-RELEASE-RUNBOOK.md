@@ -90,3 +90,19 @@ At the time of audit:
 ## Approval boundary
 
 This runbook does not authorise production changes. Migration-history repair, schema migration, application merge and deployment each require explicit release approval.
+
+
+## Release-set extension — code baseline 19 December 2026
+
+The release set above is the 17-Dec baseline and is no longer a complete inventory of the current application/database code. Do not use its six-item list as the final release manifest. The following migrations were subsequently integrated into `main` and must be included in the same compatibility review before any production release:
+
+7. `20261218010000_b8_t16_commerce_order_active_business_guard.sql` — enforces active listing/business availability inside the privileged commerce-order creation path and serializes the check against archival.
+8. `20261218020000_b8_t17_atomic_business_archival.sql` — centralises owner-authorised, idempotent self-service business archival.
+9. `20261218030000_b8_t18_collision_safe_business_creation.sql` — resolves concurrent business slug collisions inside the atomic business/owner creation operation.
+10. `20261218040000_f373_atomic_owner_opportunity_lifecycle.sql` — enforces personal opportunity status transitions atomically at the database boundary.
+11. `20261218050000_f375_atomic_listing_lifecycle.sql` — enforces owner/business scope and listing lifecycle transitions atomically.
+12. `20261219060000_b8_partner_opportunity_owner_only_authorization.sql` — restricts partner opportunity lifecycle operations to the active account owner and removes direct table-write paths that bypass the transition RPCs.
+
+The 19-Dec migration also requires the dedicated CI fixtures and verification scripts committed with it. The current code baseline has passed the full CI workflow on `e83e0ddad6e04913ca8099161c6574e1c49a1320` (18/18 jobs). This is isolated CI evidence only; it does not establish that any of these migrations are present in production.
+
+Before release, update the migration-history mapping, production-shaped rehearsal, preflight and postflight assertions to cover this extended set and its dependencies. Re-run the read-only production schema/history audit against the current live database; the 17-Dec baseline in this runbook must not be treated as current. Do not apply, repair, or deploy any item without explicit release approval.
