@@ -83,8 +83,10 @@ export async function updatePlatformServiceRequest(formData: FormData) {
         : error.message.includes("SERVICE_REQUEST_COMPLETION_SUMMARY_REQUIRED")
           ? "Registe um resumo da entrega com pelo menos 30 caracteres."
           : error.message.includes("SERVICE_REQUEST_NOT_ASSIGNEE")
-            ? "Apenas o responsável atribuído pode registar a conclusão."
-            : "Não foi possível actualizar o pedido. Reveja o estado e tente novamente." };
+            ? "Apenas o responsável atribuído pode executar ou concluir este pedido."
+            : error.message.includes("SERVICE_REQUEST_ASSIGNEE_REQUIRED")
+              ? "Atribua primeiro um responsável antes de iniciar a execução."
+              : "Não foi possível actualizar o pedido. Reveja o estado e tente novamente." };
   }
 
   revalidatePath("/dashboard/admin");
