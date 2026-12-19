@@ -51,7 +51,7 @@ const statusClass = (status: string) => {
 export default async function MarketplaceWorkspace({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; publish?: string; request?: string; status?: string }>;
+  searchParams: Promise<{ tab?: string; publish?: string; request?: string; status?: string; ofertasPagina?: string }>;
 }) {
   const params = await searchParams;
   const activeTab = ["comprar", "vender", "negociacoes"].includes(params.tab || "") ? params.tab! : "comprar";
@@ -114,15 +114,31 @@ export default async function MarketplaceWorkspace({
     .limit(20);
   const { data: buyerInterests } = buyerBusinessIds.length ? await supabase.from("business_buyer_interests").select("id,business_id,category_id,location,listing_type").in("business_id", buyerBusinessIds).order("created_at", { ascending: false }).limit(40) : { data: [] };
 
-  const [{ data: myListings }, { data: sellerItems }, { data: recentListings }] = await Promise.all([
-    businessIds.length
-      ? supabase.from("listings").select("id,title,description,type,price,currency,location,business_id,category_id,status").in("business_id", businessIds).order("created_at", { ascending: false }).limit(50)
-      : Promise.resolve({ data: [] as Listing[] }),
+  const listingPageSize = 10;
+  const requestedListingPage = Math.max(1, Math.min(10000, Number.parseInt(params.ofertasPagina ?? "1", 10) || 1));
+  const myListingsQuery = () => supabase.from("listings")
+    .select("id,title,description,type,price,currency,location,business_id,category_id,status", { count: "exact" })
+    .in("business_id", businessIds)
+    .order("created_at", { ascending: false });
+  let listingPage = requestedListingPage;
+  let myListingsResult = businessIds.length
+    ? await myListingsQuery().range((listingPage - 1) * listingPageSize, listingPage * listingPageSize - 1)
+    : { data: [] as Listing[], count: 0, error: null };
+  const myListingsCount = myListingsResult.count ?? 0;
+  const listingPageCount = Math.max(1, Math.ceil(myListingsCount / listingPageSize));
+  if (listingPage > listingPageCount && businessIds.length) {
+    listingPage = listingPageCount;
+    myListingsResult = await myListingsQuery().range((listingPage - 1) * listingPageSize, listingPage * listingPageSize - 1);
+  }
+  const [{ data: sellerItems }, { data: recentListings }] = await Promise.all([
     businessIds.length
       ? supabase.from("commerce_order_items").select("id,order_id,title,quantity,line_total,currency,seller_business_id,created_at").in("seller_business_id", businessIds).order("created_at", { ascending: false }).limit(30)
       : Promise.resolve({ data: [] as OrderItem[] }),
     supabase.from("listings").select("id,title,description,type,price,currency,location,business_id,category_id,status").eq("status", "PUBLISHED").order("created_at", { ascending: false }).limit(12),
   ]);
+  const myListings = myListingsResult.data;
+  const myListingsError = myListingsResult.error;
+  const listingsPageHref = (page: number) => "/dashboard/marketplace?tab=vender&ofertasPagina=" + page;
 
   const sellerOrderIds = [...new Set((sellerItems ?? []).map((item) => item.order_id))];
   const { data: sellerOrders } = sellerOrderIds.length
@@ -360,7 +376,8 @@ export default async function MarketplaceWorkspace({
 
             <div className="commerce-panel">
               <div className="commerce-panel-head"><div><span className="commerce-eyebrow">A sua montra</span><h2>Ofertas publicadas</h2><p>Gerencie visualmente o que está disponível.</p></div></div>
-              {listings.length ? <div className="commerce-list">{listings.slice(0, 6).map((item) => <div className="commerce-list-row" key={item.id}><div className="commerce-list-main"><strong>{item.title}</strong><span>{businessNames.get(item.business_id || "") || "Empresa"} · {item.type === "PRODUCT" ? "Produto" : "Serviço"} · {item.status || "PUBLISHED"}</span></div><strong>{item.price != null ? item.price.toLocaleString("pt-MZ") + " MZN" : "Sob consulta"}</strong><div style={{display:"flex",gap:10,alignItems:"center"}}><Link href={"/marketplace/" + item.id} className="commerce-link">Abrir →</Link><Link href={"/dashboard/marketplace/" + item.id} className="commerce-link">Gerir →</Link></div></div>)}</div> : <div className="commerce-empty"><strong>A sua montra está vazia.</strong><p>Publique a primeira oferta para começar a aparecer no marketplace.</p></div>}
+              {myListingsError ? <p className="notice" role="alert">Não foi possível carregar as ofertas da sua empresa. O histórico não foi apresentado como vazio.</p> : listings.length ? <div className="commerce-list">{listings.map((item) => <div className="commerce-list-row" key={item.id}><div className="commerce-list-main"><strong>{item.title}</strong><span>{businessNames.get(item.business_id || "") || "Empresa"} · {item.type === "PRODUCT" ? "Produto" : "Serviço"} · {item.status || "PUBLISHED"}</span></div><strong>{item.price != null ? item.price.toLocaleString("pt-MZ") + " MZN" : "Sob consulta"}</strong><div style={{display:"flex",gap:10,alignItems:"center"}}><Link href={"/marketplace/" + item.id} className="commerce-link">Abrir →</Link><Link href={"/dashboard/marketplace/" + item.id} className="commerce-link">Gerir →</Link></div></div>)}</div> : <div className="commerce-empty"><strong>A sua montra está vazia.</strong><p>Publique a primeira oferta para começar a aparecer no marketplace.</p></div>}
+              {!myListingsError && myListingsCount > listingPageSize ? <nav className="admin-request-form" aria-label="Paginação das ofertas da empresa"><span className="muted">Página {listingPage} de {listingPageCount} · {myListingsCount.toLocaleString("pt-MZ")} ofertas</span>{listingPage > 1 ? <Link className="btn" href={listingsPageHref(listingPage - 1)}>Anterior</Link> : null}{listingPage < listingPageCount ? <Link className="btn" href={listingsPageHref(listingPage + 1)}>Seguinte</Link> : null}</nav> : null}
             </div>
           </section>
         )}
