@@ -63,6 +63,11 @@ export async function updatePlatformServiceRequest(formData: FormData) {
   const reason = String(formData.get("reason") || "").trim();
   if (reason.length < 8 || reason.length > 500) return { error: "A justificação deve ter entre 8 e 500 caracteres." };
   const completionSummary = String(formData.get("completionSummary") || "").trim();
+  const quoteExpiryInput = String(formData.get("quoteExpiresAt") || "").trim();
+  const quoteExpiresAt = quoteExpiryInput ? new Date(quoteExpiryInput) : null;
+  if (quoteExpiryInput && (!quoteExpiresAt || Number.isNaN(quoteExpiresAt.getTime()) || quoteExpiresAt.getTime() <= Date.now())) {
+    return { error: "O prazo de aceitação deve ser uma data futura válida." };
+  }
   const { error } = status === "COMPLETED"
     ? await supabase.rpc("admin_complete_service_request", {
         p_request_id: requestId,
@@ -74,6 +79,7 @@ export async function updatePlatformServiceRequest(formData: FormData) {
         p_status: status,
         p_requested_price: requestedPrice,
         p_reason: reason,
+        p_quote_expires_at: status === "QUOTED" ? quoteExpiresAt?.toISOString() ?? null : null,
       });
   if (error) {
     return { error: error.message.includes("INVALID_SERVICE_REQUEST_TRANSITION")
@@ -112,7 +118,9 @@ export async function respondToPlatformServiceRequest(formData: FormData) {
   });
   if (error) {
     const message = error.message || "";
-    return { error: message.includes("SERVICE_REQUEST_NOT_FOUND")
+    return { error: message.includes("SERVICE_REQUEST_QUOTE_EXPIRED")
+        ? "O prazo de aceitação desta proposta terminou. Solicite uma proposta actualizada."
+        : message.includes("SERVICE_REQUEST_NOT_FOUND")
       ? "O pedido já não está disponível."
       : message.includes("SERVICE_REQUEST_QUOTE_REQUIRED")
         ? "A proposta ainda não tem um valor válido para aceitação."

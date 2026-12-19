@@ -1,0 +1,187 @@
+-- B8-T05: quote validity is explicit, operator-defined and enforced end to end.
+alter table public.service_requests
+  add column if not exists quote_expires_at timestamptz;
+
+alter table public.service_request_admin_events
+  add column if not exists old_quote_expires_at timestamptz,
+  add column if not exists new_quote_expires_at timestamptz;
+
+create index if not exists service_requests_expiring_quotes_idx
+  on public.service_requests(quote_expires_at)
+  where status = 'QUOTED' and quote_expires_at is not null;
+
+create or replace function public.admin_update_service_request(
+  p_request_id uuid,
+  p_status text,
+  p_requested_price numeric,
+  p_reason text,
+  p_quote_expires_at timestamptz default null
+) returns void
+language plpgsql
+security definer
+set search_path = pg_catalog, public, pg_temp
+as $function$
+declare
+  v_request public.service_requests%rowtype;
+  v_type text;
+  v_quote_expires_at timestamptz;
+begin
+  if auth.uid() is null or not public.is_super_admin() then
+    raise exception 'FORBIDDEN' using errcode = '42501';
+  end if;
+  if p_request_id is null or p_status is null
+     or length(trim(coalesce(p_reason,''))) < 8
+     or length(trim(p_reason)) > 500 then
+    raise exception 'INVALID_SERVICE_REQUEST_ADMIN_ACTION' using errcode = '22023';
+  end if;
+  if p_requested_price is not null and
+     (p_requested_price <= 0 or p_requested_price > 100000000) then
+    raise exception 'INVALID_SERVICE_REQUEST_PRICE' using errcode = '22023';
+  end if;
+  if p_status = 'QUOTED' and p_quote_expires_at is not null
+     and p_quote_expires_at <= now() then
+    raise exception 'SERVICE_REQUEST_QUOTE_EXPIRY_INVALID' using errcode = '22023';
+  end if;
+
+  select * into v_request
+  from public.service_requests
+  where id = p_request_id
+  for update;
+  if not found then raise exception 'SERVICE_REQUEST_NOT_FOUND'; end if;
+
+  if p_status is distinct from v_request.status and not (
+    case v_request.status
+      when 'REQUESTED' then p_status in ('UNDER_REVIEW','CANCELLED')
+      when 'UNDER_REVIEW' then p_status in ('QUOTED','CANCELLED')
+      when 'QUOTED' then p_status in ('CANCELLED')
+      when 'ACCEPTED' then p_status in ('IN_PROGRESS','CANCELLED')
+      when 'IN_PROGRESS' then p_status in ('CANCELLED')
+      else false
+    end
+  ) then
+    raise exception 'INVALID_SERVICE_REQUEST_TRANSITION' using errcode = '23514';
+  end if;
+
+  if v_request.status in ('ACCEPTED','IN_PROGRESS','COMPLETED','CANCELLED')
+     and p_requested_price is distinct from v_request.requested_price then
+    raise exception 'SERVICE_REQUEST_QUOTE_LOCKED' using errcode = '23514';
+  end if;
+  if p_status = 'QUOTED' and (p_requested_price is null or p_requested_price <= 0) then
+    raise exception 'SERVICE_REQUEST_QUOTE_REQUIRED' using errcode = '23514';
+  end if;
+
+  v_quote_expires_at := case
+    when p_status = 'QUOTED' then p_quote_expires_at
+    else v_request.quote_expires_at
+  end;
+
+  if p_status is not distinct from v_request.status
+     and p_requested_price is not distinct from v_request.requested_price
+     and v_quote_expires_at is not distinct from v_request.quote_expires_at then
+    raise exception 'SERVICE_REQUEST_UNCHANGED' using errcode = '23514';
+  end if;
+
+  v_type := case
+    when p_status is distinct from v_request.status then 'STATUS_CHANGED'
+    else 'QUOTE_UPDATED'
+  end;
+
+  update public.service_requests
+  set status = p_status,
+      requested_price = p_requested_price,
+      quote_expires_at = v_quote_expires_at,
+      updated_at = now()
+  where id = p_request_id;
+
+  insert into public.service_request_admin_events(
+    service_request_id, actor_user_id, event_type, old_status, new_status,
+    old_requested_price, new_requested_price, old_quote_expires_at,
+    new_quote_expires_at, action_reason
+  ) values (
+    p_request_id, auth.uid(), v_type, v_request.status, p_status,
+    v_request.requested_price, p_requested_price, v_request.quote_expires_at,
+    v_quote_expires_at, trim(p_reason)
+  );
+end;
+$function$;
+
+drop function if exists public.admin_update_service_request(uuid,text,numeric,text);
+revoke all on function public.admin_update_service_request(uuid,text,numeric,text,timestamptz)
+  from public, anon;
+grant execute on function public.admin_update_service_request(uuid,text,numeric,text,timestamptz)
+  to authenticated;
+
+create or replace function public.respond_to_service_request(
+  p_request_id uuid,
+  p_decision text
+) returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public, pg_temp
+as $function$
+declare
+  v_actor uuid := auth.uid();
+  v_request public.service_requests%rowtype;
+  v_next_status text;
+  v_last_event_actor uuid;
+  v_last_event_status text;
+begin
+  if v_actor is null then raise exception 'FORBIDDEN' using errcode = '42501'; end if;
+  if p_request_id is null or p_decision is null or p_decision not in ('ACCEPT','CANCEL') then
+    raise exception 'INVALID_SERVICE_REQUEST_DECISION' using errcode = '22023';
+  end if;
+
+  select * into v_request
+  from public.service_requests
+  where id = p_request_id
+  for update;
+  if not found then raise exception 'SERVICE_REQUEST_NOT_FOUND' using errcode = 'P0002'; end if;
+  if v_request.requester_user_id is distinct from v_actor then
+    raise exception 'SERVICE_REQUEST_NOT_REQUESTER' using errcode = '42501';
+  end if;
+
+  v_next_status := case when p_decision = 'ACCEPT' then 'ACCEPTED' else 'CANCELLED' end;
+
+  if v_request.status = v_next_status then
+    select actor_user_id, to_status
+      into v_last_event_actor, v_last_event_status
+    from public.service_request_status_events
+    where service_request_id = p_request_id
+    order by created_at desc, id desc
+    limit 1;
+    if v_last_event_actor = v_actor and v_last_event_status = v_next_status then
+      return jsonb_build_object('request_id', p_request_id, 'status', v_next_status, 'already_applied', true);
+    end if;
+  end if;
+
+  if p_decision = 'ACCEPT' then
+    if v_request.status <> 'QUOTED' then
+      raise exception 'INVALID_SERVICE_REQUEST_DECISION' using errcode = '23514';
+    end if;
+    if v_request.requested_price is null or v_request.requested_price <= 0 then
+      raise exception 'SERVICE_REQUEST_QUOTE_REQUIRED' using errcode = '23514';
+    end if;
+    if v_request.quote_expires_at is not null and v_request.quote_expires_at <= now() then
+      raise exception 'SERVICE_REQUEST_QUOTE_EXPIRED' using errcode = '23514';
+    end if;
+  else
+    if v_request.status not in ('REQUESTED','UNDER_REVIEW','QUOTED','ACCEPTED') then
+      raise exception 'INVALID_SERVICE_REQUEST_DECISION' using errcode = '23514';
+    end if;
+  end if;
+
+  update public.service_requests
+  set status = v_next_status, updated_at = now()
+  where id = p_request_id;
+
+  return jsonb_build_object(
+    'request_id', p_request_id,
+    'previous_status', v_request.status,
+    'status', v_next_status,
+    'already_applied', false
+  );
+end;
+$function$;
+
+revoke all on function public.respond_to_service_request(uuid,text) from public, anon;
+grant execute on function public.respond_to_service_request(uuid,text) to authenticated;

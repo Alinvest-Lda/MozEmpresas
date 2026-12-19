@@ -35,6 +35,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
   const result = params?.result === "success" || params?.result === "error" ? params.result : "";
   const action = ["business", "listing", "service"].includes(params?.action ?? "") ? params?.action ?? "" : "";
   const staleOnly = params?.alerta === "sem-actualizacao";
+  const expiredQuotesOnly = params?.alerta === "orcamentos-expirados";
   const selectedStatus = statuses.some(([value]) => value === params?.estado) ? params?.estado ?? "ALL" : "ALL";
   const selectedAssignee = params?.responsavel === "mine" || params?.responsavel === "unassigned" ? params.responsavel : "ALL";
   const requestPage = Math.max(1, Math.min(10000, Number.parseInt(params?.pagina ?? "1", 10) || 1));
@@ -46,8 +47,9 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
   const now = new Date();
   const nowIso = now.toISOString();
   const staleCutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-  let serviceRequestsQuery = supabase.from("service_requests").select("id,status,requested_price,currency,notes,created_at,updated_at,requester_user_id,requester_business_id,assigned_to,assigned_at,platform_services(name),businesses:requester_business_id(name)", { count: "exact" }).order("created_at", { ascending: false });
+  let serviceRequestsQuery = supabase.from("service_requests").select("id,status,requested_price,quote_expires_at,currency,notes,created_at,updated_at,requester_user_id,requester_business_id,assigned_to,assigned_at,platform_services(name),businesses:requester_business_id(name)", { count: "exact" }).order("created_at", { ascending: false });
   if (staleOnly) serviceRequestsQuery = serviceRequestsQuery.in("status", ["REQUESTED", "UNDER_REVIEW", "QUOTED", "ACCEPTED", "IN_PROGRESS"]).lt("updated_at", staleCutoff);
+  if (expiredQuotesOnly) serviceRequestsQuery = serviceRequestsQuery.eq("status", "QUOTED").lt("quote_expires_at", nowIso);
   if (selectedStatus !== "ALL") serviceRequestsQuery = serviceRequestsQuery.eq("status", selectedStatus);
   if (selectedAssignee === "mine") serviceRequestsQuery = serviceRequestsQuery.eq("assigned_to", user.id);
   if (selectedAssignee === "unassigned") serviceRequestsQuery = serviceRequestsQuery.is("assigned_to", null);
@@ -66,6 +68,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
     staleServiceRequestsResult,
     myAssignedRequestsResult,
     unassignedRequestsResult,
+    expiredQuotesResult,
   ] = await Promise.all([
     serviceRequestsQuery.range((requestPage - 1) * requestPageSize, requestPage * requestPageSize - 1),
     supabase.from("service_requests").select("id", { count: "exact", head: true }).eq("status", "REQUESTED"),
@@ -81,6 +84,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
     supabase.from("service_requests").select("id", { count: "exact", head: true }).in("status", ["REQUESTED", "UNDER_REVIEW", "QUOTED", "ACCEPTED", "IN_PROGRESS"]).lt("updated_at", staleCutoff),
     supabase.from("service_requests").select("id", { count: "exact", head: true }).eq("assigned_to", user.id).in("status", ["REQUESTED", "UNDER_REVIEW", "QUOTED", "ACCEPTED", "IN_PROGRESS"]),
     supabase.from("service_requests").select("id", { count: "exact", head: true }).is("assigned_to", null).in("status", ["REQUESTED", "UNDER_REVIEW", "QUOTED", "ACCEPTED", "IN_PROGRESS"]),
+    supabase.from("service_requests").select("id", { count: "exact", head: true }).eq("status", "QUOTED").lt("quote_expires_at", nowIso),
   ]);
   const { data: platformStaff, error: platformStaffError } = await supabase.rpc("admin_list_platform_staff_governance");
   const platformStaffRows = (platformStaff ?? []) as PlatformStaffRow[];
@@ -99,7 +103,8 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
   const staleServiceRequests = staleServiceRequestsResult.count;
   const myAssignedRequests = myAssignedRequestsResult.count;
   const unassignedRequests = unassignedRequestsResult.count;
-  const adminDataError = [requestsResult, newRequestsResult, reviewRequestsResult, acceptedRequestsResult, inProgressRequestsResult, draftListingsResult, expiredOpportunitiesResult, pendingBusinessCampaignsResult, pendingPartnerCampaignsResult, expiredBusinessCampaignsResult, expiredPartnerCampaignsResult, staleServiceRequestsResult, myAssignedRequestsResult, unassignedRequestsResult].some((query) => Boolean(query.error));
+  const expiredQuotes = expiredQuotesResult.count;
+  const adminDataError = [requestsResult, newRequestsResult, reviewRequestsResult, acceptedRequestsResult, inProgressRequestsResult, draftListingsResult, expiredOpportunitiesResult, pendingBusinessCampaignsResult, pendingPartnerCampaignsResult, expiredBusinessCampaignsResult, expiredPartnerCampaignsResult, staleServiceRequestsResult, myAssignedRequestsResult, unassignedRequestsResult, expiredQuotesResult].some((query) => Boolean(query.error));
 
   const statusLabel = new Map(statuses);
   const requestPriority = new Map(statuses.map(([value], index) => [value, index]));
@@ -112,6 +117,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
   const requestPageCount = Math.max(1, Math.ceil((requestTotal ?? 0) / requestPageSize));
   const requestFilterParams = new URLSearchParams();
   if (staleOnly) requestFilterParams.set("alerta", "sem-actualizacao");
+  if (expiredQuotesOnly) requestFilterParams.set("alerta", "orcamentos-expirados");
   if (selectedStatus !== "ALL") requestFilterParams.set("estado", selectedStatus);
   if (selectedAssignee !== "ALL") requestFilterParams.set("responsavel", selectedAssignee);
   const requestPageHref = (page: number) => `/dashboard/admin?${[requestFilterParams.toString(), `pagina=${page}`].filter(Boolean).join("&")}#pedidos-servico`;
@@ -173,6 +179,10 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
           <span className="admin-alert-topline"><span>Pedidos sem actualização</span><span className="admin-alert-mark">7+ dias</span></span>
           <strong>{adminDataError ? "—" : staleServiceRequests ?? 0}</strong><span>Pedidos não concluídos nem cancelados, sem actualização há mais de 7 dias.</span><b>Rever pedidos <span aria-hidden="true">→</span></b>
         </a>
+        <a className="admin-alert-card admin-alert-critical" href="/dashboard/admin?alerta=orcamentos-expirados#pedidos-servico">
+          <span className="admin-alert-topline"><span>Propostas expiradas</span><span className="admin-alert-mark">Prazo</span></span>
+          <strong>{adminDataError ? "—" : expiredQuotes ?? 0}</strong><span>Orçamentos cujo prazo de aceitação já terminou.</span><b>Rever propostas <span aria-hidden="true">→</span></b>
+        </a>
         <a className="admin-alert-card" href="/dashboard/admin/notificacoes-falhadas">
           <span className="admin-alert-topline"><span>Falhas de notificações</span><span className="admin-alert-mark">Auditoria</span></span>
           <strong>Rever</strong><span>Consulte falhas registadas na entrega de notificações internas e documente o tratamento.</span><b>Abrir registo de falhas <span aria-hidden="true">→</span></b>
@@ -188,6 +198,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
 
     <section className="dashboard-section admin-request-section" id="pedidos-servico">
       {staleOnly ? <p className="notice admin-filter-notice">Filtro activo: pedidos não concluídos nem cancelados, sem actualização há mais de 7 dias. <a href="/dashboard/admin#pedidos-servico">Ver todos os pedidos</a></p> : null}
+      {expiredQuotesOnly ? <p className="notice admin-filter-notice">Filtro activo: propostas cujo prazo de aceitação terminou. <a href="/dashboard/admin#pedidos-servico">Ver todos os pedidos</a></p> : null}
       <div className="dashboard-section-head">
         <div><span className="dashboard-kicker">Operação prioritária</span><h2>Pedidos de serviços MozEmpresas</h2><p>Acompanhe os pedidos recebidos e actualize o estado operacional.</p></div>
         <span className="directory-results-summary"><strong>{requestTotal === null ? "—" : requestTotal.toLocaleString("pt-MZ")}</strong><span>pedidos encontrados</span></span>
@@ -222,6 +233,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
             </div>
             <div className="admin-request-meta">
               <span>Valor proposto: <strong>{request.requested_price != null ? `${request.currency || "MZN"} ${Number(request.requested_price).toLocaleString("pt-MZ")}` : "Por definir"}</strong></span>
+              {request.quote_expires_at ? <span>Validade da proposta: <strong>{new Date(request.quote_expires_at).toLocaleString("pt-MZ", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Maputo" })}{new Date(request.quote_expires_at).getTime() <= now.getTime() ? " · Expirada" : ""}</strong></span> : request.status === "QUOTED" ? <span>Validade da proposta: <strong>Sem prazo definido</strong></span> : null}
               <span>Última actualização: {new Date(request.updated_at || request.created_at).toLocaleDateString("pt-MZ")}</span>
               <span>Responsável: <strong>{request.assigned_to ? staffNames.get(request.assigned_to) || "Responsável atribuído" : "Por atribuir"}</strong></span>
             </div>
@@ -234,6 +246,9 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
               </Field>
               <Field label="Valor proposto" htmlFor={`request-price-${request.id}`} hint="Deixe em branco se ainda não houver orçamento.">
                 <Input id={`request-price-${request.id}`} name="requestedPrice" type="number" min="0" step="0.01" defaultValue={request.requested_price ?? ""} placeholder="Por definir" />
+              </Field>
+              <Field label="Prazo de aceitação da proposta" htmlFor={`request-expiry-${request.id}`} hint="Opcional. Sem data, a proposta não expira automaticamente. A data é definida pela ALINVEST.">
+                <Input id={`request-expiry-${request.id}`} name="quoteExpiresAt" type="datetime-local" defaultValue={request.quote_expires_at ? new Date(new Date(request.quote_expires_at).getTime() - new Date(request.quote_expires_at).getTimezoneOffset() * 60000).toISOString().slice(0,16) : ""} />
               </Field>
               {request.status === "IN_PROGRESS" ? (
                 <Field label="Resumo da entrega (obrigatório para concluir)" htmlFor={`request-completion-${request.id}`}>

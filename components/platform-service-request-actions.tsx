@@ -9,16 +9,19 @@ export function PlatformServiceRequestActions({
   requestId,
   status,
   quotedPrice,
+  quoteExpiresAt,
 }: {
   requestId: string;
   status: string;
   quotedPrice: number | string | null;
+  quoteExpiresAt: string | null;
 }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(
     async (_previous, formData) => respondToPlatformServiceRequest(formData),
     {},
   );
-  const canAccept = status === "QUOTED" && quotedPrice != null && Number(quotedPrice) > 0;
+  const quoteExpired = Boolean(quoteExpiresAt && new Date(quoteExpiresAt).getTime() <= Date.now());
+  const canAccept = status === "QUOTED" && quotedPrice != null && Number(quotedPrice) > 0 && !quoteExpired;
   const canCancel = ["REQUESTED", "UNDER_REVIEW", "QUOTED", "ACCEPTED"].includes(status);
 
   if (!canAccept && !canCancel && !state.error) return null;
@@ -35,6 +38,7 @@ export function PlatformServiceRequestActions({
         ) : (
           <div className="service-form-submit">
             {canAccept ? <button className="btn primary" type="submit" name="decision" value="ACCEPT" disabled={pending}> {pending ? "A actualizar…" : "Aceitar proposta"} </button> : null}
+            {quoteExpired ? <p className="service-form-error" role="status">O prazo de aceitação terminou. Peça uma proposta actualizada à equipa.</p> : null}
             {canCancel ? <button className="btn" type="submit" name="decision" value="CANCEL" disabled={pending}>Cancelar pedido</button> : null}
           </div>
         )}

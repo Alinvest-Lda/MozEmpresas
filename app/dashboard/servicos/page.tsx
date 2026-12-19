@@ -51,7 +51,7 @@ export default async function ServicesPage({
 
   let requestsQuery = supabase
     .from("service_requests")
-    .select("id,service_id,requester_user_id,requester_business_id,status,requested_price,currency,notes,created_at,updated_at", { count: "exact" })
+    .select("id,service_id,requester_user_id,requester_business_id,status,requested_price,quote_expires_at,currency,notes,created_at,updated_at", { count: "exact" })
     .order("created_at", { ascending: false });
   if (managedBusinessIds.length) {
     requestsQuery = requestsQuery.or(`requester_user_id.eq.${user.id},requester_business_id.in.(${managedBusinessIds.join(",")})`);
@@ -156,7 +156,9 @@ export default async function ServicesPage({
                     <strong>{serviceNames.get(request.service_id) || "Serviço MozEmpresas"}</strong>
                     <small>Pedido de {new Date(request.created_at).toLocaleDateString("pt-MZ")}</small>
                     {request.notes ? <p>{request.notes}</p> : null}
-                    {request.requested_price != null ? <small>Proposta: {Number(request.requested_price).toLocaleString("pt-MZ")} {request.currency || "MZN"}</small> : null}
+                    {request.requested_price != null ? <small>Proposta: {Number(request.requested_price).toLocaleString("pt-MZ")} {request.currency || "MZN"}</small>
+                    {request.status === "QUOTED" && request.quote_expires_at ? <small>Válida até {new Date(request.quote_expires_at).toLocaleString("pt-MZ", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Maputo" })}</small> : null}
+                    {request.status === "QUOTED" && request.quote_expires_at && new Date(request.quote_expires_at).getTime() <= Date.now() ? <p className="notice" role="status">O prazo desta proposta terminou. Solicite à equipa uma nova proposta para continuar.</p> : null} : null}
                     {(requestEventsById.get(request.id) ?? []).length ? (
                       <div className="service-request-history" aria-label="Histórico do pedido">
                         <small><strong>Histórico</strong></small>
@@ -177,7 +179,7 @@ export default async function ServicesPage({
                       </div>
                     ) : null}
                     {request.requester_user_id === user.id && ["REQUESTED", "UNDER_REVIEW", "QUOTED", "ACCEPTED"].includes(request.status) ? (
-                      <PlatformServiceRequestActions requestId={request.id} status={request.status} quotedPrice={request.requested_price} />
+                      <PlatformServiceRequestActions requestId={request.id} status={request.status} quotedPrice={request.requested_price} quoteExpiresAt={request.quote_expires_at} />
                     ) : null}
                   </div>
                   <div className="service-order-meta">
