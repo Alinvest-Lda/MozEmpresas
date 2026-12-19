@@ -31,7 +31,7 @@ export default async function NotificationFailuresPage({ searchParams }: {
   if (!authorized) redirect("/login?next=/dashboard/admin/notificacoes-falhadas");
 
   const state = params?.estado === "revistas" ? "revistas" : "abertas";
-  const search = (params?.q ?? "").trim().slice(0, 120).replace(/[%,_()]/g, " ").trim();
+  const search = (params?.q ?? "").trim().slice(0, 120).replace(/[^\p{L}\p{N}\s@.-]/gu, " ").trim();
   const pageSize = 25;
   const requestedPage = Math.max(1, Math.min(10000, Number.parseInt(params?.page ?? "1", 10) || 1));
   const query = () => {
