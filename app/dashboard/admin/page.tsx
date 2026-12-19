@@ -89,8 +89,8 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
     (requestPriority.get(b.status as typeof statuses[number][0]) ?? 99) ||
     new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
   );
-  const requestTotal = requestsResult.count ?? 0;
-  const requestPageCount = Math.max(1, Math.ceil(requestTotal / requestPageSize));
+  const requestTotal = requestsResult.error ? null : requestsResult.count ?? 0;
+  const requestPageCount = Math.max(1, Math.ceil((requestTotal ?? 0) / requestPageSize));
   const requestFilterParams = new URLSearchParams();
   if (staleOnly) requestFilterParams.set("alerta", "sem-actualizacao");
   if (selectedStatus !== "ALL") requestFilterParams.set("estado", selectedStatus);
@@ -164,7 +164,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
       {staleOnly ? <p className="notice admin-filter-notice">Filtro activo: pedidos não concluídos nem cancelados, sem actualização há mais de 7 dias. <a href="/dashboard/admin#pedidos-servico">Ver todos os pedidos</a></p> : null}
       <div className="dashboard-section-head">
         <div><span className="dashboard-kicker">Operação prioritária</span><h2>Pedidos de serviços MozEmpresas</h2><p>Acompanhe os pedidos recebidos e actualize o estado operacional.</p></div>
-        <span className="directory-results-summary"><strong>{adminDataError ? "—" : requestTotal.toLocaleString("pt-MZ")}</strong><span>pedidos encontrados</span></span>
+        <span className="directory-results-summary"><strong>{requestTotal === null ? "—" : requestTotal.toLocaleString("pt-MZ")}</strong><span>pedidos encontrados</span></span>
       </div>
 
       <form method="get" className="admin-request-form" aria-label="Filtrar pedidos de serviço">
@@ -226,7 +226,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
           </article>;
         }) : <div className="admin-request-empty"><strong>Nenhum pedido de serviço recebido.</strong><span>Quando uma empresa solicitar um add-on, o pedido aparecerá aqui.</span></div>}
       </div>
-      {requestTotal > requestPageSize ? <nav className="admin-request-form" aria-label="Paginação de pedidos de serviço">
+      {requestTotal !== null && requestTotal > requestPageSize ? <nav className="admin-request-form" aria-label="Paginação de pedidos de serviço">
         <span className="muted">Página {requestPage} de {requestPageCount} · {requestTotal.toLocaleString("pt-MZ")} pedidos</span>
         {requestPage > 1 ? <a className="btn" href={requestPageHref(requestPage - 1)}>Anterior</a> : null}
         {requestPage < requestPageCount ? <a className="btn primary" href={requestPageHref(requestPage + 1)}>Seguinte</a> : null}
