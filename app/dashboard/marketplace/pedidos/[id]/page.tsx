@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getManagedBusinessIds } from "@/lib/businesses/permissions";
+import { canManageBusiness, getManagedBusinessIds } from "@/lib/businesses/permissions";
 
 const orderStatusLabels: Record<string, string> = {
   INTERESTED: "Interesse recebido",
@@ -42,27 +42,34 @@ function dateLabel(value: string) {
   });
 }
 
-export default async function BuyerOrderTrackingPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function OrderTrackingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/dashboard/marketplace");
 
   const managedBusinessIds = await getManagedBusinessIds(supabase, user.id);
-  let orderQuery = supabase.from("commerce_orders")
+  const { data: order, error: orderError } = await supabase.from("commerce_orders")
     .select("id,status,notes,created_at,payment_status,payment_reference,fulfillment_status,buyer_user_id,buyer_business_id")
-    .eq("id", id);
-  orderQuery = managedBusinessIds.length
-    ? orderQuery.or(`buyer_user_id.eq.${user.id},buyer_business_id.in.(${managedBusinessIds.join(",")})`)
-    : orderQuery.eq("buyer_user_id", user.id);
-  const { data: order, error: orderError } = await orderQuery.maybeSingle();
-  if (orderError) return <main className="dashboard-main"><div className="dashboard-content"><p role="alert" className="notice">Não foi possível carregar o acompanhamento deste pedido. Actualize a página ou contacte o suporte.</p><Link href="/dashboard/marketplace?tab=comprar">Voltar aos interesses</Link></div></main>;
+    .eq("id", id).maybeSingle();
+  if (orderError) return <main className="dashboard-main"><div className="dashboard-content"><p role="alert" className="notice">Não foi possível carregar o acompanhamento deste pedido. Actualize a página ou contacte o suporte.</p><Link href="/dashboard/marketplace?tab=comprar">Voltar ao marketplace</Link></div></main>;
   if (!order) notFound();
 
   const [{ data: items, error: itemsError }, { data: events, error: eventsError }] = await Promise.all([
     supabase.from("commerce_order_items").select("id,title,quantity,line_total,currency,seller_business_id").eq("order_id", id),
     supabase.from("commerce_order_events").select("id,event_type,from_status,to_status,note,created_at").eq("order_id", id).order("created_at", { ascending: false }).limit(100),
   ]);
+  const isBuyer = order.buyer_user_id === user.id || Boolean(order.buyer_business_id && managedBusinessIds.includes(order.buyer_business_id));
+  const sellerIdsForAccess = [...new Set((items ?? []).map((item) => item.seller_business_id).filter((value): value is string => Boolean(value)))];
+  let isSeller = false;
+  if (!itemsError) {
+    for (const businessId of sellerIdsForAccess) {
+      if (await canManageBusiness(supabase, user.id, businessId)) { isSeller = true; break; }
+    }
+  }
+  if (!isBuyer && !isSeller) notFound();
+  const returnHref = isSeller && !isBuyer ? "/dashboard/marketplace?tab=negociacoes" : "/dashboard/marketplace?tab=comprar";
+  const returnLabel = isSeller && !isBuyer ? "← Voltar às negociações recebidas" : "← Voltar aos interesses de compra";
   const sellerIds = [...new Set((items ?? []).map((item) => item.seller_business_id).filter((value): value is string => Boolean(value)))];
   const { data: sellers, error: sellersError } = sellerIds.length
     ? await supabase.from("businesses").select("id,name").in("id", sellerIds)
@@ -73,12 +80,12 @@ export default async function BuyerOrderTrackingPage({ params }: { params: Promi
   return (
     <main className="dashboard-main">
       <div className="dashboard-content" style={{ maxWidth: 980 }}>
-        <Link href="/dashboard/marketplace?tab=comprar" className="text-link">← Voltar aos interesses de compra</Link>
+        <Link href={returnHref} className="text-link">{returnLabel}</Link>
         <header className="business-presence-hero" style={{ marginTop: 18 }}>
           <div className="business-presence-copy">
             <span className="dashboard-kicker">Acompanhamento comercial</span>
             <h1>Pedido #{order.id.slice(0, 8)}</h1>
-            <p>Consulte a evolução da negociação, as actualizações comunicadas pela empresa vendedora e o histórico do pedido.</p>
+            <p>Consulte a evolução da negociação, as actualizações comunicadas pelas partes e o histórico do pedido.</p>
           </div>
           <aside className="business-presence-status">
             <span>Estado da negociação</span>

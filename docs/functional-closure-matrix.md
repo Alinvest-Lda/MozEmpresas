@@ -251,3 +251,8 @@ O ciclo de convites de equipa passa a contemplar revogação explícita de convi
 ## 3.6. Acompanhamento do comprador no marketplace (2026-12-19)
 
 Foi acrescentado um percurso próprio para o comprador consultar cada pedido comercial, com controlo de acesso por utilizador comprador ou empresa que representa. O detalhe reúne itens solicitados, empresa vendedora, estado da negociação, estados de pagamento/execução registados pela parte vendedora e histórico de eventos. A interface explicita que o MozEmpresas apenas regista actualizações comunicadas pelas partes; negociação, facturação, pagamento, entrega e execução decorrem fora da plataforma. O fluxo não altera o modelo comercial nem introduz processamento financeiro na plataforma. A validação E2E e a confirmação das políticas de acesso continuam reservadas à fase transversal final.
+
+
+## 3.7. Acompanhamento partilhado de pedidos por comprador e vendedor (2026-12-19)
+
+O detalhe do pedido passou a servir os dois intervenientes autorizados: comprador (utilizador ou empresa que representa) e vendedor (gestor da empresa associada aos itens). O acesso é verificado no servidor contra a identidade do comprador ou a capacidade efectiva de gerir pelo menos uma empresa vendedora; a leitura continua sujeita às políticas RLS existentes. A área de negociações recebidas liga cada pedido ao mesmo histórico, evitando percursos separados e divergentes. Utilizadores sem relação com o pedido recebem a resposta de não encontrado. Não foram alteradas políticas ou dados de produção.

@@ -428,7 +428,7 @@ export default async function MarketplaceWorkspace({
               : "Interesse comercial";
             const sellerBusinessId = items[0]?.seller_business_id || "";
             return <div className="commerce-list-row" key={order.id}>
-              <div className="commerce-list-main"><strong>{itemLabel}</strong><span>{businessNames.get(sellerBusinessId) || "A sua empresa"} · {new Date(order.created_at).toLocaleDateString("pt-MZ")}{items.length > 1 ? ` · ${items.length} linhas` : ""}</span></div>
+              <div className="commerce-list-main"><Link href={"/dashboard/marketplace/pedidos/" + order.id} className="commerce-link">{itemLabel} · Ver pedido →</Link><span>{businessNames.get(sellerBusinessId) || "A sua empresa"} · {new Date(order.created_at).toLocaleDateString("pt-MZ")}{items.length > 1 ? ` · ${items.length} linhas` : ""}</span></div>
               <span className={"commerce-status " + statusClass(order.status)}>{statusLabels[order.status] || order.status}</span>
               <form action={updateOrderStatus} style={{display:"flex",gap:8,alignItems:"center"}}>
                 <input type="hidden" name="order_id" value={order.id}/>
