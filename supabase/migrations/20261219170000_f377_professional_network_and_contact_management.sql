@@ -219,13 +219,15 @@ begin
     raise exception 'PROFESSIONAL_CONNECTION_TERMINAL_STATE' using errcode='23514';
   end if;
   if auth.uid()=old.recipient_id then
-    if new.status not in ('ACCEPTED','DECLINED') or new.responded_at is null then
+    if new.status not in ('ACCEPTED','DECLINED') then
       raise exception 'INVALID_PROFESSIONAL_CONNECTION_RESPONSE' using errcode='23514';
     end if;
+    new.responded_at:=now();
   elsif auth.uid()=old.requester_id then
     if new.status<>'CANCELLED' then
       raise exception 'INVALID_PROFESSIONAL_CONNECTION_CANCELLATION' using errcode='23514';
     end if;
+    new.responded_at:=null;
   else
     raise exception 'FORBIDDEN' using errcode='42501';
   end if;
