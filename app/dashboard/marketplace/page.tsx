@@ -146,7 +146,7 @@ export default async function MarketplaceWorkspace({
   }
   const [{ data: sellerItems, error: sellerItemsError }, { data: recentListings }] = await Promise.all([
     businessIds.length
-      ? supabase.from("commerce_order_items").select("id,order_id,title,quantity,line_total,currency,seller_business_id,created_at").in("seller_business_id", businessIds).order("created_at", { ascending: false }).limit(30)
+      ? supabase.from("commerce_order_items").select("id,order_id,title,quantity,line_total,currency,seller_business_id,created_at").in("seller_business_id", businessIds).order("created_at", { ascending: false })
       : Promise.resolve({ data: [] as OrderItem[], error: null }),
     supabase.from("listings").select("id,title,description,type,price,currency,location,business_id,category_id,status").eq("status", "PUBLISHED").order("created_at", { ascending: false }).limit(12),
   ]);
@@ -164,7 +164,12 @@ export default async function MarketplaceWorkspace({
   const listings = (myListings ?? []) as Listing[];
   const orders = (buyerOrders ?? []) as Order[];
   const salesOrders = (sellerOrders ?? []) as Order[];
-  const salesByOrder = new Map((sellerItems ?? []).map((item) => [item.order_id, item]));
+  const salesItemsByOrder = new Map<string, OrderItem[]>();
+  for (const item of (sellerItems ?? []) as OrderItem[]) {
+    const current = salesItemsByOrder.get(item.order_id) ?? [];
+    current.push(item);
+    salesItemsByOrder.set(item.order_id, current);
+  }
   const allOrderIds = [...new Set([...orders, ...salesOrders].map((o) => o.id))];
   const { data: orderEvents } = allOrderIds.length
     ? await supabase.from("commerce_order_events").select("id,order_id,from_status,to_status,note,created_at").in("order_id", allOrderIds).order("created_at", { ascending: false })
@@ -400,10 +405,15 @@ export default async function MarketplaceWorkspace({
 
         {activeTab === "negociacoes" && <section id="negociacoes" className="commerce-panel" style={{marginTop:18}}>
           <div className="commerce-panel-head"><div><span className="commerce-eyebrow">Negociações</span><h2>Relações comerciais a acompanhar</h2><p>Veja os interesses recebidos pelas empresas que representa e avance cada negociação por estado.</p></div></div>
-          {sellerNegotiationsUnavailable ? <p className="commerce-note" role="alert">Não foi possível carregar integralmente as negociações recebidas. A lista não será apresentada como vazia; actualize a página antes de tomar decisões comerciais.</p> : activeSellerOrders.length ? <div className="commerce-list">{activeSellerOrders.slice(0, 8).map((order) => {
-            const item = salesByOrder.get(order.id);
+          {sellerNegotiationsUnavailable ? <p className="commerce-note" role="alert">Não foi possível carregar integralmente as negociações recebidas. A lista não será apresentada como vazia; actualize a página antes de tomar decisões comerciais.</p> : activeSellerOrders.length ? <div className="commerce-list">{activeSellerOrders.map((order) => {
+            const items = salesItemsByOrder.get(order.id) ?? [];
+            const itemTitles = [...new Set(items.map((item) => item.title).filter(Boolean))];
+            const itemLabel = itemTitles.length
+              ? itemTitles.slice(0, 2).join(" · ") + (itemTitles.length > 2 ? ` +${itemTitles.length - 2}` : "")
+              : "Interesse comercial";
+            const sellerBusinessId = items[0]?.seller_business_id || "";
             return <div className="commerce-list-row" key={order.id}>
-              <div className="commerce-list-main"><strong>{item?.title || "Interesse comercial"}</strong><span>{businessNames.get(item?.seller_business_id || "") || "A sua empresa"} · {new Date(order.created_at).toLocaleDateString("pt-MZ")}</span></div>
+              <div className="commerce-list-main"><strong>{itemLabel}</strong><span>{businessNames.get(sellerBusinessId) || "A sua empresa"} · {new Date(order.created_at).toLocaleDateString("pt-MZ")}{items.length > 1 ? ` · ${items.length} linhas` : ""}</span></div>
               <span className={"commerce-status " + statusClass(order.status)}>{statusLabels[order.status] || order.status}</span>
               <form action={updateOrderStatus} style={{display:"flex",gap:8,alignItems:"center"}}>
                 <input type="hidden" name="order_id" value={order.id}/>
