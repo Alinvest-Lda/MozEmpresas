@@ -251,16 +251,16 @@ export async function createPartnerContact(formData: FormData) {
       email:value(formData,"email"),phone:value(formData,"phone"),is_primary:value(formData,"is_primary"),
       is_billing_contact:value(formData,"is_billing_contact"),receives_reports:value(formData,"receives_reports")});
   if(!parsed.success || (!parsed.data.email && !parsed.data.phone)) redirect("/dashboard/admin/parceiros/gestao?error=contact");
-  const {supabase,user}=await adminContext();
-  if(!(await partnerAccountIsActive(supabase,parsed.data.account_id))) redirect("/dashboard/admin/parceiros/gestao?error=contact");
-  if(parsed.data.is_primary==="true") {
-    const {error:primaryError}=await supabase.from("partner_contacts").update({is_primary:false}).eq("account_id",parsed.data.account_id).eq("is_primary",true);
-    if(primaryError) redirect("/dashboard/admin/parceiros/gestao?error=contact-save");
-  }
-  const {error}=await supabase.from("partner_contacts").insert({
-    account_id:parsed.data.account_id,full_name:parsed.data.full_name,role_title:parsed.data.role_title||null,
-    email:parsed.data.email||null,phone:parsed.data.phone||null,is_primary:parsed.data.is_primary==="true",
-    is_billing_contact:parsed.data.is_billing_contact==="true",receives_reports:parsed.data.receives_reports==="true",created_by:user!.id,
+  const {supabase}=await adminContext();
+  const {error}=await supabase.rpc("admin_create_partner_contact_f376",{
+    p_account_id:parsed.data.account_id,
+    p_full_name:parsed.data.full_name,
+    p_role_title:parsed.data.role_title||null,
+    p_email:parsed.data.email||null,
+    p_phone:parsed.data.phone||null,
+    p_is_primary:parsed.data.is_primary==="true",
+    p_is_billing_contact:parsed.data.is_billing_contact==="true",
+    p_receives_reports:parsed.data.receives_reports==="true",
   });
   if(error) redirect("/dashboard/admin/parceiros/gestao?error=contact-save");
   revalidatePath("/dashboard/admin/parceiros/gestao");
