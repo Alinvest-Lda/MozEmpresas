@@ -35,7 +35,6 @@ export default function NewPartnerOpportunity(){
     if(!types.some(([value])=>value===selectedType)){setError("Seleccione uma categoria válida para esta oportunidade.");setPending(false);return}
     if(opens&&closes&&new Date(closes).getTime()<new Date(opens).getTime()){setError("A data de encerramento não pode anteceder a abertura.");setPending(false);return}
     if(status==="PUBLISHED"&&closes&&new Date(closes).getTime()<=Date.now()){setError("Uma publicação não pode ser publicada com a data de encerramento no passado.");setPending(false);return}
-    if(editId&&record&&status!==record.status&&!canTransitionOpportunity(record.status,status)){setError("A alteração de estado não é permitida a partir do estado actual.");setPending(false);return}
     try {
     const s=createClient(),{data:{user}}=await s.auth.getUser();
     if(!user){setError("Sessão expirada.");setPending(false);return}
