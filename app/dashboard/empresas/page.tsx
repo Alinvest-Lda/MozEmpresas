@@ -12,14 +12,15 @@ export default async function MyBusinesses({searchParams}:{searchParams?:Promise
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const [{ data: businesses }, { data: memberships }, { data: categories }] = await Promise.all([
+  const [{ data: businesses, error: businessesError }, { data: memberships, error: membershipsError }, { data: categories, error: categoriesError }] = await Promise.all([
     supabase.from("businesses").select("id,name,slug,description,location,is_public,logo_url,cover_url,phone,email,website,category_id,created_at").eq("owner_id", user.id).is("archived_at",null).order("created_at",{ascending:false}),
     supabase.from("business_members").select("business_id,role").eq("user_id", user.id).in("role", ["owner","admin","operator"]),
     supabase.from("business_categories").select("id,name,slug").order("name").limit(100),
   ]);
 
   const memberIds = [...new Set((memberships ?? []).map((m) => m.business_id))];
-  const { data: memberBusinesses } = memberIds.length ? await supabase.from("businesses").select("id,name,slug,description,location,is_public,logo_url,cover_url,phone,email,website,category_id,created_at").in("id", memberIds).is("archived_at",null).order("created_at",{ascending:false}) : { data: [] as typeof businesses };
+  const { data: memberBusinesses, error: memberBusinessesError } = memberIds.length ? await supabase.from("businesses").select("id,name,slug,description,location,is_public,logo_url,cover_url,phone,email,website,category_id,created_at").in("id", memberIds).is("archived_at",null).order("created_at",{ascending:false}) : { data: [] as typeof businesses, error: null };
+  const businessLoadError = Boolean(businessesError || membershipsError || memberBusinessesError);
   const allBusinesses = [...(businesses ?? []), ...(memberBusinesses ?? []).filter((b) => !(businesses ?? []).some((o) => o.id === b.id))];
   const publicCount = allBusinesses.filter((business) => business.is_public).length;
   const readiness = new Map(allBusinesses.map((business) => {
@@ -59,6 +60,8 @@ export default async function MyBusinesses({searchParams}:{searchParams?:Promise
             <span className="tag">{publicCount ? "Presença activa" : "Por publicar"}</span>
           </aside>
         </section>
+        {businessLoadError ? <p className="notice" role="alert">Não foi possível carregar integralmente as empresas associadas à sua conta. Os resultados apresentados podem estar incompletos; tente novamente antes de criar um registo duplicado.</p> : null}
+        {view === "criar" && categoriesError ? <p className="notice" role="alert">Não foi possível carregar as actividades empresariais. O formulário pode não apresentar todas as categorias disponíveis.</p> : null}
         <nav className="commerce-nav" aria-label="Gestão da presença">
           <Link href="/dashboard/empresas" className={view === "lista" ? "active" : ""}>Empresas e gestão</Link>
           <Link href="/dashboard/empresas?view=criar" className={view === "criar" ? "active" : ""}>Criar empresa</Link>
@@ -91,6 +94,8 @@ export default async function MyBusinesses({searchParams}:{searchParams?:Promise
                 </article>
               ))}
             </section>
+          ) : businessLoadError ? (
+            <section className="business-empty"><h2>Não foi possível confirmar as empresas associadas.</h2><p>Por segurança, não apresentamos a conta como se não tivesse empresas. Actualize a página ou tente novamente mais tarde.</p></section>
           ) : (
             <section className="business-empty">
               <span className="dashboard-kicker">Primeiro passo</span>
