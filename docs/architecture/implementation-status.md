@@ -103,3 +103,8 @@ A leitura integral dos nomes das migrações posteriores confirmou que a sequên
 Removed the obsolete custom M-Pesa HMAC callback route/helper/test and the callback-only MPESA_MERCHANT_CODE example variable. Partner account page was changed from group-manager listing/placeholder to the single-active-user account view. Partner opportunity server guard now permits only the owner role. Tests remain deferred.
 
 Repo migration files (191) vs Supabase ledger entries (206) remains a reconciliation issue; exact-name matching is not a safe deletion criterion. Read-only privilege inspection found private.partner_access_grants is RLS-disabled but anon/authenticated lack private schema USAGE and all direct table privileges checked; it remains a defense-in-depth review item, not a confirmed direct exposure.
+
+
+## 19/12/2026 — gravação atómica de oportunidades Parceiro
+
+A correcção transversal da publicação de oportunidades Parceiro removeu a gravação directa na tabela: criação e edição passam pela RPC `partner_save_opportunity_f377`, que valida o responsável único, a conta proprietária, os campos, a janela de publicação e as transições sob bloqueio da linha. O formulário também valida o papel owner antes de disponibilizar a criação (não apenas a edição) e oferece acções de gravação compatíveis com o estado actual. A migration `20261219180000_b8_partner_opportunity_save_rpc.sql` está apenas no repositório; exige reconciliação e release autorizada antes de o código dependente ser publicado. Sem testes ou deploy nesta tranche.
