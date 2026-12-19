@@ -16,6 +16,8 @@ do $owner$ declare v_count integer; begin
  update public.opportunity_applications set status='SHORTLISTED' where id='30000000-0000-0000-0000-000000000001';
  get diagnostics v_count = row_count;
  if v_count<>0 then raise exception 'owner bypassed application state machine through direct table UPDATE'; end if;
+ insert into public.opportunities(id,partner_account_id,owner_id,status)
+ values ('10000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001','DRAFT');
 end; $owner$;
 
 select set_config('app.partner_role','manager',false);

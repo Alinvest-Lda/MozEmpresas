@@ -70,8 +70,11 @@ grant execute on function public.partner_change_application_status_f372(uuid,tex
 
 -- Read access is reserved to the single active partner owner; applicants retain
 -- access to their own submissions through the existing applicant predicate.
-alter policy "opportunities readable by authenticated users and partner accou"
-on public.opportunities using (
+drop policy if exists "opportunities readable by authenticated users and partner accou" on public.opportunities;
+drop policy if exists "opportunities readable by public or partner account" on public.opportunities;
+create policy "partner opportunities owner read"
+on public.opportunities for select to authenticated
+using (
   status='PUBLISHED'
   or owner_id=(select auth.uid())
   or (
@@ -80,8 +83,10 @@ on public.opportunities using (
   )
 );
 
-alter policy "opportunity applications readable by applicant or partner accou"
-on public.opportunity_applications using (
+drop policy if exists "opportunity applications readable by applicant or partner accou" on public.opportunity_applications;
+create policy "partner opportunity applications owner read"
+on public.opportunity_applications for select to authenticated
+using (
   applicant_user_id=(select auth.uid())
   or exists (
     select 1 from public.opportunities o
