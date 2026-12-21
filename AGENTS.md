@@ -30,6 +30,23 @@ O objectivo é **concluir e entregar o MozEmpresas funcional**, não prolongar o
 - Quando uma limitação impedir a conclusão integral, concluir todas as partes independentes do mesmo bloco e identificar apenas a dependência concreta que impede o fecho; não substituir a entrega por uma série de tarefas parciais.
 - Esta regra reforça e prevalece sobre qualquer prática de microtarefas, correcções cosméticas avulsas ou desenvolvimento orientado a volume de commits. A unidade de trabalho é o **fluxo operacional completo**, não o ficheiro alterado.
 
+
+
+## 2.2 Directiva do proprietário: continuidade da execução e foco em entregas
+
+**Sempre que seja possível continuar as actividades sem interromper o trabalho para reportar, essa deve ser a direcção obrigatória. O foco é produzir entregas verificáveis, não parar para anunciar o que será feito a seguir.**
+
+- Não encerrar uma intervenção com frases que apenas anunciem o próximo passo (por exemplo, “o próximo passo é concluir a validação e depois preparar o pacote de libertação”) quando essas actividades puderem ser executadas com os acessos e autorizações já disponíveis.
+- Tratar o próximo passo identificado como continuação imediata do trabalho: executar, validar, corrigir e avançar para o bloco seguinte que seja independente e autorizado.
+- Não interromper uma sequência de trabalho coerente para produzir reports de progresso, balanços parciais, percentagens ou explicações do plano. Esses elementos devem ser preparados apenas no fecho natural de uma entrega, ou quando o proprietário os solicitar expressamente.
+- Um report não constitui uma entrega e não deve substituir, atrasar ou fragmentar a execução. A resposta deve privilegiar o resultado incorporado no produto, os testes/evidências que o comprovam e os bloqueios que realmente exigem decisão do proprietário.
+- Se uma etapa estiver pendente de CI, continuar em paralelo com trabalho útil e independente; regressar à validação quando houver resultado, sem enviar mensagens de espera nem declarar sucesso antecipadamente.
+- Se uma etapa exigir autorização reservada ao proprietário (por exemplo, aplicar migrations em produção ou publicar/deployar), não a executar. Contudo, continuar todas as actividades preparatórias seguras e autorizadas — incluindo revisão do pacote, verificações, plano de recuperação e critérios de aceitação — e pedir a autorização apenas quando o pacote estiver efectivamente pronto.
+- Só parar quando: (a) o bloco coerente estiver concluído; (b) não existir mais trabalho independente e autorizado que possa avançar; ou (c) existir um bloqueio concreto que exija uma decisão/acção do proprietário.
+- No fecho, comunicar de forma curta o que foi entregue e a evidência. Não transformar a comunicação final numa lista de intenções futuras; se houver uma etapa bloqueada, identificá-la objectivamente, sem deixar de concluir as restantes entregas possíveis.
+
+**Princípio operacional:** não parar para dizer que se vai trabalhar; trabalhar até existir uma entrega ou um bloqueio real. Depois reportar o resultado e continuar na próxima oportunidade, sem voltar a planear o que já está decidido.
+
 ## 3. Repositório, branches e integração
 
 - Repositório: `Alinvest-Lda/MozEmpresas`.
