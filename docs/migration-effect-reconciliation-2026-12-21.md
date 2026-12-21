@@ -59,6 +59,30 @@ A lista integral de 383 linhas está classificada no CSV. Continuam sem prova in
 
 Para cada candidato, a revisão deve comparar assinatura e corpo de funções, colunas, defaults, constraints, índices, triggers, RLS, expressões de políticas, grants, Storage e efeitos de dados. A classificação final deve ser uma de: equivalente confirmado, parcialmente representado, consolidado, supersedido, pendente confirmado, remoto sem fonte local ou não resolvido.
 
+
+## 5A. Verificação semântica adicional por famílias de migrations
+
+A revalidação read-only de catálogo confirmou que não é seguro tratar os 112 ficheiros LOCAL_ONLY como uma tranche pendente única. Foram encontrados grupos com efeitos presentes, grupos substituídos e grupos parcialmente ausentes:
+
+| Família local | Evidência no remoto | Classificação operacional |
+|---|---|---|
+| Baseline de marketplace (0001–0007) | Tabelas centrais como profiles, businesses, listings, opportunities, notifications, business_promotions, advertising_requests e contact_messages existem com RLS. Tabelas antigas de carrinho/pagamentos e contestação não existem. | **Parcial/consolidado**; não replay. A remoção de concursos consta do histórico remoto (remove_contests_module). |
+| Commerce legado (carts, orders, payments, payment_events) | Ausentes; commerce_orders e create_commerce_order existem. | **Modelo substituído/parcial**; comparar o contrato actual antes de qualquer migração antiga. |
+| Parceiro e contexto de conta | private.partner_access_grants, funções de criação/claim/validação e helpers private.user_managed_business_ids/private.user_administered_business_ids existem. A RPC antiga partner_access_list() não existe; existem admin_partner_access_members_list() e admin_partner_access_revoke(uuid,text). | **Efeito consolidado com nomes/assinaturas diferentes**; não replay. |
+| Governança de convites de empresa | Tabela business_invitations, RPCs actuais create_business_invitation e accept_business_invitation, guardas e auditoria B8-T09 existem. | **Efeito parcialmente representado por versão posterior**; não replay da antiga revoke_business_invitation sem comparação de contrato. |
+| B8-T16/T17/T18 | create_commerce_order existe; admin_archive_business(uuid,text) existe; archive_business() e create_business_with_owner() não existem com os nomes antigos. | **T16 presente; T17 substituído; T18 não reconciliado**. |
+| B8-T05 | service_request_deliveries, admin_complete_service_request e RPC respond_to_service_request não existem; a função base de administração e a função antiga de resposta por orçamento existem. | **Pendente confirmado**; incluído no pacote de seis migrations. |
+| Governança de staff F356 | admin_list_platform_staff() existe, mas platform_staff_audit_log e admin_set_platform_staff_active() não existem. | **Parcial**; listagem não prova auditoria de alterações nem protecção de último Super Admin. |
+| Moderação/auditoria de anúncios | partner_ad_campaign_status_events e business_promotion_cancellations existem; advertising_admin_events e alguns triggers/metrics históricos não existem. | **Parcial/consolidado**; confirmar a trilha actual de auditoria antes de classificar como equivalente. |
+| Auditoria de acesso a documentos F371 | partner_document_access_audit não existe; existem helpers de auditoria/guardas de documentos Parceiro, mas não demonstram a mesma trilha de downloads. | **Não equivalente por prova disponível**; pendente de decisão funcional. |
+| B6 + RLS forward-only | 13 migrations B6 e a migration forward-only continuam ausentes; os guards financeiros e de carteira esperados também estão ausentes. | **Pendente confirmado**; pacote de libertação separado e ordenado. |
+
+A ausência de uma função pelo nome antigo não é prova de ausência do efeito quando há uma substituta. Inversamente, a presença de uma tabela ou de uma função com nome semelhante não prova equivalência de regras, grants, triggers ou transacções. As famílias classificadas como parciais permanecem abertas até comparação de definição, assinatura, grants e consumidores.
+
+## 5B. Limite estrutural da reconciliação
+
+O histórico remoto fornece apenas versão e nome; não conserva o SQL-fonte nem checksum do ficheiro local. Existem 42 entradas REMOTE_ONLY sem ficheiro fonte neste repositório. Para essas entradas, o ledger prova que a versão foi registada, mas não permite comparar o corpo SQL original. As 108 correspondências exactas também não constituem checksum do conteúdo. A reconciliação semântica total exige recuperar os 42 SQL-fonte remotos de um arquivo de release confiável ou aceitar explicitamente uma classificação baseada apenas nos efeitos actuais do catálogo.
+
 ## 6. Regras de segurança
 
 - Não executar supabase db push, --include-all ou replay global enquanto existirem divergências.
