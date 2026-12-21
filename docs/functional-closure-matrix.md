@@ -373,3 +373,12 @@ A revisão da função remota `admin_confirm_partner_bank_transfer` revelou que 
 Foi criada a migration `20261221120000_b6_require_partner_bank_transfer_proof.sql`. A migration preserva a função existente e acrescenta uma verificação transaccional: `proof_path` tem de estar preenchido e o objecto correspondente tem de existir no bucket privado `partner-payment-proofs`. Caso contrário, a confirmação é bloqueada com `BANK_TRANSFER_PROOF_REQUIRED`. A migration verifica a unicidade do ponto de inserção antes de reescrever a definição, falhando de forma fechada se a definição remota divergir. Os privilégios de execução são explicitamente preservados para `authenticated`, sem concessão a `PUBLIC` ou `anon`.
 
 Foi acrescentada cobertura estática em `tests/partner-payment-proof.test.ts`. A migration não foi aplicada em produção; CI ainda por confirmar. O comprovativo continua a ser evidência de pagamento, não liquidação: a confirmação depende da decisão autenticada de Super Admin.
+
+
+## 3.20. Isolamento de comprovativos entre tentativas de pagamento (21/12/2026)
+
+A análise do fluxo de reemissão revelou que `admin_issue_partner_ad_payment(uuid,text,numeric)` reutiliza a ordem de campanha quando uma tentativa anterior está em `FAILED`. A actualização substituía os identificadores financeiros e a referência de pagamento, mas mantinha os campos do comprovativo bancário anterior. Uma evidência submetida para uma tentativa falhada poderia, assim, permanecer associada à nova tentativa e satisfazer indevidamente a validação de comprovativo.
+
+Foi criada a migration `20261221130000_b6_clear_stale_partner_payment_proof.sql`, que limpa atomicamente os cinco campos de evidência (caminho, data, utilizador, MIME e dimensão) quando a ordem é reutilizada. A migration falha de forma fechada se o ponto de inserção da definição remota não corresponder exactamente ao esperado. Foi acrescentada cobertura estática em `tests/partner-payment-proof.test.ts`.
+
+A protecção de comprovativo antes da confirmação bancária e a limpeza de evidência na reemissão são alterações preparadas no repositório. Nenhuma migration foi aplicada à base de dados de produção. O CI da migration B6.3 teve uma falha de inicialização do ambiente no job `advertising-lifecycle`; os restantes jobs desse run, incluindo `advertising-bank-transfer-lifecycle`, passaram. A migration B6.4 ainda aguarda CI.
