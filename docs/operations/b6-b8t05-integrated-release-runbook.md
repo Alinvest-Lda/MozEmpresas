@@ -1,0 +1,123 @@
+# Libertação integrada B8-T05 + B6 — MozEmpresas
+
+**Projecto:** `zikjvjzbbfzrelbkaaci`  
+**Estado:** preparado para revisão final; bloqueado para produção até autorização explícita.  
+**Regra:** nenhuma migration, reparação do histórico, alteração de grants/RLS, publicação de Edge Function ou deploy Vercel é autorizada por este documento.
+
+## 1. Baseline remoto verificado
+
+Na reconsulta read-only de 21/12/2026, a cabeça do histórico remoto é:
+
+- `20261219100203_b9_marketplace_progress_state_machine`.
+
+Efeitos ausentes confirmados no catálogo remoto:
+
+- B8-T05: as seis versões, as RPCs de decisão/conclusão, a tabela de entregas e a coluna de validade de proposta.
+- B6: as treze versões, metadados e bucket de comprovativos de parceiros, guard de upload, protecções de estorno, triggers/índices de ledger, revogações de escrita directa na carteira e RPCs de ciclo de compra de créditos.
+- A `service_role` mantém privilégios directos de INSERT/UPDATE na carteira e UPDATE/DELETE no ledger; as protecções locais ainda não estão activas no remoto.
+
+Esta confirmação é específica aos objectos consultados. Não substitui a reconciliação semântica integral de todas as migrations locais/remotas.
+
+## 2. Sequência de aplicação — ordem obrigatória
+
+A sequência respeita os timestamps e as dependências funcionais. B8-T05 tem de anteceder B6 porque as suas versões são anteriores às migrations B6 e a cabeça remota termina em `20261219100203`.
+
+### Etapa A — B8-T05 (seis migrations)
+
+1. `20261219100204_b8_t05_requester_quote_decision.sql`
+2. `20261219110000_b8_t05_assignment_notifications.sql`
+3. `20261219120000_b8_t05_service_request_delivery.sql`
+4. `20261219130000_b8_t05_assignee_execution_start.sql`
+5. `20261219140000_b8_t05_service_request_safe_retries.sql`
+6. `20261219150000_b8_t05_service_quote_validity.sql`
+
+### Etapa B — B6 (treze migrations)
+
+1. `20261221100000_guard_credit_purchase_manual_settlement.sql`
+2. `20261221105000_b6_partner_bank_transfer_proof_upload.sql`
+3. `20261221120000_b6_require_partner_bank_transfer_proof.sql`
+4. `20261221130000_b6_clear_stale_partner_payment_proof.sql`
+5. `20261221140000_b6_guard_partner_refund_reference_collision.sql`
+6. `20261221150000_b6_reconcile_payment_before_partner_refund.sql`
+7. `20261221160000_b6_partner_refund_ledger_idempotency.sql`
+8. `20261221170000_b6_credit_refund_source_reconciliation.sql`
+9. `20261221180000_b6_credit_ledger_append_only.sql`
+10. `20261221190000_b6_wallet_balance_rpc_only.sql`
+11. `20261221200000_b6_credit_purchase_payment_method_guard.sql`
+12. `20261221210000_b6_mpesa_credit_purchase_end_to_end.sql`
+13. `20261221220000_b6_partner_proof_single_upload_guard.sql`
+
+**Dependências críticas B6:**
+- B6.1 exige que o objecto do comprovativo exista no bucket privado `payment-proofs` antes da aprovação manual de transferência de compra de créditos. Esse bucket/fluxo é distinto do bucket `partner-payment-proofs` criado por B6.2.
+- B6.3–B6.6 reescrevem RPCs existentes por âncoras SQL exactas. O preflight tem de confirmar cada âncora no texto remoto imediatamente antes da janela.
+- B6.7–B6.8 abortam perante duplicados de estorno; não eliminar nem reconciliar linhas automaticamente.
+- B6.9–B6.10 retiram escrita directa de `service_role`; as RPCs SECURITY DEFINER existentes têm de continuar a operar e ser testadas depois.
+- B6.11–B6.12 separam a iniciação M-Pesa do estado de callback e da confirmação transaccional; não creditar a carteira com base apenas num callback recebido.
+- B6.13 serializa uploads concorrentes e depende da tabela Storage e das políticas criadas em B6.2.
+
+## 3. Gate antes de qualquer escrita
+
+Todos os pontos abaixo são obrigatórios:
+
+1. Aprovação explícita do proprietário para a janela e para o âmbito exacto B8-T05 + B6.
+2. Confirmar que o projecto alvo é `zikjvjzbbfzrelbkaaci`.
+3. Guardar o output integral de `supabase migration list --linked`.
+4. Reexecutar `scripts/ops/b8-t05-production-preflight.sql` e `scripts/ops/b6-production-preflight.sql`, statement a statement, contra o estado imediatamente anterior à mudança.
+5. Confirmar que a cabeça remota permanece `20261219100203`, que nenhuma das 19 versões alvo está registada e que todas as dependências e âncoras permanecem válidas.
+6. Reconciliar todos os identificadores locais/remotos divergentes por conteúdo e efeito. A diferença de timestamps/nome não pode ser usada como prova de migration pendente nem como autorização para `migration repair`.
+7. Rever o SQL exacto das 19 migrations e confirmar ausência de alterações concorrentes.
+8. Confirmar backup/PITR recuperável, janela, responsável e plano de comunicação.
+9. Executar CI E2E das duas tranches no SHA exacto que será libertado. Os jobs isolados já passaram, mas a CI verde do SHA final tem de ser verificada de novo.
+
+Se qualquer condição falhar, parar sem escrever na base de dados.
+
+## 4. Aplicação controlada
+
+- Aplicar as migrations individualmente pela ordem acima, através do mecanismo normal de migrations, sem `db push` global e sem `--include-all`.
+- Após cada migration, confirmar que a transacção terminou e que a versão foi registada.
+- Se uma migration falhar, parar imediatamente; não executar as seguintes.
+- Não editar manualmente `supabase_migrations.schema_migrations`.
+- Não usar `migration repair` sem equivalência comprovada, revisão independente e autorização explícita.
+- Não executar deploy Vercel como parte implícita da aplicação SQL. A compatibilidade da aplicação com as novas RPCs deve ser verificada e a publicação autorizada separadamente.
+
+## 5. Verificações posteriores
+
+Executar, statement a statement:
+
+- `scripts/ops/b8-t05-production-postflight.sql`
+- `scripts/ops/b6-production-postflight.sql`
+
+Depois executar smoke tests autenticados e não destrutivos:
+- Solicitante aceita/recusa/cancela pedido; utilizador não solicitante é recusado.
+- Atribuição gera notificações; apenas responsável inicia; conclusão genérica sem entrega é recusada; entrega idempotente.
+- Proposta expirada não pode ser aceite.
+- Comprovativo de parceiro é privado, associado a membro activo e não confirma pagamento.
+- Segundo upload para a mesma ordem é recusado; comprovativo antigo é limpo quando a tentativa é substituída.
+- Estorno só é aceite após pagamento confirmado e referência externa não colide com recolhas.
+- Ledger recusa UPDATE/DELETE; carteira recusa DML directo de `service_role`, mantendo operações autorizadas pelas RPCs.
+- Compra de créditos só liquida após confirmação transaccional válida; método bancário não entra na RPC M-Pesa; callbacks não confirmados não creditam a carteira.
+- Verificar logs, falhas de notificações e reconciliação dos saldos sem usar dados reais como fixtures.
+
+Guardar resultados, timestamp, cabeça de migration, SHA, execução CI e evidência do backup.
+
+## 6. Recuperação
+
+Não existe rollback automático recomendado para estas tranches. Se houver falha:
+- Parar a sequência e preservar o erro, estado da migration, catálogo e logs.
+- Se a migration falhou dentro de transacção e não foi registada, corrigir em branch, testar e submeter nova revisão antes de repetir.
+- Se parte da sequência já foi aplicada, manter o estado aplicado e preparar migration correctiva forward-only, testada em CI.
+- Não apagar histórico, não remover dados válidos e não reverter funções manualmente.
+- Em incidente de dados, suspender apenas operações afectadas e avaliar PITR/backup com o responsável e decisão do proprietário.
+- Qualquer correcção ou recuperação em produção requer autorização explícita.
+
+## 7. Estado actual e limites
+
+- CI B8-T05: aprovada, incluindo E2E e migration-hardening.
+- CI B6: testes E2E financeiros aprovados em PostgreSQL isolado; a CI final do SHA de libertação deve ser confirmada.
+- Produção: preflight read-only confirma que os efeitos B6 e B8-T05 estão ausentes.
+- Histórico global: reconciliação semântica das divergências locais/remotas continua aberta; este pacote não resolve automaticamente todas as 224 versões locais sem correspondência exacta.
+- Segurança: 20 tabelas com RLS sem políticas e 80 avisos de funções SECURITY DEFINER executáveis por authenticated permanecem em revisão por objecto/consumidor. Não fazer revogação em bloco.
+- Auth: protecção contra palavras-passe comprometidas continua dependente da configuração/nível do plano e não é corrigível por migration SQL.
+- Nenhuma migration, grant, policy, função ou dado de produção foi alterado; nenhum deploy foi efectuado.
+
+**Este pacote é preparação e controlo de libertação, não autorização de produção.**
