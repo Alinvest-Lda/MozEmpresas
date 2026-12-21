@@ -350,3 +350,10 @@ A revisão read-only das definições e ACLs remotas dos RPCs de crédito e publ
 **Conclusão de controlo:** não foi identificada uma falha de autorização que justifique alterar estes RPCs sem mais contexto. Permanece uma decisão de política operacional: se a confirmação administrativa manual de M-Pesa em publicidade deve continuar permitida mediante verificação externa documentada, ou se deve passar a depender exclusivamente de uma reconciliação autenticada. Não foi imposta uma regra nova nem bloqueado o fluxo, para evitar alterar unilateralmente um procedimento comercial possivelmente intencional.
 
 A revisão não altera o estado de release: a migration de protecção das compras de créditos continua não aplicada em produção; a reconciliação de migrações permanece pendente; e os dados de produção consultados não permitem validar integridade financeira transaccional real, dado que as tabelas de carteiras, pagamentos financeiros e campanhas empresariais não apresentavam registos. Nenhuma escrita em produção, alteração de grants/RLS, migration ou deploy foi executado.
+
+
+## 3.17. Preservação das regras de expiração na protecção de compras de créditos (21/12/2026)
+
+A revisão comparativa entre a definição remota de `admin_decide_credit_purchase` e a migration local `20261221100000_guard_credit_purchase_manual_settlement.sql` identificou uma regressão potencial: a versão local substituía a verificação de expiração de 24 horas para transferências bancárias, embora essa regra já existisse na função remota. A migration foi corrigida para preservar a janela de 24 horas antes de avaliar o comprovativo e os restantes bloqueios de liquidação. A interface passou também a apresentar uma mensagem específica para o método de pagamento não suportado.
+
+A alteração está apenas no repositório e aguarda CI. Não foi aplicada em produção. A função remota continua sem os novos bloqueios M-Pesa/comprovativo até existir reconciliação de migrations e autorização de release.
