@@ -13,6 +13,8 @@ declare
   v_payment_issue text;
   v_subscription_policy text;
   v_partner_read_rpc text;
+  v_function record;
+  v_function_body text;
 begin
   if has_function_privilege('anon', 'public.partner_access_validate(text)', 'EXECUTE')
      or has_function_privilege('authenticated', 'public.partner_access_validate(text)', 'EXECUTE')
@@ -154,5 +156,36 @@ begin
      or position('pa.id=public.current_partner_account_id()' in v_partner_read_rpc)=0 then
     raise exception 'Partner product catalogue or account-specific credit eligibility scoping is missing';
   end if;
+  -- Static inventory guard for SECURITY DEFINER functions exposed to signed-in
+  -- clients. This is a regression tripwire, not a substitute for semantic tests.
+  for v_function in
+    select p.oid, p.proname, p.prosecdef
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.prosecdef
+      and has_function_privilege('authenticated', p.oid, 'EXECUTE')
+  loop
+    v_function_body := lower(pg_get_functiondef(v_function.oid));
+    if position('auth.uid()' in v_function_body) = 0
+       and position('current_partner_account_id()' in v_function_body) = 0
+       and position('current_partner_opportunity_role()' in v_function_body) = 0 then
+      raise exception 'Authenticated SECURITY DEFINER RPC % has no recognised caller identity/context reference',
+        v_function.proname;
+    end if;
+
+    if v_function.proname like 'admin\_%' escape '\'
+       and (
+         position('auth.uid()' in v_function_body) = 0
+         or (
+           position('platform_members' in v_function_body) = 0
+           and position('is_super_admin()' in v_function_body) = 0
+         )
+       ) then
+      raise exception 'Administrative SECURITY DEFINER RPC % is missing identity or platform-role guard references',
+        v_function.proname;
+    end if;
+  end loop;
+
 end;
 $partner_access_security$;
