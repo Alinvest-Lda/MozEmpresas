@@ -504,3 +504,23 @@ A reconciliação C2B B6.12 é ainda mais restrita: `reconcile_mpesa_credit_purc
 O teste `credit-wallet-write-boundaries.test.ts` foi alargado para verificar a presença de `SECURITY DEFINER` nos sete RPCs financeiros de escrita e a fronteira de execução service-role-only da reconciliação C2B. Esta é uma verificação estática de definições versionadas; não substitui execução de integração contra PostgreSQL nem a inspecção exaustiva do catálogo de funções já instalado no Supabase remoto.
 
 A execução CI do commit `88f3d373125a616ac001e8495b0d2ab977407977` terminou com 17/18 jobs aprovados. O único job falhado foi `private-media-rls`: falhou na inicialização do contentor PostgreSQL, antes do checkout e dos testes, porque o registo devolveu `Data limit exceeded` ao descarregar `postgres:16`. O job `validate` e os restantes 16 jobs concluíram com sucesso. Trata-se de falha de infraestrutura, mas o workflow global permanece com conclusão `failure`; não é reportado como CI integralmente aprovado.
+
+
+## 3.31. Reauditoria read-only de privilégios Supabase e validação do bloco B6 (21/12/2026)
+
+A nova execução CI associada ao commit `fd6bfe927691ef15ed3d42d531d4d959a47731e1` terminou com **18/18 jobs aprovados**. O teste de fronteiras da carteira foi corrigido para incluir a migration que define `admin_adjust_credit_wallet`; a falha anterior era uma lacuna no conjunto de ficheiros inspeccionados pelo teste, não uma falha demonstrada na RPC.
+
+Foi repetida a auditoria read-only do projecto Supabase activo. O catálogo actual apresenta 136 funções `SECURITY DEFINER` no schema `public` e cinco no schema `private`; todas as 141 têm `search_path` configurado na própria função. Nenhuma das funções `SECURITY DEFINER` consultadas é executável por `anon`. O advisory de 80 funções executáveis por `authenticated` foi classificado por inspecção das definições:
+
+- As 46 funções com prefixo `admin_` contêm sinal explícito de verificação Super Admin (`is_super_admin` ou verificação equivalente do papel activo).
+- As cinco funções de leitura do portal Parceiro que não incluem directamente `auth.uid()` usam `current_partner_account_id()`; esta função limita a conta ao utilizador autenticado, perfil activo, membership activo, conta activa e exactamente uma associação elegível.
+- As restantes funções do conjunto incluem verificação directa de identidade `auth.uid()` na definição.
+- Esta classificação explica o advisory, mas não substitui testes negativos individuais de autorização para cada RPC. O aviso do linter permanece tecnicamente presente porque o papel `authenticated` conserva EXECUTE nas funções intencionalmente expostas.
+
+A reavaliação dos avisos RLS confirmou 20 tabelas com RLS activo e sem políticas. Para todas as 20, `anon` e `authenticated` não têm privilégios directos de SELECT, INSERT, UPDATE ou DELETE. A tabela `private.partner_access_grants` também não tem RLS activo, mas a ACL observada concede acesso apenas a `postgres`; não há privilégios directos para `anon` ou `authenticated`. Estes avisos não demonstram exposição directa pelas tabelas, embora devam continuar documentados e sujeitos à regra de menor privilégio.
+
+Foi ainda identificado um aviso independente de configuração Auth: a protecção contra palavras-passe comprometidas está desactivada. É uma definição de segurança do projecto, não uma falha corrigível por migration SQL; permanece pendente de decisão e alteração controlada nas definições Auth.
+
+O projecto remoto está `ACTIVE_HEALTHY`, PostgreSQL 17.6.1. A leitura do histórico remoto mantém a versão mais recente em `20261219100203` (`b9_marketplace_progress_state_machine`). As migrations B6.7–B6.12 continuam ausentes do histórico remoto e não foram aplicadas. A divergência entre nomes/timestamps locais e versões remotas impede tratar a diferença de contagens como lista directa de migrations por aplicar; é necessária reconciliação por conteúdo e efeito no esquema antes de qualquer release.
+
+**Resultado desta reauditoria:** o bloco de triagem dos advisories de funções `SECURITY DEFINER` e tabelas RLS sem políticas fica classificado, sem evidência de execução anónima ou privilégio directo de tabela para utilizadores finais. Não se revogaram privilégios nem se alteraram RLS, Auth, dados, migrations ou funções remotas. Permanecem abertos: testes negativos individuais de autorização, protecção de palavras-passe comprometidas, reconciliação do histórico de migrations, análise integral de writes directos no código/Edge Functions e validação Sandbox do ciclo de créditos.
