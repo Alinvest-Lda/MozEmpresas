@@ -79,6 +79,16 @@ describe("B6.2 partner bank transfer proof lifecycle",()=>{
     expect(refundPaymentGuard).toContain("B6.6_PARTNER_REFUND_PAYMENT_GUARD_ANCHOR_MISMATCH");
   });
 
+
+  it("enforces one partner campaign credit-refund ledger entry per campaign",()=>{
+    const ledgerGuard=read("supabase/migrations/20261221160000_b6_partner_refund_ledger_idempotency.sql");
+    expect(ledgerGuard).toContain("credit_transactions_partner_campaign_refund_once_uidx");
+    expect(ledgerGuard).toContain("reference_type='PARTNER_AD_CAMPAIGN'");
+    expect(ledgerGuard).toContain("type='REFUND'");
+    expect(ledgerGuard).toContain("B6.7_DUPLICATE_PARTNER_CAMPAIGN_REFUND_LEDGER_ROWS");
+    expect(ledgerGuard).toContain("create unique index if not exists");
+  });
+
   it("does not settle or activate a campaign when proof is submitted",()=>{
     expect(uploadRoute).toContain("proof_submitted_at");
     expect(uploadRoute).not.toContain("status: \"PAID\"");
