@@ -34,3 +34,8 @@ Seis migrations da tranche B8-T05, por ordem estrita:
 
 ## Limites
 Este pacote é preparação operacional. Não aplica migrations, não altera dados de produção e não autoriza deploy/publicação.
+
+## Reconciliação do histórico-base em produção
+A leitura de `supabase_migrations.schema_migrations` confirmou que as quatro migrations-base seguintes estão registadas: `20261124175509`, `20261216142131`, `20261216142727` e `20261216142926`. A migration `20261216171500_b8_t11_service_request_initial_history.sql` não está registada, mas a sua alteração funcional relevante já está presente: a função `capture_service_request_status_event_f372()` em produção já regista o estado inicial em INSERT e o trigger está activo para INSERT/UPDATE de status.
+
+**Decisão de reconciliação:** não incluir nem reaplicar a migration B8-T11 isoladamente em produção. O pacote de libertação B8-T05 continua limitado às seis migrations acima. A primeira migration B8-T05 substitui a função e mantém o registo inicial; a validação pós-aplicação deve confirmar essa propriedade. Não inserir manualmente a versão B8-T11 no histórico. Se uma revisão futura concluir que o histórico deve ser reconciliado, isso requer migration específica e autorização.
