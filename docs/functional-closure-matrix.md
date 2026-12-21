@@ -272,6 +272,12 @@ O centro de controlo administrativo passa a consultar o registo formal de entreg
 Não houve alteração de esquema nem escrita em dados de produção. Não foram executados testes nem deploy.
 
 
+## 3.12. Operação segura da fila administrativa de suporte (21/12/2026)
+
+A consola Super Admin passa a bloquear operações dependentes de informação operacional incompleta: a atribuição/remoção de responsáveis fica desactivada quando a consulta de membros ou perfis da equipa falha; a resposta do backoffice fica desactivada quando a conversa não pode ser carregada; e o histórico de alterações apresenta uma falha explícita em vez de parecer vazio quando a consulta de eventos falha. As operações independentes permanecem disponíveis. Não houve alteração de RPCs, permissões ou esquema.
+
+Não foram executados testes, não foi aplicada qualquer migration e não houve deploy. A validação transversal E2E continua pendente.
+
 ## 3.11. Fiabilidade do acompanhamento de suporte pelo utilizador (21/12/2026)
 
 A área de suporte do utilizador passa a distinguir falha de carregamento de uma fila genuinamente vazia, apresentando avisos quando o histórico, mensagens ou eventos não podem ser carregados. A falha na consulta de empresas associadas também é comunicada sem impedir a abertura de um pedido sem empresa. Estados e prioridades são apresentados com rótulos em português, e os limites de assunto/mensagem são reflectidos nos campos de entrada. A implementação não altera as regras transaccionais existentes nem o modelo de acesso.
