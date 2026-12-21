@@ -117,3 +117,16 @@ Os testes E2E já existentes no CI devem ser reutilizados; não reabrir migratio
 - `private.partner_access_grants`: RLS activo; zero privilégios directos SELECT/INSERT/UPDATE/DELETE para anon e authenticated.
 
 Os contadores dos Advisors são sinais para triagem e podem diferir de consultas directas por schema/escopo. Não executar revogações, criação de índices, remoção de índices ou reescrita de políticas em massa. A próxima revisão deve comparar cada predicado e consumidor, com prioridade para risco real e workloads observados.
+
+
+## Actualização E2E e permissões — 21/12/2026 (B8-T10)
+
+- O job `platform-staff-governance-e2e` passou a testar negação explícita para utilizadores comuns e staff de suporte nas RPCs de governação, incluindo ausência de alteração de estado e de registo de auditoria quando a operação é negada.
+- Criado o job `partner-ad-request-tenant-isolation`: dois parceiros autenticados criam campanhas e cada campanha fica associada exclusivamente à conta resolvida pela sessão; perfis viewer e utilizadores sem associação são recusados sem efeitos residuais.
+- Expandido `partner-payment-proof-storage`: o parceiro B não pode ler nem carregar comprovativos no namespace do parceiro A; o parceiro B continua a poder carregar e ler o seu próprio comprovativo.
+- Identificada uma fronteira insuficiente no ciclo de vida de anúncios: o papel authenticated tinha UPDATE directo na coluna `listings.status`, apesar do fluxo funcional usar a RPC `owner_change_listing_status_f375`. Criada a migration forward `20261221240000_b8_t10_listing_status_rpc_boundary.sql`: a RPC passa a SECURITY DEFINER com validação explícita de proprietário/gestor, e os grants directos passam a permitir apenas campos de conteúdo. A alteração de estado e de proprietário fica fora dos grants directos.
+- O job `owner-listing-lifecycle` foi expandido para provar que edição de conteúdo continua permitida, enquanto UPDATE directo de `status` e `owner_id` é recusado e a RPC mantém as transições autorizadas.
+- Estas alterações e os novos testes estão na `main`; aguardam execução do CI. A migration B8-T10 ainda não foi aplicada à base de dados de produção.
+- A verificação do ruleset da `main` confirmou bypass temporário `RepositoryRole` (actor 5, modo `always`). Mantido sem alteração, conforme o gate de fecho da Issue #13.
+- A protecção nativa de passwords comprometidas continua indisponível no plano Free. Foi adicionada mitigação aplicacional nos fluxos de registo e recuperação, via Pwned Passwords k-anonymity; o CI ainda precisa validar os testes.
+
