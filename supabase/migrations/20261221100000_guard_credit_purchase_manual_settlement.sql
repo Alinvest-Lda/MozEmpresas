@@ -43,7 +43,7 @@ begin
      and nullif(trim(coalesce(v_request.proof_path, '')), '') is null then
     raise exception 'BANK_TRANSFER_PROOF_REQUIRED';
   end if;
-  if p_decision = 'APPROVE' and v_request.payment_method not in ('MPESA', 'BANK_TRANSFER') then
+  if p_decision = 'APPROVE' and coalesce(v_request.payment_method, '') not in ('MPESA', 'BANK_TRANSFER') then
     raise exception 'UNSUPPORTED_PAYMENT_METHOD';
   end if;
 
