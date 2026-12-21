@@ -475,3 +475,12 @@ Foi fechada uma condição residual de recuperação: se a chamada C2B terminar 
 #### Bloqueio de novas cobranças para empresas arquivadas (21/12/2026)
 
 A autorização do Edge Function C2B e a RPC de reserva verificam agora que a empresa não está arquivada. A regra impede novas cobranças para empresas arquivadas, sem bloquear a reconciliação e liquidação de uma cobrança que já tenha sido aceite antes do arquivamento.
+
+
+## 3.29. Fecho E2E transversal — evidência automatizada e limites de release (21/12/2026)
+
+A execução CI do commit `08ddd61e302df046e2cf308b45d7eb0753f642b3` (run `50786620259`) terminou com sucesso em todos os 18 jobs. Foram aprovados os testes automatizados de validação, tipagem, lint, compilação, hardening de compras para empresas arquivadas, governação empresarial, publicidade, ciclo de vida de pagamentos de parceiros, migrações, RLS e teste HTTP E2E de armazenamento privado. A correcção das asserções do teste de reconciliação C2B foi incluída neste commit e a suite correspondente passou no CI.
+
+Este resultado fecha o marco de validação automatizada do código versionado, não equivale a uma execução E2E operacional de todos os percursos com utilizadores, base de dados e prestadores externos. Permanecem explicitamente fora da evidência deste CI: aplicação das migrations B6.7–B6.12 no Supabase activo; execução das RPCs contra schema actualizado; cobrança M-Pesa Sandbox; confirmação independente do montante efectivamente debitado; validação da porta e autenticação do callback com a Vodafone; e reconciliação de movimentos reais entre pedido, evento, ledger e carteira. Os dados remotos anteriormente consultados estavam vazios, pelo que não permitem provar consistência transaccional com operações reais.
+
+A reconciliação do histórico de migrations, a pesquisa completa de escritas directas em `business_credit_wallets` e `credit_transactions`, a revisão final de grants/RLS e a confirmação documental do contrato de callback/valor pelo operador continuam gates obrigatórios. Não foram aplicadas migrations, alterados grants/RLS, publicadas Edge Functions, realizadas cobranças ou executado deploy Vercel nesta intervenção. A validação operacional E2E e a prontidão de produção permanecem abertas; não se declara o produto integralmente fechado nem se altera o fecho global provisório de 89%.
