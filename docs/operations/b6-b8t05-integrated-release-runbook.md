@@ -326,3 +326,28 @@ Os seis SQL foram executados; contudo, as seis versões originais (`202612191002
 - Sem branches Supabase pagas ou ambientes de desenvolvimento pagos.
 
 **Estado de produção após a contenção:** B8-T05 — 6 SQL executados e efeitos verificados, ledger desalinhado; B6 — 0/13; RLS forward-only — 0/1. Não declarar a tranche de 20 migrations aplicada nem libertação concluída.
+
+
+## 10. Actualização de reconciliação — pesquisa em todas as branches (21/12/2026)
+
+A pesquisa dos 42 ficheiros SQL remote-only foi alargada a **todas as 18 branches actualmente acessíveis no GitHub** (main + 17 branches adicionais). Os nomes exactos dos 42 ficheiros foram procurados na árvore Git de cada branch; resultado: **0/42 encontrados** fora do ledger remoto. Não foram encontrados em branches backup, closure, fix, integration, release, test ou UI. A matriz CSV foi actualizada com esta evidência.
+
+Este resultado fecha a pesquisa nas branches acessíveis do repositório, mas não demonstra inexistência em clones locais, repositórios privados externos, arquivos de release não ligados ou backups. Os 42 SQL originais continuam sem fonte autoritativa e não podem ser reconstruídos por inferência.
+
+### Estado remoto revalidado após a execução parcial
+
+A listagem Supabase confirma a cabeça actual da sequência como seis registos adicionais com timestamps gerados entre `20261221172649` e `20261221172925`, mantendo os 273 registos anteriores. Os efeitos B8-T05 permanecem presentes:
+- tabela `public.service_request_deliveries`;
+- RPCs `respond_to_service_request` e `admin_complete_service_request`.
+
+Os objectos B6 continuam ausentes:
+- RPCs `begin_mpesa_credit_purchase`, `finish_mpesa_credit_purchase_initiation` e `reconcile_mpesa_credit_purchase`;
+- bucket `partner-payment-proofs`.
+
+A RLS de `private.partner_access_grants` permanece desactivada. Nenhuma das 14 migrations B6/RLS foi executada.
+
+### Gate operacional que permanece
+
+A única via segura para corrigir os seis registos é o comando oficial Supabase CLI `migration repair`, numa sessão autenticada que suporte a operação, com output preservado e validação posterior do ledger. A ligação MCP disponível nesta sessão não oferece esse comando e não permite executar a CLI sem criar um ambiente de execução adicional. Não usar SQL manual para editar `supabase_migrations.schema_migrations`, nem avançar com as 14 migrations B6 enquanto a sequência não estiver reconciliada.
+
+**Sem branches pagas:** não foi criado qualquer branch Supabase, sandbox Vercel ou ambiente de execução pago para contornar esta limitação.
