@@ -52,12 +52,12 @@ grant execute on function auth.uid() to authenticated;
 grant select, update on public.listings, public.businesses, public.business_members to authenticated;
 create or replace function private.user_managed_business_ids()
 returns setof uuid language sql stable security definer set search_path=''
-as $
+as $fn$
   select b.id from public.businesses b where b.owner_id=(select auth.uid())
   union
   select bm.business_id from public.business_members bm
   where bm.user_id=(select auth.uid()) and bm.role in ('owner','admin','operator')
-$;
+$fn$;
 grant execute on function private.user_managed_business_ids() to authenticated;
 alter table public.listings enable row level security;
 create policy test_listing_read on public.listings for select to authenticated
