@@ -289,3 +289,28 @@ Não foram executados testes, não houve alteração de esquema, aplicação de 
 O acompanhamento do solicitante passa a expor o estado da responsabilidade operacional: informa se o pedido já foi atribuído à equipa MozEmpresas e, quando existe atribuição, apresenta a data/hora registada no fuso de Maputo. A identificação pessoal do responsável não é exposta ao solicitante; o nome e a gestão da atribuição permanecem no backoffice Super Admin. A informação utiliza os campos de atribuição já existentes em `service_requests`, sem alteração de esquema ou políticas. O histórico de decisões e a evidência de entrega continuam disponíveis no mesmo percurso.
 
 Não houve escrita em dados de produção, aplicação de migration, testes ou deploy. A validação transversal E2E permanece pendente.
+
+
+## 3.13. Reconciliação dos bloqueadores críticos — evidência actualizada (21/12/2026)
+
+### Estado do CI
+
+A execução automática do workflow CI para o HEAD `0f9828c446d4dd5de2397f33231c4e8d2c38a144` terminou com 17 jobs bem-sucedidos e um job `validate` falhado. A causa observada foi uma asserção estática desactualizada em `tests/advertising-admin-boundary.test.ts`: o teste reconhecia apenas `if (!authorized)` e `if(!authorized)`, mas a página administrativa principal utiliza o guard mais restritivo `if (!authorized || !user)`. O código da página valida a autorização antes de criar o cliente de leitura privilegiado; a falha não demonstrou uma ausência de autorização, mas sim uma incompatibilidade do teste com a forma válida do guard. O teste foi actualizado para reconhecer ambas as formas. Não foi executado localmente; a confirmação depende do CI automático após o commit.
+
+### Reconciliação read-only do Supabase
+
+Foi confirmada a disponibilidade do projecto Supabase `zikjvjzbbfzrelbkaaci` (`ACTIVE_HEALTHY`, PostgreSQL 17.6.1). O ledger remoto contém 273 versões; o repositório contém 328 ficheiros SQL de migração. A comparação exacta por nome encontrou 228 nomes coincidentes, 100 nomes locais sem correspondência remota exacta e 43 nomes remotos sem ficheiro local com o mesmo nome.
+
+Estes números **não equivalem a 100 migrações por aplicar nem a 43 migrações perdidas**. Existem migrações antigas, versões renomeadas, migrações consolidadas e diferenças de timestamp. A reconciliação deve ser feita por conteúdo e efeito no esquema, com atenção às versões recentes. Não executar replay, `db push`, reparação do ledger ou aplicação em produção com base apenas nestas contagens.
+
+O ledger remoto contém `b9_marketplace_progress_state_machine` sob a versão `20261219100203`, enquanto o ficheiro local com o mesmo nome usa timestamp diferente. Os ficheiros locais `b8_partner_opportunity_save_rpc`, `b10_business_invitation_revocation` e `b11_restore_support_notification_privacy` não têm correspondência exacta por nome no ledger remoto e continuam sujeitos a reconciliação/release. A presença do ficheiro local não comprova aplicação em produção.
+
+### Segurança — interpretação dos advisories
+
+A leitura actual dos advisories reporta 20 tabelas com RLS activo e sem políticas: 16 no schema `public` e quatro no schema privado. Nas 16 tabelas públicas, a verificação directa confirmou que `anon` e `authenticated` não têm privilégios directos de SELECT, INSERT, UPDATE ou DELETE. Por isso, o aviso `rls_enabled_no_policy` não demonstra, isoladamente, exposição directa dessas tabelas.
+
+O advisory também identifica 80 funções `SECURITY DEFINER` executáveis por `authenticated`. A amostra das funções administrativas consultadas inclui verificações internas de `auth.uid()` e de papel Super Admin activo. O advisory, por si só, não prova vulnerabilidade, mas a revisão individual de todas as funções e respectivos grants continua obrigatória antes de fechar o bloqueador de autorização. Não foram alteradas políticas, grants ou funções em produção.
+
+### Decisão de segurança e release
+
+Nenhuma migração foi aplicada, nenhum grant/RLS foi alterado e não houve deploy. A reconciliação do esquema permanece bloqueador de release; o trabalho de código independente pode continuar sem alterar o ambiente de produção.

@@ -60,7 +60,9 @@ describe("B8 transversal advertising admin boundary", () => {
   it("authorises the Super Admin session before constructing privileged read clients", () => {
     for (const page of privilegedPages) {
       const auth = page.indexOf("getSuperAdminContext");
-      const guard = Math.max(page.indexOf("if (!authorized)"), page.indexOf("if(!authorized)"));
+      // Accept the page-level guard variants that also require a resolved admin user.
+      const guardMatch = page.match(/if\s*\(\s*!authorized(?:\s*\|\|\s*!user)?\s*\)/);
+      const guard = guardMatch?.index ?? -1;
       const client = page.indexOf("createSuperAdminReadClient(authorized)");
       expect(auth).toBeGreaterThanOrEqual(0);
       expect(guard).toBeGreaterThan(auth);
