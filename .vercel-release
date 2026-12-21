@@ -1,0 +1,4 @@
+release_channel=production
+release_method=approved-github-actions-workflow
+release_branch=main
+release_gates=ci,db-compatibility,migration-reconciliation,environment-approval,post-deploy-smoke
