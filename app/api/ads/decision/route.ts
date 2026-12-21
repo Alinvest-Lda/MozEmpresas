@@ -6,7 +6,7 @@ import { isValidAdSurfaceSlot } from "@/lib/advertising/placements";
 import { createAdminClient, enforceRateLimit, getPostgresClient, rateLimitResponse } from "@/lib/security/rate-limit";
 
 const schema=z.object({
- visitorKey:z.string().min(16).max(120),
+ visitorKey:z.string().trim().min(16).max(120),
  surface:z.enum(["HOME","DIRECTORY","MARKETPLACE","OPPORTUNITIES"]),
  slot:z.enum(["HERO","BILLBOARD","EXCLUSIVE","FEATURED","INFEED","CONTEXT"]),
  context:z.record(z.string().max(80),z.string().max(160)).refine(v=>Object.keys(v).length<=20).optional(),
