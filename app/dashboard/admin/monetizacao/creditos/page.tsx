@@ -37,7 +37,7 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
     { data: wallets, error: walletsError },
   ] = await Promise.all([
     supabase.from("credit_packages").select("id,code,name,credit_volume,price_mzn,active").order("credit_volume"),
-    supabase.from("credit_purchase_requests").select("id,business_id,credits,amount_mzn,payment_method,status,created_at,proof_path,notes,payment_reference,provider_transaction_id,payment_confirmed_at").order("created_at", { ascending: false }).limit(50),
+    supabase.from("credit_purchase_requests").select("id,business_id,credits,amount_mzn,payment_method,status,created_at,proof_path,notes,payment_reference,provider_transaction_id,payment_confirmed_at,mpesa_attempt_state,mpesa_gateway_response_desc,mpesa_status_checked_at").order("created_at", { ascending: false }).limit(50),
     supabase.from("business_credit_wallets").select("id,business_id,balance_credits").order("balance_credits", { ascending: false }).limit(100),
   ]);
 
@@ -188,10 +188,11 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
             const bankTransferExpired = request.payment_method==="BANK_TRANSFER" && pending && new Date(request.created_at).getTime()+24*60*60*1000<=Date.now();
             return <article className={styles.row} key={request.id}>
               <div className={styles.primary}><strong>{businessNames.get(request.business_id) || "Empresa não identificada"}</strong><span>{Number(request.credits).toLocaleString("pt-MZ")} créditos · {money(request.amount_mzn)}</span><small>{dateTime(request.created_at)} · {request.payment_method || "Método não indicado"} · Ref. {request.payment_reference || "não atribuída"}{request.provider_transaction_id ? " · Transacção " + request.provider_transaction_id : ""}{request.payment_confirmed_at ? " · Confirmado " + dateTime(request.payment_confirmed_at) : ""} · {request.proof_path ? <a href={`/api/admin/credit-purchases/${request.id}/proof`} target="_blank" rel="noopener noreferrer">Consultar comprovativo</a> : "Sem comprovativo"}</small>{request.notes ? <small>Nota: {request.notes}</small> : null}
+              {request.payment_method==="MPESA" ? <small>Estado C2B: {request.mpesa_attempt_state || "NOT_STARTED"}{request.mpesa_status_checked_at ? " · Última consulta " + dateTime(request.mpesa_status_checked_at) : ""}{request.mpesa_gateway_response_desc ? " · " + request.mpesa_gateway_response_desc : ""}</small> : null}
               {request.payment_method==="BANK_TRANSFER" && ["REQUESTED","PAYMENT_PENDING","PENDING"].includes(status) ? <small>Prazo de confirmação: {dateTime(new Date(new Date(request.created_at).getTime()+24*60*60*1000).toISOString())}. Se ultrapassado, a aprovação por transferência está bloqueada.</small> : null}</div>
               <span className={`${styles.status} ${pending ? styles.pending : status === "APPROVED" || status === "PAID" ? styles.approved : styles.neutral}`}>{statusLabel[status] || status || "Sem estado"}</span>
               {["REQUESTED", "PAYMENT_PENDING"].includes(status) ? <div className={styles.decisionArea}>
-                {request.payment_method === "MPESA" ? <p className={styles.notice}>A aguardar confirmação automática do pagamento M-Pesa. A creditação manual está bloqueada; só o callback validado pode confirmar e creditar este pedido.</p>
+                {request.payment_method === "MPESA" ? <p className={styles.notice}>A creditação manual está bloqueada. O saldo só pode ser lançado após consulta autenticada do estado M-Pesa e confirmação da referência, estado e transacção do prestador.</p>
                   : request.payment_method !== "BANK_TRANSFER" ? <p className={styles.notice}>Método de pagamento não reconhecido. A aprovação está bloqueada até à regularização do pedido.</p>
                   : bankTransferExpired ? <p className={styles.notice}>Prazo de 24 horas expirado. A aprovação está bloqueada; recuse este pedido para permitir uma nova solicitação.</p>
                   : request.proof_path ? <form action={decideCreditPurchase} className={styles.decisionForm}>
@@ -223,7 +224,7 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
         </section>
 
         <section className={styles.panel} aria-labelledby="callback-audit-title">
-          <div className={styles.panelHeading}><div><span className={styles.kicker}>03 · Auditoria do operador</span><h2 id="callback-audit-title">Eventos de pagamento recebidos</h2><p>Callbacks autenticados, incluindo entregas repetidas e eventos que exigem análise.</p></div><span className={styles.counter}>{callbackRows.length} eventos · máximo 100</span></div>
+          <div className={styles.panelHeading}><div><span className={styles.kicker}>03 · Auditoria do operador</span><h2 id="callback-audit-title">Eventos de pagamento recebidos</h2><p>Notificações recebidas do operador. A recepção não autentica o pagamento nem autoriza a creditação.</p></div><span className={styles.counter}>{callbackRows.length} eventos · máximo 100</span></div>
           <div className={styles.statusSummary}>{["RECEIVED","PROCESSED","IGNORED","REJECTED","RETRY"].filter((status) => (callbackStatusCounts[status] || 0) > 0).map((status) => <span key={status}>{status}<strong>{callbackStatusCounts[status]}</strong></span>)}</div>
           {callbackRows.length ? <div className={styles.list}>{callbackRows.map((event) => <article className={styles.row} key={event.id}>
             <div className={styles.primary}><strong>{event.payment_reference} · {money(event.amount_mzn)}</strong><span>{event.provider_transaction_id} · {event.callback_status}</span><small>{dateTime(event.last_received_at)} · {event.delivery_count} entrega(s){event.processed_at ? " · Processado " + dateTime(event.processed_at) : ""}</small>{event.processing_error_code ? <small>Ocorrência: {event.processing_error_code}</small> : null}</div>
