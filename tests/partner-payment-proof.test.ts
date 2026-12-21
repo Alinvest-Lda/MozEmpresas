@@ -5,6 +5,7 @@ const read=(path:string)=>readFileSync(path,"utf8");
 
 describe("B6.2 partner bank transfer proof lifecycle",()=>{
   const migration=read("supabase/migrations/20261218143000_b6_partner_bank_transfer_proof_upload.sql");
+  const settlementGuard=read("supabase/migrations/20261221120000_b6_require_partner_bank_transfer_proof.sql");
   const uploadRoute=read("app/api/parceiro/publicidade/comprovativo/route.ts");
   const adminRoute=read("app/api/admin/partner-ad-payment-orders/[id]/proof/route.ts");
   const partnerPage=read("app/parceiro/publicidade/page.tsx");
@@ -35,6 +36,16 @@ describe("B6.2 partner bank transfer proof lifecycle",()=>{
     expect(uploadRoute).toContain("order.proof_path");
     expect(uploadRoute).toContain('.is("proof_path", null)');
     expect(uploadRoute).toContain('await admin.storage.from("partner-payment-proofs").remove([path])');
+  });
+
+  it("requires an existing private proof object before an admin can confirm bank transfer settlement",()=>{
+    expect(settlementGuard).toContain("admin_confirm_partner_bank_transfer(uuid,text)");
+    expect(settlementGuard).toContain("v_order.proof_path is null");
+    expect(settlementGuard).toContain("so.bucket_id='partner-payment-proofs'");
+    expect(settlementGuard).toContain("so.name=v_order.proof_path");
+    expect(settlementGuard).toContain("BANK_TRANSFER_PROOF_REQUIRED");
+    expect(settlementGuard).toContain("B6.3_BANK_TRANSFER_PROOF_GUARD_ANCHOR_MISMATCH");
+    expect(settlementGuard).toContain("grant execute on function public.admin_confirm_partner_bank_transfer(uuid,text) to authenticated");
   });
 
   it("does not settle or activate a campaign when proof is submitted",()=>{
