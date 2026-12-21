@@ -16,6 +16,8 @@ Efeitos ausentes confirmados no catálogo remoto:
 - B6: as treze versões, metadados e bucket de comprovativos de parceiros, guard de upload, protecções de estorno, triggers/índices de ledger, revogações de escrita directa na carteira e RPCs de ciclo de compra de créditos.
 - A `service_role` mantém privilégios directos de INSERT/UPDATE na carteira e UPDATE/DELETE no ledger; as protecções locais ainda não estão activas no remoto.
 
+Também foi confirmado que `private.partner_access_grants` continua sem RLS activo, embora não conceda SELECT/INSERT/UPDATE/DELETE directo a `anon` ou `authenticated` e não tenha políticas. A migration local `20261217190000_b8_private_partner_access_grants_rls.sql` tem timestamp anterior à cabeça remota e não consta do histórico; não deve ser incluída automaticamente no conjunto abaixo. O seu efeito requer reconciliação histórica e, se continuar pendente, uma migration forward-only com timestamp posterior, criada e validada pelo fluxo normal.
+
 Esta confirmação é específica aos objectos consultados. Não substitui a reconciliação semântica integral de todas as migrations locais/remotas.
 
 ## 2. Sequência de aplicação — ordem obrigatória
@@ -117,6 +119,7 @@ Não existe rollback automático recomendado para estas tranches. Se houver falh
 - Produção: preflight read-only confirma que os efeitos B6 e B8-T05 estão ausentes.
 - Histórico global: reconciliação semântica das divergências locais/remotas continua aberta; este pacote não resolve automaticamente todas as 224 versões locais sem correspondência exacta.
 - Segurança: 20 tabelas com RLS sem políticas e 80 avisos de funções SECURITY DEFINER executáveis por authenticated permanecem em revisão por objecto/consumidor. Não fazer revogação em bloco.
+- `private.partner_access_grants`: RLS ainda desactivado, sem privilégios directos de cliente; a defesa adicional permanece pendente de reconciliação e correcção forward-only.
 - Auth: protecção contra palavras-passe comprometidas continua dependente da configuração/nível do plano e não é corrigível por migration SQL.
 - Nenhuma migration, grant, policy, função ou dado de produção foi alterado; nenhum deploy foi efectuado.
 
