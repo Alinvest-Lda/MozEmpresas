@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+workflow=".github/workflows/ci.yml"
+test -f "$workflow"
+
+migrations=(
+  20261219100204_b8_t05_requester_quote_decision.sql
+  20261219110000_b8_t05_assignment_notifications.sql
+  20261219120000_b8_t05_service_request_delivery.sql
+  20261219130000_b8_t05_assignee_execution_start.sql
+  20261219140000_b8_t05_service_request_safe_retries.sql
+  20261219150000_b8_t05_service_quote_validity.sql
+  20261221100000_guard_credit_purchase_manual_settlement.sql
+  20261221105000_b6_partner_bank_transfer_proof_upload.sql
+  20261221120000_b6_require_partner_bank_transfer_proof.sql
+  20261221130000_b6_clear_stale_partner_payment_proof.sql
+  20261221140000_b6_guard_partner_refund_reference_collision.sql
+  20261221150000_b6_reconcile_payment_before_partner_refund.sql
+  20261221160000_b6_partner_refund_ledger_idempotency.sql
+  20261221170000_b6_credit_refund_source_reconciliation.sql
+  20261221180000_b6_credit_ledger_append_only.sql
+  20261221190000_b6_wallet_balance_rpc_only.sql
+  20261221200000_b6_credit_purchase_payment_method_guard.sql
+  20261221210000_b6_mpesa_credit_purchase_end_to_end.sql
+  20261221220000_b6_partner_proof_single_upload_guard.sql
+  20261221230000_b8_private_partner_access_grants_rls_forward.sql
+)
+
+for migration in "${migrations[@]}"; do
+  path="supabase/migrations/$migration"
+  test -s "$path" || { echo "Missing migration: $path" >&2; exit 1; }
+  grep -Fq -- "-f $path" "$workflow" || {
+    echo "Migration is not applied by CI: $path" >&2
+    exit 1
+  }
+done
+
+if [[ "${#migrations[@]}" -ne 20 ]]; then
+  echo "Expected exactly 20 release migrations" >&2
+  exit 1
+fi
+
+echo "PASS: all 20 release migrations exist and are applied by isolated CI migration scenarios."
