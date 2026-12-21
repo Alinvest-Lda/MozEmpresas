@@ -270,3 +270,10 @@ A migration está preparada no repositório e **não foi aplicada em produção*
 O centro de controlo administrativo passa a consultar o registo formal de entrega associado a cada pedido de serviço e a apresentar o resumo, a justificação do fecho, o responsável e a data de conclusão. Se a consulta falhar, o painel assinala a indisponibilidade; se um pedido surgir como concluído sem registo de entrega, apresenta uma ocorrência explícita em vez de sugerir que a evidência existe. A vista do solicitante já apresentava o resumo da entrega, pelo que esta alteração fecha a leitura operacional dos dois lados sem criar um segundo registo.
 
 Não houve alteração de esquema nem escrita em dados de produção. Não foram executados testes nem deploy.
+
+
+## 3.10. Transparência da atribuição de pedidos de serviço (21/12/2026)
+
+O acompanhamento do solicitante passa a expor o estado da responsabilidade operacional: informa se o pedido já foi atribuído à equipa MozEmpresas e, quando existe atribuição, apresenta a data/hora registada no fuso de Maputo. A identificação pessoal do responsável não é exposta ao solicitante; o nome e a gestão da atribuição permanecem no backoffice Super Admin. A informação utiliza os campos de atribuição já existentes em `service_requests`, sem alteração de esquema ou políticas. O histórico de decisões e a evidência de entrega continuam disponíveis no mesmo percurso.
+
+Não houve escrita em dados de produção, aplicação de migration, testes ou deploy. A validação transversal E2E permanece pendente.

@@ -51,7 +51,7 @@ export default async function ServicesPage({
 
   let requestsQuery = supabase
     .from("service_requests")
-    .select("id,service_id,requester_user_id,requester_business_id,status,requested_price,quote_expires_at,currency,notes,created_at,updated_at", { count: "exact" })
+    .select("id,service_id,requester_user_id,requester_business_id,status,requested_price,quote_expires_at,currency,notes,assigned_to,assigned_at,created_at,updated_at", { count: "exact" })
     .order("created_at", { ascending: false });
   if (managedBusinessIds.length) {
     requestsQuery = requestsQuery.or(`requester_user_id.eq.${user.id},requester_business_id.in.(${managedBusinessIds.join(",")})`);
@@ -156,6 +156,11 @@ export default async function ServicesPage({
                     <strong>{serviceNames.get(request.service_id) || "Serviço MozEmpresas"}</strong>
                     <small>Pedido de {new Date(request.created_at).toLocaleDateString("pt-MZ")}</small>
                     {request.notes ? <p>{request.notes}</p> : null}
+                    <div className="service-request-assignment">
+                      <strong>Responsabilidade operacional</strong>
+                      <small>{request.assigned_to ? "O pedido foi atribuído a um responsável da equipa MozEmpresas." : "O pedido aguarda atribuição a um responsável da equipa MozEmpresas."}</small>
+                      {request.assigned_at ? <small>Atribuição registada em {new Date(request.assigned_at).toLocaleString("pt-MZ", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Maputo" })}</small> : null}
+                    </div>
                     {request.requested_price != null ? <small>Proposta: {Number(request.requested_price).toLocaleString("pt-MZ")} {request.currency || "MZN"}</small> : null}
                     {request.status === "QUOTED" && request.quote_expires_at ? <small>Válida até {new Date(request.quote_expires_at).toLocaleString("pt-MZ", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Maputo" })}</small> : null}
                     {request.status === "QUOTED" && request.quote_expires_at && new Date(request.quote_expires_at).getTime() <= Date.now() ? <p className="notice" role="status">O prazo desta proposta terminou. Solicite à equipa uma nova proposta para continuar.</p> : null}
