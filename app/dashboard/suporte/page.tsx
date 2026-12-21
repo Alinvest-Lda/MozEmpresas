@@ -22,13 +22,13 @@ export default async function SupportPage({searchParams}:{searchParams?:Promise<
   "reply-error":{kind:"error",message:"Não foi possível enviar a resposta. O atendimento mantém-se no histórico."},
  };
  const [{data:businesses,error:businessesError},{data:tickets,error:ticketsError}]=await Promise.all([
-  managedIds.length?supabase.from("businesses").select("id,name").in("id",managedIds).is("archived_at",null).order("name"):Promise.resolve({data:[]}),
+  managedIds.length?supabase.from("businesses").select("id,name").in("id",managedIds).is("archived_at",null).order("name"):Promise.resolve({data:[],error:null}),
   supabase.from("support_tickets").select("id,business_id,area,subject,status,priority,created_at,updated_at").eq("user_id",user.id).order("updated_at",{ascending:false}).limit(30)
  ]);
  const ids=(tickets??[]).map(t=>t.id);
  const [{data:messages,error:messagesError},{data:ticketEvents,error:eventsError}]=await Promise.all([
-  ids.length?supabase.from("support_messages").select("id,ticket_id,sender_role,body,created_at").in("ticket_id",ids).order("created_at",{ascending:true}):Promise.resolve({data:[]}),
-  ids.length?supabase.from("support_ticket_events").select("id,ticket_id,event_type,old_status,new_status,created_at").in("ticket_id",ids).order("created_at",{ascending:false}):Promise.resolve({data:[]})
+  ids.length?supabase.from("support_messages").select("id,ticket_id,sender_role,body,created_at").in("ticket_id",ids).order("created_at",{ascending:true}):Promise.resolve({data:[],error:null}),
+  ids.length?supabase.from("support_ticket_events").select("id,ticket_id,event_type,old_status,new_status,created_at").in("ticket_id",ids).order("created_at",{ascending:false}):Promise.resolve({data:[],error:null})
  ]);
  const supportLoadError=Boolean(ticketsError||messagesError||eventsError);
  const businessLoadError=Boolean(businessesError);
