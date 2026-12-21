@@ -408,3 +408,13 @@ A função de cancelamento já bloqueia uma segunda operação sobre a mesma cam
 Foi criada a migration `20261221160000_b6_partner_refund_ledger_idempotency.sql`, que verifica previamente a existência de duplicados e cria um índice único parcial sobre `(reference_type, reference_id)` para estornos de campanhas de parceiros. Se houver duplicados, a migration aborta de forma explícita, sem escolher ou apagar movimentos automaticamente. Foi acrescentada cobertura estática em `tests/partner-payment-proof.test.ts`.
 
 A consulta read-only à base activa encontrou zero carteiras, zero movimentos de estorno deste tipo, zero duplicados e zero divergências entre saldos e ledger. Este resultado é estruturalmente inconclusivo por ausência de dados operacionais: não demonstra reconciliação com transacções reais. A migration não foi aplicada em produção.
+
+## 3.24. Reconciliação da origem dos estornos de créditos (21/12/2026)
+
+A auditoria transversal dos processos que alteram carteiras identificou que os três fluxos actuais de estorno de créditos — campanhas de parceiros, serviços da plataforma e promoções empresariais — actualizam o saldo e inserem um movimento `REFUND`, mas não tinham uma salvaguarda comum no próprio ledger que exigisse a existência do consumo original correspondente.
+
+Foi criada a migration `20261221170000_b6_credit_refund_source_reconciliation.sql`. O trigger `guard_credit_refund_source` exige, para os três tipos de referência actualmente suportados, um movimento original `CONSUMPTION` com a mesma referência de origem, a mesma carteira e exactamente o valor de créditos a estornar. A linha de consumo é bloqueada em leitura durante a validação. Referências de estorno não reconhecidas são recusadas, em vez de serem aceites sem reconciliação.
+
+A migration acrescenta ainda índices únicos parciais para impedir mais de um estorno por operação de serviço ou promoção; o estorno de campanha de parceiro permanece protegido pelo índice B6.7. Duplicados históricos fazem a migration abortar sem correcção destrutiva. Foi acrescentada cobertura estática em `tests/partner-payment-proof.test.ts`.
+
+A consulta de produção não encontrou movimentos de créditos nem carteiras, pelo que não foi possível testar reconciliação com dados reais. A migration não foi aplicada em produção. A validação CI desta nova intervenção está pendente.
