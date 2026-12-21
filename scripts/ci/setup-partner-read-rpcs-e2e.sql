@@ -63,10 +63,10 @@ alter table public.partner_ad_payment_adjustments enable row level security;
 grant select on public.financial_documents,public.financial_payments,
  public.partner_ad_payment_orders,public.partner_ad_payment_adjustments to authenticated;
 create or replace function public.is_super_admin()
-returns boolean language sql stable security definer set search_path=public,pg_temp as $
+returns boolean language sql stable security definer set search_path=public,pg_temp as $fn$
  select exists(select 1 from public.platform_members pm
   where pm.user_id=auth.uid() and pm.active=true and pm.role='super_admin')
-$;
+$fn$;
 grant execute on function public.is_super_admin() to authenticated;
 
 insert into auth.users values
@@ -129,13 +129,13 @@ returns uuid language sql stable security definer set search_path=public,pg_temp
 $$;
 
 create or replace function public.current_partner_opportunity_role()
-returns text language sql stable security definer set search_path=public,pg_temp as $
+returns text language sql stable security definer set search_path=public,pg_temp as $fn$
  select m.role from public.partner_account_members m
  where m.user_id=auth.uid()
    and m.account_id=(select public.current_partner_account_id())
    and m.active=true
  limit 1
-$;
+$fn$;
 
 create or replace function public.partner_account_members_list()
 returns table(member_id uuid,user_id uuid,full_name text,email text,member_role text,active boolean,created_at timestamptz)
