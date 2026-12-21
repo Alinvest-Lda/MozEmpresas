@@ -101,3 +101,22 @@ The supplied portal reference states that asynchronous callback URLs must use HT
 - The Vault credential rotation function now uses the consistent secret name `mozempresas_mpesa_public_key`; the previous typo `mozempesas_mpesa_public_key` was corrected before any credential was stored.
 - No Sandbox or Production credentials have been entered. Production secrets were not read or copied. No test contact is registered.
 - The save path remains Super Admin-only, validates API Key length (32), RSA X.509 public key shape, environment host, ports, paths, shortcode, and requires an audit reason. Secret values are never returned to the browser.
+
+
+## B6.12 — C2B para aquisição de créditos (21 de Dezembro de 2026)
+
+A compra de créditos passou a ter um fluxo C2B próprio no repositório:
+
+1. O utilizador escolhe o pacote, a empresa e introduz o MSISDN.
+2. O servidor cria o pedido com referência única e o Edge Function `mpesa-credit-purchase` valida JWT, utilizador, poderes sobre a empresa e configuração Sandbox.
+3. Uma RPC bloqueia o pedido e reserva a tentativa antes de qualquer chamada ao gateway, impedindo submissões concorrentes/duplicadas.
+4. O C2B Single Stage envia o montante exacto do pedido, o MSISDN, a referência e o shortcode configurado.
+5. O callback apenas regista uma notificação não autenticada, após correspondência exacta de referência e ConversationID; nunca credita a carteira.
+6. A consulta autenticada Query Transaction Status confirma a referência. Apenas `INS-0`, `Completed` e um TransactionID validado encaminham para a RPC transaccional de creditação, que actualiza pedido, carteira, evento e ledger na mesma transacção.
+7. Um resultado de rede incerto não provoca reenvio automático. O utilizador consulta o estado antes de qualquer outra acção.
+
+A resposta do Query Transaction Status pode não incluir `output_TransactionID`. Nesse caso, o sistema só pode usar o TransactionID recebido no callback como referência de consulta depois de a própria consulta autenticada do operador confirmar o estado e a ThirdPartyReference exacta. Se não houver identificador verificável, não há creditação.
+
+A iniciação e a reconciliação de compras de créditos estão limitadas ao Sandbox. A implementação não foi publicada no Supabase nem testada com uma cobrança real/Sandbox nesta intervenção. As migrations B6.7–B6.12 continuam pendentes de release controlado. A função de callback actual usa endpoint HTTPS standard na porta 443; a restrição documental de portas 11000–19000 continua por esclarecer com a Vodafone e impede registar a URL como Response URL até confirmação do operador.
+
+O código não presume que o shortcode, as credenciais ou o callback estejam operacionais só por existirem campos de configuração. Antes de produção, é obrigatória a validação do Sandbox, confirmação formal da porta/assinatura do callback, revisão do ambiente Production e execução de E2E com dados de teste autorizados.
