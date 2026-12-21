@@ -44,7 +44,15 @@ export async function applyToOpportunity(formData: FormData) {
     source: "opportunity_detail",
     metadata: { action },
   });
-  redirect("/oportunidades/" + (formData.get("slug") || "") + "?application=submitted");
+  const { data: opportunity } = await supabase
+    .from("opportunities")
+    .select("slug")
+    .eq("id", opportunityId)
+    .maybeSingle();
+  if (!opportunity?.slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(opportunity.slug)) {
+    redirect("/oportunidades?application=submitted");
+  }
+  redirect("/oportunidades/" + encodeURIComponent(opportunity.slug) + "?application=submitted");
 }
 
 
