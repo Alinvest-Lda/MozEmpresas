@@ -42,6 +42,10 @@ create table public.credit_payment_events(
  constraint credit_payment_events_provider_tx_unique unique(provider,provider_transaction_id)
 );
 create table public.platform_members(user_id uuid not null,active boolean not null,role text not null);
+create table public.credit_purchase_decision_events(
+ id uuid primary key default gen_random_uuid(),request_id uuid not null,actor_user_id uuid not null,
+ previous_status text not null,new_status text not null,notes text,created_at timestamptz not null default now()
+);
 create table private.mpesa_gateway_callback_events(
  id uuid primary key default gen_random_uuid(),provider_transaction_id text not null,
  third_party_reference text not null,original_conversation_id text,result_code text,
@@ -82,11 +86,18 @@ insert into public.businesses(id) values
  ('10000000-0000-4000-8000-000000000002'),
  ('10000000-0000-4000-8000-000000000003'),
  ('10000000-0000-4000-8000-000000000004'),
- ('10000000-0000-4000-8000-000000000005');
+ ('10000000-0000-4000-8000-000000000005'),
+ ('10000000-0000-4000-8000-000000000006'),
+ ('10000000-0000-4000-8000-000000000007'),
+ ('10000000-0000-4000-8000-000000000008');
 insert into public.credit_purchase_requests(id,business_id,package_id,amount_mzn,credits,status,payment_method,payment_reference)
 values
  ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',500,100,'PAYMENT_PENDING','MPESA','CRD001'),
  ('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000002',500,100,'PAYMENT_PENDING','BANK_TRANSFER','CRD002'),
  ('20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000003','30000000-0000-4000-8000-000000000003',500,100,'PAYMENT_PENDING','MPESA','CRD003'),
  ('20000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000004','30000000-0000-4000-8000-000000000004',500,100,'PAYMENT_PENDING','MPESA','CRD004'),
- ('20000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000005','30000000-0000-4000-8000-000000000005',500,100,'PAYMENT_PENDING','MPESA','CRD005');
+ ('20000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000005','30000000-0000-4000-8000-000000000005',500,100,'PAYMENT_PENDING','MPESA','CRD005'),
+ ('20000000-0000-4000-8000-000000000006','10000000-0000-4000-8000-000000000006','30000000-0000-4000-8000-000000000006',500,100,'PAYMENT_PENDING','BANK_TRANSFER','CRD006'),
+ ('20000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000007','30000000-0000-4000-8000-000000000007',500,100,'PAYMENT_PENDING','BANK_TRANSFER','CRD007'),
+ ('20000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000008','30000000-0000-4000-8000-000000000008',500,100,'PAYMENT_PENDING','CASH','CRD008');
+update public.credit_purchase_requests set created_at=now()-interval '25 hours' where id='20000000-0000-4000-8000-000000000007';
