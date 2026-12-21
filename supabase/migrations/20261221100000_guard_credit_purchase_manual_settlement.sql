@@ -45,7 +45,14 @@ begin
     raise exception 'MPESA_CALLBACK_REQUIRED';
   end if;
   if p_decision = 'APPROVE' and v_request.payment_method = 'BANK_TRANSFER'
-     and nullif(trim(coalesce(v_request.proof_path, '')), '') is null then
+     and (
+       nullif(trim(coalesce(v_request.proof_path, '')), '') is null
+       or not exists (
+         select 1 from storage.objects so
+         where so.bucket_id = 'payment-proofs'
+           and so.name = v_request.proof_path
+       )
+     ) then
     raise exception 'BANK_TRANSFER_PROOF_REQUIRED';
   end if;
   if p_decision = 'APPROVE' and coalesce(v_request.payment_method, '') not in ('MPESA', 'BANK_TRANSFER') then
