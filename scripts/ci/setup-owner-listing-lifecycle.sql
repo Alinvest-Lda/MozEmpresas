@@ -1,4 +1,5 @@
 create schema if not exists auth;
+create schema if not exists private;
 do $roles$
 begin
   if not exists (select 1 from pg_roles where rolname='authenticated') then create role authenticated nologin; end if;
@@ -49,8 +50,18 @@ insert into public.listings(id,owner_id,business_id,status) values
 grant usage on schema public, auth to authenticated;
 grant execute on function auth.uid() to authenticated;
 grant select, update on public.listings, public.businesses, public.business_members to authenticated;
+create or replace function private.user_managed_business_ids()
+returns setof uuid language sql stable security definer set search_path=''
+as $
+  select b.id from public.businesses b where b.owner_id=(select auth.uid())
+  union
+  select bm.business_id from public.business_members bm
+  where bm.user_id=(select auth.uid()) and bm.role in ('owner','admin','operator')
+$;
+grant execute on function private.user_managed_business_ids() to authenticated;
 alter table public.listings enable row level security;
-create policy test_listing_owner_update on public.listings for update to authenticated
-  using (owner_id = auth.uid()) with check (owner_id = auth.uid());
-create policy test_listing_owner_read on public.listings for select to authenticated
-  using (owner_id = auth.uid());
+create policy test_listing_read on public.listings for select to authenticated
+  using (
+    owner_id=(select auth.uid())
+    or business_id in (select private.user_managed_business_ids())
+  );
