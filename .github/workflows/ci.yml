@@ -1330,4 +1330,4 @@ jobs:
             -w /workspace \
             denoland/deno:2.2.12 \
             deno test --no-lock --node-modules-dir=auto --allow-env --allow-net \
-              supabase/functions/tests/mpesa-auth-http.test.ts
+              supabase/functions/tests/mpesa-auth-http.deno.ts
