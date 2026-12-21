@@ -400,3 +400,11 @@ A revisão da função de cancelamento revelou que a ordem da campanha tinha de 
 Foi criada a migration `20261221150000_b6_reconcile_payment_before_partner_refund.sql`. Antes de qualquer estorno, a função bloqueia a linha do pagamento original e exige estado `CONFIRMED`, método igual ao da ordem, `partner_account_id` igual à conta da ordem e montante igual ao montante da ordem. Divergências bloqueiam a operação com `CAMPAIGN_PAYMENT_NOT_CONFIRMED`. A migration verifica os dois pontos de inserção e falha de forma fechada se a definição remota divergir.
 
 Foi acrescentada cobertura estática em `tests/partner-payment-proof.test.ts`. Esta validação não executa o reembolso externo: confirma apenas que o registo financeiro original é elegível e consistente antes de se registar o ajuste administrativo. A migration não foi aplicada em produção.
+
+## 3.23. Idempotência do movimento de estorno no ledger de créditos (21/12/2026)
+
+A função de cancelamento já bloqueia uma segunda operação sobre a mesma campanha através do registo único em `partner_ad_payment_adjustments` e do bloqueio da campanha/ordem. A auditoria identificou, contudo, que `credit_transactions` não tinha uma restrição própria para impedir dois movimentos `REFUND` com a mesma referência `PARTNER_AD_CAMPAIGN`, caso outro caminho de escrita viesse a ser introduzido.
+
+Foi criada a migration `20261221160000_b6_partner_refund_ledger_idempotency.sql`, que verifica previamente a existência de duplicados e cria um índice único parcial sobre `(reference_type, reference_id)` para estornos de campanhas de parceiros. Se houver duplicados, a migration aborta de forma explícita, sem escolher ou apagar movimentos automaticamente. Foi acrescentada cobertura estática em `tests/partner-payment-proof.test.ts`.
+
+A consulta read-only à base activa encontrou zero carteiras, zero movimentos de estorno deste tipo, zero duplicados e zero divergências entre saldos e ledger. Este resultado é estruturalmente inconclusivo por ausência de dados operacionais: não demonstra reconciliação com transacções reais. A migration não foi aplicada em produção.
