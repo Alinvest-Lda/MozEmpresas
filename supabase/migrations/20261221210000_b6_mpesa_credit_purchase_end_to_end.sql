@@ -56,6 +56,12 @@ begin
   where id=p_request_id
   for update;
   if not found then raise exception 'CREDIT_PURCHASE_NOT_FOUND'; end if;
+  if exists (
+    select 1 from public.businesses b
+    where b.id=v_request.business_id and b.archived_at is not null
+  ) then
+    raise exception 'CREDIT_PURCHASE_BUSINESS_ARCHIVED';
+  end if;
   if v_request.payment_method is distinct from 'MPESA' then
     raise exception 'CREDIT_PURCHASE_PAYMENT_METHOD_MISMATCH';
   end if;
