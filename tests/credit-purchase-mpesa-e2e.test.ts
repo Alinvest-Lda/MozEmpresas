@@ -48,6 +48,8 @@ describe("B6.12 M-Pesa credit purchase end-to-end lifecycle", () => {
     expect(edge).toContain("returnedReference !== request.payment_reference");
     expect(edge).toContain("returnedConversationId !== request.mpesa_conversation_id");
     expect(edge).toContain("callback.original_conversation_id === request.mpesa_conversation_id");
+    expect(edge).toContain("(!request.mpesa_conversation_id || callbackConversationId === request.mpesa_conversation_id)");
+    expect(edge).toContain("const expectedConversationId = request.mpesa_conversation_id || (callbackMatchesRequest ? callbackConversationId : \"\")");
     expect(edge).toContain('transactionStatus = String(result.output_ResponseTransactionStatus ?? "N/A")');
     expect(edge).toContain("p_provider_transaction_id: providerTransactionId");
     expect(edge).toContain('if (request.status === "PAID") {');
