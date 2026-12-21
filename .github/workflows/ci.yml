@@ -241,6 +241,9 @@ jobs:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261217190000_b8_private_partner_access_grants_rls.sql
+          # Simulate the historical effect being absent, then prove the forward-only repair.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "alter table private.partner_access_grants disable row level security"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221230000_b8_private_partner_access_grants_rls_forward.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-access-grants-rls.sql
 
       - name: Verify advertising request reads remain server-only on isolated PostgreSQL
