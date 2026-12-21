@@ -27,6 +27,9 @@ describe("advertising purchase validation", () => {
     expect(parseMaputoCampaignStart("2026-11-02T13:00", now)).toBe("2026-11-02T11:00:00.000Z");
     expect(parseMaputoCampaignStart("2026-11-02T11:00", now)).toBeNull();
     expect(parseMaputoCampaignStart("invalid", now)).toBeNull();
+    expect(parseMaputoCampaignStart("2026-11-31T13:00", now)).toBeNull();
+    expect(parseMaputoCampaignStart("2026-11-02T25:00", now)).toBeNull();
+    expect(parseMaputoCampaignStart("2026-11-02T13:00+15:00", now)).toBeNull();
   });
 
   it("interprets date-only campaign starts as Maputo midnight", () => {
