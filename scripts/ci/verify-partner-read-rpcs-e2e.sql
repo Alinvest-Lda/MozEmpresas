@@ -56,6 +56,56 @@ begin
 end
 $tenant_b$;
 
+-- Financial records and payment adjustments are scoped by the active partner account.
+do $financial_tenant_isolation$
+declare v_count integer;
+begin
+ perform set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
+ select count(*) into v_count from public.financial_documents;
+ if v_count<>1 or not exists(select 1 from public.financial_documents where id='90000000-0000-4000-8000-000000000001') then
+  raise exception 'A: financial documents crossed partner-account boundary';
+ end if;
+ select count(*) into v_count from public.financial_payments;
+ if v_count<>1 or not exists(select 1 from public.financial_payments where id='91000000-0000-4000-8000-000000000001') then
+  raise exception 'A: financial payments crossed partner-account boundary';
+ end if;
+ select count(*) into v_count from public.partner_ad_payment_orders;
+ if v_count<>1 or not exists(select 1 from public.partner_ad_payment_orders where id='92000000-0000-4000-8000-000000000001') then
+  raise exception 'A: partner payment orders crossed tenant boundary';
+ end if;
+ select count(*) into v_count from public.partner_ad_payment_adjustments;
+ if v_count<>1 or not exists(select 1 from public.partner_ad_payment_adjustments where id='93000000-0000-4000-8000-000000000001') then
+  raise exception 'A: partner payment adjustments crossed tenant boundary';
+ end if;
+
+ perform set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',true);
+ select count(*) into v_count from public.financial_documents;
+ if v_count<>1 or not exists(select 1 from public.financial_documents where id='90000000-0000-4000-8000-000000000002') then
+  raise exception 'B: financial documents crossed partner-account boundary';
+ end if;
+ select count(*) into v_count from public.financial_payments;
+ if v_count<>1 or not exists(select 1 from public.financial_payments where id='91000000-0000-4000-8000-000000000002') then
+  raise exception 'B: financial payments crossed partner-account boundary';
+ end if;
+ select count(*) into v_count from public.partner_ad_payment_orders;
+ if v_count<>1 or not exists(select 1 from public.partner_ad_payment_orders where id='92000000-0000-4000-8000-000000000002') then
+  raise exception 'B: partner payment orders crossed tenant boundary';
+ end if;
+ select count(*) into v_count from public.partner_ad_payment_adjustments;
+ if v_count<>1 or not exists(select 1 from public.partner_ad_payment_adjustments where id='93000000-0000-4000-8000-000000000002') then
+  raise exception 'B: partner payment adjustments crossed tenant boundary';
+ end if;
+
+ perform set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000003',true);
+ if exists(select 1 from public.financial_documents)
+ or exists(select 1 from public.financial_payments)
+ or exists(select 1 from public.partner_ad_payment_orders)
+ or exists(select 1 from public.partner_ad_payment_adjustments) then
+  raise exception 'Unaffiliated user can read partner financial records';
+ end if;
+end
+$financial_tenant_isolation$;
+
 do $grant_check$
 begin
  if has_function_privilege('anon','public.partner_account_members_list()','EXECUTE')
