@@ -594,11 +594,11 @@ Foi criado `scripts/ops/b6-production-preflight.sql`, um conjunto de consultas e
 
 **Bloqueio do histórico de migrations:**
 
-- O repositório contém 333 ficheiros de migration com timestamp e mais 7 ficheiros legados sem timestamp de 14 dígitos; o histórico remoto contém 273 registos.
-- Existem 332 versões locais distintas; 109 coincidem exactamente com versões remotas (108 também coincidem no nome e uma versão coincide, mas o nome difere).
-- Entre os nomes-base únicos, 225 existem local e remotamente; 105 nomes locais não têm correspondência remota e 43 nomes remotos não têm ficheiro local correspondente. Há 120 ficheiros locais cujo nome existe remotamente, mas com timestamp diferente.
-- Existem 223 versões locais distintas sem registo remoto exacto; 200 são anteriores à versão remota mais recente (`20261219100203`) e 23 são posteriores. Isto não significa que todas estejam por aplicar: muitos nomes correspondem a migrations já registadas com timestamp diferente, e outras podem ter efeitos consolidados em migrations posteriores.
-- O timestamp `20261219180000` está duplicado em dois ficheiros locais: `20261219180000_b8_partner_opportunity_save_rpc.sql` e `20261219180000_f378_business_shared_contacts_crm.sql`. A versão remota `20261219180000` está registada como `f378_business_shared_contacts_crm`.
+- O repositório contém 333 ficheiros de migration com timestamp e 7 ficheiros legados sem timestamp de 14 dígitos; o histórico remoto contém 273 registos.
+- Existem 333 versões locais distintas; 109 coincidem com versões remotas, das quais 108 coincidem também no nome.
+- Entre os nomes-base únicos, 225 existem local e remotamente; 112 nomes locais não têm correspondência remota e 43 nomes remotos não têm ficheiro local correspondente. Existem 120 ficheiros locais cujo nome existe remotamente, mas com timestamp diferente.
+- Existem 224 versões locais distintas sem registo remoto exacto. Isto não significa que todas estejam por aplicar: muitos nomes correspondem a migrations já registadas com timestamp diferente, e outras podem ter efeitos consolidados em migrations posteriores.
+- Conflito resolvido no repositório: `b8_partner_opportunity_save_rpc` foi renomeada para `20261219180001_b8_partner_opportunity_save_rpc.sql`. O ficheiro `f378_business_shared_contacts_crm` mantém o timestamp local `20261219180000`, mas a versão já aplicada em produção é `20261219085846`. A função `partner_save_opportunity_f377` não existia no catálogo remoto no momento da verificação; a nova versão local está acima da última migration remota e não colide com outra versão local ou remota.
 - A migration B6.2 (`20261218143000`) tem timestamp anterior à última migration remota (`20261219100203`), embora ainda não esteja registada remotamente.
 - O snapshot detalhado das correspondências por ficheiro, versão e nome está em `docs/migration-history-reconciliation-20261221.csv` (383 registos entre ficheiros locais e entradas remotas). O CSV distingue versões exactas, nomes com timestamps divergentes, entradas locais sem correspondência, ficheiros legados e nomes remotos sem ficheiro local.
 
