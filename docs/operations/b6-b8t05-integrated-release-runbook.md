@@ -64,7 +64,7 @@ Todos os pontos abaixo são obrigatórios:
 1. Aprovação explícita do proprietário para a janela e para o âmbito exacto B8-T05 + B6.
 2. Confirmar que o projecto alvo é `zikjvjzbbfzrelbkaaci`.
 3. Guardar o output integral de `supabase migration list --linked`.
-4. Reexecutar `scripts/ops/b8-t05-production-preflight.sql` e `scripts/ops/b6-production-preflight.sql`, statement a statement, contra o estado imediatamente anterior à mudança.
+4. Reexecutar `scripts/ops/b8-t05-production-preflight.sql` e `scripts/ops/b6-production-preflight.sql`, statement a statement, contra o estado imediatamente anterior à mudança. O primeiro deve confirmar que nenhuma versão B6 foi aplicada antes de B8-T05; o segundo deve mostrar as seis versões B8-T05 registadas antes de iniciar B6.
 5. Confirmar que a cabeça remota permanece `20261219100203`, que nenhuma das 19 versões alvo está registada e que todas as dependências e âncoras permanecem válidas.
 6. Reconciliar todos os identificadores locais/remotos divergentes por conteúdo e efeito. A diferença de timestamps/nome não pode ser usada como prova de migration pendente nem como autorização para `migration repair`.
 7. Rever o SQL exacto das 19 migrations e confirmar ausência de alterações concorrentes.
@@ -86,8 +86,8 @@ Se qualquer condição falhar, parar sem escrever na base de dados.
 
 Executar, statement a statement:
 
-- `scripts/ops/b8-t05-production-postflight.sql`
-- `scripts/ops/b6-production-postflight.sql`
+- `scripts/ops/b8-t05-production-postflight.sql` — agora valida sequência, RPCs, RLS/grants de entregas e trigger de histórico.
+- `scripts/ops/b6-production-postflight.sql` — valida comprovativos/Storage, guards, índices de idempotência, imutabilidade do ledger e privilégios da carteira.
 
 Depois executar smoke tests autenticados e não destrutivos:
 - Solicitante aceita/recusa/cancela pedido; utilizador não solicitante é recusado.
