@@ -69,6 +69,23 @@ describe("B6.12 M-Pesa credit purchase end-to-end lifecycle", () => {
     expect(callback).not.toContain('admin.rpc("reconcile_mpesa_credit_purchase"');
   });
 
+  it("keeps all state-changing C2B RPCs service-role-only and callback audit access Super Admin-only", () => {
+    expect(migration).toContain("current_setting('request.jwt.claim.role',true),'') <> 'service_role'");
+    expect(migration).toContain("revoke all on function public.begin_mpesa_credit_purchase(uuid,text,text) from public,anon,authenticated");
+    expect(migration).toContain("revoke all on function public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text) from public,anon,authenticated");
+    expect(migration).toContain("revoke all on function public.reconcile_mpesa_credit_purchase(uuid,text,text,text,text,text,timestamptz,jsonb) from public,anon,authenticated");
+    expect(migration).toContain("pm.active=true and pm.role='super_admin'");
+    expect(migration).toContain("grant execute on function public.admin_list_mpesa_credit_gateway_callbacks(integer) to authenticated");
+  });
+
+  it("does not mark rejected initiation as payable and does not settle terminal provider outcomes", () => {
+    expect(migration).toContain("p_attempt_state not in ('ACCEPTED','REJECTED','UNKNOWN')");
+    expect(migration).toContain("status=case when p_attempt_state='REJECTED' then 'CANCELLED' else status end");
+    expect(migration).toContain("v_status in ('Cancelled','Expired')");
+    expect(migration).toContain("set status='CANCELLED'");
+    expect(migration).toContain("if p_response_code='INS-0' and v_status='Completed' and v_tx is not null");
+  });
+
   it("restricts checkout to Sandbox until live provider readiness is verified", () => {
     expect(edge).toContain('cfg.environment !== "sandbox"');
     expect(edge).toContain("MPESA_CREDIT_PURCHASE_SANDBOX_ONLY");
