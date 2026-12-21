@@ -33,17 +33,14 @@ begin
 end
 $replay$;
 
--- The authenticated identity cannot claim another user's invitation.
+-- The authenticated identity cannot submit a different user id.
 do $spoof$
 begin
   begin
-    perform public.partner_access_claim(repeat('b',64),'20000000-0000-4000-8000-000000000001');
+    perform public.partner_access_claim(repeat('a',64),'20000000-0000-4000-8000-000000000002');
     raise exception 'identity spoof unexpectedly succeeded';
   exception when others then
-    if sqlerrm<>'EMAIL_MISMATCH' then
-      -- The supplied user id is the current identity; the grant email is deliberately different.
-      raise;
-    end if;
+    if sqlerrm<>'FORBIDDEN' then raise; end if;
   end;
 end
 $spoof$;
