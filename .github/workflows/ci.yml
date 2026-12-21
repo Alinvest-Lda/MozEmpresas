@@ -479,7 +479,7 @@ jobs:
       - name: Apply private partner payment proof migration
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261218143000_b6_partner_bank_transfer_proof_upload.sql
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221105000_b6_partner_bank_transfer_proof_upload.sql
       - name: Verify private proof bucket, metadata constraints and ownership policies
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
