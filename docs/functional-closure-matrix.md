@@ -418,3 +418,11 @@ Foi criada a migration `20261221170000_b6_credit_refund_source_reconciliation.sq
 A migration acrescenta ainda índices únicos parciais para impedir mais de um estorno por operação de serviço ou promoção; o estorno de campanha de parceiro permanece protegido pelo índice B6.7. Duplicados históricos fazem a migration abortar sem correcção destrutiva. Foi acrescentada cobertura estática em `tests/partner-payment-proof.test.ts`.
 
 A consulta de produção não encontrou movimentos de créditos nem carteiras, pelo que não foi possível testar reconciliação com dados reais. A migration não foi aplicada em produção. A validação CI desta nova intervenção está pendente.
+
+## 3.25. Ledger de créditos imutável e append-only (21/12/2026)
+
+A revisão das permissões da tabela `credit_transactions` encontrou acesso `UPDATE`, `DELETE` e `TRUNCATE` concedido a `service_role`. Embora as funções de negócio inspeccionadas registem movimentos por inserção, estas permissões permitiam alterar ou apagar histórico financeiro fora dos fluxos transaccionais previstos.
+
+Foi criada a migration `20261221180000_b6_credit_ledger_append_only.sql`. A migration acrescenta um trigger que rejeita qualquer actualização ou remoção de movimentos com `CREDIT_LEDGER_IMMUTABLE` e revoga de `service_role` as permissões de actualização, remoção e truncagem. As operações legítimas de aquisição, consumo, estorno e ajuste continuam a inserir movimentos; os procedimentos privilegiados continuam responsáveis por actualizar o saldo da carteira na mesma transacção.
+
+Foi acrescentada cobertura estática em `tests/partner-payment-proof.test.ts`. A migration não foi aplicada em produção. A protecção deve ser validada em CI e, na fase de release autorizada, reconciliada com eventuais integrações que usem directamente a chave de serviço.
