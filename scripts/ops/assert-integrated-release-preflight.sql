@@ -1,0 +1,114 @@
+-- Strict read-only gate for the exact 20-migration B8-T05 + B6 + RLS release.
+-- This script must fail closed before any production migration is applied.
+\set ON_ERROR_STOP on
+begin read only;
+
+do $release_preflight$
+declare
+ v_head text;
+ v_missing text[];
+ v_def text;
+ v_duplicate_groups integer;
+begin
+ select max(version) into v_head from supabase_migrations.schema_migrations;
+ if v_head is distinct from '20261219100203' then
+  raise exception 'RELEASE_PREFLIGHT: unexpected remote head %, expected 20261219100203',v_head;
+ end if;
+
+ with expected(version) as (
+  values
+   ('20261219100204'),('20261219110000'),('20261219120000'),
+   ('20261219130000'),('20261219140000'),('20261219150000'),
+   ('20261221100000'),('20261221105000'),('20261221120000'),
+   ('20261221130000'),('20261221140000'),('20261221150000'),
+   ('20261221160000'),('20261221170000'),('20261221180000'),
+   ('20261221190000'),('20261221200000'),('20261221210000'),
+   ('20261221220000'),('20261221230000')
+ )
+ select array_agg(version order by version) into v_missing
+ from expected e
+ where exists(select 1 from supabase_migrations.schema_migrations m where m.version=e.version);
+ if coalesce(cardinality(v_missing),0)>0 then
+  raise exception 'RELEASE_PREFLIGHT: target migrations already recorded; reconcile before proceeding: %',array_to_string(v_missing,',');
+ end if;
+
+ if to_regprocedure('public.admin_assign_service_request(uuid,uuid,text)') is null
+  or to_regprocedure('public.admin_update_service_request(uuid,text,numeric,text)') is null
+  or to_regprocedure('public.respond_to_service_request(uuid,text)') is not null
+  or to_regprocedure('public.admin_complete_service_request(uuid,text,text)') is not null
+  or to_regprocedure('public.admin_update_service_request(uuid,text,numeric,text,timestamptz)') is not null
+  or to_regclass('public.service_request_deliveries') is not null
+  or exists(select 1 from information_schema.columns where table_schema='public' and table_name='service_requests' and column_name='quote_expires_at')
+  or exists(select 1 from information_schema.columns where table_schema='public' and table_name='service_request_admin_events' and column_name in ('old_quote_expires_at','new_quote_expires_at')) then
+  raise exception 'RELEASE_PREFLIGHT: B8-T05 object state is not the expected unapplied baseline';
+ end if;
+
+ if not exists(select 1 from pg_trigger where tgrelid='public.service_requests'::regclass
+   and tgname='trg_capture_service_request_status_event_f372' and not tgisinternal) then
+  raise exception 'RELEASE_PREFLIGHT: required base service-request history trigger is missing';
+ end if;
+
+ if to_regclass('public.partner_ad_payment_orders') is null
+  or to_regclass('public.credit_transactions') is null
+  or to_regclass('public.credit_purchase_requests') is null
+  or to_regclass('public.business_credit_wallets') is null
+  or to_regclass('storage.buckets') is null
+  or exists(select 1 from information_schema.columns where table_schema='public' and table_name='partner_ad_payment_orders' and column_name='proof_path')
+  or exists(select 1 from storage.buckets where id='partner-payment-proofs')
+  or to_regprocedure('public.guard_credit_refund_source()') is not null
+  or to_regprocedure('public.prevent_credit_transaction_mutation()') is not null
+  or to_regprocedure('public.begin_mpesa_credit_purchase(uuid,text,text)') is not null
+  or to_regprocedure('public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text)') is not null
+  or to_regprocedure('public.reconcile_mpesa_credit_purchase(uuid,text,text,text,text,text,timestamptz,jsonb)') is not null then
+  raise exception 'RELEASE_PREFLIGHT: B6 object state is not the expected unapplied baseline';
+ end if;
+
+ if not has_table_privilege('service_role','public.business_credit_wallets','INSERT')
+  or not has_table_privilege('service_role','public.business_credit_wallets','UPDATE')
+  or not has_table_privilege('service_role','public.credit_transactions','UPDATE')
+  or not has_table_privilege('service_role','public.credit_transactions','DELETE') then
+  raise exception 'RELEASE_PREFLIGHT: wallet/ledger privileges differ from the reviewed B6 baseline';
+ end if;
+
+ select count(*) into v_duplicate_groups from (
+  select reference_type,reference_id from public.credit_transactions
+  where type='REFUND' and reference_id is not null
+   and reference_type in ('PARTNER_AD_CAMPAIGN','PLATFORM_SERVICE_ORDER','BUSINESS_PROMOTION_CANCEL')
+  group by reference_type,reference_id having count(*)>1
+ ) d;
+ if v_duplicate_groups<>0 then
+  raise exception 'RELEASE_PREFLIGHT: % duplicate refund groups must be reconciled before migration',v_duplicate_groups;
+ end if;
+
+ if to_regclass('private.partner_access_grants') is null
+  or (select relrowsecurity from pg_class where oid='private.partner_access_grants'::regclass)
+  or exists(select 1 from pg_policies where schemaname='private' and tablename='partner_access_grants')
+  or has_table_privilege('anon','private.partner_access_grants','SELECT')
+  or has_table_privilege('authenticated','private.partner_access_grants','SELECT') then
+  raise exception 'RELEASE_PREFLIGHT: private partner grants baseline differs from reviewed state';
+ end if;
+
+ select pg_get_functiondef('public.admin_confirm_partner_bank_transfer(uuid,text)'::regprocedure) into v_def;
+ if position($a$if not found or v_order.payment_method<>'BANK_TRANSFER' or v_order.status<>'PENDING' or v_order.financial_payment_id is distinct from p_payment_id or v_order.amount_mzn<>v_payment.amount_mzn then raise exception 'CAMPAIGN_PAYMENT_ORDER_MISMATCH'; end if;$a$ in v_def)=0 then
+  raise exception 'RELEASE_PREFLIGHT: B6.3 function rewrite anchor changed';
+ end if;
+ select pg_get_functiondef('public.admin_issue_partner_ad_payment(uuid,text,numeric)'::regprocedure) into v_def;
+ if position($a$external_refund_reference=null,created_by=v_actor,$a$ in v_def)=0 then
+  raise exception 'RELEASE_PREFLIGHT: B6.4 function rewrite anchor changed';
+ end if;
+ select pg_get_functiondef('public.admin_cancel_partner_ad_campaign(uuid,text,text)'::regprocedure) into v_def;
+ if position($a$if v_reference in (v_order.provider_transaction_id,v_order.payment_reference) then raise exception 'INVALID_EXTERNAL_REFUND_REFERENCE'; end if;$a$ in v_def)=0
+  or position($a$v_wallet public.business_credit_wallets%rowtype; v_adjustment uuid; v_reference text:=$a$ in v_def)=0
+  or position($a$if not found or v_order.status<>'PAID' then raise exception 'CAMPAIGN_NOT_SETTLED'; end if;$a$ in v_def)=0 then
+  raise exception 'RELEASE_PREFLIGHT: B6.5/B6.6 function rewrite anchors changed';
+ end if;
+ select pg_get_functiondef('public.confirm_mpesa_credit_purchase(text,text,numeric,text,jsonb)'::regprocedure) into v_def;
+ if position($a$if not found then raise exception 'PAYMENT_REFERENCE_NOT_FOUND'; end if;$a$ in v_def)=0 then
+  raise exception 'RELEASE_PREFLIGHT: B6.11 function rewrite anchor changed';
+ end if;
+
+ raise notice 'RELEASE_PREFLIGHT_OK: exact remote head, all 20 target versions absent, B8/B6 dependencies, financial preconditions and SQL rewrite anchors verified';
+end
+$release_preflight$;
+
+rollback;
