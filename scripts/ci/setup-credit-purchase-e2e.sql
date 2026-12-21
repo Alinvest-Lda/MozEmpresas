@@ -1,6 +1,7 @@
 create extension if not exists pgcrypto;
 create schema if not exists auth;
 create schema if not exists private;
+create schema if not exists storage;
 do $roles$
 begin
   if not exists(select 1 from pg_roles where rolname='anon') then create role anon nologin; end if;
@@ -17,6 +18,12 @@ create or replace function auth.role() returns text language sql stable as $$
 $$;
 
 create table public.businesses(id uuid primary key,archived_at timestamptz);
+create table storage.objects(
+ id uuid primary key default gen_random_uuid(),
+ bucket_id text not null,
+ name text not null,
+ unique(bucket_id,name)
+);
 create table public.credit_purchase_requests(
  id uuid primary key,business_id uuid not null,package_id uuid,amount_mzn numeric(14,2) not null,
  credits integer not null,status text not null,payment_method text,payment_reference text,
@@ -89,7 +96,8 @@ insert into public.businesses(id) values
  ('10000000-0000-4000-8000-000000000005'),
  ('10000000-0000-4000-8000-000000000006'),
  ('10000000-0000-4000-8000-000000000007'),
- ('10000000-0000-4000-8000-000000000008');
+ ('10000000-0000-4000-8000-000000000008'),
+ ('10000000-0000-4000-8000-000000000009');
 insert into public.credit_purchase_requests(id,business_id,package_id,amount_mzn,credits,status,payment_method,payment_reference)
 values
  ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',500,100,'PAYMENT_PENDING','MPESA','CRD001'),
@@ -99,5 +107,6 @@ values
  ('20000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000005','30000000-0000-4000-8000-000000000005',500,100,'PAYMENT_PENDING','MPESA','CRD005'),
  ('20000000-0000-4000-8000-000000000006','10000000-0000-4000-8000-000000000006','30000000-0000-4000-8000-000000000006',500,100,'PAYMENT_PENDING','BANK_TRANSFER','CRD006'),
  ('20000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000007','30000000-0000-4000-8000-000000000007',500,100,'PAYMENT_PENDING','BANK_TRANSFER','CRD007'),
- ('20000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000008','30000000-0000-4000-8000-000000000008',500,100,'PAYMENT_PENDING','CASH','CRD008');
+ ('20000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000008','30000000-0000-4000-8000-000000000008',500,100,'PAYMENT_PENDING','CASH','CRD008'),
+ ('20000000-0000-4000-8000-000000000009','10000000-0000-4000-8000-000000000009','30000000-0000-4000-8000-000000000009',500,100,'PAYMENT_PENDING','BANK_TRANSFER','CRD009');
 update public.credit_purchase_requests set created_at=now()-interval '25 hours' where id='20000000-0000-4000-8000-000000000007';
