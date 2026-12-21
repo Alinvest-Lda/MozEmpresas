@@ -1,0 +1,73 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const migration = readFileSync(
+  "supabase/migrations/20261221210000_b6_mpesa_credit_purchase_end_to_end.sql",
+  "utf8",
+);
+const edge = readFileSync("supabase/functions/mpesa-credit-purchase/index.ts", "utf8");
+const callback = readFileSync("supabase/functions/mpesa-c2b-callback/index.ts", "utf8");
+const actions = readFileSync("lib/credit-purchases/actions.ts", "utf8");
+const form = readFileSync("components/credit-purchase-form.tsx", "utf8");
+const page = readFileSync("app/dashboard/monetizacao/creditos/page.tsx", "utf8");
+
+describe("B6.12 M-Pesa credit purchase end-to-end lifecycle", () => {
+  it("reserves each C2B initiation exactly once before calling the provider", () => {
+    expect(migration).toContain("begin_mpesa_credit_purchase");
+    expect(migration).toContain("for update");
+    expect(migration).toContain("mpesa_attempt_state='REQUESTING'");
+    expect(edge.indexOf('admin.rpc("begin_mpesa_credit_purchase"')).toBeLessThan(
+      edge.indexOf("await providerRequest(cfg, cfg.c2bPath"),
+    );
+    expect(migration).toContain("to service_role");
+  });
+
+  it("requires authenticated user ownership or business-management access", () => {
+    expect(edge).toContain("authenticatedUser(req)");
+    expect(edge).toContain("canManageBusiness(user.id, request.business_id)");
+    expect(edge).toContain('.in("role", ["owner", "admin", "operator"])');
+  });
+
+  it("initiates C2B with the stored request amount, MSISDN, reference and configured shortcode", () => {
+    expect(form).toContain('name="mpesa_msisdn"');
+    expect(actions).toContain('functions.invoke("mpesa-credit-purchase"');
+    expect(edge).toContain("input_CustomerMSISDN: msisdn");
+    expect(edge).toContain("input_Amount: Number(reservation.amount_mzn).toFixed(2)");
+    expect(edge).toContain("input_ThirdPartyReference: String(reservation.payment_reference)");
+    expect(edge).toContain("input_ServiceProviderCode: cfg.serviceProviderCode");
+  });
+
+  it("does not retry an ambiguous provider result and requires a status query", () => {
+    expect(edge).toContain('"UNKNOWN"');
+    expect(edge).toContain("unknown_outcome_do_not_retry");
+    expect(edge).toContain("queryReference");
+    expect(page).toContain("Consultar estado M-Pesa");
+  });
+
+  it("settles only after authenticated provider status, exact reference and transaction ID", () => {
+    expect(edge).toContain("returnedReference !== request.payment_reference");
+    expect(edge).toContain('transactionStatus = String(result.output_ResponseTransactionStatus ?? "N/A")');
+    expect(edge).toContain("p_provider_transaction_id: providerTransactionId");
+    expect(migration).toContain("p_response_code='INS-0' and v_status='Completed' and v_tx is not null");
+    expect(migration).toContain("public.confirm_mpesa_credit_purchase(");
+    expect(migration).toContain("CREDIT_PURCHASE_REFERENCE_MISMATCH");
+  });
+
+  it("keeps inbound callback receipt audit-only and routes credit references without settling", () => {
+    expect(callback).toContain('.from("credit_purchase_requests")');
+    expect(callback).toContain('admin.rpc("record_mpesa_gateway_callback"');
+    expect(callback).not.toContain('admin.rpc("confirm_mpesa_credit_purchase"');
+    expect(callback).not.toContain('admin.rpc("reconcile_mpesa_credit_purchase"');
+  });
+
+  it("restricts checkout to Sandbox until live provider readiness is verified", () => {
+    expect(edge).toContain('cfg.environment !== "sandbox"');
+    expect(edge).toContain("MPESA_CREDIT_PURCHASE_SANDBOX_ONLY");
+  });
+
+  it("exposes initiation and status actions only for the user's managed business", () => {
+    expect(actions).toContain("export async function initiateCreditPurchaseMpesa");
+    expect(actions).toContain("export async function reconcileCreditPurchaseMpesa");
+    expect(actions).toContain("canManageBusiness(context.supabase, context.user.id, request.business_id)");
+  });
+});
