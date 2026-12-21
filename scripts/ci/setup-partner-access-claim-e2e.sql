@@ -176,3 +176,7 @@ revoke all on function public.partner_access_claim(text,uuid) from public,anon;
 grant usage on schema auth,private,public to authenticated;
 grant execute on function auth.uid() to authenticated;
 grant execute on function public.partner_access_claim(text,uuid) to authenticated;
+
+-- Read access is granted only to the disposable test role so assertions can
+-- inspect the fixture state after SECURITY DEFINER calls.
+grant select on private.partner_access_grants, public.partner_account_members, public.profiles to authenticated;
