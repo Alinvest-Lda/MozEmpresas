@@ -105,7 +105,7 @@ async function providerRequest<T>(cfg: Awaited<ReturnType<typeof loadConfig>>, p
   return data as T;
 }
 
-Deno.serve(async (req: Request) => {
+export async function handler(req: Request): Promise<Response> {
   if (req.method !== "POST" && req.method !== "GET") return json({ error: "Method not allowed" }, 405);
   try {
     const user = await authorize(req);
@@ -181,4 +181,9 @@ Deno.serve(async (req: Request) => {
     const message = error instanceof Error ? error.message : "Unexpected server error.";
     return json({ error: message }, 503);
   }
-});
+}
+
+if (import.meta.main) {
+  Deno.serve(handler);
+}
+
