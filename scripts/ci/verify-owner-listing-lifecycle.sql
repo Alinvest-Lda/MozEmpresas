@@ -36,6 +36,24 @@ begin
     '10000000-0000-4000-8000-000000000002','PAUSED'
   );
 
+  -- A business manager may edit its listing even when another user created it.
+  perform set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+  update public.listings set title='Actualizada pelo gestor'
+  where id='10000000-0000-4000-8000-000000000002';
+  if not found then raise exception 'active business manager could not edit its listing'; end if;
+
+  -- The recorded listing creator cannot bypass current business membership.
+  perform set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000003',false);
+  update public.listings set title='Tentativa do antigo proprietário'
+  where id='10000000-0000-4000-8000-000000000002';
+  if found then raise exception 'former listing creator edited a business listing without membership'; end if;
+
+  -- Even a business owner cannot directly edit a listing after the business is archived.
+  perform set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',false);
+  update public.listings set title='Tentativa em empresa arquivada'
+  where id='10000000-0000-4000-8000-000000000003';
+  if found then raise exception 'archived business listing accepted direct content update'; end if;
+
   perform set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',false);
   v_blocked := false;
   begin
