@@ -4,16 +4,9 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireNormalAccount } from "@/lib/auth/access";
 import { savePublicationAttachments } from "@/lib/publications/attachments";
-import { isValidOpportunityId } from "@/lib/opportunities/validation";
+import { isValidOpportunityId, parseMaputoDate } from "@/lib/opportunities/validation";
 
 const text = (v: FormDataEntryValue | null) => typeof v === "string" ? v.trim() : "";
-
-function parseMaputoDate(value: string | null): Date | null {
-  if (!value) return null;
-  const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value);
-  const parsed = new Date(hasTimezone ? value : value + "+02:00");
-  return Number.isFinite(parsed.getTime()) ? parsed : null;
-}
 
 async function user() {
   const context = await requireNormalAccount();
