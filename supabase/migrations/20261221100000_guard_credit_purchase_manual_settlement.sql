@@ -36,6 +36,11 @@ begin
     raise exception 'REQUEST_ALREADY_FINAL';
   end if;
 
+  -- Preserve the existing 24-hour bank-transfer confirmation window.
+  if p_decision = 'APPROVE' and v_request.payment_method = 'BANK_TRANSFER'
+     and v_request.created_at + interval '24 hours' <= now() then
+    raise exception 'BANK_TRANSFER_CONFIRMATION_EXPIRED';
+  end if;
   if p_decision = 'APPROVE' and v_request.payment_method = 'MPESA' then
     raise exception 'MPESA_CALLBACK_REQUIRED';
   end if;
