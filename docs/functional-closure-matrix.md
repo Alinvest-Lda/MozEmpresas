@@ -593,10 +593,10 @@ Foi criado `scripts/ops/b6-production-preflight.sql`, um conjunto de consultas e
 
 **Bloqueio do histórico de migrations:**
 
-- O repositório contém 333 ficheiros de migration; o histórico remoto contém 273 registos.
-- Apenas 109 versões locais coincidem exactamente com versões remotas.
-- 228 nomes-base locais coincidem com nomes remotos; 120 desses casos têm timestamp diferente. Existem 105 nomes locais sem correspondência remota e 43 nomes remotos sem ficheiro local correspondente.
-- Há 224 versões locais sem registo remoto exacto; 200 são anteriores à versão remota mais recente (`20261219100203`). Isto não significa que todas estejam por aplicar: muitos nomes correspondem a migrations já registadas com timestamp diferente, e outras podem ter efeitos consolidados em migrations posteriores.
+- O repositório contém 333 ficheiros de migration com timestamp e mais 7 ficheiros legados sem timestamp de 14 dígitos; o histórico remoto contém 273 registos.
+- Existem 332 versões locais distintas; 109 coincidem exactamente com versões remotas (108 também coincidem no nome e uma versão coincide, mas o nome difere).
+- Entre os nomes-base únicos, 225 existem local e remotamente; 105 nomes locais não têm correspondência remota e 43 nomes remotos não têm ficheiro local correspondente. Há 119 ficheiros locais cujo nome existe remotamente, mas com timestamp diferente.
+- Existem 223 versões locais distintas sem registo remoto exacto; 200 são anteriores à versão remota mais recente (`20261219100203`) e 23 são posteriores. Isto não significa que todas estejam por aplicar: muitos nomes correspondem a migrations já registadas com timestamp diferente, e outras podem ter efeitos consolidados em migrations posteriores.
 - O timestamp `20261219180000` está duplicado em dois ficheiros locais: `20261219180000_b8_partner_opportunity_save_rpc.sql` e `20261219180000_f378_business_shared_contacts_crm.sql`. A versão remota `20261219180000` está registada como `f378_business_shared_contacts_crm`.
 - A migration B6.2 (`20261218143000`) tem timestamp anterior à última migration remota (`20261219100203`), embora ainda não esteja registada remotamente.
 
