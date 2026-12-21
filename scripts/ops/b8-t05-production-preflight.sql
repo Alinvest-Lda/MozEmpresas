@@ -14,6 +14,15 @@ select e.version,e.migration_name,m.name as remote_name,(m.version is not null) 
 from expected e left join supabase_migrations.schema_migrations m on m.version=e.version
 order by e.version;
 
+-- B8-T05 must precede B6 in the integrated release sequence.
+select count(*)=0 as b6_not_applied_before_b8_t05
+from supabase_migrations.schema_migrations
+where version in (
+ '20261221100000','20261221105000','20261221120000','20261221130000',
+ '20261221140000','20261221150000','20261221160000','20261221170000',
+ '20261221180000','20261221190000','20261221200000','20261221210000','20261221220000'
+);
+
 select jsonb_build_object(
  'latest_remote_migration',(select jsonb_build_object('version',version,'name',name) from supabase_migrations.schema_migrations order by version desc limit 1),
  'expected_functions',jsonb_build_object(
