@@ -17,10 +17,10 @@ const adminActions = readFileSync("lib/credit-purchases/admin-actions.ts", "utf8
 const adminPage = readFileSync("app/dashboard/admin/monetizacao/creditos/page.tsx", "utf8");
 const businessPage = readFileSync("app/dashboard/monetizacao/creditos/page.tsx", "utf8");
 
-
 const financialRpcMigrations = [
   readFileSync("supabase/migrations/20261119150000_atomic_admin_credit_purchase_decisions.sql", "utf8"),
   readFileSync("supabase/migrations/20261119160000_mpesa_credit_payment_reconciliation.sql", "utf8"),
+  adjustmentMigration,
   readFileSync("supabase/migrations/20261119180000_credit_financial_reconciliation_and_reporting.sql", "utf8"),
   readFileSync("supabase/migrations/20261119200000_f37_idempotent_platform_service_credit_checkout.sql", "utf8"),
   readFileSync("supabase/migrations/20261119230000_f310_service_order_cancellation_and_compensating_refunds.sql", "utf8"),
@@ -81,10 +81,10 @@ describe("B6 wallet and credit-ledger write boundaries", () => {
       "admin_cancel_business_promotion",
       "admin_adjust_credit_wallet",
     ];
-    const sql = financialRpcMigrations.join("\\n");
+    const sql = financialRpcMigrations.join("\n");
     for (const functionName of requiredFunctions) {
       const definition = new RegExp(
-        "create (?:or replace )?function public[.]" + functionName + "\\b[\\s\\S]{0,900}?security definer",
+        "create (?:or replace )?function public[.]" + functionName + "\\b[\\s\\S]{0,2500}?security definer",
         "i",
       );
       expect(sql, `Expected ${functionName} to retain SECURITY DEFINER privileges`).toMatch(definition);
@@ -92,10 +92,9 @@ describe("B6 wallet and credit-ledger write boundaries", () => {
   });
 
   it("keeps the C2B settlement RPC service-role-only", () => {
-    const c2b = financialRpcMigrations[10];
+    const c2b = financialRpcMigrations[11];
     expect(c2b).toContain("grant execute on function public.reconcile_mpesa_credit_purchase");
     expect(c2b).toContain("to service_role");
     expect(c2b).toContain("revoke all on function public.reconcile_mpesa_credit_purchase");
   });
-
 });
