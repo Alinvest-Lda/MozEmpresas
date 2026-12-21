@@ -60,8 +60,10 @@ Deno.test("authenticated Edge Function HTTP handlers enforce user and business r
     mpesa_attempt_state: "ACCEPTED",
   };
 
+  const backendRequests: string[] = [];
   const backend = startServer(async (request) => {
     const url = new URL(request.url);
+    backendRequests.push(request.method + " " + url.pathname);
     const bearer = request.headers.get("authorization") ?? "";
 
     if (url.pathname === "/auth/v1/user") {
@@ -132,8 +134,10 @@ Deno.test("authenticated Edge Function HTTP handlers enforce user and business r
         method: "GET",
         headers: { authorization: "Bearer admin-token" },
       });
+      const adminBody = await authorizedAdmin.text();
+      console.log("Sandbox authenticated response", authorizedAdmin.status, adminBody, backendRequests);
       assertEquals(authorizedAdmin.status, 404);
-      assertEquals((await authorizedAdmin.json()).error, "No Sandbox test request exists yet.");
+      assertEquals(JSON.parse(adminBody).error, "No Sandbox test request exists yet.");
     } finally {
       await sandbox.server.shutdown();
     }
