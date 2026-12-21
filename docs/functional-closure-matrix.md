@@ -465,3 +465,8 @@ Foi acrescentado o teste estático `tests/credit-purchase-mpesa-e2e.test.ts`. A 
 #### Ajuste de concorrência do callback C2B (21/12/2026)
 
 A revisão E2E identificou uma condição de corrida: uma notificação pode chegar antes de a resposta da iniciação C2B ter persistido o ConversationID no pedido. O callback agora conserva o evento como evidência não confiável mesmo quando esse identificador ainda não está disponível. Se já existir ConversationID e houver divergência, o evento não é associado ao pedido. A reconciliação posterior só usa o TransactionID recebido no callback quando o ConversationID coincide exactamente com o pedido e a consulta autenticada ao operador confirma a ThirdPartyReference. Assim, não se perde uma notificação antecipada nem se transforma a notificação em prova de pagamento.
+
+
+#### Recuperação de callback quando a iniciação C2B termina com resultado incerto (21/12/2026)
+
+Foi fechada uma condição residual de recuperação: se a chamada C2B terminar em timeout e o ConversationID não tiver sido persistido, uma notificação recebida antecipadamente pode ainda fornecer um TransactionID candidato e o ConversationID associado. A reconciliação usa esse TransactionID como referência de consulta apenas para a mesma ThirdPartyReference; quando a resposta autenticada do operador inclui ConversationID, este tem de coincidir com o identificador candidato. A notificação continua sem autoridade para creditar a carteira.
