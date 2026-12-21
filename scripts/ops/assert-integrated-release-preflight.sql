@@ -131,7 +131,7 @@ begin
   raise exception 'RELEASE_PREFLIGHT: B6.3 function rewrite anchor changed';
  end if;
  select pg_get_functiondef('public.admin_issue_partner_ad_payment(uuid,text,numeric)'::regprocedure) into v_def;
- if position($a$external_refund_reference=null,created_by=v_actor,$replacement$ in v_def)=0 then
+ if position($a$external_refund_reference=null,created_by=v_actor,$a$ in v_def)=0 then
   raise exception 'RELEASE_PREFLIGHT: B6.4 function rewrite anchor changed';
  end if;
  select pg_get_functiondef('public.admin_cancel_partner_ad_campaign(uuid,text,text)'::regprocedure) into v_def;
