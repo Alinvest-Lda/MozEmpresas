@@ -73,7 +73,7 @@ Todos os pontos abaixo são obrigatórios:
 6. Reconciliar todos os identificadores locais/remotos divergentes por conteúdo e efeito. A diferença de timestamps/nome não pode ser usada como prova de migration pendente nem como autorização para `migration repair`.
 7. Rever o SQL exacto das 20 migrations e confirmar ausência de alterações concorrentes.
 8. Confirmar backup/PITR recuperável, janela, responsável e plano de comunicação.
-9. Executar CI E2E das duas tranches no SHA exacto que será libertado. Os jobs isolados já passaram, mas a CI verde do SHA final tem de ser verificada de novo.
+9. Executar CI E2E das duas tranches no SHA exacto que será libertado, incluindo `partner-read-rpcs-tenant-isolation`. O job multi-tenant foi integrado e aguarda resultado; não considerar o gate aprovado até concluir.
 
 Se qualquer condição falhar, parar sem escrever na base de dados.
 
@@ -120,9 +120,9 @@ Não existe rollback automático recomendado para estas tranches. Se houver falh
 ## 7. Estado actual e limites
 
 - CI B8-T05: aprovada, incluindo E2E e migration-hardening.
-- CI B6 + RLS forward-only: testes financeiros e de hardening executados em PostgreSQL isolado; a CI final do SHA de libertação deve ser confirmada.
+- CI B6 + RLS forward-only: testes financeiros e de hardening executados em PostgreSQL isolado; o novo E2E multi-organização foi adicionado à CI, ainda sem resultado final no momento desta revisão.
 - Produção: preflight read-only confirma que os efeitos B6 e B8-T05 estão ausentes.
-- Histórico global: reconciliação semântica das divergências locais/remotas continua aberta; este pacote não resolve automaticamente todas as 224 versões locais sem correspondência exacta.
+- Histórico: a matriz foi actualizada para 341 ficheiros locais e 273 entradas remotas (108 exactas, 120 mesmo nome/versão diferente, uma mesma versão/nome diferente, 112 local-only e 42 remote-only). Todas as linhas estão classificadas por identidade; a equivalência semântica dos grupos não exactos continua em revisão, e não foi executado repair.
 - Segurança: 20 tabelas com RLS sem políticas continuam sem privilégios directos de cliente. O inventário remoto contém 141 funções SECURITY DEFINER; 83 são executáveis por authenticated (80 públicas e três privadas), nenhuma por anon, e todas têm search_path explícito. Isto é uma superfície de execução a rever por consumidor, não 83 avisos nem 83 vulnerabilidades. Não fazer revogação em bloco.
 - `private.partner_access_grants`: a migration forward-only foi criada e integrada no CI; a RLS continua desactivada em produção até à aplicação autorizada. Sem privilégios directos de cliente.
 - Auth: protecção contra palavras-passe comprometidas continua dependente da configuração/nível do plano e não é corrigível por migration SQL.
