@@ -50,6 +50,11 @@ begin
   for update;
   if not found then raise exception 'SERVICE_REQUEST_NOT_FOUND'; end if;
 
+  -- Completion must go through the delivery RPC, not a generic status update.
+  if p_status = 'COMPLETED' then
+    raise exception 'SERVICE_REQUEST_COMPLETION_REQUIRES_DELIVERY' using errcode = '23514';
+  end if;
+
   if p_status is distinct from v_request.status and not (
     case v_request.status
       when 'REQUESTED' then p_status in ('UNDER_REVIEW','CANCELLED')
