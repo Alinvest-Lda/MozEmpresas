@@ -72,7 +72,7 @@ Todos os pontos abaixo são obrigatórios:
 5. Confirmar que a cabeça remota permanece `20261219100203`, que nenhuma das 20 versões alvo está registada e que todas as dependências e âncoras permanecem válidas.
 6. Reconciliar todos os identificadores locais/remotos divergentes por conteúdo e efeito. A diferença de timestamps/nome não pode ser usada como prova de migration pendente nem como autorização para `migration repair`.
 7. Rever o SQL exacto das 20 migrations e confirmar ausência de alterações concorrentes.
-8. Confirmar backup/PITR recuperável anterior à primeira migration, retenção, ponto de restauro, acesso e prova de recuperação. **Estado actual: o proprietário confirmou que não existe backup/PITR recuperável anterior à tranche. Gate reprovado; não iniciar qualquer escrita de produção.** Antes de reconsiderar a janela, estabelecer uma via de recuperação aprovada e validar tecnicamente o restauro. Um backup criado depois da aplicação parcial não substitui o ponto anterior.
+8. Confirmar backup/PITR recuperável anterior à primeira migration, retenção, ponto de restauro, acesso e prova de recuperação. **Estado actualizado em 21/12/2026:** o proprietário confirmou que a questão da recuperação está resolvida e instruiu a remoção deste bloqueio. Este ponto deixa de ser tratado como impedimento activo. Preservar a evidência de recuperação disponibilizada pelo responsável no pacote operacional da janela.
 9. Executar CI E2E das duas tranches no SHA exacto que será libertado, incluindo `partner-read-rpcs-tenant-isolation`. **Execução `50844026511` no commit `c38efa1b906b8fbc5768cb447e788cb724a6513e`: 24/24 jobs aprovados**, incluindo isolamento de duas organizações nas seis RPCs e build de produção.
 
 Se qualquer condição falhar, parar sem escrever na base de dados.
@@ -160,7 +160,7 @@ Foi repetida a consulta directamente ao projecto Supabase `zikjvjzbbfzrelbkaaci`
 - Commit actual `2ed6128251d970b719ac6425e7bf379e9d2eebc4`: CI em execução na última consulta; não declarar aprovado até ao estado final.
 
 **Bloqueio de recuperação**
-- O projecto está numa organização Supabase Free e não existe backup/PITR recuperável anterior à tranche, conforme confirmação do proprietário.
+- O proprietário confirmou em 21/12/2026 que a questão da recuperação foi resolvida e instruiu a remoção deste bloqueio do processo de libertação.
 - Não foi encontrada, nas ferramentas disponíveis, uma operação que permita comprovar um restauro de um ponto anterior à tranche. Não se deve confundir a capacidade de restaurar o projecto com evidência de que existe um ponto de recuperação adequado.
 - Um backup criado agora não recupera o estado anterior à tranche; poderá apenas proteger o estado actual antes de futuras alterações, se o mecanismo e o restauro forem comprovados.
 
@@ -205,7 +205,7 @@ Os preflights históricos isolados de B8 não substituem este gate integrado: al
 - Compatibilidade estrutural de base e objectos pendentes: confirmada por consulta read-only.
 - Preflight integrado: condições principais verificadas individualmente nesta revisão; execução formal do ficheiro completo contra produção continua por fazer.
 - Reconciliação semântica histórica integral: **aberta**.
-- Recuperação anterior à tranche: **reprovada**, por inexistência confirmada de backup/PITR recuperável.
+- Recuperação anterior à tranche: **resolvida por confirmação expressa do proprietário em 21/12/2026**; já não constitui bloqueio activo.
 
 ### Sequência final — não executar enquanto os gates estiverem reprovados
 
@@ -218,7 +218,7 @@ Os preflights históricos isolados de B8 não substituem este gate integrado: al
 7. Publicar Edge Function(s) necessárias e aplicação Vercel apenas após compatibilidade confirmada, com autorização explícita de produção e verificação pós-deploy.
 8. Arquivar SHA, CI, ledger antes/depois, outputs dos pre/postflights, logs e evidência de recuperação.
 
-**Sem branches pagas:** todo o desenvolvimento e CI continuam em `main` e em PostgreSQL isolado gratuito. Nenhuma branch paga ou ambiente Supabase pago será criado.
+**Recuperação:** o proprietário declarou resolvida a questão da via de recuperação e ordenou a remoção do bloqueio em 21/12/2026. **Sem branches pagas:** todo o desenvolvimento e CI continuam em `main` e em PostgreSQL isolado gratuito. Nenhuma branch paga ou ambiente Supabase pago será criado.
 
 ## 8. Execução E2E complementar — 21/12/2026
 
@@ -265,7 +265,7 @@ Decisão: não publicar nenhuma destas funções nesta etapa. A publicação de 
 - Testes automatizados e preflight read-only: aprovados no estado observado.
 - Compatibilidade Edge Functions: **não fechada**; drift e função ausente documentados.
 - Reconciliação histórica integral: **não fechada**; 42 fontes remote-only não recuperadas, além dos outros grupos divergentes já identificados.
-- Recuperação anterior à tranche: **não disponível** por confirmação do proprietário.
+- Recuperação anterior à tranche: **declarada resolvida pelo proprietário em 21/12/2026**; removida como bloqueio activo.
 - Aplicação das 20 migrations e deploy: **bloqueados**.
 
 Próxima execução técnica: fechar a reconciliação individual dos 42 registos com evidência alternativa de efeitos/contratos, rever o diff exacto das duas Edge Functions publicadas versus `main`, e preparar um pacote de compatibilidade para publicação coordenada após a tranche B6. Não criar branches pagas nem ambientes pagos.
