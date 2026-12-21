@@ -43,6 +43,18 @@ begin
     raise exception 'Partner context did not return the expected account and role';
   end if;
 
+  -- A second active user must resolve only to the second partner account.
+  perform set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', true);
+  v_account_id := public.current_partner_account_id();
+  if v_account_id is distinct from '10000000-0000-4000-8000-000000000002'::uuid then
+    raise exception 'Second partner member did not resolve exclusively to Partner B';
+  end if;
+  select account_id, member_role into v_context_account, v_role
+  from public.partner_account_context();
+  if v_context_account is distinct from v_account_id or v_role is distinct from 'manager' then
+    raise exception 'Second partner context did not return Partner B and manager role';
+  end if;
+
   perform set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000003', true);
   if public.current_partner_account_id() is not null then
     raise exception 'Inactive partner profile must fail closed';
