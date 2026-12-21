@@ -31,6 +31,16 @@ set role authenticated;
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',false);
 insert into storage.objects(bucket_id,name)
 values('partner-payment-proofs','20000000-0000-4000-8000-000000000001/33333333-3333-4333-8333-333333333333/proof.pdf');
+do $deny_second_orphan$
+begin
+  begin
+    insert into storage.objects(bucket_id,name)
+    values('partner-payment-proofs','20000000-0000-4000-8000-000000000001/33333333-3333-4333-8333-333333333333/orphan-second.pdf');
+    raise exception 'B6.13 accepted a second direct Storage object for the same payment order';
+  exception when insufficient_privilege then null;
+  end;
+end
+$deny_second_orphan$;
 
 do $deny_invalid_orders$
 begin
