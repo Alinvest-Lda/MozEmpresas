@@ -26,6 +26,14 @@ create table public.listings (
   owner_id uuid not null,
   business_id uuid references public.businesses(id),
   status public.listing_status not null,
+  title text not null default 'Oferta de teste',
+  description text not null default 'Descrição de teste',
+  type text not null default 'PRODUCT',
+  category_id uuid,
+  location text,
+  price numeric,
+  currency text not null default 'MZN',
+  slug text not null default 'oferta-teste',
   updated_at timestamptz not null default now()
 );
 insert into public.businesses(id,owner_id,archived_at) values
@@ -41,3 +49,8 @@ insert into public.listings(id,owner_id,business_id,status) values
 grant usage on schema public, auth to authenticated;
 grant execute on function auth.uid() to authenticated;
 grant select, update on public.listings, public.businesses, public.business_members to authenticated;
+alter table public.listings enable row level security;
+create policy test_listing_owner_update on public.listings for update to authenticated
+  using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+create policy test_listing_owner_read on public.listings for select to authenticated
+  using (owner_id = auth.uid());
