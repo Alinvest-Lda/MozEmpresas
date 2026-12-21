@@ -105,6 +105,15 @@ begin
  exception when raise_exception then
   if sqlerrm<>'BANK_TRANSFER_PROOF_REQUIRED' then raise; end if;
  end;
+ update public.credit_purchase_requests
+ set proof_path='10000000-0000-4000-8000-000000000009/missing.pdf'
+ where id='20000000-0000-4000-8000-000000000009';
+ begin
+  perform public.admin_decide_credit_purchase('20000000-0000-4000-8000-000000000009','APPROVE','missing storage object');
+  raise exception 'TEST: bank transfer with missing Storage object approved';
+ exception when raise_exception then
+  if sqlerrm<>'BANK_TRANSFER_PROOF_REQUIRED' then raise; end if;
+ end;
  begin
   perform public.admin_decide_credit_purchase('20000000-0000-4000-8000-000000000007','APPROVE','expired proof');
   raise exception 'TEST: expired bank transfer approved';
@@ -118,8 +127,10 @@ begin
   if sqlerrm<>'UNSUPPORTED_PAYMENT_METHOD' then raise; end if;
  end;
  update public.credit_purchase_requests
- set proof_path='private-proof/CRD006.pdf'
+ set proof_path='10000000-0000-4000-8000-000000000006/CRD006.pdf'
  where id='20000000-0000-4000-8000-000000000006';
+ insert into storage.objects(bucket_id,name)
+ values('payment-proofs','10000000-0000-4000-8000-000000000006/CRD006.pdf');
  v:=public.admin_decide_credit_purchase('20000000-0000-4000-8000-000000000006','APPROVE','proof verified');
  if v->>'status'<>'PAID' or (v->>'credits_added')::integer<>100 then
   raise exception 'B6.10 verified bank transfer did not settle';
