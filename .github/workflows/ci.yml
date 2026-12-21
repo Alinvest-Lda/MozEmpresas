@@ -485,6 +485,56 @@ jobs:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-payment-proof.sql
 
+  credit-ledger-integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Setup isolated wallet and credit ledger schema
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql() {
+            docker run --rm -i --network host \
+              -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+              public.ecr.aws/docker/library/postgres:16 psql "$@"
+          }
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-credit-ledger-integrity.sql
+      - name: Apply refund idempotency and source reconciliation migrations
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql() {
+            docker run --rm -i --network host \
+              -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+              public.ecr.aws/docker/library/postgres:16 psql "$@"
+          }
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221160000_b6_partner_refund_ledger_idempotency.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221170000_b6_credit_refund_source_reconciliation.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221180000_b6_credit_ledger_append_only.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221190000_b6_wallet_balance_rpc_only.sql
+      - name: Verify refund source, idempotency, append-only ledger and RPC-only wallet writes
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          docker run --rm -i --network host \
+            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+            public.ecr.aws/docker/library/postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-credit-ledger-integrity.sql
+
   partner-mpesa-lifecycle:
     runs-on: ubuntu-latest
     timeout-minutes: 5
