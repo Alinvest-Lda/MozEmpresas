@@ -100,6 +100,21 @@ begin
     raise exception 'Service subscription read policy must preserve tenant owners/managers and restrict platform-wide reads to Super Admin';
   end if;
 
+  if has_function_privilege('anon', 'public.partner_account_members_list()', 'EXECUTE')
+     or has_function_privilege('anon', 'public.partner_account_profile()', 'EXECUTE')
+     or has_function_privilege('anon', 'public.partner_ad_campaign_metrics()', 'EXECUTE')
+     or has_function_privilege('anon', 'public.partner_ad_campaigns_list()', 'EXECUTE')
+     or has_function_privilege('anon', 'public.partner_ad_products_list()', 'EXECUTE')
+     or has_function_privilege('anon', 'public.partner_entitlements_list()', 'EXECUTE')
+     or not has_function_privilege('authenticated', 'public.partner_account_members_list()', 'EXECUTE')
+     or not has_function_privilege('authenticated', 'public.partner_account_profile()', 'EXECUTE')
+     or not has_function_privilege('authenticated', 'public.partner_ad_campaign_metrics()', 'EXECUTE')
+     or not has_function_privilege('authenticated', 'public.partner_ad_campaigns_list()', 'EXECUTE')
+     or not has_function_privilege('authenticated', 'public.partner_ad_products_list()', 'EXECUTE')
+     or not has_function_privilege('authenticated', 'public.partner_entitlements_list()', 'EXECUTE') then
+    raise exception 'Partner read RPC grants must deny anon and allow authenticated';
+  end if;
+
   -- Tenant-scoped partner read RPCs: verify the active account context is
   -- part of each query. The product catalogue remains shared, while its
   -- account-dependent credit eligibility must be scoped to that context.
