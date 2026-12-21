@@ -83,6 +83,8 @@ async function loadConfig(): Promise<GatewayConfig> {
     || !Number.isInteger(timeoutMs) || timeoutMs < 3000 || timeoutMs > 60000) {
     throw new Error("MPESA_CONFIGURATION_INVALID");
   }
+  // Validate the RSA material before reserving the one-shot C2B attempt.
+  bearerToken(apiKey, publicKey);
   return { apiKey, publicKey, baseUrl, origin, c2bPort, statusPort, c2bPath, statusPath, serviceProviderCode, timeoutMs };
 }
 
