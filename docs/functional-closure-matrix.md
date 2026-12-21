@@ -364,3 +364,12 @@ A alteração está apenas no repositório e aguarda CI. Não foi aplicada em pr
 A leitura agregada anterior dos privilégios por nome de função podia confundir overloads com assinaturas distintas. A consulta individual de `pg_proc.proacl` confirmou que o overload legado de cinco argumentos de `purchase_promotion_with_credits` tem execução concedida apenas a `postgres` e `service_role`; **não** tem execução concedida a `authenticated`. O overload de sete argumentos, que contém as validações mais recentes, tem execução concedida a `authenticated`, `postgres` e `service_role`.
 
 Assim, não se confirma exposição directa do overload legado aos utilizadores autenticados. Não foi alterado nem revogado. A revisão do seu eventual uso por processos internos com `service_role` fica pendente de rastreio dos chamadores, para evitar quebrar integrações legítimas. A distinção entre overloads foi registada para corrigir a leitura agregada de ACLs por nome.
+
+
+## 3.19. Protecção da liquidação bancária de publicidade de parceiros (21/12/2026)
+
+A revisão da função remota `admin_confirm_partner_bank_transfer` revelou que a ordem de pagamento era validada por método, estado, referência à ordem financeira e valor, mas a função não exigia que o comprovativo privado associado à ordem existisse em Storage. Isso permitia confirmar administrativamente uma transferência sem evidência documental submetida pelo parceiro.
+
+Foi criada a migration `20261221120000_b6_require_partner_bank_transfer_proof.sql`. A migration preserva a função existente e acrescenta uma verificação transaccional: `proof_path` tem de estar preenchido e o objecto correspondente tem de existir no bucket privado `partner-payment-proofs`. Caso contrário, a confirmação é bloqueada com `BANK_TRANSFER_PROOF_REQUIRED`. A migration verifica a unicidade do ponto de inserção antes de reescrever a definição, falhando de forma fechada se a definição remota divergir. Os privilégios de execução são explicitamente preservados para `authenticated`, sem concessão a `PUBLIC` ou `anon`.
+
+Foi acrescentada cobertura estática em `tests/partner-payment-proof.test.ts`. A migration não foi aplicada em produção; CI ainda por confirmar. O comprovativo continua a ser evidência de pagamento, não liquidação: a confirmação depende da decisão autenticada de Super Admin.
