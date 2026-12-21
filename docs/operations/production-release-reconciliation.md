@@ -1,5 +1,7 @@
 # Production release reconciliation — 17 December 2026
 
+> **Historical snapshot — superseded for the current B6/B8-T05 release review.** The baseline below records 17 December state and must not be used as the current remote migration head. The 21 December read-only baseline is `20261219100203`; see `docs/migration-effect-reconciliation-2026-12-21.md` and `docs/operations/b6-b8t05-integrated-release-runbook.md`. No migration replay or history repair is authorised by this note.
+
 ## Purpose
 
 This note records the verified difference between the current remote database and the release branch. It is a deployment gate, not an instruction to apply migrations automatically.
