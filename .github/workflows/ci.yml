@@ -47,7 +47,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -70,7 +70,7 @@ jobs:
           psql() {
             docker run --rm -i --network host \
               -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
-              public.ecr.aws/docker/library/postgres:16 psql "$@"
+              postgres:16 psql "$@"
           }
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
           create schema private;
@@ -255,7 +255,7 @@ jobs:
           psql() {
             docker run --rm -i --network host \
               -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
-              public.ecr.aws/docker/library/postgres:16 psql "$@"
+              postgres:16 psql "$@"
           }
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-advertising-request-access.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216210000_revoke_direct_advertising_request_reads.sql
@@ -285,7 +285,7 @@ jobs:
           psql() {
             docker run --rm -i --network host \
               -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
-              public.ecr.aws/docker/library/postgres:16 psql "$@"
+              postgres:16 psql "$@"
           }
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-advertising-reconciliation.sql
           # First application must create the missing audit table; the second
@@ -301,7 +301,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -333,7 +333,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -365,7 +365,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -397,7 +397,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -429,7 +429,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -463,7 +463,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -492,7 +492,7 @@ jobs:
           psql() {
             docker run --rm -i --network host \
               -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
-              public.ecr.aws/docker/library/postgres:16 psql "$@"
+              postgres:16 psql "$@"
           }
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221220000_b6_partner_proof_single_upload_guard.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-payment-proof.sql
@@ -502,7 +502,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -522,7 +522,7 @@ jobs:
         run: |
           docker run --rm -i --network host \
             -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
-            public.ecr.aws/docker/library/postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-partner-refund-guards.sql
+            postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-partner-refund-guards.sql
       - name: Apply partner proof and refund guard migrations
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
@@ -530,7 +530,7 @@ jobs:
           psql() {
             docker run --rm -i --network host \
               -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
-              public.ecr.aws/docker/library/postgres:16 psql "$@"
+              postgres:16 psql "$@"
           }
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221120000_b6_require_partner_bank_transfer_proof.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221130000_b6_clear_stale_partner_payment_proof.sql
@@ -542,14 +542,14 @@ jobs:
         run: |
           docker run --rm -i --network host \
             -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
-            public.ecr.aws/docker/library/postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-refund-guards.sql
+            postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-refund-guards.sql
 
   credit-purchase-settlement-e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 7
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -569,7 +569,7 @@ jobs:
         run: |
           docker run --rm -i --network host \
             -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
-            public.ecr.aws/docker/library/postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-credit-purchase-e2e.sql
+            postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-credit-purchase-e2e.sql
       - name: Apply M-Pesa payment method and end-to-end settlement migrations
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
@@ -577,7 +577,7 @@ jobs:
           psql() {
             docker run --rm -i --network host \
               -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
-              public.ecr.aws/docker/library/postgres:16 psql "$@"
+              postgres:16 psql "$@"
           }
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221100000_guard_credit_purchase_manual_settlement.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221200000_b6_credit_purchase_payment_method_guard.sql
@@ -588,14 +588,14 @@ jobs:
         run: |
           docker run --rm -i --network host \
             -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
-            public.ecr.aws/docker/library/postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-credit-purchase-e2e.sql
+            postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-credit-purchase-e2e.sql
 
   credit-ledger-integrity:
     runs-on: ubuntu-latest
     timeout-minutes: 7
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -616,7 +616,7 @@ jobs:
           psql() {
             docker run --rm -i --network host \
               -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
-              public.ecr.aws/docker/library/postgres:16 psql "$@"
+              postgres:16 psql "$@"
           }
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-credit-ledger-integrity.sql
       - name: Apply refund idempotency and source reconciliation migrations
@@ -626,7 +626,7 @@ jobs:
           psql() {
             docker run --rm -i --network host \
               -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
-              public.ecr.aws/docker/library/postgres:16 psql "$@"
+              postgres:16 psql "$@"
           }
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221160000_b6_partner_refund_ledger_idempotency.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221170000_b6_credit_refund_source_reconciliation.sql
@@ -638,14 +638,14 @@ jobs:
         run: |
           docker run --rm -i --network host \
             -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
-            public.ecr.aws/docker/library/postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-credit-ledger-integrity.sql
+            postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-credit-ledger-integrity.sql
 
   partner-mpesa-lifecycle:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -681,7 +681,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -749,7 +749,7 @@ jobs:
     timeout-minutes: 8
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -783,7 +783,7 @@ jobs:
     timeout-minutes: 8
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -826,7 +826,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -860,7 +860,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -892,7 +892,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -927,7 +927,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -954,7 +954,7 @@ jobs:
     timeout-minutes: 8
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -996,7 +996,7 @@ jobs:
     timeout-minutes: 8
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -1078,7 +1078,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -1113,7 +1113,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -1141,7 +1141,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -1171,7 +1171,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -1202,7 +1202,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16
+        image: postgres:16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -1240,7 +1240,7 @@ jobs:
             -v "$GITHUB_WORKSPACE:/workspace" \
             -w /workspace \
             denoland/deno:2.2.12 \
-            deno check --no-lock \
+            deno check --no-lock --node-modules-dir=auto \
               supabase/functions/mpesa-c2b-callback/index.ts \
               supabase/functions/mpesa-sandbox-test/index.ts \
               supabase/functions/mpesa-credit-purchase/index.ts
