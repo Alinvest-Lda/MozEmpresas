@@ -80,8 +80,8 @@ Deno.serve(async (req: Request) => {
     if (creditError) return ack(originalConversationId, thirdPartyReference, "1", "Temporary receipt error");
     if (!creditRequest || creditRequest.status !== "PAYMENT_PENDING"
       || !["ACCEPTED", "UNKNOWN", "REQUESTING"].includes(creditRequest.mpesa_attempt_state ?? "")
-      || (creditRequest.mpesa_conversation_id
-        && creditRequest.mpesa_conversation_id !== originalConversationId)) {
+      || !creditRequest.mpesa_conversation_id
+      || creditRequest.mpesa_conversation_id !== originalConversationId) {
       return ack(originalConversationId, thirdPartyReference, "0", "Notification received; awaiting reconciliation");
     }
 
