@@ -10,7 +10,10 @@
 |---|---:|
 | Tabelas com RLS activo e sem políticas | 20 |
 | Dessas tabelas com DML/SELECT directo concedido a anon/authenticated | 0 |
-| Funções SECURITY DEFINER em public executáveis por authenticated na consulta directa | 80 |
+| Funções SECURITY DEFINER em public/private executáveis por authenticated | 83 |
+| Destas, em public / private | 80 / 3 |
+| Funções SECURITY DEFINER executáveis por anon | 0 |
+| Funções SECURITY DEFINER sem search_path explícito | 0 de 141 |
 | Funções SECURITY DEFINER sem search_path explícito | 0 de 141 |
 | Protecção Auth contra passwords comprometidas | Desactivada |
 | Avisos de foreign keys sem índice | 16 |
@@ -24,7 +27,7 @@ A tabela `private.partner_access_grants` foi revalidada: RLS continua desactivad
 
 ## 2. Funções SECURITY DEFINER — tratamento por risco
 
-A consulta directa mais recente encontrou 80 funções `SECURITY DEFINER` do schema `public` executáveis por `authenticated` e zero executáveis por `anon`. Destas 80, 74 referenciam `auth.uid()` e as restantes recorrem aos helpers de contexto Parceiro; nenhuma ficou sem referência reconhecida a identidade/contexto. Entre as funções `admin_*` expostas a `authenticated`, a triagem encontrou referência a `auth.uid()` e a `platform_members` ou `is_super_admin()`. O inventário global anterior contou 141 funções `SECURITY DEFINER` em `public`/`private`, todas com `search_path` explícito. A contagem de 80 representa superfície RPC autenticada, não 80 vulnerabilidades comprovadas. O CI recebeu uma asserção estática de regressão para impedir que novas funções `SECURITY DEFINER` expostas a `authenticated` sejam adicionadas sem referência reconhecida a identidade/contexto e, para `admin_*`, sem referência a controlo de papel de plataforma. Isto continua a ser triagem estática, não prova de autorização correcta.
+A consulta directa mais recente encontrou 83 funções `SECURITY DEFINER` em `public`/`private` executáveis por `authenticated`: 80 em `public` e três em `private`. Nenhuma das 83 é executável por `anon`; nenhuma das 141 funções do inventário está sem `search_path` explícito. Entre as 83, 77 referenciam `auth.uid()` e nove também referenciam helpers de contexto Parceiro (grupos sobrepostos). As 46 funções com nome `admin_*` referenciam `auth.uid()` e `platform_members` ou `is_super_admin()`. A contagem representa superfície RPC autenticada, não vulnerabilidades comprovadas. O CI contém agora uma asserção estática de regressão para funções públicas `SECURITY DEFINER` expostas a `authenticated`; a validação directa completa foi executada no remoto e passou. O CI recebeu uma asserção estática de regressão para impedir que novas funções `SECURITY DEFINER` expostas a `authenticated` sejam adicionadas sem referência reconhecida a identidade/contexto e, para `admin_*`, sem referência a controlo de papel de plataforma. Isto continua a ser triagem estática, não prova de autorização correcta.
 
 A consulta de catálogo agrupou as funções não `admin_*` e confirmou:
 - As funções de contexto e operações de negócio usam identidade `auth.uid()` ou delegam a resolução de conta a helpers específicos.
