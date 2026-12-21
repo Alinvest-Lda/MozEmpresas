@@ -25,8 +25,8 @@ begin
 end
 $verify$;
 
-set local role authenticated;
-select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
+set role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',false);
 insert into storage.objects(bucket_id,name)
 values('partner-payment-proofs','20000000-0000-4000-8000-000000000001/33333333-3333-4333-8333-333333333333/proof.pdf');
 
@@ -54,8 +54,8 @@ set proof_path='20000000-0000-4000-8000-000000000001/33333333-3333-4333-8333-333
     proof_mime_type='application/pdf',proof_size_bytes=1024
 where id='33333333-3333-4333-8333-333333333333';
 
-set local role authenticated;
-select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
+set role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',false);
 do $deny_duplicate$
 begin
   begin
