@@ -24,7 +24,7 @@ A função `private.partner_access_grants` foi revalidada nesta consulta: RLS co
 
 ## 2. Funções SECURITY DEFINER — tratamento por risco
 
-O Advisor sinaliza 80 funções executáveis por `authenticated`. Isto é uma lista de revisão, não 80 vulnerabilidades comprovadas.
+O Advisor sinaliza 80 funções executáveis por `authenticated`. A consulta de catálogo confirmou que nenhuma das 80 é executável por `anon`; 74 referenciam `auth.uid()` e as seis restantes são RPCs de leitura Parceiro que delegam o escopo a `current_partner_account_id()`/helpers de contexto. A triagem estática não encontrou funções `admin_*` sem referências a identidade ou helpers administrativos comuns. Isto é uma triagem de padrões, não uma prova de autorização correcta nem 80 vulnerabilidades comprovadas.
 
 A consulta de catálogo agrupou as funções não `admin_*` e confirmou:
 - As funções de contexto e operações de negócio usam identidade `auth.uid()` ou delegam a resolução de conta a helpers específicos.
