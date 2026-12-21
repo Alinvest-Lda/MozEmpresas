@@ -23,7 +23,7 @@
 
 A consulta directa confirmou, para cada uma das 20 tabelas sem políticas, ausência de privilégios directos SELECT/INSERT/UPDATE/DELETE para `anon` e `authenticated`. O aviso RLS não prova, neste conjunto, exposição directa pela Data API. Não criar políticas genéricas só para eliminar o aviso.
 
-A tabela `private.partner_access_grants` foi revalidada: RLS continua desactivado, não existem políticas e não há privilégios directos SELECT/INSERT/UPDATE/DELETE para `anon` ou `authenticated`. A migration histórica `20261217190000` permanece fora de ordem e não será reaplicada nem terá o histórico reparado. Foi criada a migration forward-only `20261221230000_b8_private_partner_access_grants_rls_forward.sql`; a sua aplicação em produção continua pendente de autorização.
+A tabela `private.partner_access_grants` foi revalidada após a tranche forward-only: **RLS está activo**, não existem políticas e não há privilégios directos SELECT/INSERT/UPDATE/DELETE para `anon` ou `authenticated`. A migration histórica `20261217190000` permanece fora de ordem e não foi reaplicada nem teve o histórico reparado. A migration forward-only `20261221230000_b8_private_partner_access_grants_rls_forward.sql` foi efectivamente executada no âmbito da tranche de 20 SQL já aplicada; não voltar a executá-la.
 
 ## 2. Funções SECURITY DEFINER — tratamento por risco
 
@@ -72,7 +72,7 @@ A validação de índices deve ser integrada na reconciliação de migrations, n
 ## 7. Estado e decisão
 
 - RLS sem políticas: **classificado**, sem privilégio directo de cliente observado; manter deny-by-default.
-- `private.partner_access_grants`: **migration forward-only criada e coberta por CI**; RLS continua desligado em produção até à aplicação autorizada, sem privilégios directos de cliente.
+- `private.partner_access_grants`: **migration forward-only executada** na tranche já aplicada; RLS activo, sem políticas e sem privilégios directos de cliente. Não reexecutar.
 - SECURITY DEFINER: **revisão semântica em curso**, sem revogação em massa.
 - Isolamento de leitura Parceiro: **E2E A/B aprovado nas seis RPCs**; mutações, oportunidades, documentos e membros continuam a exigir prova negativa transversal.
 - Auth leaked-password protection: **pendente de configuração/plano**.
@@ -86,3 +86,18 @@ Este relatório não declara o sistema seguro de forma global; delimita o que fo
 ## 8. Actualização de validação E2E
 
 A execução CI `50844026511`, no commit `c38efa1b906b8fbc5768cb447e788cb724a6513e`, terminou com 24/24 jobs aprovados. O teste de duas organizações passou nas seis RPCs de leitura. A confirmação directa ao catálogo remoto também mostrou `anon_effective=false` e `authenticated_effective=true` para cada RPC. Esta evidência fecha o risco específico de leitura cruzada nas seis funções testadas; não deve ser extrapolada para RPCs de mutação, oportunidades, documentos ou operações financeiras.
+
+
+## 9. Reconciliação pós-release — 21/12/2026
+
+A actualização do runbook de libertação confirma a execução efectiva das 20 migrations B8-T05/B6/RLS, incluindo a migration forward-only de RLS em `private.partner_access_grants`. O pós-flight estrutural confirmou RLS activo e os privilégios directos de cliente ausentes. Este ponto deixa de ser uma pendência de aplicação; a migration histórica fora de ordem e o desalinhamento dos timestamps do ledger continuam apenas como questão de rastreabilidade, sem repair ou SQL manual.
+
+A reauditoria deve agora concentrar-se nas provas comportamentais que não decorrem do catálogo:
+- E2E negativo para mutações Parceiro, documentos, membros e convites (replay, expiração, identidade divergente e concorrência).
+- Chamadas directas às RPCs administrativas com identidades de privilégio insuficiente.
+- Isolamento financeiro entre empresas/contas e imutabilidade dos registos append-only.
+- Revisão selectiva dos grupos de políticas permissivas e índices, sem alterações em massa.
+- Configuração Auth de protecção contra palavras-passe comprometidas, dependente da disponibilidade do plano.
+- Smoke HTTP autenticado das Edge Functions e validação Sandbox sem pagamentos reais.
+
+Os testes E2E já existentes no CI devem ser reutilizados; não reabrir migrations aplicadas nem repetir a verificação estrutural já concluída.
