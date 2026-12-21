@@ -470,3 +470,8 @@ A revisão E2E identificou uma condição de corrida: uma notificação pode che
 #### Recuperação de callback quando a iniciação C2B termina com resultado incerto (21/12/2026)
 
 Foi fechada uma condição residual de recuperação: se a chamada C2B terminar em timeout e o ConversationID não tiver sido persistido, uma notificação recebida antecipadamente pode ainda fornecer um TransactionID candidato e o ConversationID associado. A reconciliação usa esse TransactionID como referência de consulta apenas para a mesma ThirdPartyReference; quando a resposta autenticada do operador inclui ConversationID, este tem de coincidir com o identificador candidato. A notificação continua sem autoridade para creditar a carteira.
+
+
+#### Bloqueio de novas cobranças para empresas arquivadas (21/12/2026)
+
+A autorização do Edge Function C2B e a RPC de reserva verificam agora que a empresa não está arquivada. A regra impede novas cobranças para empresas arquivadas, sem bloquear a reconciliação e liquidação de uma cobrança que já tenha sido aceite antes do arquivamento.
