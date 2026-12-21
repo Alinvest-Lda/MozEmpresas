@@ -17,6 +17,21 @@ const adminActions = readFileSync("lib/credit-purchases/admin-actions.ts", "utf8
 const adminPage = readFileSync("app/dashboard/admin/monetizacao/creditos/page.tsx", "utf8");
 const businessPage = readFileSync("app/dashboard/monetizacao/creditos/page.tsx", "utf8");
 
+
+const financialRpcMigrations = [
+  readFileSync("supabase/migrations/20261119150000_atomic_admin_credit_purchase_decisions.sql", "utf8"),
+  readFileSync("supabase/migrations/20261119160000_mpesa_credit_payment_reconciliation.sql", "utf8"),
+  readFileSync("supabase/migrations/20261119180000_credit_financial_reconciliation_and_reporting.sql", "utf8"),
+  readFileSync("supabase/migrations/20261119200000_f37_idempotent_platform_service_credit_checkout.sql", "utf8"),
+  readFileSync("supabase/migrations/20261119230000_f310_service_order_cancellation_and_compensating_refunds.sql", "utf8"),
+  readFileSync("supabase/migrations/20261122124000_f325e_partner_campaign_cancellation_and_compensating_refunds.sql", "utf8"),
+  readFileSync("supabase/migrations/20261127133000_f382_business_ad_campaign_refund_evidence.sql", "utf8"),
+  readFileSync("supabase/migrations/20261127134000_f383_partner_ad_expired_unactivated_refunds.sql", "utf8"),
+  readFileSync("supabase/migrations/20261221100000_guard_credit_purchase_manual_settlement.sql", "utf8"),
+  readFileSync("supabase/migrations/20261221170000_b6_credit_refund_source_reconciliation.sql", "utf8"),
+  readFileSync("supabase/migrations/20261221210000_b6_mpesa_credit_purchase_end_to_end.sql", "utf8"),
+];
+
 describe("B6 wallet and credit-ledger write boundaries", () => {
   it("revokes direct service-role writes to wallet balances", () => {
     expect(walletMigration).toContain(
@@ -55,4 +70,35 @@ describe("B6 wallet and credit-ledger write boundaries", () => {
       );
     }
   });
+
+  it("keeps wallet-mutating financial RPCs behind SECURITY DEFINER routines", () => {
+    const requiredFunctions = [
+      "admin_decide_credit_purchase",
+      "confirm_mpesa_credit_purchase",
+      "purchase_platform_service_with_credits",
+      "admin_cancel_platform_service_order",
+      "admin_cancel_partner_ad_campaign",
+      "admin_cancel_business_promotion",
+      "admin_adjust_credit_wallet",
+    ];
+    const sql = financialRpcMigrations.join("\\n");
+    for (const functionName of requiredFunctions) {
+      const escaped = functionName.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\
+});
+");
+      const definition = new RegExp(
+        `create (?:or replace )?function public\\.${escaped}\\b[\\s\\S]{0,900}?security definer`,
+        "i",
+      );
+      expect(sql, `Expected ${functionName} to retain SECURITY DEFINER privileges`).toMatch(definition);
+    }
+  });
+
+  it("keeps the C2B settlement RPC service-role-only", () => {
+    const c2b = financialRpcMigrations[10];
+    expect(c2b).toContain("grant execute on function public.reconcile_mpesa_credit_purchase");
+    expect(c2b).toContain("to service_role");
+    expect(c2b).toContain("revoke all on function public.reconcile_mpesa_credit_purchase");
+  });
+
 });
