@@ -63,6 +63,11 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
     .order("last_received_at", { ascending: false })
     .limit(100);
   const callbackRows = callbackEvents ?? [];
+  const { data: mpesaGatewayCallbacks, error: mpesaGatewayCallbacksError } = await supabase.rpc(
+    "admin_list_mpesa_credit_gateway_callbacks",
+    { p_limit: 100 },
+  );
+  const mpesaGatewayCallbackRows = mpesaGatewayCallbacks ?? [];
   const { data: adjustmentEvents, error: adjustmentEventsError } = await supabase
     .from("credit_wallet_adjustment_events")
     .select("id,wallet_id,business_id,actor_user_id,delta_credits,reason,balance_before,balance_after,transaction_id,created_at")
@@ -104,7 +109,7 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
     }
     return events.length > 0 && String(item.status).toUpperCase() !== "PAID";
   });
-  const queryErrors = [packagesError, requestsError, walletsError, transactionsError, businessesError, paymentEventsError, callbackEventsError, adjustmentEventsError].filter(Boolean).length;
+  const queryErrors = [packagesError, requestsError, walletsError, transactionsError, businessesError, paymentEventsError, callbackEventsError, mpesaGatewayCallbacksError, adjustmentEventsError].filter(Boolean).length;
 
   return (
     <main className={`dashboard-main admin-workspace ${styles.page}`}>
@@ -232,6 +237,23 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
           </article>)}</div> : <div className={styles.empty}><strong>Sem callbacks registados.</strong><p>Os eventos autenticados recebidos do gateway serão apresentados aqui.</p></div>}
           <p className={styles.readOnlyNote}>São guardados apenas metadados necessários à auditoria. O corpo original, assinatura e segredo do callback não são persistidos. Eventos REJECTED e RETRY exigem análise operacional.</p>
         </section>
+        <section className={styles.panel} aria-labelledby="mpesa-credit-callbacks-title">
+          <div className={styles.panelHeading}>
+            <div><span className={styles.kicker}>03 · Auditoria C2B</span><h2 id="mpesa-credit-callbacks-title">Notificações M-Pesa das compras de créditos</h2><p>Recepção e correlação de notificações por referência e conversa. A notificação não confirma o pagamento; a liquidação depende da consulta autenticada ao operador.</p></div>
+            <span className={styles.counter}>{mpesaGatewayCallbackRows.length} eventos · máximo 100</span>
+          </div>
+          {mpesaGatewayCallbackRows.length ? <div className={styles.list}>{mpesaGatewayCallbackRows.map((event) => <article className={styles.row} key={event.id}>
+            <div className={styles.primary}>
+              <strong>{event.third_party_reference} · {event.provider_transaction_id}</strong>
+              <span>{event.result_code} · {event.processing_status} · {event.delivery_count} entrega(s)</span>
+              <small>{dateTime(event.last_received_at)} · Conversa {event.original_conversation_id}{event.reconciled_at ? " · Reconciliado " + dateTime(event.reconciled_at) : ""}</small>
+              {event.result_description ? <small>{event.result_description}</small> : null}
+            </div>
+            <span className={styles.status + " " + (event.processing_status === "RECONCILED" ? styles.approved : styles.neutral)}>{event.processing_status}</span>
+          </article>)}</div> : <div className={styles.empty}><strong>Sem notificações C2B registadas.</strong><p>Quando o gateway entregar uma notificação correlacionada, os metadados serão apresentados aqui.</p></div>}
+          <p className={styles.readOnlyNote}>As notificações são tratadas como dados não autenticados. Só uma consulta de estado autenticada, com referência exacta e estado Completed, pode activar a operação transaccional de creditação.</p>
+        </section>
+
         <section className={styles.panel} aria-labelledby="packages-title">
           <div className={styles.panelHeading}><div><span className={styles.kicker}>04 · Catálogo</span><h2 id="packages-title">Pacotes de créditos</h2><p>Volumes e preços actualmente configurados.</p></div><span className={styles.counter}>{packageRows.length} pacotes</span></div>
           {packageRows.length ? <div className={styles.packageGrid}>{packageRows.map((item) => <article className={styles.package} key={item.id}>
