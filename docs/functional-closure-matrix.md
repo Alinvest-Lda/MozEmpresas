@@ -552,3 +552,22 @@ A RPC remota `admin_decide_credit_purchase` foi comparada com a definição loca
 **Sequência técnica identificada para o bloco financeiro B6:** migration de comprovativos privados de campanhas (`20261218143000`); protecção de liquidação manual de compras de créditos (`20261221100000`); guards de comprovativo e estorno de parceiros (`20261221120000` a `20261221150000`); idempotência/origem dos estornos (`20261221160000` e `20261221170000`); imutabilidade do ledger e saldo apenas por RPC (`20261221180000` e `20261221190000`); correspondência do método de pagamento e fluxo C2B de créditos (`20261221200000` e `20261221210000`). Esta é uma sequência preliminar por dependência funcional; antes de release, cada migration deve ser comparada com o histórico remoto e executada numa base isolada com a mesma versão de schema.
 
 Não foram criados buckets, políticas, colunas, funções, índices ou triggers no projecto remoto. O bloco continua pendente de reconciliação completa e autorização explícita para qualquer aplicação.
+
+
+## 3.34. Execução integrada do bloco de comprovativos e integridade financeira (21/12/2026)
+
+O bloco foi avançado com testes de integração PostgreSQL reais no CI, mantendo produção em modo read-only.
+
+**Resultados aprovados na execução CI `50790723429` (commit `2e297987d5d7800708181859a3c3e369cc008ff5`): 21/21 jobs concluídos com sucesso.** Os três jobs financeiros específicos passaram:
+
+1. `partner-payment-proof-storage`: aplica B6.2 num PostgreSQL isolado e verifica bucket privado, políticas de upload/leitura/limpeza de órfãos, associação do utilizador, método bancário, estado pendente, tipo e dimensão do ficheiro e rejeição de comprovativos duplicados/inválidos.
+2. `partner-refund-guards`: aplica B6.3–B6.6 sobre definições-base de RPCs e confirma a reescrita dos guards de comprovativo, limpeza de tentativa anterior, colisão de referências e reconciliação do pagamento confirmado; verifica também os privilégios anon/authenticated.
+3. `credit-ledger-integrity`: aplica B6.7–B6.10 e prova em SQL a idempotência dos estornos, a correspondência com consumo original, a imutabilidade do ledger e a recusa de escritas directas à carteira pela `service_role`, preservando uma RPC `SECURITY DEFINER` de escrita controlada.
+
+Foi identificada e corrigida uma lacuna adicional na política Storage: a regra anterior não impedia, isoladamente, vários objectos órfãos associados à mesma ordem por chamadas directas à API Storage antes da gravação do metadado. A nova migration `20261221220000_b6_partner_proof_single_upload_guard.sql` cria `public.can_upload_partner_payment_proof(text)`, verifica primeiro a associação activa do utilizador, serializa uploads por ordem com advisory transaction lock e recusa um segundo objecto já existente para a mesma ordem. A rota da aplicação continua a fazer a gravação condicional do metadado e a remover o objecto que perde uma corrida concorrente.
+
+A migration B6.13, o teste de regressão e a sua inclusão no job `partner-payment-proof-storage` estão na `main`. A validação final desta nova migration está pendente no CI mais recente (`50791144461`), que ainda não iniciou os jobs quando esta nota foi registada. Por isso, B6.13 não é classificada como aprovada.
+
+Uma execução intermédia (`50790793461`) teve falha no job `migration-hardening` durante a inicialização do container PostgreSQL, com erro do registry `Data limit exceeded`, antes do checkout e da execução dos testes desse job. Não é uma falha SQL da migration B6.13. O job `validate` dessa execução já tinha concluído testes unitários, TypeScript e lint com sucesso; o build ainda estava em curso no momento da consulta.
+
+**Limites do fecho:** B6.11 e B6.12 continuam cobertas pelos testes estáticos existentes, mas ainda não foi executado o fluxo real de compra de créditos em Sandbox. A reconciliação integral do histórico de migrations continua obrigatória antes de release. As migrations B6.2–B6.13 não foram aplicadas no Supabase de produção; não houve alteração de dados, grants/RLS remotos, configuração Auth ou publicação de Edge Functions. Nenhum deploy Vercel foi realizado.
