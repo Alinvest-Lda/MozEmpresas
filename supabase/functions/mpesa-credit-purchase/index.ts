@@ -232,6 +232,11 @@ async function reconcile(requestId: string, userId: string) {
   if (returnedReference !== request.payment_reference) {
     return json({ error: "MPESA_REFERENCE_MISMATCH", settlement_applied: false }, 409);
   }
+  const returnedConversationId = String(result.output_ConversationID ?? "");
+  if (request.mpesa_conversation_id && returnedConversationId
+    && returnedConversationId !== request.mpesa_conversation_id) {
+    return json({ error: "MPESA_CONVERSATION_ID_MISMATCH", settlement_applied: false }, 409);
+  }
 
   const transactionStatus = String(result.output_ResponseTransactionStatus ?? "N/A");
   const responseCode = String(result.output_ResponseCode ?? "");
