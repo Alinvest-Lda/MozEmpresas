@@ -51,6 +51,10 @@ O relatório agregado actual também sinaliza 30 grupos de políticas permissiva
 
 ## 4. Auth e dependência de plano
 
+A organização Supabase foi reconsultada e permanece no plano Free. A protecção nativa contra passwords comprometidas está disponível apenas no Pro ou superior, conforme a documentação oficial actual: https://supabase.com/docs/guides/auth/password-security. Não existe uma configuração equivalente que possa ser activada no plano actual sem alteração de plano.
+
+Como mitigação aplicacional sem custo de licença, foi implementada uma verificação server-side no registo e na redefinição de password através do Pwned Passwords k-anonymity range API: apenas o prefixo de cinco caracteres do SHA-1 é enviado; a password completa e o hash completo não são transmitidos. O fluxo bloqueia passwords expostas e falha fechado se o serviço de verificação estiver indisponível. Esta mitigação cobre os fluxos de criação e recuperação de password da aplicação, mas não substitui a protecção nativa do Supabase Auth para operações directas ou administrativas.
+
 O issue `auth_leaked_password_protection` permanece activo. É uma configuração de Supabase Auth, não uma migration SQL. A auditoria de 16/12 registou que a organização estava no plano Free e que a protecção Pwned Passwords requer Pro ou superior segundo a documentação consultada naquele momento. Confirmar o plano actual e a disponibilidade no Dashboard antes de marcar este item como resolvido.
 
 ## 5. Performance
