@@ -8,6 +8,7 @@ describe("B6.2 partner bank transfer proof lifecycle",()=>{
   const settlementGuard=read("supabase/migrations/20261221120000_b6_require_partner_bank_transfer_proof.sql");
   const staleProofGuard=read("supabase/migrations/20261221130000_b6_clear_stale_partner_payment_proof.sql");
   const refundReferenceGuard=read("supabase/migrations/20261221140000_b6_guard_partner_refund_reference_collision.sql");
+  const refundPaymentGuard=read("supabase/migrations/20261221150000_b6_reconcile_payment_before_partner_refund.sql");
   const uploadRoute=read("app/api/parceiro/publicidade/comprovativo/route.ts");
   const adminRoute=read("app/api/admin/partner-ad-payment-orders/[id]/proof/route.ts");
   const partnerPage=read("app/parceiro/publicidade/page.tsx");
@@ -66,6 +67,16 @@ describe("B6.2 partner bank transfer proof lifecycle",()=>{
     expect(refundReferenceGuard).toContain("fp.provider_transaction_id=v_reference");
     expect(refundReferenceGuard).toContain("B6.5_REFUND_REFERENCE_GUARD_ANCHOR_MISMATCH");
     expect(refundReferenceGuard).toContain("grant execute on function public.admin_cancel_partner_ad_campaign(uuid,text,text) to authenticated");
+  });
+
+  it("reconciles the underlying confirmed payment before recording a partner refund",()=>{
+    expect(refundPaymentGuard).toContain("admin_cancel_partner_ad_campaign(uuid,text,text)");
+    expect(refundPaymentGuard).toContain("v_payment.status<>'CONFIRMED'");
+    expect(refundPaymentGuard).toContain("v_payment.method is distinct from v_order.payment_method");
+    expect(refundPaymentGuard).toContain("v_payment.partner_account_id is distinct from v_order.account_id");
+    expect(refundPaymentGuard).toContain("v_payment.amount_mzn is distinct from v_order.amount_mzn");
+    expect(refundPaymentGuard).toContain("CAMPAIGN_PAYMENT_NOT_CONFIRMED");
+    expect(refundPaymentGuard).toContain("B6.6_PARTNER_REFUND_PAYMENT_GUARD_ANCHOR_MISMATCH");
   });
 
   it("does not settle or activate a campaign when proof is submitted",()=>{
