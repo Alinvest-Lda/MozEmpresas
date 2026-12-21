@@ -32,7 +32,7 @@ A execução CI `50830613258` concluiu **23/23 jobs com sucesso** no commit `687
 
 ## 3. Gaps de validação transversal
 
-1. **Isolamento de duas organizações Parceiro:** os testes actuais verificam contexto único, associação activa/inactiva e permissões estruturais. O teste estrutural agora confirma que dois utilizadores activos resolvem para contas A/B distintas e papéis correctos. Continua em falta a prova E2E que percorra as seis RPCs de leitura com dados próprios em cada conta e confirme ausência de dados cruzados em campanhas, métricas, produtos, membros, perfil e direitos.
+1. **Isolamento de duas organizações Parceiro:** o teste estrutural confirma que utilizadores activos resolvem para contas A/B distintas e papéis correctos. A consulta read-only ao catálogo confirmou também que as seis RPCs de leitura aplicam o escopo de conta esperado (membros, perfil, métricas, campanhas, direitos e elegibilidade de créditos no catálogo). Continua em falta a prova E2E com dados distintos nas duas contas, confirmando ausência efectiva de dados cruzados.
 2. **Operação real pós-release:** não há ainda smoke test autenticado contra as novas RPCs B6/B8-T05 em produção, porque as migrations estão ausentes e não foram autorizadas.
 3. **Gateway e reconciliação externa:** os testes SQL simulam estados e callbacks; não substituem validação real de iniciação e consulta de estado no Sandbox, nem confirmação externa de valor liquidado.
 4. **Auth:** a protecção contra passwords comprometidas permanece desactivada e depende de configuração/plano.
