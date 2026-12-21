@@ -222,3 +222,37 @@ jobs:
           code="$(curl -sS -o /tmp/edge-callback-smoke.json -w '%{http_code}' -X POST 'https://zikjvjzbbfzrelbkaaci.supabase.co/functions/v1/mpesa-c2b-callback' -H 'content-type: application/json' --data '{invalid-json')"
           test "$code" = "400" || { echo "::error::mpesa-c2b-callback invalid payload guard failed (HTTP $code)."; exit 1; }
           echo "PASS mpesa-c2b-callback rejects malformed payloads (HTTP $code)"
+
+      - name: Authenticated super-admin HTTP smoke test
+        shell: bash
+        env:
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_E2E_ANON_KEY }}
+          SUPER_ADMIN_EMAIL: ${{ secrets.SUPABASE_E2E_SUPER_ADMIN_EMAIL }}
+          SUPER_ADMIN_PASSWORD: ${{ secrets.SUPABASE_E2E_SUPER_ADMIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in SUPABASE_ANON_KEY SUPER_ADMIN_EMAIL SUPER_ADMIN_PASSWORD; do
+            test -n "${!name:-}" || {
+              echo "::error::Missing environment secret $name. Configure the dedicated E2E super-admin credentials in the production GitHub Environment."
+              exit 1
+            }
+          done
+          payload="$(jq -n --arg email "$SUPER_ADMIN_EMAIL" --arg password "$SUPER_ADMIN_PASSWORD" '{email:$email,password:$password}')"
+          auth_code="$(curl -sS -o /tmp/mozempresas-e2e-auth.json -w '%{http_code}' \
+            -X POST 'https://zikjvjzbbfzrelbkaaci.supabase.co/auth/v1/token?grant_type=password' \
+            -H "apikey: $SUPABASE_ANON_KEY" -H 'content-type: application/json' --data "$payload")"
+          test "$auth_code" = "200" || {
+            echo "::error::Dedicated super-admin sign-in failed (HTTP $auth_code)."
+            exit 1
+          }
+          token="$(jq -er --arg email "$SUPER_ADMIN_EMAIL" 'select(.user.email == $email) | .access_token' /tmp/mozempresas-e2e-auth.json)"
+          test -n "$token"
+          code="$(curl -sS -o /tmp/mozempresas-e2e-edge.json -w '%{http_code}' \
+            'https://zikjvjzbbfzrelbkaaci.supabase.co/functions/v1/mpesa-sandbox-test' \
+            -H "apikey: $SUPABASE_ANON_KEY" -H "authorization: Bearer $token")"
+          case "$code" in
+            200|404) echo "PASS real Supabase super-admin session accepted by mpesa-sandbox-test (HTTP $code)" ;;
+            401|403) echo "::error::Authenticated account is not recognised as an active super-admin (HTTP $code)."; exit 1 ;;
+            *) echo "::error::Authenticated Edge Function smoke failed (HTTP $code)."; exit 1 ;;
+          esac
+          unset token payload SUPER_ADMIN_PASSWORD
