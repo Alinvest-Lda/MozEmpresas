@@ -434,3 +434,14 @@ A auditoria das permissões identificou que `service_role` tinha privilégios di
 Foi criada a migration `20261221190000_b6_wallet_balance_rpc_only.sql`, que revoga de `service_role` os privilégios directos de inserção, actualização, remoção e truncagem da tabela de carteiras. Os procedimentos `SECURITY DEFINER` existentes continuam a executar com os privilégios do respectivo proprietário e permanecem como via transaccional de aquisição, consumo, estorno e ajuste.
 
 Foi acrescentada cobertura estática em `tests/partner-payment-proof.test.ts`. A migration não foi aplicada em produção. Antes do release, as integrações que eventualmente escrevam directamente em `business_credit_wallets` através da chave de serviço devem ser convertidas para os RPCs correspondentes; não foi identificada uma dependência directa no levantamento das funções SQL, mas a pesquisa do código da aplicação não foi conclusiva.
+
+
+## 3.27. Correspondência obrigatória entre método do pedido e liquidação M-Pesa (21/12/2026)
+
+A reconciliação do fluxo de aquisição identificou que `confirm_mpesa_credit_purchase` validava a referência, o montante, a moeda e a unicidade da transacção do prestador, mas não exigia que o pedido tivesse sido criado com o método `MPESA`. Assim, uma transacção M-Pesa com referência válida poderia, em determinadas condições, liquidar um pedido que aguardava transferência bancária.
+
+Foi criada a migration `20261221200000_b6_credit_purchase_payment_method_guard.sql`. A função mantém o bloqueio transaccional do pedido e passa a recusar qualquer liquidação quando `payment_method` não for exactamente `MPESA`, com `CREDIT_PURCHASE_PAYMENT_METHOD_MISMATCH`. A migration valida a âncora da definição remota antes de a reescrever e preserva a execução exclusiva por `service_role`.
+
+Foi acrescentado o teste estático `tests/credit-purchase-settlement-guard.test.ts`. A auditoria read-only confirmou que a função remota actual ainda não contém esta condição e que as tabelas de pedidos, eventos, movimentos e carteiras estão vazias. Por isso, a consistência transaccional real continua sem dados operacionais para validação. A migration foi apenas adicionada ao repositório; não foi aplicada em produção.
+
+A auditoria também confirmou uma separação que permanece por fechar: o Edge Function `mpesa-c2b-callback` actualmente reconcilia notificações contra `financial_payments`, enquanto o fluxo de compra de créditos usa `credit_purchase_requests` e a RPC `confirm_mpesa_credit_purchase`. Não foi encontrado, no conjunto de funções Edge existente, um encaminhamento directo entre o callback recebido e a RPC de aquisição de créditos. Antes de declarar o ciclo M-Pesa de créditos como E2E, é necessário definir e implementar a correlação do callback, a validação de montante/moeda/identidade do comerciante e o processamento idempotente do evento sem misturar os registos de pagamentos genéricos.
