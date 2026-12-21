@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PublicAd } from "@/components/public-ad";
+import { createServiceRoleClient } from "@/lib/supabase/service-role";
 
 const categories = [
   ["Construção e engenharia","Obras, projectos e manutenção"],
@@ -24,10 +25,21 @@ export default async function Home() {
     .order("updated_at", { ascending: false })
     .limit(30);
 
-  const { data: partnerBusinessIds } = await s
-    .from("business_partner_relationships")
-    .select("business_id,partner_business_id")
-    .eq("status", "ACTIVE");
+  // Partner relationships are intentionally not readable by anon. Resolve this
+  // public presentation flag on the server with the service-role client only.
+  // If privileged credentials are unavailable, keep the directory usable and
+  // render the businesses without the partner highlight.
+  let partnerBusinessIds: { business_id: string; partner_business_id: string }[] = [];
+  try {
+    const admin = createServiceRoleClient();
+    const { data, error } = await admin
+      .from("business_partner_relationships")
+      .select("business_id,partner_business_id")
+      .eq("status", "ACTIVE");
+    if (!error && data) partnerBusinessIds = data;
+  } catch {
+    partnerBusinessIds = [];
+  }
   return (
     <main className="home-v2">
       <div className="container"><PublicAd surface="HOME" slot="HERO" /></div>
