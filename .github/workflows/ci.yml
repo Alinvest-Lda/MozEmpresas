@@ -355,6 +355,10 @@ jobs:
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261218050000_f375_atomic_listing_lifecycle.sql
+      - name: Apply RPC-only listing status boundary
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221240000_b8_t10_listing_status_rpc_boundary.sql
       - name: Verify owner, business-scope, archive and privilege boundaries
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
