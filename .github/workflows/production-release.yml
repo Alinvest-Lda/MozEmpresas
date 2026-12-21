@@ -214,3 +214,11 @@ jobs:
             echo "::error::Homepage content marker missing."
             exit 1
           }
+          for fn in mpesa-sandbox-test mpesa-credit-purchase; do
+            code="$(curl -sS -o /tmp/edge-smoke.json -w '%{http_code}' -X POST "https://zikjvjzbbfzrelbkaaci.supabase.co/functions/v1/$fn" -H 'content-type: application/json' --data '{}')"
+            test "$code" = "401" || { echo "::error::$fn must reject unauthenticated HTTP requests (received $code)."; exit 1; }
+            echo "PASS $fn rejects requests without a JWT (HTTP $code)"
+          done
+          code="$(curl -sS -o /tmp/edge-callback-smoke.json -w '%{http_code}' -X POST 'https://zikjvjzbbfzrelbkaaci.supabase.co/functions/v1/mpesa-c2b-callback' -H 'content-type: application/json' --data '{invalid-json')"
+          test "$code" = "400" || { echo "::error::mpesa-c2b-callback invalid payload guard failed (HTTP $code)."; exit 1; }
+          echo "PASS mpesa-c2b-callback rejects malformed payloads (HTTP $code)"
