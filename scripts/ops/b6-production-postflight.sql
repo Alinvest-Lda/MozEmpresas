@@ -1,4 +1,4 @@
--- Read-only postflight for B6.1-B6.13 financial integrity release.
+-- Read-only postflight for B6.1-B6.13 and forward-only private grants RLS hardening.
 -- Run statement-by-statement after the approved migration sequence. No writes.
 \set ON_ERROR_STOP on
 begin read only;
@@ -22,6 +22,24 @@ begin
   );
   if coalesce(cardinality(v_missing),0)>0 then
     raise exception 'B6_POSTFLIGHT: migration versions missing: %',array_to_string(v_missing,',');
+  end if;
+
+  if not exists (
+      select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+      where n.nspname='private' and c.relname='partner_access_grants'
+        and c.relrowsecurity=true and c.relforcerowsecurity=false
+    )
+    or exists(select 1 from pg_policies where schemaname='private'
+      and tablename='partner_access_grants')
+    or has_table_privilege('anon','private.partner_access_grants','SELECT')
+    or has_table_privilege('anon','private.partner_access_grants','INSERT')
+    or has_table_privilege('anon','private.partner_access_grants','UPDATE')
+    or has_table_privilege('anon','private.partner_access_grants','DELETE')
+    or has_table_privilege('authenticated','private.partner_access_grants','SELECT')
+    or has_table_privilege('authenticated','private.partner_access_grants','INSERT')
+    or has_table_privilege('authenticated','private.partner_access_grants','UPDATE')
+    or has_table_privilege('authenticated','private.partner_access_grants','DELETE') then
+    raise exception 'B6_POSTFLIGHT: private partner grants RLS or direct client privilege invariant failed';
   end if;
 
   if not exists(select 1 from storage.buckets where id='partner-payment-proofs' and public=false
@@ -103,7 +121,7 @@ begin
     raise exception 'B6_POSTFLIGHT: M-Pesa credit settlement RPC grants are incorrect';
   end if;
 
-  raise notice 'B6_POSTFLIGHT_OK: migrations, proof storage, ledger immutability, wallet privileges and credit settlement RPC grants verified';
+  raise notice 'B6_POSTFLIGHT_OK: migrations, private grants RLS, proof storage, ledger immutability, wallet privileges and credit settlement RPC grants verified';
 end
 $b6_postflight$;
 
