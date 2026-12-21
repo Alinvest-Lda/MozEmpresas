@@ -6,7 +6,7 @@
 
 ## 1. Cobertura automatizada existente
 
-O workflow CI tem 23 jobs. A cobertura observada inclui:
+O workflow CI tem 24 jobs na revisão actual. A cobertura observada inclui:
 
 | Domínio | Jobs / verificações |
 |---|---|
@@ -32,7 +32,7 @@ A execução CI `50830613258` concluiu **23/23 jobs com sucesso** no commit `687
 
 ## 3. Gaps de validação transversal
 
-1. **Isolamento de duas organizações Parceiro:** o teste estrutural confirma que utilizadores activos resolvem para contas A/B distintas e papéis correctos. A consulta read-only ao catálogo confirmou também que as seis RPCs de leitura aplicam o escopo de conta esperado (membros, perfil, métricas, campanhas, direitos e elegibilidade de créditos no catálogo). A reauditoria de privilégios confirmou 141 funções `SECURITY DEFINER`, todas com `search_path` explícito; 83 são executáveis por `authenticated` (80 públicas e três privadas), nenhuma por `anon`, e as 46 funções públicas com nome `admin_*` expostas a `authenticated` têm referências estáticas a identidade e papel de plataforma. O script de regressão foi executado directamente no remoto e passou. Foi criado um fixture isolado com duas organizações, utilizadores, campanhas, métricas, produtos e direitos distintos, e um teste que invoca as seis RPCs como cada identidade autenticada. O novo job `partner-read-rpcs-tenant-isolation` está integrado na CI; a aprovação só será declarada após o job concluir com sucesso.
+1. **Isolamento de duas organizações Parceiro:** existe um teste E2E isolado (scripts/ci/setup-partner-read-rpcs-e2e.sql + scripts/ci/verify-partner-read-rpcs-e2e.sql) que cria duas organizações, duas identidades autenticadas, campanhas, métricas, catálogo e direitos distintos e invoca as seis RPCs sob cada identidade. O job partner-read-rpcs-tenant-isolation está presente na CI actual, mas a execução 50841619658 permanece em fila; portanto, o código do teste existe, mas o resultado ainda não foi comprovado. O teste estrutural confirma que utilizadores activos resolvem para contas A/B distintas e papéis correctos. A consulta read-only ao catálogo confirmou também que as seis RPCs de leitura aplicam o escopo de conta esperado (membros, perfil, métricas, campanhas, direitos e elegibilidade de créditos no catálogo). A reauditoria de privilégios confirmou 141 funções `SECURITY DEFINER`, todas com `search_path` explícito; 83 são executáveis por `authenticated` (80 públicas e três privadas), nenhuma por `anon`, e as 46 funções públicas com nome `admin_*` expostas a `authenticated` têm referências estáticas a identidade e papel de plataforma. O script de regressão foi executado directamente no remoto e passou. O teste é executado no job partner-read-rpcs-tenant-isolation; não há uma segunda fixture paralela.
 2. **Operação real pós-release:** não há ainda smoke test autenticado contra as novas RPCs B6/B8-T05 em produção, porque as migrations estão ausentes e não foram autorizadas.
 3. **Gateway e reconciliação externa:** os testes SQL simulam estados e callbacks; não substituem validação real de iniciação e consulta de estado no Sandbox, nem confirmação externa de valor liquidado.
 4. **Auth:** a protecção contra passwords comprometidas permanece desactivada e depende de configuração/plano.
@@ -43,14 +43,14 @@ A execução CI `50830613258` concluiu **23/23 jobs com sucesso** no commit `687
 - `50830613258`: 23/23 sucesso.
 - `50830601647`: um job falhou na inicialização do PostgreSQL por `Data limit exceeded` no registry ECR; os jobs B6/B8-T05 e validação principal passaram.
 - `50830720092`: um job falhou pela mesma limitação do registry durante inicialização do PostgreSQL; os jobs B6/B8-T05 concluídos nesse run passaram.
-- Os commits de migration forward-only, CI, postflight e teste de contexto A/B têm de ser confirmados no SHA final antes de qualquer release. A execução CI do SHA final permanece como gate obrigatório. A verificação SQL de segurança foi executada directamente no remoto e passou. O job E2E multi-tenant foi adicionado à CI actual e está pendente de execução.
+- Os commits de migration forward-only, CI, postflight e teste de contexto A/B têm de ser confirmados no SHA final antes de qualquer release. A execução CI do SHA final permanece como gate obrigatório. A verificação SQL de segurança foi executada directamente no remoto e passou. O job E2E multi-tenant existe na CI actual, mas a execução 50841619658 está em fila e ainda não pode ser considerada aprovada.
 
 Falhas de pull de imagem são falhas de infraestrutura, não falhas de teste funcional. Não devem ser apresentadas como aprovação integral, nem confundidas com falhas de código.
 
 ## 5. Decisão
 
-A cobertura automatizada é ampla e os fluxos centrais B6/B8-T05 têm testes E2E isolados aprovados. O fecho transversal continua condicionado por:
-- reconciliação semântica de migrations históricas;
+A cobertura automatizada é ampla. Os fluxos B6/B8-T05 têm testes isolados em CI, e a prova multi-organização das seis RPCs já está codificada, mas o job actual aguarda execução. O fecho transversal continua condicionado por:
+- reconciliação semântica das migrations históricas, incluindo 90 LOCAL_ONLY ainda sem classificação individual, 119 SAME_NAME_DIFFERENT_VERSION sem prova individual e 42 entradas REMOTE_ONLY sem SQL-fonte local;
 - E2E multi-tenant de Parceiros;
 - smoke tests após aplicação autorizada;
 - validação externa do ciclo de pagamentos;
