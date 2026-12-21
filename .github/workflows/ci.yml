@@ -483,7 +483,14 @@ jobs:
       - name: Verify private proof bucket, metadata constraints and ownership policies
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-payment-proof.sql
+        run: |
+          psql() {
+            docker run --rm -i --network host \
+              -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+              public.ecr.aws/docker/library/postgres:16 psql "$@"
+          }
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221220000_b6_partner_proof_single_upload_guard.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-payment-proof.sql
 
   partner-refund-guards:
     runs-on: ubuntu-latest
