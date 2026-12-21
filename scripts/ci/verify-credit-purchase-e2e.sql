@@ -83,6 +83,45 @@ begin
  if v_count<>1 then raise exception 'B6.12 Super Admin callback list did not scope to M-Pesa credit references'; end if;
 end
 $admin_audit$;
+-- Manual settlement boundary: only a timely bank transfer with evidence can be approved.
+do $manual_guards$
+declare v jsonb;
+begin
+ begin
+  perform public.admin_decide_credit_purchase('20000000-0000-4000-8000-000000000005','APPROVE','manual M-Pesa');
+  raise exception 'TEST: manual M-Pesa approval accepted';
+ exception when raise_exception then
+  if sqlerrm<>'MPESA_CALLBACK_REQUIRED' then raise; end if;
+ end;
+ begin
+  perform public.admin_decide_credit_purchase('20000000-0000-4000-8000-000000000002','APPROVE','missing proof');
+  raise exception 'TEST: bank transfer without proof approved';
+ exception when raise_exception then
+  if sqlerrm<>'BANK_TRANSFER_PROOF_REQUIRED' then raise; end if;
+ end;
+ begin
+  perform public.admin_decide_credit_purchase('20000000-0000-4000-8000-000000000007','APPROVE','expired proof');
+  raise exception 'TEST: expired bank transfer approved';
+ exception when raise_exception then
+  if sqlerrm<>'BANK_TRANSFER_CONFIRMATION_EXPIRED' then raise; end if;
+ end;
+ begin
+  perform public.admin_decide_credit_purchase('20000000-0000-4000-8000-000000000008','APPROVE','unsupported');
+  raise exception 'TEST: unsupported payment method approved';
+ exception when raise_exception then
+  if sqlerrm<>'UNSUPPORTED_PAYMENT_METHOD' then raise; end if;
+ end;
+ update public.credit_purchase_requests
+ set proof_path='private-proof/CRD006.pdf'
+ where id='20000000-0000-4000-8000-000000000006';
+ v:=public.admin_decide_credit_purchase('20000000-0000-4000-8000-000000000006','APPROVE','proof verified');
+ if v->>'status'<>'PAID' or (v->>'credits_added')::integer<>100 then
+  raise exception 'B6.10 verified bank transfer did not settle';
+ end if;
+end
+$manual_guards$;
+reset role;
+
 reset role;
 
 do $privileges$
