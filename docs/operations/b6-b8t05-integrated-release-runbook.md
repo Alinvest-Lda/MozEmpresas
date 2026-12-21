@@ -167,3 +167,56 @@ Foi repetida a consulta directamente ao projecto Supabase `zikjvjzbbfzrelbkaaci`
 **Decisão operacional**
 - Não aplicar as 20 migrations, não reparar o histórico e não publicar o código actual em produção enquanto a compatibilidade e a recuperação não forem demonstradas.
 - Continuar desenvolvimento e validação na `main` com PostgreSQL isolado em CI, sem branches pagas.
+
+## 7. Reconciliação semântica global — resultado da execução de 21/12/2026
+
+### Evidência executada
+
+- CI do commit `cf801b667970f2020eb49334d93e09b81832a409`: **27/27 jobs concluídos com sucesso** (run `50853591794`).
+- A cobertura de CI inclui os 20 ficheiros de migration da sequência e cenários isolados para B8-T05, B6, ledger, comprovativos, ciclo M-Pesa, RLS e isolamento multi-organização.
+- Consulta read-only ao catálogo de produção confirmou a ausência dos objectos-alvo e a presença das permissões antigas descritas no preflight integrado.
+- Não foram executadas migrations, reparações do ledger, alterações de grants, DDL, DML, deploys ou operações de restauro.
+
+### Reconciliação por proveniência e efeito — limite ainda aberto
+
+A reconciliação disponível cobre o inventário completo de identidade (342 ficheiros locais, 273 entradas remotas) e prova directa de efeitos para os blocos prioritários. Contudo, **não é correcto declarar a reconciliação semântica integral fechada**:
+
+1. Existem 42 entradas remotas sem SQL-fonte no repositório. O ledger remoto guarda versão/nome, não o corpo SQL nem checksum.
+2. Existem 120 pares com o mesmo nome e versões diferentes. A identidade não prova que os corpos SQL sejam iguais.
+3. Existem 92 migrations locais sem correspondência directa de versão/nome cujo efeito ainda não tem prova individual suficiente.
+4. A presença de objectos actuais não prova, por si só, que uma migration histórica específica foi aplicada: o efeito pode ter sido consolidado, alterado ou substituído por migrations posteriores.
+
+Classificação final por lote:
+- **Equivalência/efeito confirmado:** apenas onde há comparação directa de função, trigger, policy, grant, coluna ou constraint e respectivo contrato.
+- **Consolidado/supersedido/parcial:** não reaplicar; requer validação do contrato actual e dos consumidores.
+- **Pendente confirmado:** B8-T05 (6) + B6 (13) + RLS forward-only (1), total 20.
+- **Não resolvido por falta de fonte/evidência:** as 42 entradas remote-only, os 120 pares de versão divergente e as 92 migrations locais sem prova individual.
+
+Não foi possível obter do ledger remoto o SQL original das 42 entradas nem demonstrar checksum histórico para as correspondências exactas. Esta limitação não pode ser resolvida com `migration repair`, replay ou inferência por nome.
+
+### Gate de compatibilidade e preflight
+
+O preflight integrado `scripts/ops/assert-integrated-release-preflight.sql` é o único gate de escrita aplicável à tranche actual. Confirma cabeça remota exacta, ausência das 20 versões-alvo, dependências B8-T05/B6, estado esperado de RLS/grants, ausência de estornos duplicados e âncoras SQL das funções reescritas. Deve ser executado novamente, sem alterações, imediatamente antes de qualquer janela futura.
+
+Os preflights históricos isolados de B8 não substituem este gate integrado: alguns foram escritos para uma cabeça anterior e não devem ser usados como autorização autónoma para a tranche actual.
+
+**Resultado actual dos gates:**
+- CI isolado: aprovado.
+- Compatibilidade estrutural de base e objectos pendentes: confirmada por consulta read-only.
+- Preflight integrado: condições principais verificadas individualmente nesta revisão; execução formal do ficheiro completo contra produção continua por fazer.
+- Reconciliação semântica histórica integral: **aberta**.
+- Recuperação anterior à tranche: **reprovada**, por inexistência confirmada de backup/PITR recuperável.
+
+### Sequência final — não executar enquanto os gates estiverem reprovados
+
+1. Recuperar fontes SQL das 42 entradas remotas de um artefacto de release fiável e completar a comparação das migrations divergentes.
+2. Obter uma via de recuperação tecnicamente comprovada e aceite pelo proprietário; um backup criado agora não é um ponto anterior à tranche.
+3. Congelar alterações concorrentes e recolher novamente o ledger e o SHA exacto da aplicação.
+4. Executar o preflight integrado completo, rever o resultado e preservar o artefacto.
+5. Aplicar individualmente as seis migrations B8-T05, depois as treze B6 e por fim a migration RLS forward-only, parando à primeira falha.
+6. Executar os postflights B8-T05 e B6, os smoke tests autenticados e o teste de isolamento multi-organização.
+7. Publicar Edge Function(s) necessárias e aplicação Vercel apenas após compatibilidade confirmada, com autorização explícita de produção e verificação pós-deploy.
+8. Arquivar SHA, CI, ledger antes/depois, outputs dos pre/postflights, logs e evidência de recuperação.
+
+**Sem branches pagas:** todo o desenvolvimento e CI continuam em `main` e em PostgreSQL isolado gratuito. Nenhuma branch paga ou ambiente Supabase pago será criado.
+
