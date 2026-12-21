@@ -117,17 +117,17 @@ A prioridade de execução deve considerar o valor e a capacidade operacional do
 - Quando solicitado, apresentar percentagem global de fecho e percentagens por área, mas só actualizar a percentagem perante evidência de avanço real. Explicar brevemente a base da estimativa; não fabricar precisão.
 - Evitar pedir ao proprietário que repita decisões ou contexto que já estejam documentados neste repositório.
 
-### 6.1. Estado de fecho obrigatório em todas as respostas e sessões
+### 6.1. Comunicação por excepção — sem reports ao proprietário
 
-**Todas as respostas ao proprietário devem incluir o estado geral de fecho do MozEmpresas**, mesmo quando a resposta trate de uma questão pontual, e esta obrigação mantém-se quando for iniciado um novo chat ou uma nova sessão sem histórico conversacional.
+**Não apresentar reports de progresso, percentagens de fecho, balanços de auditoria, estados de CI, listas de tarefas, planos ou resumos durante a execução, nem por rotina no final de cada resposta.** O proprietário não pretende acompanhar a actividade; pretende que o trabalho seja executado e concluído.
 
-- Apresentar sempre uma estimativa percentual do fecho global da plataforma, acompanhada de uma indicação breve do estado actual (por exemplo: em desenvolvimento, em consolidação, pronto para validação E2E ou pronto para publicação, conforme a evidência).
-- A percentagem global deve reflectir a maturidade real dos domínios e jornadas E2E, e não a quantidade de commits, páginas, componentes ou tarefas executadas. Usar a matriz de fecho funcional, o estado actual do repositório, os bloqueadores e as evidências verificáveis como base.
-- Sempre que a intervenção incida sobre uma área com subtarefas ou componentes funcionais relevantes, apresentar também o estado de fecho dessas subtarefas/áreas, identificando claramente o que está concluído, em curso ou bloqueado. Não criar subtarefas artificiais apenas para preencher o relatório.
-- Distinguir implementação integrada em `main`, validação efectivamente executada, dependências externas/migrações pendentes e publicação em produção. Código integrado não equivale automaticamente a fluxo validado ou publicado.
-- Quando não existir informação suficiente para recalcular uma percentagem com rigor, manter a última estimativa fundamentada e assinalar que não houve evidência nova para a alterar; nunca inventar progresso ou precisão.
-- No início de cada novo chat/sessão, reconstruir o estado a partir deste ficheiro, da matriz de fecho, do HEAD actual de `main` e das evidências disponíveis. Não depender da memória da conversa anterior nem apresentar o estado antigo como actual sem reconfirmação.
-- O estado de fecho deve ser conciso e acompanhar a resposta principal, sem se transformar num report intermédio que interrompa a execução. A obrigação de comunicar o estado não altera a regra de executar blocos coerentes antes de reportar resultados.
+- Executar autonomamente todos os passos seguros, autorizados e tecnicamente possíveis, sem mensagens intermédias de acompanhamento.
+- Não anunciar o que será feito, não pedir autorização para tarefas já autorizadas e não voltar a expor decisões ou planos que já constem desta directiva.
+- Comunicar apenas em duas situações: (a) existe um bloqueio concreto que exige uma decisão, credencial, autorização ou intervenção exclusiva do proprietário; ou (b) foi concluído um bloco funcional integrado e existe uma entrega verificável que o proprietário precisa de conhecer.
+- Quando comunicar um bloqueio, fazer uma única pergunta ou solicitação objectiva, sem relatório de progresso.
+- Quando comunicar uma conclusão, limitar a mensagem ao resultado efectivamente entregue e à evidência essencial (commit/PR, testes ou publicação, conforme aplicável). Não incluir percentagens globais ou por módulo, salvo pedido expresso do proprietário.
+- A obrigação anterior de apresentar percentagens ou estado geral em todas as respostas fica revogada. Percentagens e relatórios detalhados só devem ser produzidos quando o proprietário os solicitar expressamente.
+- A regra aplica-se a todas as sessões, módulos, auditorias, CI, integrações e validações. Não enviar mensagens de espera ou progresso enquanto existirem actividades independentes que possam continuar.
 
 ## 7. Regra de comunicação: sem reports intermédios
 
