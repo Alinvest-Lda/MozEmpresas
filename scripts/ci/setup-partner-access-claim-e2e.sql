@@ -74,6 +74,7 @@ insert into auth.users(id,email,raw_user_meta_data) values
 
 insert into public.profiles(id,full_name,user_type,account_status) values
  ('20000000-0000-4000-8000-000000000003','Já associado','parceiro','ACTIVE'),
+ ('20000000-0000-4000-8000-000000000005','Associação histórica inactiva','parceiro','ACTIVE'),
  ('20000000-0000-4000-8000-000000000006','Perfil inactivo','parceiro','SUSPENDED');
 
 insert into public.partner_accounts(id,name,status,portal_enabled) values
