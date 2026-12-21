@@ -1163,6 +1163,10 @@ jobs:
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-partner-read-rpcs-e2e.sql
+      - name: Apply partner financial tenant-isolation policies
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261122125000_f325f_partner_financial_rls_private_membership_helpers.sql
       - name: Verify all six partner read RPCs under two distinct authenticated identities
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
