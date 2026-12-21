@@ -55,10 +55,8 @@ Deno.test("authenticated Edge Function HTTP handlers enforce user and business r
     mpesa_attempt_state: "ACCEPTED",
   };
 
-  const backendRequests: string[] = [];
   const backend = startServer(async (request) => {
     const url = new URL(request.url);
-    backendRequests.push(request.method + " " + url.pathname);
     const bearer = request.headers.get("authorization") ?? "";
 
     if (url.pathname === "/auth/v1/user") {
