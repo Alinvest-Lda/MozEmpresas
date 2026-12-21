@@ -25,6 +25,12 @@ describe("B6.2 partner bank transfer proof lifecycle",()=>{
     expect(migration).toContain("partner_ad_payment_orders_proof_path_unique");
     expect(migration).toContain("references auth.users(id) on delete restrict");
     expect(migration).toContain("proof_size_bytes is not null");
+    const singleUploadGuard=read("supabase/migrations/20261221220000_b6_partner_proof_single_upload_guard.sql");
+    expect(singleUploadGuard).toContain("pg_advisory_xact_lock");
+    expect(singleUploadGuard).toContain("partner-payment-proof:");
+    expect(singleUploadGuard).toContain("storage.objects so");
+    expect(singleUploadGuard).toContain("grant execute on function public.can_upload_partner_payment_proof(text) to authenticated");
+    expect(singleUploadGuard).toContain("and public.can_upload_partner_payment_proof((storage.foldername(name))[2])");
   });
 
   it("validates identity, ownership, size, MIME and file signature before storage",()=>{
