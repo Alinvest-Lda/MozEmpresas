@@ -8,26 +8,27 @@
 
 | Verificação | Resultado |
 |---|---:|
-| Tabelas com RLS activo e sem políticas | 20 |
+| Tabelas com RLS activo e sem políticas | 21 |
 | Dessas tabelas com DML/SELECT directo concedido a anon/authenticated | 0 |
-| Funções SECURITY DEFINER em public/private executáveis por authenticated | 83 |
-| Destas, em public / private | 80 / 3 |
+| Funções SECURITY DEFINER em public/private executáveis por authenticated | 87 |
+| Destas, em public / private | 84 / 3 |
 | Funções SECURITY DEFINER executáveis por anon | 0 |
+| Total de funções SECURITY DEFINER em public/private | 150 |
 | Funções SECURITY DEFINER sem search_path explícito | 0 de 141 |
-| Funções SECURITY DEFINER sem search_path explícito | 0 de 141 |
+| Funções SECURITY DEFINER sem search_path explícito | 0 de 150 |
 | Protecção Auth contra passwords comprometidas | Desactivada |
-| Avisos de foreign keys sem índice | 16 |
+| Avisos de foreign keys sem índice | 18 |
 | Grupos com múltiplas políticas permissivas | 30 |
 | Políticas com auth/current_setting reavaliado por linha | 12 |
-| Índices sinalizados como não utilizados | 140 |
+| Índices sinalizados como não utilizados | 142 |
 
-A consulta directa confirmou, para cada uma das 20 tabelas sem políticas, ausência de privilégios directos SELECT/INSERT/UPDATE/DELETE para `anon` e `authenticated`. O aviso RLS não prova, neste conjunto, exposição directa pela Data API. Não criar políticas genéricas só para eliminar o aviso.
+A reconsulta dos Advisors em 21/12/2026 encontrou 21 tabelas com RLS activo e sem políticas. A consulta directa confirmou que `private.partner_access_grants` está com RLS activo e sem privilégios directos SELECT/INSERT/UPDATE/DELETE para `anon` e `authenticated`; as verificações anteriores cobriram as restantes tabelas sem políticas. O aviso RLS não prova, por si só, exposição directa pela Data API. Não criar políticas genéricas só para eliminar o aviso.
 
 A tabela `private.partner_access_grants` foi revalidada após a tranche forward-only: **RLS está activo**, não existem políticas e não há privilégios directos SELECT/INSERT/UPDATE/DELETE para `anon` ou `authenticated`. A migration histórica `20261217190000` permanece fora de ordem e não foi reaplicada nem teve o histórico reparado. A migration forward-only `20261221230000_b8_private_partner_access_grants_rls_forward.sql` foi efectivamente executada no âmbito da tranche de 20 SQL já aplicada; não voltar a executá-la.
 
 ## 2. Funções SECURITY DEFINER — tratamento por risco
 
-A consulta directa mais recente encontrou 83 funções `SECURITY DEFINER` em `public`/`private` executáveis por `authenticated`: 80 em `public` e três em `private`. Nenhuma das 83 é executável por `anon`; nenhuma das 141 funções do inventário está sem `search_path` explícito. Entre as 83, 77 referenciam `auth.uid()` e nove também referenciam helpers de contexto Parceiro (grupos sobrepostos). As 46 funções com nome `admin_*` referenciam `auth.uid()` e `platform_members` ou `is_super_admin()`. A contagem representa superfície RPC autenticada, não vulnerabilidades comprovadas. O CI contém agora uma asserção estática de regressão para funções públicas `SECURITY DEFINER` expostas a `authenticated`; a validação directa completa foi executada no remoto e passou. O CI recebeu uma asserção estática de regressão para impedir que novas funções `SECURITY DEFINER` expostas a `authenticated` sejam adicionadas sem referência reconhecida a identidade/contexto e, para `admin_*`, sem referência a controlo de papel de plataforma. Isto continua a ser triagem estática, não prova de autorização correcta.
+A consulta directa ao catálogo em 21/12/2026 encontrou 150 funções `SECURITY DEFINER` em `public`/`private`, das quais 87 executáveis por `authenticated` (84 em `public` e três em `private`) e zero executáveis por `anon`. Nenhuma das 150 apresenta ausência de `search_path` explícito. O Advisor de segurança apresenta 84 funções públicas executáveis por `authenticated`; a diferença face ao total directo de 87 corresponde às três funções no schema `private`. Esta contagem mede superfície RPC autenticada, não vulnerabilidades comprovadas. A autorização semântica deve continuar a ser avaliada por função e consumidor; não fazer revogações em bloco. O CI mantém as asserções estáticas de regressão para funções públicas `SECURITY DEFINER` e controlos de identidade/papel. Estas asserções são triagem estática, não prova isolada de autorização correcta.
 
 A consulta de catálogo agrupou as funções não `admin_*` e confirmou:
 - As funções de contexto e operações de negócio usam identidade `auth.uid()` ou delegam a resolução de conta a helpers específicos.
@@ -101,3 +102,14 @@ A reauditoria deve agora concentrar-se nas provas comportamentais que não decor
 - Smoke HTTP autenticado das Edge Functions e validação Sandbox sem pagamentos reais.
 
 Os testes E2E já existentes no CI devem ser reutilizados; não reabrir migrations aplicadas nem repetir a verificação estrutural já concluída.
+
+
+## 10. Reconsulta dos Advisors e catálogo — 21/12/2026, 18:38 UTC
+
+- Security Advisor: 21 tabelas com RLS activo sem políticas; 84 funções públicas SECURITY DEFINER executáveis por authenticated; aviso Auth de protecção contra palavras-passe comprometidas.
+- Catálogo PostgreSQL: 150 funções SECURITY DEFINER no total (145 public, 5 private); 87 executáveis por authenticated (84 public, 3 private); zero executáveis por anon; zero sem `search_path` explícito.
+- Performance Advisor: 18 foreign keys sem índice de cobertura, 12 políticas com initplan, 30 grupos de políticas permissivas e 142 índices sem utilização observada.
+- Health Advisor: sem findings.
+- `private.partner_access_grants`: RLS activo; zero privilégios directos SELECT/INSERT/UPDATE/DELETE para anon e authenticated.
+
+Os contadores dos Advisors são sinais para triagem e podem diferir de consultas directas por schema/escopo. Não executar revogações, criação de índices, remoção de índices ou reescrita de políticas em massa. A próxima revisão deve comparar cada predicado e consumidor, com prioridade para risco real e workloads observados.
