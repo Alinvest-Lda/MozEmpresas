@@ -129,3 +129,41 @@ Não existe rollback automático recomendado para estas tranches. Se houver falh
 - Nenhuma migration, grant, policy, função ou dado de produção foi alterado; nenhum deploy foi efectuado.
 
 **Este pacote é preparação e controlo de libertação, não autorização de produção. A ausência confirmada de backup/PITR recuperável é um bloqueio activo; não aplicar as 20 migrations enquanto não existir e for verificada uma via de recuperação anterior à mudança.**
+
+
+## Revalidação read-only — 21/12/2026, após endurecimento do workflow
+
+Foi repetida a consulta directamente ao projecto Supabase `zikjvjzbbfzrelbkaaci`, sem executar DDL, DML, alterações de grants, migrations ou alterações de dados.
+
+**Estado do projecto e histórico**
+- Projecto: `ACTIVE_HEALTHY`, PostgreSQL 17.6.1.
+- Organização: plano `Free`.
+- Cabeça do histórico: `20261219100203`; 273 registos de migrations.
+- A cabeça coincide com o baseline documentado; não foi detectada deriva de versão nesta consulta.
+
+**Confirmação objectiva de que a tranche ainda não está aplicada**
+- `public.service_request_deliveries`: ausente.
+- RPCs `admin_complete_service_request` e `respond_to_service_request`: ausentes.
+- `public.partner_document_access_audit`: ausente.
+- `public.advertising_admin_events`: ausente.
+- Bucket `partner-payment-proofs` e metadados `proof_path`: ausentes.
+- RPCs B6 `begin_mpesa_credit_purchase`, `finish_mpesa_credit_purchase_initiation` e `reconcile_mpesa_credit_purchase`: ausentes.
+- Guards de reconciliação de estornos e imutabilidade do ledger: ausentes.
+- `private.partner_access_grants`: RLS continua desactivado.
+- `service_role` mantém INSERT/UPDATE directo na carteira e UPDATE/DELETE no ledger, conforme baseline esperado antes da tranche.
+- Não foram encontrados grupos duplicados de estornos nas categorias verificadas.
+
+**Resultado:** o estado remoto continua coerente com a condição de migrations pendentes, e não com uma aplicação parcial detectável desta tranche. Isto não prova equivalência semântica integral das 273 migrations históricas nem substitui a execução integral do preflight SQL imediatamente antes de uma janela autorizada.
+
+**CI na main**
+- Commit `191a12578adcbeb6d8d380790ce07cbc4c9a5290`: CI concluído com sucesso; os 27 jobs foram executados, incluindo E2E multi-organização e testes isolados B6/B8-T05.
+- Commit actual `2ed6128251d970b719ac6425e7bf379e9d2eebc4`: CI em execução na última consulta; não declarar aprovado até ao estado final.
+
+**Bloqueio de recuperação**
+- O projecto está numa organização Supabase Free e não existe backup/PITR recuperável anterior à tranche, conforme confirmação do proprietário.
+- Não foi encontrada, nas ferramentas disponíveis, uma operação que permita comprovar um restauro de um ponto anterior à tranche. Não se deve confundir a capacidade de restaurar o projecto com evidência de que existe um ponto de recuperação adequado.
+- Um backup criado agora não recupera o estado anterior à tranche; poderá apenas proteger o estado actual antes de futuras alterações, se o mecanismo e o restauro forem comprovados.
+
+**Decisão operacional**
+- Não aplicar as 20 migrations, não reparar o histórico e não publicar o código actual em produção enquanto a compatibilidade e a recuperação não forem demonstradas.
+- Continuar desenvolvimento e validação na `main` com PostgreSQL isolado em CI, sem branches pagas.
