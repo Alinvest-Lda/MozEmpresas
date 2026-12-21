@@ -61,7 +61,7 @@ export function AuthForm({ action, mode, next }: Props) {
           <strong>Uma conta, várias possibilidades.</strong><br />
           <span> A password deve ter 8 a 128 caracteres e combinar maiúsculas, minúsculas, números e um carácter especial.</span>
           <br />
-          Depois do registo poderá criar ou associar a sua empresa e comprar, vender, publicar ofertas e participar em oportunidades.
+          Antes de criar a conta, a password também é verificada contra registos públicos de credenciais comprometidas. Depois do registo poderá criar ou associar a sua empresa e comprar, vender, publicar ofertas e participar em oportunidades.
         </div>
       )}
 
