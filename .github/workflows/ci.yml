@@ -1228,3 +1228,19 @@ jobs:
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-access-claim-e2e.sql
+
+  edge-function-typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Type-check Supabase Edge Functions with isolated Deno runtime
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            denoland/deno:2.2.12 \
+            check --no-lock \
+              supabase/functions/mpesa-c2b-callback/index.ts \
+              supabase/functions/mpesa-sandbox-test/index.ts \
+              supabase/functions/mpesa-credit-purchase/index.ts
