@@ -12,6 +12,7 @@ declare
   v_ad_request text;
   v_payment_issue text;
   v_subscription_policy text;
+  v_partner_read_rpc text;
 begin
   if has_function_privilege('anon', 'public.partner_access_validate(text)', 'EXECUTE')
      or has_function_privilege('authenticated', 'public.partner_access_validate(text)', 'EXECUTE')
@@ -97,6 +98,46 @@ begin
      or position('business_members' in v_subscription_policy)=0
      or position('businesses' in v_subscription_policy)=0 then
     raise exception 'Service subscription read policy must preserve tenant owners/managers and restrict platform-wide reads to Super Admin';
+  end if;
+
+  -- Tenant-scoped partner read RPCs: verify the active account context is
+  -- part of each query. The product catalogue remains shared, while its
+  -- account-dependent credit eligibility must be scoped to that context.
+  select regexp_replace(lower(pg_get_functiondef('public.partner_account_members_list()'::regprocedure)), '[[:space:]]+', '', 'g')
+    into v_partner_read_rpc;
+  if position('m.account_id=public.current_partner_account_id()' in v_partner_read_rpc)=0 then
+    raise exception 'Partner members RPC is missing active account scoping';
+  end if;
+
+  select regexp_replace(lower(pg_get_functiondef('public.partner_account_profile()'::regprocedure)), '[[:space:]]+', '', 'g')
+    into v_partner_read_rpc;
+  if position('a.id=public.current_partner_account_id()' in v_partner_read_rpc)=0 then
+    raise exception 'Partner profile RPC is missing active account scoping';
+  end if;
+
+  select regexp_replace(lower(pg_get_functiondef('public.partner_ad_campaign_metrics()'::regprocedure)), '[[:space:]]+', '', 'g')
+    into v_partner_read_rpc;
+  if position('c.account_id=public.current_partner_account_id()' in v_partner_read_rpc)=0 then
+    raise exception 'Partner campaign metrics RPC is missing active account scoping';
+  end if;
+
+  select regexp_replace(lower(pg_get_functiondef('public.partner_ad_campaigns_list()'::regprocedure)), '[[:space:]]+', '', 'g')
+    into v_partner_read_rpc;
+  if position('c.account_id=public.current_partner_account_id()' in v_partner_read_rpc)=0 then
+    raise exception 'Partner campaigns RPC is missing active account scoping';
+  end if;
+
+  select regexp_replace(lower(pg_get_functiondef('public.partner_entitlements_list()'::regprocedure)), '[[:space:]]+', '', 'g')
+    into v_partner_read_rpc;
+  if position('e.account_id=public.current_partner_account_id()' in v_partner_read_rpc)=0 then
+    raise exception 'Partner entitlements RPC is missing active account scoping';
+  end if;
+
+  select regexp_replace(lower(pg_get_functiondef('public.partner_ad_products_list()'::regprocedure)), '[[:space:]]+', '', 'g')
+    into v_partner_read_rpc;
+  if position('wherep.active=true' in v_partner_read_rpc)=0
+     or position('pa.id=public.current_partner_account_id()' in v_partner_read_rpc)=0 then
+    raise exception 'Partner product catalogue or account-specific credit eligibility scoping is missing';
   end if;
 end;
 $partner_access_security$;
