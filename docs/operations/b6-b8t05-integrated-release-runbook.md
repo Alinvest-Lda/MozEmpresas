@@ -525,3 +525,41 @@ O commit desta secção deve ser validado pelo workflow `CI` da branch `main` (p
 - Runtime HTTP e transacção Sandbox real: pendentes por ausência de invocador HTTP e de execução de pagamento autorizada nesta sessão.
 - CI: pendente até confirmação do run no SHA desta secção.
 - Vercel: sem novo deploy da aplicação web nesta etapa; a publicação solicitada aqui foi a das Edge Functions.
+
+
+## 14. Consolidação final — 21/12/2026
+
+### Estado confirmado na revisão final
+
+- Branch principal: `main`, protegida; HEAD revisto: `8758ab2561aea6a5281e01eca715c6f673903e7d`.
+- CI desse SHA: workflow `CI`, execução `50865294052`, concluída com sucesso (**28/28 jobs**).
+- Produção Supabase: projecto `ACTIVE_HEALTHY`; as 20 migrations B8-T05/B6/RLS foram executadas e os efeitos estruturais seleccionados continuam confirmados.
+- Edge Functions: `mpesa-c2b-callback` v2, `mpesa-sandbox-test` v12 e `mpesa-credit-purchase` v1 estão ACTIVE, com fontes iguais às da `main`.
+- Pós-flight estrutural registado: **19/19 verificações aprovadas**.
+- Runtime HTTP directo das Edge Functions: não executado nesta sessão; não existe invocador HTTP disponível na ligação. Não houve callback sintético, pagamento real ou transacção Sandbox. Esta limitação fica registada como teste operacional externo, não como motivo para bloquear a consolidação do restante projecto.
+- Vercel: não foi feito novo deployment da aplicação web; o Git deployment continua desactivado no projecto.
+
+### Revisão dos avisos Supabase
+
+A consulta actual aos Security, Performance e Health Advisors terminou com cobertura completa dos três grupos. O snapshot apresenta avisos de configuração de protecção contra palavras-passe comprometidas, 84 funções SECURITY DEFINER executáveis por authenticated, 12 políticas RLS com reavaliação de funções por linha, 30 casos de políticas permissivas múltiplas, 21 tabelas com RLS sem políticas, 18 foreign keys sem índice de cobertura e 142 índices sem utilização registada.
+
+Estes resultados são itens de revisão, não uma contagem de vulnerabilidades confirmadas. Em particular:
+- Não fazer revogação em bloco das 84 funções SECURITY DEFINER. A revisão anterior confirmou search_path explícito nas funções analisadas; cada contrato de autorização deve ser avaliado pelo consumidor e pela função.
+- As tabelas com RLS sem políticas exigem confirmar os grants efectivos e o acesso indirecto por funções privilegiadas; não criar políticas genéricas para silenciar o aviso.
+- Os avisos de performance e índices não justificam alterações automáticas ou remoção de índices sem evidência de carga e dependências.
+- A protecção contra palavras-passe comprometidas depende da configuração Auth disponível no projecto/plano e deve ser tratada como melhoria de configuração, não por migration SQL.
+
+### Pull requests antigos e integração
+
+As PRs #15 (`integration/transversal-e2e-closure`) e #11 (`closure/m1-b8`) continuam abertas e divergiram significativamente da `main`. Não foram integradas nem fechadas automaticamente: os respectivos diffs precisam de revisão selectiva contra o estado actual, porque a integração integral poderia reintroduzir versões antigas de código, migrations ou documentação. Nenhuma branch Supabase paga foi criada ou utilizada.
+
+### Decisão de consolidação
+
+1. Considerar concluída a consolidação estrutural da tranche B8-T05/B6/RLS e a publicação das três Edge Functions.
+2. Manter a ressalva de rastreabilidade: os 20 registos de migration no ledger remoto foram gerados pelo mecanismo MCP e não correspondem aos timestamps originais dos ficheiros locais. Não executar repair ou SQL manual no ledger sem procedimento suportado e prova específica.
+3. Manter o smoke test HTTP e a validação funcional Sandbox como testes operacionais externos pendentes; nunca substituir por pagamento real.
+4. Tratar os avisos dos Advisors e as PRs divergentes como backlog de revisão selectiva, sem alterações em massa.
+5. Não efectuar novo deploy, migration, alteração de grants/RLS ou transacção financeira como parte desta consolidação.
+6. Continuar a trabalhar exclusivamente na `main`, sem branches pagas; qualquer alteração posterior deve ter CI aprovado no SHA exacto.
+
+**Estado da fase:** consolidação documental e estrutural concluída; produção estruturalmente verificada; teste HTTP/runtime externo pendente e explicitamente delimitado.
