@@ -334,3 +334,19 @@ A leitura read-only do ledger remoto `supabase_migrations.schema_migrations` con
 A revisão também confirmou que a recepção do callback C2B M-Pesa está explicitamente tratada como notificação não autenticada e de auditoria; o callback não liquida directamente o pagamento. O fluxo de liquidação deve continuar a exigir reconciliação por fonte autenticada ou verificação administrativa sustentada por evidência, sem assumir que a simples recepção do callback prova pagamento.
 
 Não foram aplicadas migrations, alterados grants/RLS ou executados deploys. A aplicação da migration financeira permanece bloqueada até à reconciliação do histórico e autorização de release. A validação E2E transversal continua pendente.
+
+
+## 3.16. Revisão dos RPCs de crédito e liquidação de publicidade (21/12/2026)
+
+A execução CI do HEAD `74b436ab612ca96e8a7805458d55f6f3d9afdca3` terminou com **18/18 jobs bem-sucedidos**. A branch `main` permanece nesse commit.
+
+A revisão read-only das definições e ACLs remotas dos RPCs de crédito e publicidade confirmou:
+
+- `admin_adjust_credit_wallet` exige utilizador autenticado com papel `super_admin` activo, motivo validado, chave de idempotência, bloqueio transaccional e registo de ajuste ligado ao movimento da carteira.
+- `admin_confirm_business_promotion_mpesa_payment` exige Super Admin, campanha pendente com método M-Pesa, valor exacto e referência não vazia; bloqueia confirmação duplicada por campanha e referência através de índices únicos. Contudo, **não consulta uma liquidação autenticada do operador nem exige um comprovativo anexado**: a confirmação é uma declaração administrativa auditada, não uma reconciliação automática do pagamento.
+- `request_promotion_with_mpesa` valida a titularidade/permissão do utilizador sobre a empresa, produto pago activo, anúncio associado, datas, segmentação e capacidade, reservando a campanha como pendente. O RPC de compra com créditos disponível para utilizadores autenticados também valida empresa não arquivada, associação, produto e saldo, com bloqueio da carteira.
+- Os RPCs administrativos consultados têm execução concedida a `authenticated`, `postgres` e `service_role`, sem concessão explícita a `PUBLIC`; a autorização efectiva depende das verificações internas de Super Admin. As funções de reconciliação automática consultadas estão limitadas a `postgres` e `service_role`.
+
+**Conclusão de controlo:** não foi identificada uma falha de autorização que justifique alterar estes RPCs sem mais contexto. Permanece uma decisão de política operacional: se a confirmação administrativa manual de M-Pesa em publicidade deve continuar permitida mediante verificação externa documentada, ou se deve passar a depender exclusivamente de uma reconciliação autenticada. Não foi imposta uma regra nova nem bloqueado o fluxo, para evitar alterar unilateralmente um procedimento comercial possivelmente intencional.
+
+A revisão não altera o estado de release: a migration de protecção das compras de créditos continua não aplicada em produção; a reconciliação de migrações permanece pendente; e os dados de produção consultados não permitem validar integridade financeira transaccional real, dado que as tabelas de carteiras, pagamentos financeiros e campanhas empresariais não apresentavam registos. Nenhuma escrita em produção, alteração de grants/RLS, migration ou deploy foi executado.
