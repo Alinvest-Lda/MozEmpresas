@@ -113,6 +113,7 @@ Deno.test("authenticated Edge Function HTTP handlers enforce user and business r
   Deno.env.set("SUPABASE_URL", backend.url);
   Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service-role-test-key");
   Deno.env.set("SUPABASE_ANON_KEY", "anon-test-key");
+  Deno.env.set("MOZEMPRESAS_EDGE_HANDLER_TEST", "1");
 
   try {
     const { handler: sandboxHandler } = await import("../mpesa-sandbox-test/index.ts");
