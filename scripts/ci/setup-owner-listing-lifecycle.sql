@@ -47,7 +47,7 @@ insert into public.listings(id,owner_id,business_id,status) values
  ('10000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000003','30000000-0000-4000-8000-000000000001','PUBLISHED'),
  ('10000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000002','PUBLISHED'),
  ('10000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000001',null,'DRAFT');
-grant usage on schema public, auth to authenticated;
+grant usage on schema public, auth, private to authenticated;
 grant execute on function auth.uid() to authenticated;
 grant select, update on public.listings, public.businesses, public.business_members to authenticated;
 create or replace function private.user_managed_business_ids()
