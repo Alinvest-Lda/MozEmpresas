@@ -31,6 +31,7 @@ export async function decideCreditPurchase(formData: FormData) {
       : error.message.includes("BANK_TRANSFER_CONFIRMATION_EXPIRED") ? "bank-transfer-expired"
       : error.message.includes("MPESA_CALLBACK_REQUIRED") ? "mpesa-callback-required"
       : error.message.includes("BANK_TRANSFER_PROOF_REQUIRED") ? "bank-transfer-proof-required"
+      : error.message.includes("UNSUPPORTED_PAYMENT_METHOD") ? "unsupported-payment-method"
       : "failed";
     redirect("/dashboard/admin/monetizacao/creditos?decision=" + code);
   }
