@@ -14,6 +14,7 @@ const page = readFileSync("app/dashboard/monetizacao/creditos/page.tsx", "utf8")
 describe("B6.12 M-Pesa credit purchase end-to-end lifecycle", () => {
   it("reserves each C2B initiation exactly once before calling the provider", () => {
     expect(migration).toContain("begin_mpesa_credit_purchase");
+    expect(migration).toContain("CREDIT_PURCHASE_BUSINESS_ARCHIVED");
     expect(migration).toContain("for update");
     expect(migration).toContain("mpesa_attempt_state='REQUESTING'");
     expect(edge.indexOf('admin.rpc("begin_mpesa_credit_purchase"')).toBeLessThan(
