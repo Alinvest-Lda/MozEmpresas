@@ -269,3 +269,16 @@ Decisão: não publicar nenhuma destas funções nesta etapa. A publicação de 
 - Aplicação das 20 migrations e deploy: **bloqueados**.
 
 Próxima execução técnica: fechar a reconciliação individual dos 42 registos com evidência alternativa de efeitos/contratos, rever o diff exacto das duas Edge Functions publicadas versus `main`, e preparar um pacote de compatibilidade para publicação coordenada após a tranche B6. Não criar branches pagas nem ambientes pagos.
+
+
+### 8.7 Diferencial exacto das Edge Functions — reconsulta de 21/12/2026
+
+A fonte publicada foi recuperada directamente do projecto Supabase e comparada com os ficheiros da branch `main`:
+
+- **`mpesa-c2b-callback` — versão publicada 1, `verify_jwt=false`:** o código publicado apenas procura `financial_payments` e encaminha callbacks correspondentes para `record_mpesa_gateway_callback`. A versão da `main` acrescenta a procura de `credit_purchase_requests`, valida o estado `PAYMENT_PENDING`, os estados de tentativa `ACCEPTED/UNKNOWN/REQUESTING` e a correspondência do conversation ID antes de chamar a mesma RPC. Logo, a publicação actual não suporta o novo ramo de callbacks de compra de créditos. O callback não deve ser substituído até as migrations B6 e o contrato RPC estarem aplicados e validados.
+- **`mpesa-sandbox-test` — versão publicada 11, `verify_jwt=true`:** a versão publicada usa parâmetros fixos de Sandbox (shortcode, MSISDN, valor e chave de teste) e configuração por variáveis de ambiente. A `main` usa a RPC `get_mpesa_gateway_runtime_config`, valida parâmetros dinâmicos e guarda/consulta a tentativa pelo `test_key` derivado da configuração. Não é uma simples actualização textual: altera a fonte de configuração e o contrato operacional. Não substituir sem teste de regressão autenticado e confirmação de que a RPC/configuração estão disponíveis.
+- **`mpesa-credit-purchase`:** existe na `main`, mas não foi encontrada como função publicada. Depende das RPCs B6 de iniciação e reconciliação, ausentes no catálogo de produção na última verificação. Publicá-la agora causaria falhas de runtime.
+
+**Acção técnica:** manter as versões publicadas sem alterações até a tranche de schema estar legitimamente pronta. Antes da publicação coordenada, executar verificação Deno/Edge no CI, testes de contrato das RPCs e smoke tests com autenticação; depois publicar callback, sandbox e credit-purchase na ordem documentada, validando cada versão e logs. Não usar chamadas reais de cobrança como teste de CI.
+
+**CI da branch `main`:** o run `50855335348` no SHA `f5832003795d567bbaa25fb5c45cd5b47183970f` já concluiu o job `validate` (instalação, auditoria, cobertura das 20 migrations, testes unitários, typecheck, lint e build). Os jobs E2E multi-tenant ainda estavam em execução na consulta; o run não deve ser marcado como integralmente aprovado até à conclusão de todos os jobs.
