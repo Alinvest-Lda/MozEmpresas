@@ -4,7 +4,7 @@ export function isValidOpportunityId(value: string): boolean {
 
 export function parseMaputoDate(value: string | null): Date | null {
   if (!value) return null;
-  const hasTimezone = /(?:Z|[+-]\\d{2}:?\\d{2})$/i.test(value);
+  const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value);
   const parsed = new Date(hasTimezone ? value : value + "+02:00");
   return Number.isFinite(parsed.getTime()) ? parsed : null;
 }
