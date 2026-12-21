@@ -1323,3 +1323,11 @@ jobs:
               supabase/functions/mpesa-c2b-callback/index.ts \
               supabase/functions/mpesa-sandbox-test/index.ts \
               supabase/functions/mpesa-credit-purchase/index.ts
+      - name: Test authenticated Edge Function HTTP handlers without provider requests
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            denoland/deno:2.2.12 \
+            deno test --no-lock --node-modules-dir=auto --allow-env --allow-net \
+              supabase/functions/tests/mpesa-auth-http.test.ts
