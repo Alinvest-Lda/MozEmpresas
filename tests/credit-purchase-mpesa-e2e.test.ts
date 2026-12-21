@@ -24,7 +24,7 @@ describe("B6.12 M-Pesa credit purchase end-to-end lifecycle", () => {
 
   it("requires authenticated user ownership or business-management access", () => {
     expect(edge).toContain("authenticatedUser(req)");
-    expect(edge).toContain("canManageBusiness(user.id, request.business_id)");
+    expect(edge).toContain("canManageBusiness(userId, request.business_id)");
     expect(edge).toContain('.in("role", ["owner", "admin", "operator"])');
   });
 
