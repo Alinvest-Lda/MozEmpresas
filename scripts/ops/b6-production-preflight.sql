@@ -26,6 +26,18 @@ from expected e
 left join supabase_migrations.schema_migrations m on m.version=e.version
 order by e.version;
 
+-- B8-T05 is a prerequisite in the integrated release sequence. All six versions
+-- must be present before B6 is applied; this query is diagnostic and read-only.
+with expected(version) as (
+  values
+    ('20261219100204'),('20261219110000'),('20261219120000'),
+    ('20261219130000'),('20261219140000'),('20261219150000')
+)
+select e.version, m.version is not null as b8_t05_recorded_before_b6
+from expected e
+left join supabase_migrations.schema_migrations m on m.version=e.version
+order by e.version;
+
 -- 2) Data volume and duplicate-refund preconditions.
 select 'partner_ad_payment_orders' as table_name, count(*) as row_count from public.partner_ad_payment_orders
 union all select 'partner_ad_payment_adjustments', count(*) from public.partner_ad_payment_adjustments
