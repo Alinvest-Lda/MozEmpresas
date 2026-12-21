@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { safeInternalRedirect } from "@/lib/security/redirect";
 import { getSiteUrl } from "@/lib/security/site-url";
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from "@/lib/security/password";
+import { checkPasswordExposure, PASSWORD_CHECK_UNAVAILABLE_MESSAGE, PASSWORD_COMPROMISED_MESSAGE } from "@/lib/security/password-breach";
 
 const credentialsSchema = z.object({
   email: z.string().trim().email(),
@@ -157,6 +158,10 @@ export async function signUp(_state: AuthState, formData: FormData): Promise<Aut
   if (!parsed.success) {
     return { error: `Preencha o nome, um email válido e uma password válida. ${PASSWORD_POLICY_MESSAGE}` };
   }
+
+  const exposure = await checkPasswordExposure(parsed.data.password);
+  if (exposure.status === "compromised") return { error: PASSWORD_COMPROMISED_MESSAGE };
+  if (exposure.status === "unavailable") return { error: PASSWORD_CHECK_UNAVAILABLE_MESSAGE };
 
   let supabase;
   try {
