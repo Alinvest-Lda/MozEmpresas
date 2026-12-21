@@ -13,12 +13,7 @@ function json(body: unknown, status = 200): Response {
 }
 
 function noRows(): Response {
-  return json({
-    code: "PGRST116",
-    details: "The result contains 0 rows",
-    hint: null,
-    message: "JSON object requested, multiple (or no) rows returned",
-  }, 406);
+  return json([]);
 }
 
 function startServer(handler: (request: Request) => Response | Promise<Response>) {
