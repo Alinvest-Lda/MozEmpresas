@@ -230,7 +230,12 @@ async function reconcile(requestId: string, userId: string) {
 
   const transactionStatus = String(result.output_ResponseTransactionStatus ?? "N/A");
   const responseCode = String(result.output_ResponseCode ?? "");
-  const providerTransactionId = String(result.output_TransactionID ?? "");
+  // The Query Transaction Status response may omit output_TransactionID.
+  // When the query itself used a callback TransactionID, the authenticated
+  // provider response for this exact ThirdPartyReference validates that ID.
+  const providerTransactionId = String(
+    result.output_TransactionID ?? (queryReference !== request.payment_reference ? queryReference : ""),
+  );
   const checkedAt = new Date().toISOString();
   const { data: reconciliation, error: reconcileError } = await admin.rpc("reconcile_mpesa_credit_purchase", {
     p_request_id: requestId,
