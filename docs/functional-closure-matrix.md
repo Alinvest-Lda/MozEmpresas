@@ -575,3 +575,30 @@ Foram acrescentadas asserções adicionais para chamar directamente `confirm_mpe
 A comparação de nomes/timestamps de migrations não foi usada como prova isolada de pendência: existem migrations locais consolidadas ou registadas remotamente com timestamp/nome-base diferente. A reconciliação de release deve continuar a comparar efeitos reais no catálogo e definições SQL, migration a migration, antes de qualquer replay ou alteração do histórico.
 
 **Limites do fecho:** os testes SQL não substituem a validação do fluxo com o gateway M-Pesa Sandbox real. A confirmação independente do montante liquidado continua dependente de validação do campo/endpoint oficial com o fornecedor. As migrations B6.2–B6.13 não foram aplicadas no Supabase de produção; não houve alteração remota de dados, grants/RLS, configuração Auth ou publicação de Edge Functions. Nenhum deploy Vercel foi realizado.
+
+## 3.35. Reconciliação do histórico de migrations e preflight de produção (21/12/2026)
+
+Foi criado `scripts/ops/b6-production-preflight.sql`, um conjunto de consultas exclusivamente `SELECT` para verificar, antes de qualquer release, o histórico remoto, os pré-requisitos de schema, os pontos de reescrita de RPCs, o estado do Storage, os duplicados de estorno e os privilégios directos da `service_role`. O script foi executado contra o projecto remoto sem efectuar alterações.
+
+**Resultado do preflight remoto:**
+
+- Todas as 13 versões B6 incluídas no plano ainda não constam em `supabase_migrations.schema_migrations`.
+- O bucket privado `partner-payment-proofs`, as cinco colunas de metadados de comprovativos em `partner_ad_payment_orders`, a política de upload e a função `can_upload_partner_payment_proof(text)` ainda não existem.
+- As seis âncoras de reescrita requeridas por B6.3–B6.6 e B6.11 foram encontradas nas definições actuais das RPCs remotas.
+- A tabela `credit_purchase_decision_events` existe; a RPC `confirm_mpesa_credit_purchase` continua executável apenas por `service_role`.
+- As funções/trigger B6.8–B6.9 e as RPCs B6.12 ainda não existem.
+- Os sete conjuntos de tabelas financeiros verificados (`partner_ad_payment_orders`, `partner_ad_payment_adjustments`, `financial_payments`, `credit_purchase_requests`, `credit_payment_events`, `business_credit_wallets`, `credit_transactions`) estão vazios. Não existem grupos duplicados de estornos nos três tipos abrangidos por B6.8.
+- A `service_role` ainda possui escrita directa na carteira e UPDATE/DELETE no ledger; as protecções B6.9–B6.10 não estão activas no remoto.
+
+**Bloqueio do histórico de migrations:**
+
+- O repositório contém 333 ficheiros de migration; o histórico remoto contém 273 registos.
+- Apenas 109 versões locais coincidem exactamente com versões remotas.
+- 228 nomes-base locais coincidem com nomes remotos; 120 desses casos têm timestamp diferente. Existem 105 nomes locais sem correspondência remota e 43 nomes remotos sem ficheiro local correspondente.
+- Há 224 versões locais sem registo remoto exacto; 200 são anteriores à versão remota mais recente (`20261219100203`). Isto não significa que todas estejam por aplicar: muitos nomes correspondem a migrations já registadas com timestamp diferente, e outras podem ter efeitos consolidados em migrations posteriores.
+- O timestamp `20261219180000` está duplicado em dois ficheiros locais: `20261219180000_b8_partner_opportunity_save_rpc.sql` e `20261219180000_f378_business_shared_contacts_crm.sql`. A versão remota `20261219180000` está registada como `f378_business_shared_contacts_crm`.
+- A migration B6.2 (`20261218143000`) tem timestamp anterior à última migration remota (`20261219100203`), embora ainda não esteja registada remotamente.
+
+**Decisão técnica de release:** não executar `supabase db push` nem aplicar a sequência B6 em lote neste estado. A aplicação convencional pode tentar processar versões históricas ausentes ou colidir com timestamps já registados. A reconciliação deve produzir um mapa por migration, comparando o SQL local com os efeitos reais no catálogo remoto, identificando migrations consolidadas, renomeadas, pendentes e obsoletas. Só depois se deve normalizar os timestamps locais que ainda não foram aplicados e definir a sequência exacta de release. A correcção do timestamp duplicado e a reposição da ordenação da B6.2 devem ocorrer no repositório antes da aplicação, preservando o SQL e as dependências.
+
+O script de preflight é apenas diagnóstico: não repara histórico, não aplica DDL, não altera dados, privilégios ou políticas. Nenhuma migration B6 foi aplicada em produção nesta intervenção.
