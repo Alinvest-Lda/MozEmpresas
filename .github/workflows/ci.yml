@@ -15,9 +15,52 @@ on:
 
 jobs:
   validate:
+    needs:
+      - migration-hardening
+      - owner-opportunity-lifecycle
+      - owner-listing-lifecycle
+      - archived-business-service-purchase
+      - archived-business-secondary-resources
+      - business-governance-notifications
+      - partner-payment-proof-storage
+      - partner-refund-guards
+      - credit-purchase-settlement-e2e
+      - credit-ledger-integrity
+      - partner-mpesa-lifecycle
+      - private-media-rls
+      - private-media-storage-http-e2e
+      - service-request-history
+      - service-request-t05-e2e
+      - advertising-notification-hardening
+      - advertising-inventory-hardening
+      - advertising-activation-hardening
+      - advertising-lifecycle
+      - advertising-bank-transfer-lifecycle
+      - business-governance-atomic-chain
+      - advertising-event-atomicity
+      - partner-ad-request-tenant-isolation
+      - partner-read-rpcs-tenant-isolation
+      - partner-document-access-audit
+      - platform-staff-governance-e2e
+      - partner-access-claim-e2e
+      - edge-function-typecheck
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Require every E2E and migration job to pass
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          python - <<'PY'
+          import json, os, sys
+          results = json.loads(os.environ["NEEDS"])
+          failed = [(name, item.get("result")) for name, item in results.items() if item.get("result") != "success"]
+          if failed:
+              print("Required CI jobs did not succeed: " + ", ".join(f"{name}={result}" for name, result in failed), file=sys.stderr)
+              sys.exit(1)
+          print(f"All {len(results)} E2E and migration jobs succeeded.")
+          PY
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
