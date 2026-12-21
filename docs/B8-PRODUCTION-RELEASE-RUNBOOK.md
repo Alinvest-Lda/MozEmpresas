@@ -1,5 +1,7 @@
 # B8 — Production release runbook
 
+> **Historical baseline — do not execute this runbook as a current release sequence.** Its 17–19 December release list predates the verified production head `20261219100203` and does not include B8-T05 or B6. Use `docs/operations/b6-b8t05-integrated-release-runbook.md` and `docs/migration-effect-reconciliation-2026-12-21.md` for the current B6/B8-T05 package. The remaining older B8 migrations still require effect-based reconciliation; this notice does not authorise replay or migration repair.
+
 **Target:** MozEmpresas Supabase production  
 **Current gate:** BLOCKED — migration-history drift and schema differences require controlled reconciliation.  
 **This document is operational guidance only. No production changes have been made.**
