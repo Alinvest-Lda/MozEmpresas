@@ -1,3 +1,5 @@
+import { parseStrictIsoDateTime } from "@/lib/datetime/strict-iso";
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9]{3}-[89ab][0-9]{3}-[0-9a-f]{12}$/i;
 
 export function isUuid(value: string): boolean {
@@ -5,12 +7,7 @@ export function isUuid(value: string): boolean {
 }
 
 export function parseMaputoLocalDateTime(value: string): string | null {
-  const input = value.trim();
-  if (!input) return null;
-  const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(input);
-  const localInput = /^\d{4}-\d{2}-\d{2}$/.test(input) ? `${input}T00:00:00` : input;
-  const parsed = new Date(hasTimezone ? localInput : localInput + "+02:00");
-  return Number.isFinite(parsed.getTime()) ? parsed.toISOString() : null;
+  return parseStrictIsoDateTime(value, "+02:00")?.toISOString() ?? null;
 }
 
 export function parseMaputoCampaignStart(value: string, now = new Date()): string | null {
