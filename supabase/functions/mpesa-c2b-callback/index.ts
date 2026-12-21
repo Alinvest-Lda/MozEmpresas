@@ -67,10 +67,42 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
 
   if (paymentError) return ack(originalConversationId, thirdPartyReference, "1", "Temporary receipt error");
-  if (!payment || payment.status !== "PENDING"
+  if (!payment) {
+    // Credit-purchase callbacks are correlated separately. This receipt is
+    // audit-only: it never settles the request or changes a wallet balance.
+    const { data: creditRequest, error: creditError } = await admin
+      .from("credit_purchase_requests")
+      .select("id,status,payment_method,mpesa_attempt_state,mpesa_conversation_id")
+      .eq("payment_method", "MPESA")
+      .eq("payment_reference", thirdPartyReference)
+      .maybeSingle();
+
+    if (creditError) return ack(originalConversationId, thirdPartyReference, "1", "Temporary receipt error");
+    if (!creditRequest || creditRequest.status !== "PAYMENT_PENDING"
+      || !["ACCEPTED", "UNKNOWN", "REQUESTING"].includes(creditRequest.mpesa_attempt_state ?? "")
+      || (creditRequest.mpesa_conversation_id
+        && creditRequest.mpesa_conversation_id !== originalConversationId)) {
+      return ack(originalConversationId, thirdPartyReference, "0", "Notification received; awaiting reconciliation");
+    }
+
+    const { error: creditCallbackError } = await admin.rpc("record_mpesa_gateway_callback", {
+      p_original_conversation_id: originalConversationId,
+      p_third_party_reference: thirdPartyReference,
+      p_provider_transaction_id: transactionId,
+      p_result_code: resultCode,
+      p_result_description: resultDescription,
+      p_response_transaction_status: transactionStatus,
+    });
+    if (creditCallbackError) {
+      return ack(originalConversationId, thirdPartyReference, "1",
+        creditCallbackError.message.includes("MPESA_CALLBACK_TRANSACTION_CONFLICT")
+          ? "Transaction reference conflict" : "Unable to persist callback");
+    }
+    return ack(originalConversationId, thirdPartyReference);
+  }
+
+  if (payment.status !== "PENDING"
     || (payment.mpesa_conversation_id && payment.mpesa_conversation_id !== originalConversationId)) {
-    // Acknowledge syntactically valid but unmatched notifications to avoid
-    // provider retry storms; keep no uncorrelated financial event.
     return ack(originalConversationId, thirdPartyReference, "0", "Notification received; awaiting reconciliation");
   }
 
