@@ -1,6 +1,8 @@
 insert into auth.users(id) values('20000000-0000-4000-8000-000000000001') on conflict(id) do nothing;
 insert into public.partner_ad_payment_orders(id,account_id,payment_method,status)
 values('33333333-3333-4333-8333-333333333333','10000000-0000-4000-8000-000000000001','BANK_TRANSFER','PENDING');
+insert into public.partner_account_members(account_id,user_id,active)
+values('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',true);
 insert into public.partner_ad_payment_orders(id,account_id,payment_method,status)
 values
  ('44444444-4444-4444-8444-444444444444','10000000-0000-4000-8000-000000000001','MPESA','PENDING'),
