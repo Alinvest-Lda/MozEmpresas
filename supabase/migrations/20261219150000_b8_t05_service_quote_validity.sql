@@ -22,11 +22,12 @@ security definer
 set search_path = pg_catalog, public, pg_temp
 as $function$
 declare
+  v_actor uuid := auth.uid();
   v_request public.service_requests%rowtype;
   v_type text;
   v_quote_expires_at timestamptz;
 begin
-  if auth.uid() is null or not public.is_super_admin() then
+  if v_actor is null or not public.is_super_admin() then
     raise exception 'FORBIDDEN' using errcode = '42501';
   end if;
   if p_request_id is null or p_status is null
@@ -60,6 +61,17 @@ begin
     end
   ) then
     raise exception 'INVALID_SERVICE_REQUEST_TRANSITION' using errcode = '23514';
+  end if;
+
+  -- Starting execution is restricted to the operator assigned to this request.
+  -- Super Admin status alone does not grant permission to start another operator's work.
+  if p_status = 'IN_PROGRESS' and v_request.status is distinct from 'IN_PROGRESS' then
+    if v_request.assigned_to is null then
+      raise exception 'SERVICE_REQUEST_ASSIGNEE_REQUIRED' using errcode = '23514';
+    end if;
+    if v_request.assigned_to is distinct from v_actor then
+      raise exception 'SERVICE_REQUEST_NOT_ASSIGNEE' using errcode = '42501';
+    end if;
   end if;
 
   if v_request.status in ('ACCEPTED','IN_PROGRESS','COMPLETED','CANCELLED')
