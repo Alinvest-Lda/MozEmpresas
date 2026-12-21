@@ -118,19 +118,20 @@ Deno.test("authenticated Edge Function HTTP handlers enforce user and business r
     try {
       const missingAuth = await fetch(sandbox.url, { method: "GET" });
       assertEquals(missingAuth.status, 401);
+      await missingAuth.body?.cancel();
 
       const nonAdmin = await fetch(sandbox.url, {
         method: "GET",
         headers: { authorization: "Bearer ordinary-token" },
       });
       assertEquals(nonAdmin.status, 401);
+      await nonAdmin.body?.cancel();
 
       const authorizedAdmin = await fetch(sandbox.url, {
         method: "GET",
         headers: { authorization: "Bearer admin-token" },
       });
       const adminBody = await authorizedAdmin.text();
-      console.log("Sandbox authenticated response", authorizedAdmin.status, adminBody, backendRequests);
       assertEquals(authorizedAdmin.status, 404);
       assertEquals(JSON.parse(adminBody).error, "No Sandbox test request exists yet.");
     } finally {
@@ -163,6 +164,7 @@ Deno.test("authenticated Edge Function HTTP handlers enforce user and business r
         body: payload,
       });
       assertEquals(missingAuth.status, 401);
+      await missingAuth.body?.cancel();
     } finally {
       await credit.server.shutdown();
     }
