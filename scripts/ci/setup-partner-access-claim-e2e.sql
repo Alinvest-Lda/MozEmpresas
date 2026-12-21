@@ -100,4 +100,5 @@ insert into private.partner_access_grants(email,token_hash,created_by,expires_at
 
 -- Read access is granted only to the disposable test role so assertions can
 -- inspect the fixture state after SECURITY DEFINER calls.
+grant usage on schema private to authenticated;
 grant select on private.partner_access_grants, public.partner_account_members, public.profiles to authenticated;
