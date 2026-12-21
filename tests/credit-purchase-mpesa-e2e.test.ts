@@ -46,6 +46,7 @@ describe("B6.12 M-Pesa credit purchase end-to-end lifecycle", () => {
 
   it("settles only after authenticated provider status, exact reference and transaction ID", () => {
     expect(edge).toContain("returnedReference !== request.payment_reference");
+    expect(edge).toContain("returnedConversationId !== request.mpesa_conversation_id");
     expect(edge).toContain('transactionStatus = String(result.output_ResponseTransactionStatus ?? "N/A")');
     expect(edge).toContain("p_provider_transaction_id: providerTransactionId");
     expect(migration).toContain("p_response_code='INS-0' and v_status='Completed' and v_tx is not null");
