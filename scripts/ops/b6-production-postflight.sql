@@ -6,7 +6,6 @@ begin read only;
 do $b6_postflight$
 declare
   v_missing text[];
-  v_count integer;
 begin
   with expected(version) as (
     values
@@ -42,11 +41,11 @@ begin
     raise exception 'B6_POSTFLIGHT: partner proof metadata columns are incomplete';
   end if;
   if not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects'
-      and policyname='partner campaign proof upload' and cmd='a')
+      and policyname='partner campaign proof upload' and cmd='INSERT' and with_check ilike '%can_upload_partner_payment_proof%')
      or not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects'
-      and policyname='partner campaign proof read' and cmd='r')
+      and policyname='partner campaign proof read' and cmd='SELECT')
      or not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects'
-      and policyname='partner campaign proof orphan delete' and cmd='d') then
+      and policyname='partner campaign proof orphan delete' and cmd='DELETE') then
     raise exception 'B6_POSTFLIGHT: partner proof Storage policies are incomplete';
   end if;
   if to_regprocedure('public.can_upload_partner_payment_proof(text)') is null then
