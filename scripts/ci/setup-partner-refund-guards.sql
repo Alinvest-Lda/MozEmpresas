@@ -20,6 +20,11 @@ create table public.partner_ad_payment_orders(
   provider_transaction_id text,
   payment_reference text,
   external_refund_reference text,
+  proof_path text,
+  proof_submitted_at timestamptz,
+  proof_submitted_by uuid,
+  proof_mime_type text,
+  proof_size_bytes bigint,
   created_by uuid,
   updated_at timestamptz
 );
