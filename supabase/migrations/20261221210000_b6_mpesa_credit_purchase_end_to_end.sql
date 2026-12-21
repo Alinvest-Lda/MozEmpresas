@@ -254,3 +254,48 @@ revoke all on function public.reconcile_mpesa_credit_purchase(uuid,text,text,tex
 grant execute on function public.begin_mpesa_credit_purchase(uuid,text,text) to service_role;
 grant execute on function public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text) to service_role;
 grant execute on function public.reconcile_mpesa_credit_purchase(uuid,text,text,text,text,text,timestamptz,jsonb) to service_role;
+
+
+-- Read-only operational visibility for Super Admins; the callback table remains private.
+create or replace function public.admin_list_mpesa_credit_gateway_callbacks(p_limit integer default 100)
+returns table (
+  id uuid,
+  provider_transaction_id text,
+  third_party_reference text,
+  original_conversation_id text,
+  result_code text,
+  result_description text,
+  processing_status text,
+  delivery_count integer,
+  first_received_at timestamptz,
+  last_received_at timestamptz,
+  reconciled_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = public, private, auth, pg_temp
+as $function$
+declare
+  v_actor uuid := auth.uid();
+  v_limit integer := least(greatest(coalesce(p_limit,100),1),200);
+begin
+  if v_actor is null or not exists (
+    select 1 from public.platform_members pm
+    where pm.user_id=v_actor and pm.active=true and pm.role='super_admin'
+  ) then
+    raise exception 'FORBIDDEN';
+  end if;
+
+  return query
+  select e.id,e.provider_transaction_id,e.third_party_reference,
+         e.original_conversation_id,e.result_code,e.result_description,
+         e.processing_status,e.delivery_count,e.first_received_at,
+         e.last_received_at,e.reconciled_at
+  from private.mpesa_gateway_callback_events e
+  order by e.last_received_at desc
+  limit v_limit;
+end
+$function$;
+
+revoke all on function public.admin_list_mpesa_credit_gateway_callbacks(integer) from public,anon;
+grant execute on function public.admin_list_mpesa_credit_gateway_callbacks(integer) to authenticated;
