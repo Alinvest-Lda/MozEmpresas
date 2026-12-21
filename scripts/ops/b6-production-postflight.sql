@@ -43,13 +43,19 @@ begin
   if not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects'
       and policyname='partner campaign proof upload' and cmd='INSERT' and with_check ilike '%can_upload_partner_payment_proof%')
      or not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects'
-      and policyname='partner campaign proof read' and cmd='SELECT')
+      and policyname='partner campaign proof read' and cmd='SELECT' and qual ilike '%partner_account_members%' and qual ilike '%active%')
      or not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects'
-      and policyname='partner campaign proof orphan delete' and cmd='DELETE') then
+      and policyname='partner campaign proof orphan delete' and cmd='DELETE' and qual ilike '%not exists%') then
     raise exception 'B6_POSTFLIGHT: partner proof Storage policies are incomplete';
   end if;
-  if to_regprocedure('public.can_upload_partner_payment_proof(text)') is null then
-    raise exception 'B6_POSTFLIGHT: single-upload guard RPC missing';
+  if to_regprocedure('public.can_upload_partner_payment_proof(text)') is null
+     or not has_function_privilege('authenticated','public.can_upload_partner_payment_proof(text)','EXECUTE')
+     or has_function_privilege('anon','public.can_upload_partner_payment_proof(text)','EXECUTE')
+     or not exists(select 1 from pg_indexes where schemaname='public'
+       and indexname='partner_ad_payment_orders_proof_path_unique')
+     or not exists(select 1 from pg_constraint where conrelid='public.partner_ad_payment_orders'::regclass
+       and conname='partner_ad_payment_orders_proof_metadata_check') then
+    raise exception 'B6_POSTFLIGHT: single-upload guard, grants or proof metadata constraints are incomplete';
   end if;
 
   if to_regprocedure('public.guard_credit_refund_source()') is null
