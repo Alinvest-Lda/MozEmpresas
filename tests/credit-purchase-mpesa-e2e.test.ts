@@ -50,6 +50,7 @@ describe("B6.12 M-Pesa credit purchase end-to-end lifecycle", () => {
     expect(edge).toContain("callback.original_conversation_id === request.mpesa_conversation_id");
     expect(edge).toContain('transactionStatus = String(result.output_ResponseTransactionStatus ?? "N/A")');
     expect(edge).toContain("p_provider_transaction_id: providerTransactionId");
+    expect(edge).toContain('if (request.status === "PAID") {');
     expect(migration).toContain("p_response_code='INS-0' and v_status='Completed' and v_tx is not null");
     expect(migration).toContain("public.confirm_mpesa_credit_purchase(");
     expect(migration).toContain("CREDIT_PURCHASE_REFERENCE_MISMATCH");
