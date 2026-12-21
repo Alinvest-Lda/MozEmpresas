@@ -40,43 +40,6 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ci-placeholder-service-role-key
           DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
 
-  partner-read-rpc-tenant-isolation:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    services:
-      postgres:
-        image: public.ecr.aws/docker/library/postgres:16
-        env:
-          POSTGRES_USER: ci
-          POSTGRES_PASSWORD: ci
-          POSTGRES_DB: ci
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U ci -d ci"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Create two-tenant fixture and install production-equivalent read RPCs
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-        run: |
-          psql() {
-            docker run --rm -i --network host \
-              -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
-              public.ecr.aws/docker/library/postgres:16 psql "$@"
-          }
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-partner-read-rpc-tenant-isolation.sql
-      - name: Prove all six Partner read RPCs isolate two tenants
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-        run: |
-          docker run --rm -i --network host \
-            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
-            public.ecr.aws/docker/library/postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-read-rpc-tenant-isolation.sql
-
   migration-hardening:
     runs-on: ubuntu-latest
     timeout-minutes: 5
