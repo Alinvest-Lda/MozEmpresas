@@ -272,6 +272,12 @@ O centro de controlo administrativo passa a consultar o registo formal de entreg
 Não houve alteração de esquema nem escrita em dados de produção. Não foram executados testes nem deploy.
 
 
+## 3.11. Fiabilidade do acompanhamento de suporte pelo utilizador (21/12/2026)
+
+A área de suporte do utilizador passa a distinguir falha de carregamento de uma fila genuinamente vazia, apresentando avisos quando o histórico, mensagens ou eventos não podem ser carregados. A falha na consulta de empresas associadas também é comunicada sem impedir a abertura de um pedido sem empresa. Estados e prioridades são apresentados com rótulos em português, e os limites de assunto/mensagem são reflectidos nos campos de entrada. A implementação não altera as regras transaccionais existentes nem o modelo de acesso.
+
+Não foram executados testes, não houve alteração de esquema, aplicação de migration ou deploy. A validação E2E continua pendente.
+
 ## 3.10. Transparência da atribuição de pedidos de serviço (21/12/2026)
 
 O acompanhamento do solicitante passa a expor o estado da responsabilidade operacional: informa se o pedido já foi atribuído à equipa MozEmpresas e, quando existe atribuição, apresenta a data/hora registada no fuso de Maputo. A identificação pessoal do responsável não é exposta ao solicitante; o nome e a gestão da atribuição permanecem no backoffice Super Admin. A informação utiliza os campos de atribuição já existentes em `service_requests`, sem alteração de esquema ou políticas. O histórico de decisões e a evidência de entrega continuam disponíveis no mesmo percurso.
