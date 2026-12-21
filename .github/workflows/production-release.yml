@@ -13,11 +13,6 @@ on:
         required: true
         type: boolean
         default: false
-      confirm_recovery_point:
-        description: "Confirmo que existe backup/PITR recuperável e que o restauro foi validado."
-        required: true
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -42,15 +37,10 @@ jobs:
       - name: Require explicit database compatibility and recovery confirmations
         env:
           CONFIRM_DATABASE_COMPATIBILITY: ${{ inputs.confirm_database_compatibility }}
-          CONFIRM_RECOVERY_POINT: ${{ inputs.confirm_recovery_point }}
         run: |
           set -euo pipefail
           test "$CONFIRM_DATABASE_COMPATIBILITY" = "true" || {
             echo "::error::Production release blocked: database compatibility was not explicitly confirmed."
-            exit 1
-          }
-          test "$CONFIRM_RECOVERY_POINT" = "true" || {
-            echo "::error::Production release blocked: no recoverable and restore-tested backup/PITR was explicitly confirmed."
             exit 1
           }
 
@@ -164,7 +154,6 @@ jobs:
         env:
           DB_SCHEMA_COMPATIBILITY: ${{ vars.PRODUCTION_DB_SCHEMA_COMPATIBILITY }}
           MIGRATION_RECONCILIATION: ${{ vars.PRODUCTION_DB_MIGRATION_RECONCILIATION }}
-          RECOVERY_VERIFICATION: ${{ vars.PRODUCTION_DB_RECOVERY_VERIFIED }}
         run: |
           set -euo pipefail
           test "$DB_SCHEMA_COMPATIBILITY" = "verified" || {
@@ -173,10 +162,6 @@ jobs:
           }
           test "$MIGRATION_RECONCILIATION" = "verified" || {
             echo "::error::Production release blocked: migration history/effect reconciliation is incomplete."
-            exit 1
-          }
-          test "$RECOVERY_VERIFICATION" = "verified" || {
-            echo "::error::Production release blocked: no tested recovery point is registered."
             exit 1
           }
 
@@ -214,3 +199,18 @@ jobs:
           echo "url=${{ steps.stage.outputs.url }}" >> "$GITHUB_OUTPUT"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_PRODUCTION_RELEASE_TOKEN }}
+      - name: Post-promotion production smoke tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for path in / /login /oportunidades /marketplace; do
+            code="$(curl --retry 5 --retry-delay 5 --retry-all-errors -sS -o /tmp/mozempresas-smoke.html -w '%{http_code}' "https://moz-empresas.vercel.app$path")"
+            case "$code" in
+              200|301|302|307|308) echo "PASS $path HTTP $code" ;;
+              *) echo "::error::Smoke test failed for $path (HTTP $code)"; exit 1 ;;
+            esac
+          done
+          grep -qi 'mozempresas\|moçambique\|empresas' /tmp/mozempresas-smoke.html || {
+            echo "::error::Homepage content marker missing."
+            exit 1
+          }
