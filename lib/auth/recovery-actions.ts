@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getSiteUrl } from "@/lib/security/site-url";
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from "@/lib/security/password";
+import { checkPasswordExposure, PASSWORD_CHECK_UNAVAILABLE_MESSAGE, PASSWORD_COMPROMISED_MESSAGE } from "@/lib/security/password-breach";
 
 export type RecoveryState = { error?: string; success?: string };
 
@@ -57,6 +58,10 @@ export async function setRecoveredPassword(
   if (!parsed.success || parsed.data.password !== parsed.data.confirmPassword) {
     return { error: `As passwords devem cumprir os requisitos de segurança e ser iguais. ${PASSWORD_POLICY_MESSAGE}` };
   }
+
+  const exposure = await checkPasswordExposure(parsed.data.password);
+  if (exposure.status === "compromised") return { error: PASSWORD_COMPROMISED_MESSAGE };
+  if (exposure.status === "unavailable") return { error: PASSWORD_CHECK_UNAVAILABLE_MESSAGE };
 
   const supabase = await createClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();
