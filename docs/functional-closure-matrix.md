@@ -426,3 +426,11 @@ A revisão das permissões da tabela `credit_transactions` encontrou acesso `UPD
 Foi criada a migration `20261221180000_b6_credit_ledger_append_only.sql`. A migration acrescenta um trigger que rejeita qualquer actualização ou remoção de movimentos com `CREDIT_LEDGER_IMMUTABLE` e revoga de `service_role` as permissões de actualização, remoção e truncagem. As operações legítimas de aquisição, consumo, estorno e ajuste continuam a inserir movimentos; os procedimentos privilegiados continuam responsáveis por actualizar o saldo da carteira na mesma transacção.
 
 Foi acrescentada cobertura estática em `tests/partner-payment-proof.test.ts`. A migration não foi aplicada em produção. A protecção deve ser validada em CI e, na fase de release autorizada, reconciliada com eventuais integrações que usem directamente a chave de serviço.
+
+## 3.26. Alteração de saldos de carteiras apenas por RPC transaccional (21/12/2026)
+
+A auditoria das permissões identificou que `service_role` tinha privilégios directos de inserção, actualização, remoção e truncagem em `business_credit_wallets`. Esses privilégios permitiam alterar saldos sem executar os procedimentos que actualizam simultaneamente o ledger.
+
+Foi criada a migration `20261221190000_b6_wallet_balance_rpc_only.sql`, que revoga de `service_role` os privilégios directos de inserção, actualização, remoção e truncagem da tabela de carteiras. Os procedimentos `SECURITY DEFINER` existentes continuam a executar com os privilégios do respectivo proprietário e permanecem como via transaccional de aquisição, consumo, estorno e ajuste.
+
+Foi acrescentada cobertura estática em `tests/partner-payment-proof.test.ts`. A migration não foi aplicada em produção. Antes do release, as integrações que eventualmente escrevam directamente em `business_credit_wallets` através da chave de serviço devem ser convertidas para os RPCs correspondentes; não foi identificada uma dependência directa no levantamento das funções SQL, mas a pesquisa do código da aplicação não foi conclusiva.
