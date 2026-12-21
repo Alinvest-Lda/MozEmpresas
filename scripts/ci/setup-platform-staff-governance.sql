@@ -17,11 +17,13 @@ $$;
 insert into auth.users values
  ('40000000-0000-4000-8000-000000000001','actor@example.test'),
  ('40000000-0000-4000-8000-000000000002','staff@example.test'),
- ('40000000-0000-4000-8000-000000000003','admin@example.test');
+ ('40000000-0000-4000-8000-000000000003','admin@example.test'),
+ ('40000000-0000-4000-8000-000000000004','ordinary@example.test');
 insert into public.profiles values
  ('40000000-0000-4000-8000-000000000001','Actor Admin','ACTIVE'),
  ('40000000-0000-4000-8000-000000000002','Staff Member','ACTIVE'),
- ('40000000-0000-4000-8000-000000000003','Second Admin','ACTIVE');
+ ('40000000-0000-4000-8000-000000000003','Second Admin','ACTIVE'),
+ ('40000000-0000-4000-8000-000000000004','Ordinary User','ACTIVE');
 insert into public.platform_members values
  ('40000000-0000-4000-8000-000000000001','super_admin',true),
  ('40000000-0000-4000-8000-000000000002','support',true),
