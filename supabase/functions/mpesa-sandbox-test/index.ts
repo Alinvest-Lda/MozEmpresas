@@ -183,7 +183,7 @@ export async function handler(req: Request): Promise<Response> {
   }
 }
 
-if (import.meta.main) {
+if (Deno.env.get("MOZEMPRESAS_EDGE_HANDLER_TEST") !== "1") {
   Deno.serve(handler);
 }
 
