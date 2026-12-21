@@ -83,11 +83,8 @@ describe("B6 wallet and credit-ledger write boundaries", () => {
     ];
     const sql = financialRpcMigrations.join("\\n");
     for (const functionName of requiredFunctions) {
-      const escaped = functionName.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\
-});
-");
       const definition = new RegExp(
-        `create (?:or replace )?function public\\.${escaped}\\b[\\s\\S]{0,900}?security definer`,
+        "create (?:or replace )?function public\\\\." + functionName + "\\\\b[\\\\s\\\\S]{0,900}?security definer",
         "i",
       );
       expect(sql, `Expected ${functionName} to retain SECURITY DEFINER privileges`).toMatch(definition);
