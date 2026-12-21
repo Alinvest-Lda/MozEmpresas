@@ -124,3 +124,8 @@ O código não presume que o shortcode, as credenciais ou o callback estejam ope
 
 ### Limite de evidência sobre o montante cobrado
 O contrato de Query Transaction Status disponível no material de integração não apresenta um campo de montante liquidado na resposta. O fluxo envia ao C2B o montante exacto do pedido guardado na base de dados e valida a ThirdPartyReference, o estado, o código de resposta e o identificador da transacção; contudo, não consegue comparar independentemente o montante efectivamente debitado com o montante solicitado através desta resposta. Antes de produção, a Vodafone deve confirmar um meio oficial de consultar/receber o montante e o identificador do comerciante no resultado final. Até essa confirmação, a prova de montante assenta no valor enviado pelo sistema na iniciação, não numa reconciliação independente do valor liquidado.
+
+
+### Robustez do callback e âmbito da auditoria (21 de Dezembro de 2026)
+
+O callback de compras de créditos conserva notificações elegíveis mesmo que cheguem antes de a resposta C2B persistir o ConversationID. A associação posterior continua condicionada à igualdade exacta do ConversationID e a consulta autenticada Query Transaction Status; a notificação nunca liquida por si só. A listagem de auditoria do Super Admin filtra os eventos pelas referências existentes em pedidos de compra de créditos, para não misturar notificações de outros fluxos M-Pesa.
