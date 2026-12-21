@@ -94,6 +94,7 @@ Executar, statement a statement:
 - `scripts/ops/b6-production-postflight.sql` — valida comprovativos/Storage, guards, índices de idempotência, imutabilidade do ledger e privilégios da carteira.
 
 Depois executar smoke tests autenticados e não destrutivos:
+- Executar `scripts/ci/verify-partner-access-security.sql` em modo read-only para confirmar as seis RPCs de leitura Parceiro: membros, perfil, métricas, campanhas, catálogo de produtos (incluindo elegibilidade de créditos por conta) e direitos. Esta verificação é estrutural; o E2E de dados A/B continua a ser um gate separado.
 - Solicitante aceita/recusa/cancela pedido; utilizador não solicitante é recusado.
 - Atribuição gera notificações; apenas responsável inicia; conclusão genérica sem entrega é recusada; entrega idempotente.
 - Proposta expirada não pode ser aceite.
