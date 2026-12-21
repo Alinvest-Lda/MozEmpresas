@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logger } from "@/lib/observability/logger";
 import { withApiObservability } from "@/lib/observability/api";
 import { createClient } from "@/lib/supabase/server";
 import { z } from "zod";
@@ -13,7 +14,7 @@ const schema=z.object({
  interests:z.array(z.string().trim().min(1).max(100)).max(20).optional(),
 });
 
-export const POST = withApiObservability("api.ads_decision", async (request: Request) => {
+export const POST = withApiObservability("api.ads_decision", async (request: Request, apiContext) => {
  const rate = await enforceRateLimit(request, { scope: "ads-decision", limit: 30, windowSeconds: 60 });
  if (!rate.allowed) return rateLimitResponse(rate.unavailable);
 
@@ -47,13 +48,22 @@ export const POST = withApiObservability("api.ads_decision", async (request: Req
   const {data:{user},error:userError}=await supabase.auth.getUser();
   const rpcClient=createAdminClient();
   if(!rpcClient) return rateLimitResponse(true);
-  if(userError) return NextResponse.json({error:"Não foi possível validar a sessão."},{status:500});
+  if(userError) {
+    logger.error("api.ads_decision_auth_lookup_failed", { request_id: apiContext.requestId, route: apiContext.route, method: request.method, operation: "auth_get_user", error_name: userError.name || "AuthError", error_code: userError.code || "unknown" });
+    return NextResponse.json({error:"Não foi possível validar a sessão."},{status:500});
+  }
   const context=payload.context||{};
   const interests=(payload.interests||[]).map(v=>v.trim().toLowerCase()).filter(Boolean);
   const {error:interestError}=await rpcClient.rpc("record_ad_interest",{p_visitor_key:payload.visitorKey,p_user_id:user?.id??null,p_interests:interests,p_context:context});
-  if(interestError) return NextResponse.json({error:"Não foi possível registar as preferências de publicidade."},{status:500});
+  if(interestError) {
+    logger.error("api.ads_decision_rpc_failed", { request_id: apiContext.requestId, route: apiContext.route, method: request.method, operation: "record_ad_interest", error_code: interestError.code || "unknown" });
+    return NextResponse.json({error:"Não foi possível registar as preferências de publicidade."},{status:500});
+  }
   const {data,error}=await rpcClient.rpc("get_ad_decision",{p_visitor_key:payload.visitorKey,p_user_id:user?.id??null,p_surface:payload.surface,p_slot:payload.slot,p_context:context});
-  if(error) return NextResponse.json({error:"Não foi possível seleccionar a publicidade."},{status:500});
+  if(error) {
+    logger.error("api.ads_decision_rpc_failed", { request_id: apiContext.requestId, route: apiContext.route, method: request.method, operation: "get_ad_decision", error_code: error.code || "unknown" });
+    return NextResponse.json({error:"Não foi possível seleccionar a publicidade."},{status:500});
+  }
   const ad=data?.[0]??null;
   if(ad){
     const sql = getPostgresClient();
@@ -73,6 +83,7 @@ export const POST = withApiObservability("api.ads_decision", async (request: Req
       });
       if(impressionError) {
         if(impressionError.message.includes("AD_CAMPAIGN_NOT_ELIGIBLE")) return NextResponse.json({error:"A campanha deixou de estar activa para este espaço e período."},{status:409});
+        logger.error("api.ads_decision_rpc_failed", { request_id: apiContext.requestId, route: apiContext.route, method: request.method, operation: "record_ad_delivery_event", error_code: impressionError.code || "unknown" });
         return NextResponse.json({error:"Não foi possível registar a impressão publicitária."},{status:500});
       }
     }
@@ -82,6 +93,8 @@ export const POST = withApiObservability("api.ads_decision", async (request: Req
   if(error instanceof Error && error.message.includes("AD_CAMPAIGN_NOT_ELIGIBLE")) {
     return NextResponse.json({error:"A campanha deixou de estar activa para este espaço e período."},{status:409});
   }
+  const errorCode = error && typeof error === "object" && "code" in error && typeof error.code === "string" ? error.code : "unclassified";
+  logger.error("api.ads_decision_unhandled", { request_id: apiContext.requestId, route: apiContext.route, method: request.method, operation: "handler", error_name: error instanceof Error ? error.name : "UnknownError", error_code: errorCode });
   return NextResponse.json({error:"Não foi possível seleccionar a publicidade."},{status:500});
  }
 });
