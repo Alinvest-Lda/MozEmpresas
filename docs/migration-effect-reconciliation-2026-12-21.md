@@ -7,19 +7,19 @@
 
 ## 1. Inventário local/remote
 
-O snapshot docs/migration-history-reconciliation-20261221.csv contém 383 registos e classifica:
+O snapshot `docs/migration-history-reconciliation-20261221.csv` foi regenerado a partir da listagem actual da `main` e do histórico remoto. Contém 383 linhas de reconciliação: 341 migrations locais e 42 entradas exclusivamente remotas. O inventário local contém 341 ficheiros SQL; o histórico remoto contém 273 entradas. Classificação de identidade:
 
 | Classificação | Registos |
 |---|---:|
 | Versão e nome exactos | 108 |
 | Mesmo nome, versão diferente | 120 |
-| Versão local sem nome correspondente remoto | 104 |
+| Local sem correspondência por versão/nome | 112 |
 | Versão correspondente, nome diferente | 1 |
-| Ficheiros legados sem timestamp de 14 dígitos | 7 |
-| Nome remoto sem ficheiro local correspondente | 43 |
+| (incluídos nos 112 LOCAL_ONLY) Ficheiros legados sem timestamp de 14 dígitos | 7 |
+| Nome/versão remoto sem ficheiro local correspondente | 42 |
 | **Total** | **383** |
 
-As classificações são identidades de ledger/ficheiro, não estados funcionais. Os 104 LOCAL_ONLY não são automaticamente pendentes; os 120 SAME_NAME_DIFFERENT_VERSION não são automaticamente equivalentes.
+As classificações são identidades de ledger/ficheiro, não estados funcionais. Os 112 LOCAL_ONLY não são automaticamente pendentes; os 120 SAME_NAME_DIFFERENT_VERSION não são automaticamente equivalentes. A coluna `effect_status` identifica explicitamente as linhas cuja equivalência funcional ainda não foi demonstrada; apenas B8-T05, B6, RLS forward-only, B8-T11 e F349 têm estado de efeito actualizado com prova directa nesta revisão. Assim, a matriz está completa ao nível de identidade, mas a reconciliação semântica de todas as migrations ainda não está fechada.
 
 ## 2. Reconciliações por efeito com prova directa
 
@@ -49,9 +49,9 @@ A cabeça remota 20261219100203 precede a primeira versão B8-T05 20261219100204
 
 A sequência B8-T05 tem de ser aplicada antes das versões B6 de 21/12. Não executar B6 primeiro e depois tentar aplicar versões B8-T05 mais antigas.
 
-## 5. Pendências de reconciliação global
+## 5. Pendências de reconciliação semântica global
 
-Continuam sem prova individual suficiente:
+A lista integral de 383 linhas está classificada no CSV. Continuam sem prova individual suficiente de efeito:
 - os restantes ficheiros LOCAL_ONLY, incluindo migrations históricas e alterações que podem ter sido consolidadas;
 - os restantes SAME_NAME_DIFFERENT_VERSION;
 - as entradas REMOTE_NAME_ABSENT_LOCALLY;
@@ -67,4 +67,4 @@ Para cada candidato, a revisão deve comparar assinatura e corpo de funções, c
 - Não marcar uma migration como aplicada apenas porque os nomes coincidem.
 - Cada pacote deve ter preflight, postflight, CI no SHA final, backup recuperável, recuperação e autorização explícita.
 
-**Conclusão:** B6 e B8-T05 têm os seus efeitos pendentes identificados por objectos, dependências e testes; o pacote integrado está documentado. A reconciliação histórica global ainda não está concluída e não deve ser apresentada como tal.
+**Conclusão:** a reconciliação de identidade está integralmente actualizada para os 341 ficheiros locais e 273 registos remotos; os 20 itens do pacote B8-T05/B6/RLS estão confirmados como ausentes no remoto. A equivalência semântica dos restantes grupos ainda exige comparação objecto a objecto; não se pode marcar o histórico como integralmente reconciliado nem executar repair por heurística.
