@@ -109,6 +109,12 @@ describe("B6.2 partner bank transfer proof lifecycle",()=>{
     expect(appendOnly).toContain("revoke update, delete, truncate on table public.credit_transactions from service_role");
   });
 
+
+  it("restricts direct service-role wallet mutations to audited RPCs",()=>{
+    const walletGuard=read("supabase/migrations/20261221190000_b6_wallet_balance_rpc_only.sql");
+    expect(walletGuard).toContain("revoke insert, update, delete, truncate on table public.business_credit_wallets from service_role");
+  });
+
   it("does not settle or activate a campaign when proof is submitted",()=>{
     expect(uploadRoute).toContain("proof_submitted_at");
     expect(uploadRoute).not.toContain("status: \"PAID\"");
