@@ -95,7 +95,7 @@ begin
       v_request,'COMPLETED',1750,'Conclusão indevida'
     );
     raise exception 'TEST: generic RPC completed service without delivery';
-  exception when raise_exception then
+  exception when check_violation then
     if sqlerrm<>'SERVICE_REQUEST_COMPLETION_REQUIRES_DELIVERY' then raise; end if;
   end;
 
