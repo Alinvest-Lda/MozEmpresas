@@ -67,7 +67,20 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
     "admin_list_mpesa_credit_gateway_callbacks",
     { p_limit: 100 },
   );
-  const mpesaGatewayCallbackRows = mpesaGatewayCallbacks ?? [];
+  type MpesaGatewayCallbackAuditRow = {
+    id: string;
+    provider_transaction_id: string;
+    third_party_reference: string;
+    original_conversation_id: string;
+    result_code: string;
+    result_description: string;
+    processing_status: string;
+    delivery_count: number;
+    first_received_at: string;
+    last_received_at: string;
+    reconciled_at: string | null;
+  };
+  const mpesaGatewayCallbackRows = (mpesaGatewayCallbacks ?? []) as MpesaGatewayCallbackAuditRow[];
   const { data: adjustmentEvents, error: adjustmentEventsError } = await supabase
     .from("credit_wallet_adjustment_events")
     .select("id,wallet_id,business_id,actor_user_id,delta_credits,reason,balance_before,balance_after,transaction_id,created_at")
