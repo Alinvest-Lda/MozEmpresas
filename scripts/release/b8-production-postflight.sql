@@ -41,15 +41,15 @@ begin
   if not exists (
     select 1 from pg_policies
     where schemaname='public' and tablename='opportunities'
-      and policyname='partner owners create opportunities' and cmd='a'
+      and policyname='partner owners create opportunities' and cmd='INSERT'
   ) or not exists (
     select 1 from pg_policies
     where schemaname='public' and tablename='opportunities'
-      and policyname='partner opportunities owner read' and cmd='r'
+      and policyname='partner opportunities owner read' and cmd='SELECT'
   ) or not exists (
     select 1 from pg_policies
     where schemaname='public' and tablename='opportunity_applications'
-      and policyname='partner opportunity applications owner read' and cmd='r'
+      and policyname='partner opportunity applications owner read' and cmd='SELECT'
   ) then
     raise exception 'B8_POSTFLIGHT: partner opportunity owner-only RLS policies are incomplete';
   end if;
