@@ -31,6 +31,9 @@ describe("Maputo opportunity date parsing", () => {
     expect(parseMaputoDate(null)).toBeNull();
     expect(parseMaputoDate("")).toBeNull();
     expect(parseMaputoDate("not-a-date")).toBeNull();
+    expect(parseMaputoDate("2026-02-31T09:30")).toBeNull();
+    expect(parseMaputoDate("2026-12-21T25:30")).toBeNull();
+    expect(parseMaputoDate("2026-12-21T09:30+15:00")).toBeNull();
   });
 });
 
