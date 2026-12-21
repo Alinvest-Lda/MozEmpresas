@@ -32,7 +32,7 @@ A execução CI `50830613258` concluiu **23/23 jobs com sucesso** no commit `687
 
 ## 3. Gaps de validação transversal
 
-1. **Isolamento de duas organizações Parceiro:** os testes actuais verificam contexto único, associação activa/inactiva e permissões estruturais. Ainda falta uma prova E2E que percorra as seis RPCs de leitura com contas A/B e confirme ausência de dados cruzados em campanhas, métricas, produtos, membros, perfil e direitos.
+1. **Isolamento de duas organizações Parceiro:** os testes actuais verificam contexto único, associação activa/inactiva e permissões estruturais. O teste estrutural agora confirma que dois utilizadores activos resolvem para contas A/B distintas e papéis correctos. Continua em falta a prova E2E que percorra as seis RPCs de leitura com dados próprios em cada conta e confirme ausência de dados cruzados em campanhas, métricas, produtos, membros, perfil e direitos.
 2. **Operação real pós-release:** não há ainda smoke test autenticado contra as novas RPCs B6/B8-T05 em produção, porque as migrations estão ausentes e não foram autorizadas.
 3. **Gateway e reconciliação externa:** os testes SQL simulam estados e callbacks; não substituem validação real de iniciação e consulta de estado no Sandbox, nem confirmação externa de valor liquidado.
 4. **Auth:** a protecção contra passwords comprometidas permanece desactivada e depende de configuração/plano.
@@ -43,7 +43,7 @@ A execução CI `50830613258` concluiu **23/23 jobs com sucesso** no commit `687
 - `50830613258`: 23/23 sucesso.
 - `50830601647`: um job falhou na inicialização do PostgreSQL por `Data limit exceeded` no registry ECR; os jobs B6/B8-T05 e validação principal passaram.
 - `50830720092`: um job falhou pela mesma limitação do registry durante inicialização do PostgreSQL; os jobs B6/B8-T05 concluídos nesse run passaram.
-- Os runs posteriores dos commits de documentação/postflight devem ser confirmados no SHA final antes de qualquer release.
+- Os commits de migration forward-only, CI, postflight e teste de contexto A/B têm de ser confirmados no SHA final antes de qualquer release. A execução CI desse SHA permanece como gate obrigatório.
 
 Falhas de pull de imagem são falhas de infraestrutura, não falhas de teste funcional. Não devem ser apresentadas como aprovação integral, nem confundidas com falhas de código.
 
