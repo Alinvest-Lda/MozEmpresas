@@ -14,6 +14,12 @@ begin
    if sqlerrm<>'CREDIT_PURCHASE_PAYMENT_METHOD_MISMATCH' then raise; end if;
  end;
  begin
+   perform public.confirm_mpesa_credit_purchase('CRD002','TX-BANK-001',500,'MZN','{}'::jsonb);
+   raise exception 'TEST: direct M-Pesa confirmation settled a bank-transfer request';
+ exception when raise_exception then
+   if sqlerrm<>'CREDIT_PURCHASE_PAYMENT_METHOD_MISMATCH' then raise; end if;
+ end;
+ begin
    perform public.begin_mpesa_credit_purchase('20000000-0000-4000-8000-000000000001','258841234567','902809');
    -- This second call should return already_started, not reserve another request.
  exception when others then raise; end;
