@@ -75,7 +75,7 @@ export async function requestCreditPurchase(formData: FormData) {
   }
 
   const paymentReference = "ME" + crypto.randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase();
-  const { error } = await supabase.from("credit_purchase_requests").insert({
+  const { data: createdRequest, error } = await supabase.from("credit_purchase_requests").insert({
     business_id: businessId,
     package_id: packageId,
     requester_user_id: user.id,
@@ -86,9 +86,9 @@ export async function requestCreditPurchase(formData: FormData) {
     notes: notes || null,
     status: paymentMethod === "MPESA" ? "PAYMENT_PENDING" : "REQUESTED",
     proof_path: proofPath,
-  });
+  }).select("id").single();
 
-  if (error) {
+  if (error || !createdRequest) {
     if (proofPath) {
       const { error: cleanupError } = await supabase.storage.from("payment-proofs").remove([proofPath]);
       if (cleanupError) redirect("/dashboard/monetizacao/creditos?error=cleanup");
@@ -104,8 +104,7 @@ export async function requestCreditPurchase(formData: FormData) {
   if (paymentMethod === "MPESA") {
     const { data: { session } } = await supabase.auth.getSession();
     const { error: initiationError } = await supabase.functions.invoke("mpesa-credit-purchase", {
-      body: { action: "initiate", request_id: (await supabase.from("credit_purchase_requests")
-        .select("id").eq("payment_reference", paymentReference).single()).data?.id, msisdn: mpesaMsisdn },
+      body: { action: "initiate", request_id: createdRequest.id, msisdn: mpesaMsisdn },
       headers: session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {},
     });
     if (initiationError) {
