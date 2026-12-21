@@ -223,12 +223,14 @@ async function reconcile(requestId: string, userId: string) {
   const { data: callback } = await admin.rpc("get_mpesa_gateway_callback_for_reference", {
     p_third_party_reference: request.payment_reference,
   });
-  if (callback?.provider_transaction_id
-    && request.mpesa_conversation_id
-    && callback.original_conversation_id === request.mpesa_conversation_id) {
+  const callbackConversationId = String(callback?.original_conversation_id ?? "");
+  const callbackMatchesRequest = Boolean(callback?.provider_transaction_id)
+    && (!request.mpesa_conversation_id || callbackConversationId === request.mpesa_conversation_id);
+  if (callbackMatchesRequest) {
     callbackTransactionId = String(callback.provider_transaction_id);
     queryReference = callbackTransactionId;
   }
+  const expectedConversationId = request.mpesa_conversation_id || (callbackMatchesRequest ? callbackConversationId : "");
 
   const result = await providerRequest(cfg, cfg.statusPath, cfg.statusPort, "GET", {
     input_ThirdPartyReference: String(request.payment_reference),
@@ -240,8 +242,8 @@ async function reconcile(requestId: string, userId: string) {
     return json({ error: "MPESA_REFERENCE_MISMATCH", settlement_applied: false }, 409);
   }
   const returnedConversationId = String(result.output_ConversationID ?? "");
-  if (request.mpesa_conversation_id && returnedConversationId
-    && returnedConversationId !== request.mpesa_conversation_id) {
+  if (expectedConversationId && returnedConversationId
+    && returnedConversationId !== expectedConversationId) {
     return json({ error: "MPESA_CONVERSATION_ID_MISMATCH", settlement_applied: false }, 409);
   }
 
