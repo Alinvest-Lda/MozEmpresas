@@ -38,6 +38,21 @@ from expected e
 left join supabase_migrations.schema_migrations m on m.version=e.version
 order by e.version;
 
+-- 1b) Forward-only private invitation-grants RLS reconciliation.
+-- This migration must run after B8-T05 and B6; never replay the historical
+-- 20261217190000 migration or repair migration history manually.
+select
+  exists(select 1 from supabase_migrations.schema_migrations where version='20261221230000')
+    as forward_rls_migration_recorded,
+  coalesce((select c.relrowsecurity from pg_class c where c.oid='private.partner_access_grants'::regclass),false)
+    as partner_grants_rls_enabled,
+  (select count(*) from pg_policies where schemaname='private' and tablename='partner_access_grants')
+    as partner_grants_policy_count,
+  has_table_privilege('anon','private.partner_access_grants','SELECT')
+    as anon_direct_select,
+  has_table_privilege('authenticated','private.partner_access_grants','SELECT')
+    as authenticated_direct_select;
+
 -- 2) Data volume and duplicate-refund preconditions.
 select 'partner_ad_payment_orders' as table_name, count(*) as row_count from public.partner_ad_payment_orders
 union all select 'partner_ad_payment_adjustments', count(*) from public.partner_ad_payment_adjustments
