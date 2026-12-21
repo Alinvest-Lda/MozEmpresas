@@ -351,3 +351,70 @@ A RLS de `private.partner_access_grants` permanece desactivada. Nenhuma das 14 m
 A única via segura para corrigir os seis registos é o comando oficial Supabase CLI `migration repair`, numa sessão autenticada que suporte a operação, com output preservado e validação posterior do ledger. A ligação MCP disponível nesta sessão não oferece esse comando e não permite executar a CLI sem criar um ambiente de execução adicional. Não usar SQL manual para editar `supabase_migrations.schema_migrations`, nem avançar com as 14 migrations B6 enquanto a sequência não estiver reconciliada.
 
 **Sem branches pagas:** não foi criado qualquer branch Supabase, sandbox Vercel ou ambiente de execução pago para contornar esta limitação.
+
+
+## 11. Procedimento operacional corrigido — ledger parcial e aplicação selectiva (21/12/2026)
+
+### 11.1 Correcção do ledger B8-T05
+
+A listagem read-only mais recente confirma 279 registos: 273 históricos + seis versões geradas pela ferramenta MCP. Os seis SQL B8-T05 já executados permanecem funcionalmente presentes. A correcção oficial deve ser feita com Supabase CLI autenticado, sem SQL manual:
+
+1. Capturar `supabase migration list --remote=zikjvjzbbfzrelbkaaci` antes da alteração.
+2. Marcar individualmente como `reverted` os seis timestamps gerados:
+   - `20261221172649`
+   - `20261221172706`
+   - `20261221172722`
+   - `20261221172853`
+   - `20261221172910`
+   - `20261221172925`
+3. Marcar individualmente como `applied` os seis timestamps originais correspondentes:
+   - `20261219100204`
+   - `20261219110000`
+   - `20261219120000`
+   - `20261219130000`
+   - `20261219140000`
+   - `20261219150000`
+4. Cada comando deve apontar explicitamente para `--remote=zikjvjzbbfzrelbkaaci`; manter confirmação interactiva (não usar `--yes` sem necessidade) e guardar o output de cada execução.
+5. Repetir `supabase migration list --remote=zikjvjzbbfzrelbkaaci`. Aceitar a reparação apenas se os seis timestamps gerados desaparecerem, os seis originais aparecerem e a cabeça remota ficar em `20261219150000`.
+
+Exemplo de sintaxe para cada versão, usando CLI v3 ou posterior:
+```sh
+supabase migration repair 20261221172649 --status reverted --remote=zikjvjzbbfzrelbkaaci
+supabase migration repair 20261219100204 --status applied --remote=zikjvjzbbfzrelbkaaci
+```
+Repetir a forma para cada um dos doze timestamps listados. `migration repair` altera apenas o histórico, não executa nem desfaz SQL. Referência: documentação oficial Supabase CLI — migration repair.
+
+### 11.2 Preflight pós-reparação
+
+O ficheiro `scripts/ops/assert-integrated-release-preflight.sql` foi actualizado para o estado parcial real. Só deve ser executado **depois** da reparação acima. Espera:
+- cabeça remota `20261219150000`;
+- seis versões B8-T05 originais presentes e seis versões geradas ausentes;
+- efeitos B8-T05 presentes;
+- 14 versões B6/RLS ainda ausentes;
+- dependências financeiras e funções-base presentes;
+- zero grupos duplicados nos três tipos de estorno abrangidos;
+- RLS de `private.partner_access_grants` ainda desactivada, como baseline da migration forward-only.
+
+A consulta read-only de 21/12/2026 confirmou os efeitos B8-T05, as três famílias de RPC M-Pesa B6 ainda ausentes, o bucket `partner-payment-proofs` ausente, RLS ainda desactivada, zero grupos duplicados e os privilégios-base esperados. Os quatro anchors de reescrita B6.3/B6.4/B6.5-B6.6/B6.11 também coincidem com as definições actuais em produção.
+
+### 11.3 Aplicação selectiva das 14 migrations B6/RLS
+
+**Não executar `supabase migration up` nem `supabase db push` a partir da árvore completa da `main` sem filtragem.** O repositório contém 342 ficheiros locais e o histórico remoto não está semanticamente reconciliado por completo; a CLI pode considerar outros ficheiros locais pendentes além desta tranche.
+
+Quando o ledger estiver reparado e o preflight passar, preparar um directório temporário de trabalho Supabase que contenha apenas:
+- o `supabase/config.toml` validado;
+- os 14 ficheiros de migration listados na secção 6.2 (B6.1–B6.13 + RLS forward-only), sem qualquer outro SQL.
+
+Confirmar que a pasta temporária contém exactamente essas 14 migrations, e então usar a opção global `--workdir` do Supabase CLI para executar `migration list` e `migration up --remote=zikjvjzbbfzrelbkaaci` nesse directório. Não usar `--include-all` nem o directório completo da `main`. A execução deve parar à primeira falha; não saltar ficheiros nem marcar migrations como aplicadas manualmente. Capturar o output integral e verificar a lista remota depois de cada tranche.
+
+A aplicação permanece condicionada ao preflight aprovado e à confirmação de que a pasta temporária contém somente as 14 migrations aprovadas. Os testes E2E em PostgreSQL isolado não substituem o preflight de produção.
+
+### 11.4 Estado de execução desta actualização
+
+- Produção: 6/20 SQL executados (B8-T05), efeitos verificados; ledger ainda não reparado.
+- B6: 0/13 executadas.
+- RLS forward-only: 0/1 executada.
+- Preflight: script actualizado para o estado parcial, ainda não executado após reparação.
+- CI do commit `27f538e0ed4061b25ac3fcdabc5720804bcd82dc`: 28/28 jobs concluídos com sucesso. Os commits posteriores de actualização do preflight ainda não têm run de CI confirmado.
+- Edge Functions: nenhuma publicação efectuada.
+- Sem branches ou ambientes pagos.
