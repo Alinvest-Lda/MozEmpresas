@@ -27,6 +27,8 @@ describe("adEventSchema", () => {
 
   it("rejects short visitor keys and invalid event enums", () => {
     expect(adEventSchema.safeParse({ ...validPayload, visitorKey: "short" }).success).toBe(false);
+    expect(adEventSchema.safeParse({ ...validPayload, visitorKey: "                " }).success).toBe(false);
+    expect(adEventSchema.parse({ ...validPayload, visitorKey: "  visitor-key-123456789  " }).visitorKey).toBe("visitor-key-123456789");
     expect(adEventSchema.safeParse({ ...validPayload, eventType: "VIEW" }).success).toBe(false);
   });
 
