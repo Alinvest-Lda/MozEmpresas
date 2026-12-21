@@ -418,3 +418,62 @@ A aplicação permanece condicionada ao preflight aprovado e à confirmação de
 - CI do commit `27f538e0ed4061b25ac3fcdabc5720804bcd82dc`: 28/28 jobs concluídos com sucesso. Os commits posteriores de actualização do preflight ainda não têm run de CI confirmado.
 - Edge Functions: nenhuma publicação efectuada.
 - Sem branches ou ambientes pagos.
+
+
+## 12. Execução complementar em produção — aplicação alternativa via Supabase MCP (21/12/2026)
+
+**Esta secção substitui os estados anteriores de 0/14 e a condição de aguardar Supabase CLI para avançar com a execução SQL.** Por instrução expressa do proprietário, a indisponibilidade de um executor CLI gratuito deixa de ser condição de avanço. Foi utilizado o mecanismo alternativo oficial de aplicação de migrations disponibilizado pela ligação Supabase MCP, sem criar branches, sandboxes ou ambientes pagos.
+
+### 12.1 Aplicação B6/RLS
+
+As 14 migrations selectivas foram lidas da branch `main` do repositório `Alinvest-Lda/MozEmpresas` e aplicadas sequencialmente ao projecto `zikjvjzbbfzrelbkaaci`. Cada chamada de aplicação devolveu `success: true`; a sequência terminou sem falha:
+
+| Ficheiro local | Versão registada pelo MCP |
+|---|---|
+| `20261221100000_guard_credit_purchase_manual_settlement.sql` | `20261221175540` |
+| `20261221105000_b6_partner_bank_transfer_proof_upload.sql` | `20261221175623` |
+| `20261221120000_b6_require_partner_bank_transfer_proof.sql` | `20261221175633` |
+| `20261221130000_b6_clear_stale_partner_payment_proof.sql` | `20261221175716` |
+| `20261221140000_b6_guard_partner_refund_reference_collision.sql` | `20261221175740` |
+| `20261221150000_b6_reconcile_payment_before_partner_refund.sql` | `20261221175812` |
+| `20261221160000_b6_partner_refund_ledger_idempotency.sql` | `20261221175844` |
+| `20261221170000_b6_credit_refund_source_reconciliation.sql` | `20261221175931` |
+| `20261221180000_b6_credit_ledger_append_only.sql` | `20261221175951` |
+| `20261221190000_b6_wallet_balance_rpc_only.sql` | `20261221180003` |
+| `20261221200000_b6_credit_purchase_payment_method_guard.sql` | `20261221180027` |
+| `20261221210000_b6_mpesa_credit_purchase_end_to_end.sql` | `20261221180042` |
+| `20261221220000_b6_partner_proof_single_upload_guard.sql` | `20261221180056` |
+| `20261221230000_b8_private_partner_access_grants_rls_forward.sql` | `20261221180101` |
+
+### 12.2 Verificação read-only pós-aplicação
+
+A listagem remota apresenta agora 296 registos: 273 históricos anteriores + seis registos B8-T05 gerados + 14 registos B6/RLS gerados. A consulta de catálogo confirmou:
+
+- Bucket `partner-payment-proofs` criado e privado.
+- Colunas de comprovativo em `partner_ad_payment_orders), índice único do caminho e políticas Storage de upload/leitura presentes.
+- Três índices de unicidade de estornos presentes.
+- RPCs `begin_mpesa_credit_purchase`, `finish_mpesa_credit_purchase_initiation`, `reconcile_mpesa_credit_purchase` e `admin_list_mpesa_credit_gateway_callbacks` presentes.
+- Coluna `credit_purchase_requests.mpesa_attempt_state` presente.
+- RLS activa em `private.partner_access_grants`.
+- Trigger de imutabilidade do ledger e trigger de reconciliação da origem de estornos presentes.
+- `service_role` sem UPDATE/DELETE directo em `credit_transactions), nem UPDATE directo em `business_credit_wallets`.
+- RPC de iniciação M-Pesa sem EXECUTE para `anon` ou `authenticated`, com EXECUTE para `service_role`; RPC de confirmação M-Pesa sem EXECUTE para `authenticated`.
+
+Todas as verificações acima devolveram os valores esperados. Isto confirma a presença dos efeitos estruturais seleccionados; não substitui testes funcionais completos em produção nem autoriza publicação de Edge Functions.
+
+### 12.3 Limite de rastreabilidade do ledger
+
+O mecanismo MCP regista cada aplicação com timestamp de execução e não permite escolher o timestamp original do ficheiro. Por isso, as 14 versões locais não aparecem no ledger com os seus timestamps originais. Os seis registos B8-T05 anteriores também continuam com timestamps gerados. **Não foi executado `migration repair` nem SQL manual sobre `supabase_migrations.schema_migrations`.** Os 20 SQL da tranche foram executados e os efeitos B8-T05/B6/RLS foram verificados, mas o alinhamento do ledger com os nomes/timestamps originais permanece pendente como trabalho de rastreabilidade — não como condição para continuar o desenvolvimento funcional.
+
+A listagem remota confirmou os 14 novos registos gerados acima e os seis registos B8-T05 já documentados na secção 9.2. Não se deve correr `migration up` sobre a árvore completa da `main` nem reaplicar estes SQL. Qualquer futura reconciliação do ledger deve preservar os registos e a evidência de execução, usando procedimento suportado, sem edição manual da tabela.
+
+### 12.4 Estado operacional actualizado
+
+- B8-T05: 6/6 SQL executados; efeitos estruturais confirmados.
+- B6: 13/13 SQL executados; efeitos estruturais seleccionados confirmados.
+- RLS forward-only: 1/1 executada; RLS confirmada activa.
+- Total da tranche: **20/20 SQL executados**.
+- Ledger: 20 registos com timestamps gerados pelo MCP; reconciliação dos timestamps originais pendente.
+- Edge Functions: nenhuma publicação efectuada nesta execução.
+- CI: não foi obtido novo resultado de CI para o SHA mais recente durante esta execução; não declarar CI actualizado aprovado.
+- Sem branches pagas, sandboxes pagos ou ambientes de execução pagos.
