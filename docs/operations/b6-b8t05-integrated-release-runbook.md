@@ -477,3 +477,51 @@ A listagem remota confirmou os 14 novos registos gerados acima e os seis registo
 - Edge Functions: nenhuma publicação efectuada nesta execução.
 - CI: não foi obtido novo resultado de CI para o SHA mais recente durante esta execução; não declarar CI actualizado aprovado.
 - Sem branches pagas, sandboxes pagos ou ambientes de execução pagos.
+
+
+## 13. Publicação coordenada e pós-flight — 21/12/2026
+
+### 13.1 Edge Functions publicadas
+
+Após a aplicação das 20 migrations, foram publicadas no projecto `zikjvjzbbfzrelbkaaci` as três funções da sequência M-Pesa, usando os ficheiros exactos da branch `main`:
+
+| Edge Function | Versão activa | verify_jwt | Estado |
+|---|---:|---:|---|
+| `mpesa-c2b-callback` | 2 | false | ACTIVE |
+| `mpesa-sandbox-test` | 12 | true | ACTIVE |
+| `mpesa-credit-purchase` | 1 | true | ACTIVE |
+
+A recuperação posterior de cada função publicada confirmou igualdade byte-a-byte do conteúdo `index.ts` com o ficheiro correspondente na `main`. Os hashes SHA-256 devolvidos pelo serviço foram registados na execução:
+- callback: `5266018185b9de7b68c2ed0c08186f20b462884a5924025642249a08492219a7`
+- sandbox: `b993d532db431cdeea25cd0d459f534babebe2a65aaf9f2c012861713ea31317`
+- credit-purchase: `f5f08d4bf155596c1f4fbe92cd4612753863012bfdeb36ff5f5699046ea899c6`
+
+A função callback mantém `verify_jwt=false` para receber notificações do gateway; o seu corpo valida os campos, correlaciona a referência e grava apenas a notificação de auditoria. Não liquida pagamentos com base no callback. As funções sandbox e credit-purchase exigem JWT; a primeira restringe o uso a super-admin activo e a segunda valida utilizador e papel de gestão da empresa. O checkout de créditos permanece explicitamente limitado ao ambiente Sandbox.
+
+### 13.2 Pós-flight estrutural de produção
+
+Foi executada consulta read-only ao catálogo PostgreSQL depois das publicações. **19/19 verificações estruturais passaram**, incluindo:
+- seis RPCs de callback/configuração/reconciliação presentes;
+- três RPCs de ciclo de compra de créditos presentes;
+- bucket privado e colunas de comprovativo presentes;
+- RLS activa em `private.partner_access_grants`;
+- triggers de imutabilidade e protecção da origem de estorno presentes;
+- escrita directa da `service_role` no ledger e carteira revogada;
+- RPC de iniciação M-Pesa sem EXECUTE para `anon` e `authenticated`, mantendo EXECUTE para `service_role`.
+
+A listagem Supabase confirmou as três funções como `ACTIVE` nas versões acima e a recuperação das fontes confirmou igualdade com `main`.
+
+**Limite dos testes de runtime:** a ligação Supabase disponível não expõe um invocador HTTP de Edge Functions. Não foi executado um callback M-Pesa sintético nem uma chamada C2B real, e não foi feito pagamento de teste. A consulta aos logs não encontrou invocações destas três rotas depois da publicação. Assim, o estado ACTIVE e a igualdade de fontes estão confirmados; o smoke test HTTP autenticado/externo e o ciclo real Sandbox permanecem por executar com credenciais de utilizador e parâmetros de teste controlados. Não efectuar cobrança real como teste.
+
+### 13.3 CI do registo documental
+
+O commit desta secção deve ser validado pelo workflow `CI` da branch `main` (push). O resultado só será declarado aprovado depois de existir uma execução associada ao SHA exacto e todos os jobs terminarem com sucesso. A ausência de um executor Supabase CLI não é condição para este CI: o workflow usa runners GitHub-hosted e PostgreSQL isolado, sem branches Supabase pagas nem sandboxes Vercel.
+
+### 13.4 Estado de fecho
+
+- Migrations B8-T05/B6/RLS: 20/20 SQL executados; efeitos estruturais confirmados.
+- Edge Functions: 3/3 publicadas e ACTIVE; conteúdo exacto igual à `main`.
+- Pós-flight estrutural: 19/19 verificações aprovadas.
+- Runtime HTTP e transacção Sandbox real: pendentes por ausência de invocador HTTP e de execução de pagamento autorizada nesta sessão.
+- CI: pendente até confirmação do run no SHA desta secção.
+- Vercel: sem novo deploy da aplicação web nesta etapa; a publicação solicitada aqui foi a das Edge Functions.
