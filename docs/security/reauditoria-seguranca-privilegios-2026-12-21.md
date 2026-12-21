@@ -130,3 +130,13 @@ Os contadores dos Advisors são sinais para triagem e podem diferir de consultas
 - A verificação do ruleset da `main` confirmou bypass temporário `RepositoryRole` (actor 5, modo `always`). Mantido sem alteração, conforme o gate de fecho da Issue #13.
 - A protecção nativa de passwords comprometidas continua indisponível no plano Free. Foi adicionada mitigação aplicacional nos fluxos de registo e recuperação, via Pwned Passwords k-anonymity; o CI ainda precisa validar os testes.
 
+
+
+## Extensão final dos testes E2E — 21/12/2026
+
+- O cenário de isolamento de leitura dos parceiros passou a incluir `financial_documents`, `financial_payments`, `partner_ad_payment_orders` e `partner_ad_payment_adjustments`, com duas contas e um utilizador sem associação. A migration real `20261122125000_f325f_partner_financial_rls_private_membership_helpers.sql` é aplicada no fixture antes das asserções.
+- As Edge Functions `mpesa-sandbox-test` e `mpesa-credit-purchase` passaram a expor handlers testáveis sem alterar o arranque normal em produção. O CI executa pedidos HTTP locais com Auth/PostgREST simulados: token ausente, utilizador sem papel Super Admin, parceiro sem acesso à empresa e proprietário autorizado. Os testes não contactam o gateway M-Pesa nem iniciam pagamentos.
+- O teste HTTP local não substitui ainda um smoke autenticado contra os endpoints de produção. Esse passo continua dependente de uma sessão JWT de teste válida e de um canal de invocação HTTP autorizado; não foi executada qualquer chamada de produção nesta tranche.
+- O job `validate`, que é um dos checks obrigatórios do ruleset da `main`, passou a depender dos 28 jobs E2E/migration e falha se algum não terminar com sucesso. Assim, o check obrigatório `CI / validate` representa agora o resultado integral da suite, e não apenas os testes unitários/build.
+- O CI desta revisão está na fila do GitHub Actions; nenhum dos novos testes foi declarado aprovado antes da execução.
+
