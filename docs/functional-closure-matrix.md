@@ -357,3 +357,10 @@ A revisão não altera o estado de release: a migration de protecção das compr
 A revisão comparativa entre a definição remota de `admin_decide_credit_purchase` e a migration local `20261221100000_guard_credit_purchase_manual_settlement.sql` identificou uma regressão potencial: a versão local substituía a verificação de expiração de 24 horas para transferências bancárias, embora essa regra já existisse na função remota. A migration foi corrigida para preservar a janela de 24 horas antes de avaliar o comprovativo e os restantes bloqueios de liquidação. A interface passou também a apresentar uma mensagem específica para o método de pagamento não suportado.
 
 A alteração está apenas no repositório e aguarda CI. Não foi aplicada em produção. A função remota continua sem os novos bloqueios M-Pesa/comprovativo até existir reconciliação de migrations e autorização de release.
+
+
+## 3.18. Revisão individual de overloads do RPC de compra de publicidade (21/12/2026)
+
+A leitura agregada anterior dos privilégios por nome de função podia confundir overloads com assinaturas distintas. A consulta individual de `pg_proc.proacl` confirmou que o overload legado de cinco argumentos de `purchase_promotion_with_credits` tem execução concedida apenas a `postgres` e `service_role`; **não** tem execução concedida a `authenticated`. O overload de sete argumentos, que contém as validações mais recentes, tem execução concedida a `authenticated`, `postgres` e `service_role`.
+
+Assim, não se confirma exposição directa do overload legado aos utilizadores autenticados. Não foi alterado nem revogado. A revisão do seu eventual uso por processos internos com `service_role` fica pendente de rastreio dos chamadores, para evitar quebrar integrações legítimas. A distinção entre overloads foi registada para corrigir a leitura agregada de ACLs por nome.
