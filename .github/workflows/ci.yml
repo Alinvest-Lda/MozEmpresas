@@ -773,6 +773,49 @@ jobs:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-service-request-history.sql
 
+  service-request-t05-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Setup isolated B8 service request lifecycle fixtures
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-service-request-t05-e2e.sql
+      - name: Apply the complete B8-T05 service request lifecycle
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261124175509_f372_service_request_atomic_history_notifications.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216142131_f365_service_request_reasoned_admin_actions.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216142727_b8_t05_service_quote_acceptance.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216142926_b8_t05_service_request_assignment.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216171500_b8_t11_service_request_initial_history.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261219100000_b8_t05_requester_quote_decision.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261219110000_b8_t05_assignment_notifications.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261219120000_b8_t05_service_request_delivery.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261219130000_b8_t05_assignee_execution_start.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261219140000_b8_t05_service_request_safe_retries.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261219150000_b8_t05_service_quote_validity.sql
+      - name: Verify quote, assignment, execution, delivery and retry invariants
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-service-request-t05-e2e.sql
+
   advertising-notification-hardening:
     runs-on: ubuntu-latest
     timeout-minutes: 5
