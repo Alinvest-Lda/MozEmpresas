@@ -323,3 +323,14 @@ A revisão do RPC `admin_decide_credit_purchase` e da interface administrativa i
 Foi preparada uma migração `20261221100000_guard_credit_purchase_manual_settlement.sql` que bloqueia aprovação manual de pedidos M-Pesa, exige comprovativo para transferências bancárias e mantém a verificação de papel Super Admin e a transacção atómica existentes. A interface administrativa foi alinhada com estas regras: pedidos M-Pesa aguardam callback, métodos desconhecidos não podem ser aprovados e transferências sem comprovativo não apresentam acção de aprovação.
 
 A migração está apenas no repositório. **Não foi aplicada em produção**, porque a reconciliação global do histórico de migrações ainda é um bloqueador. Até à aplicação desta migração, a protecção definitiva ao nível do RPC não está activa no ambiente remoto; a restrição visual da interface, por si só, não substitui a protecção na base de dados.
+
+
+## 3.15. Confirmação de CI e estado de release financeiro (21/12/2026)
+
+A execução automática do CI associada ao commit `4e3ebc7e7cde06e66f52e2b048592217aff32bd7` terminou com **18/18 jobs bem-sucedidos**, incluindo `validate`, `migration-hardening`, `partner-mpesa-lifecycle`, `advertising-lifecycle`, `advertising-activation-hardening`, `advertising-bank-transfer-lifecycle`, `private-media-rls` e `private-media-storage-http-e2e`. A execução anterior do commit `ce566af` também terminou com 18/18 jobs bem-sucedidos.
+
+A leitura read-only do ledger remoto `supabase_migrations.schema_migrations` confirmou que a versão mais recente registada é `20261219100203` (`b9_marketplace_progress_state_machine`). A migration local `20261221100000_guard_credit_purchase_manual_settlement.sql` não consta do ledger. A definição remota de `admin_decide_credit_purchase` continua a permitir aprovação manual sem distinguir M-Pesa de transferência bancária; portanto, a protecção ao nível da base de dados ainda não está activa em produção. A alteração de interface em `main` reduz o risco operacional, mas não substitui a migration.
+
+A revisão também confirmou que a recepção do callback C2B M-Pesa está explicitamente tratada como notificação não autenticada e de auditoria; o callback não liquida directamente o pagamento. O fluxo de liquidação deve continuar a exigir reconciliação por fonte autenticada ou verificação administrativa sustentada por evidência, sem assumir que a simples recepção do callback prova pagamento.
+
+Não foram aplicadas migrations, alterados grants/RLS ou executados deploys. A aplicação da migration financeira permanece bloqueada até à reconciliação do histórico e autorização de release. A validação E2E transversal continua pendente.
