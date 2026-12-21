@@ -1,5 +1,10 @@
 -- Strict read-only gate for the exact 20-migration B8-T05 + B6 + RLS release.
--- This script must fail closed before any production migration is applied.
+-- Current production is PARTIALLY migrated: the six B8-T05 SQL files executed,
+-- but their remote ledger rows were written with generated timestamps.
+-- Run this gate ONLY AFTER official Supabase CLI migration repair has:
+--   (1) marked generated versions 20261221172649..20261221172925 reverted;
+--   (2) marked original B8-T05 versions 20261219100204..20261219150000 applied.
+-- This script does not repair the ledger or apply migrations.
 \set ON_ERROR_STOP on
 begin read only;
 
@@ -7,47 +12,72 @@ do $release_preflight$
 declare
  v_head text;
  v_missing text[];
+ v_unexpected text[];
  v_def text;
  v_duplicate_groups integer;
 begin
  select max(version) into v_head from supabase_migrations.schema_migrations;
- if v_head is distinct from '20261219100203' then
-  raise exception 'RELEASE_PREFLIGHT: unexpected remote head %, expected 20261219100203',v_head;
+ if v_head is distinct from '20261219150000' then
+  raise exception 'RELEASE_PREFLIGHT: unexpected remote head %, expected 20261219150000 after B8-T05 ledger repair',v_head;
  end if;
 
  with expected(version) as (
   values
    ('20261219100204'),('20261219110000'),('20261219120000'),
-   ('20261219130000'),('20261219140000'),('20261219150000'),
+   ('20261219130000'),('20261219140000'),('20261219150000')
+ )
+ select array_agg(version order by version) into v_missing
+ from expected e
+ where not exists(select 1 from supabase_migrations.schema_migrations m where m.version=e.version);
+ if coalesce(cardinality(v_missing),0)>0 then
+  raise exception 'RELEASE_PREFLIGHT: original B8-T05 versions missing after repair: %',array_to_string(v_missing,',');
+ end if;
+
+ with generated(version) as (
+  values
+   ('20261221172649'),('20261221172706'),('20261221172722'),
+   ('20261221172853'),('20261221172910'),('20261221172925')
+ )
+ select array_agg(version order by version) into v_unexpected
+ from generated g
+ where exists(select 1 from supabase_migrations.schema_migrations m where m.version=g.version);
+ if coalesce(cardinality(v_unexpected),0)>0 then
+  raise exception 'RELEASE_PREFLIGHT: generated B8-T05 ledger versions remain: %',array_to_string(v_unexpected,',');
+ end if;
+
+ with expected(version) as (
+  values
    ('20261221100000'),('20261221105000'),('20261221120000'),
    ('20261221130000'),('20261221140000'),('20261221150000'),
    ('20261221160000'),('20261221170000'),('20261221180000'),
    ('20261221190000'),('20261221200000'),('20261221210000'),
    ('20261221220000'),('20261221230000')
  )
- select array_agg(version order by version) into v_missing
+ select array_agg(version order by version) into v_unexpected
  from expected e
  where exists(select 1 from supabase_migrations.schema_migrations m where m.version=e.version);
- if coalesce(cardinality(v_missing),0)>0 then
-  raise exception 'RELEASE_PREFLIGHT: target migrations already recorded; reconcile before proceeding: %',array_to_string(v_missing,',');
+ if coalesce(cardinality(v_unexpected),0)>0 then
+  raise exception 'RELEASE_PREFLIGHT: B6/RLS target migrations already recorded; inspect before proceeding: %',array_to_string(v_unexpected,',');
  end if;
 
+ -- B8-T05 SQL has executed and its functional effects must still be present.
  if to_regprocedure('public.admin_assign_service_request(uuid,uuid,text)') is null
-  or to_regprocedure('public.admin_update_service_request(uuid,text,numeric,text)') is null
-  or to_regprocedure('public.respond_to_service_request(uuid,text)') is not null
-  or to_regprocedure('public.admin_complete_service_request(uuid,text,text)') is not null
-  or to_regprocedure('public.admin_update_service_request(uuid,text,numeric,text,timestamptz)') is not null
-  or to_regclass('public.service_request_deliveries') is not null
-  or exists(select 1 from information_schema.columns where table_schema='public' and table_name='service_requests' and column_name='quote_expires_at')
-  or exists(select 1 from information_schema.columns where table_schema='public' and table_name='service_request_admin_events' and column_name in ('old_quote_expires_at','new_quote_expires_at')) then
-  raise exception 'RELEASE_PREFLIGHT: B8-T05 object state is not the expected unapplied baseline';
+  or to_regprocedure('public.admin_update_service_request(uuid,text,numeric,text)') is not null
+  or to_regprocedure('public.respond_to_service_request(uuid,text)') is null
+  or to_regprocedure('public.admin_complete_service_request(uuid,text,text)') is null
+  or to_regprocedure('public.admin_update_service_request(uuid,text,numeric,text,timestamptz)') is null
+  or to_regclass('public.service_request_deliveries') is null
+  or not exists(select 1 from information_schema.columns where table_schema='public' and table_name='service_requests' and column_name='quote_expires_at')
+  or not exists(select 1 from information_schema.columns where table_schema='public' and table_name='service_request_admin_events' and column_name in ('old_quote_expires_at','new_quote_expires_at')) then
+  raise exception 'RELEASE_PREFLIGHT: B8-T05 effects do not match the executed tranche';
  end if;
 
  if not exists(select 1 from pg_trigger where tgrelid='public.service_requests'::regclass
    and tgname='trg_capture_service_request_status_event_f372' and not tgisinternal) then
-  raise exception 'RELEASE_PREFLIGHT: required base service-request history trigger is missing';
+  raise exception 'RELEASE_PREFLIGHT: required service-request history trigger is missing';
  end if;
 
+ -- B6 baseline: dependencies exist, but no B6 proof/RPC/guard effects are present yet.
  if to_regclass('public.partner_ad_payment_orders') is null
   or to_regclass('public.credit_transactions') is null
   or to_regclass('public.credit_purchase_requests') is null
@@ -57,6 +87,7 @@ begin
   or exists(select 1 from storage.buckets where id='partner-payment-proofs')
   or to_regprocedure('public.guard_credit_refund_source()') is not null
   or to_regprocedure('public.prevent_credit_transaction_mutation()') is not null
+  or to_regprocedure('public.can_upload_partner_payment_proof(text)') is not null
   or to_regprocedure('public.begin_mpesa_credit_purchase(uuid,text,text)') is not null
   or to_regprocedure('public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text)') is not null
   or to_regprocedure('public.reconcile_mpesa_credit_purchase(uuid,text,text,text,text,text,timestamptz,jsonb)') is not null then
@@ -71,10 +102,17 @@ begin
  end if;
 
  select count(*) into v_duplicate_groups from (
-  select reference_type,reference_id from public.credit_transactions
-  where type='REFUND' and reference_id is not null
-   and reference_type in ('PARTNER_AD_CAMPAIGN','PLATFORM_SERVICE_ORDER','BUSINESS_PROMOTION_CANCEL')
-  group by reference_type,reference_id having count(*)>1
+  select reference_id from public.credit_transactions
+  where type='REFUND' and reference_type='PARTNER_AD_CAMPAIGN' and reference_id is not null
+  group by reference_id having count(*)>1
+  union all
+  select reference_id from public.credit_transactions
+  where type='REFUND' and reference_type='PLATFORM_SERVICE_ORDER' and reference_id is not null
+  group by reference_id having count(*)>1
+  union all
+  select reference_id from public.credit_transactions
+  where type='REFUND' and reference_type='BUSINESS_PROMOTION_CANCEL' and reference_id is not null
+  group by reference_id having count(*)>1
  ) d;
  if v_duplicate_groups<>0 then
   raise exception 'RELEASE_PREFLIGHT: % duplicate refund groups must be reconciled before migration',v_duplicate_groups;
@@ -93,7 +131,7 @@ begin
   raise exception 'RELEASE_PREFLIGHT: B6.3 function rewrite anchor changed';
  end if;
  select pg_get_functiondef('public.admin_issue_partner_ad_payment(uuid,text,numeric)'::regprocedure) into v_def;
- if position($a$external_refund_reference=null,created_by=v_actor,$a$ in v_def)=0 then
+ if position($a$external_refund_reference=null,created_by=v_actor,$replacement$ in v_def)=0 then
   raise exception 'RELEASE_PREFLIGHT: B6.4 function rewrite anchor changed';
  end if;
  select pg_get_functiondef('public.admin_cancel_partner_ad_campaign(uuid,text,text)'::regprocedure) into v_def;
@@ -107,7 +145,7 @@ begin
   raise exception 'RELEASE_PREFLIGHT: B6.11 function rewrite anchor changed';
  end if;
 
- raise notice 'RELEASE_PREFLIGHT_OK: exact remote head, all 20 target versions absent, B8/B6 dependencies, financial preconditions and SQL rewrite anchors verified';
+ raise notice 'RELEASE_PREFLIGHT_OK: repaired B8-T05 ledger, verified B8 effects, B6 dependencies, financial preconditions and SQL rewrite anchors';
 end
 $release_preflight$;
 
