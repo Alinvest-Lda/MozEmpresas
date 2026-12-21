@@ -3,7 +3,7 @@
 set role authenticated;
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',false);
 do $tenant_a$
-declare n integer; v uuid; s text; credit boolean; impressions bigint; clicks bigint;
+declare n integer; v uuid; s text; credit boolean; v_impressions bigint; v_clicks bigint;
 begin
  if public.current_partner_account_id() <> '10000000-0000-4000-8000-000000000001'::uuid then raise exception 'A context mismatch'; end if;
  select count(*) into n from public.partner_account_members_list();
@@ -14,8 +14,8 @@ begin
  if n<>0 then raise exception 'A campaigns leakage'; end if;
  select count(*) into n from public.partner_ad_campaign_metrics() where campaign_id='60000000-0000-4000-8000-000000000003';
  if n<>0 then raise exception 'A metrics leakage'; end if;
- select impressions,clicks into impressions,clicks from public.partner_ad_campaign_metrics() where campaign_id='60000000-0000-4000-8000-000000000001';
- if impressions<>1 or clicks<>1 then raise exception 'A metrics incorrect'; end if;
+ select m.impressions,m.clicks into v_impressions,v_clicks from public.partner_ad_campaign_metrics() m where campaign_id='60000000-0000-4000-8000-000000000001';
+ if v_impressions<>1 or v_clicks<>1 then raise exception 'A metrics incorrect'; end if;
  select count(*) into n from public.partner_entitlements_list() where id='80000000-0000-4000-8000-000000000002';
  if n<>0 then raise exception 'A entitlements leakage'; end if;
  select credit_payment_available into credit from public.partner_ad_products_list() where id='50000000-0000-4000-8000-000000000001';
@@ -38,7 +38,7 @@ begin
  select count(*) into n from public.partner_ad_campaign_metrics() where campaign_id<>'60000000-0000-4000-8000-000000000003';
  if n<>0 then raise exception 'B metrics leakage'; end if;
  select impressions,clicks into impressions,clicks from public.partner_ad_campaign_metrics() where campaign_id='60000000-0000-4000-8000-000000000003';
- if impressions<>1 or clicks<>0 then raise exception 'B metrics incorrect'; end if;
+ if v_impressions<>1 or v_clicks<>0 then raise exception 'B metrics incorrect'; end if;
  select count(*) into n from public.partner_entitlements_list() where id='80000000-0000-4000-8000-000000000001';
  if n<>0 then raise exception 'B entitlements leakage'; end if;
  select credit_payment_available into credit from public.partner_ad_products_list() where id='50000000-0000-4000-8000-000000000001';
