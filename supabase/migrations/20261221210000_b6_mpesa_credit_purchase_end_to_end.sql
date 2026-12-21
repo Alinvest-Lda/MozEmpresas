@@ -292,6 +292,11 @@ begin
          e.processing_status,e.delivery_count,e.first_received_at,
          e.last_received_at,e.reconciled_at
   from private.mpesa_gateway_callback_events e
+  where exists (
+    select 1 from public.credit_purchase_requests r
+    where r.payment_method='MPESA'
+      and r.payment_reference=e.third_party_reference
+  )
   order by e.last_received_at desc
   limit v_limit;
 end
