@@ -10,18 +10,18 @@ begin
  if public.current_partner_account_id() is distinct from '10000000-0000-4000-8000-000000000001'::uuid then
   raise exception 'A: partner context did not resolve to Partner A';
  end if;
- select count(*),min(member_id) into v_count,v_id from public.partner_account_members_list();
+ select count(*),(array_agg(member_id))[1] into v_count,v_id from public.partner_account_members_list();
  if v_count<>1 or v_id is distinct from '40000000-0000-4000-8000-000000000001'::uuid then
   raise exception 'A: members RPC leaked or omitted members';
  end if;
  select account_id into v_id from public.partner_account_profile();
  if v_id is distinct from '10000000-0000-4000-8000-000000000001'::uuid then raise exception 'A: profile RPC crossed tenant boundary'; end if;
- select count(*),min(campaign_id),min(impressions),min(clicks)
+ select count(*),(array_agg(campaign_id))[1],min(impressions),min(clicks)
  into v_count,v_id,v_impressions,v_clicks from public.partner_ad_campaign_metrics();
  if v_count<>1 or v_id is distinct from '60000000-0000-4000-8000-000000000001'::uuid or v_impressions<>2 or v_clicks<>1 then
   raise exception 'A: campaign metrics RPC leaked or returned wrong aggregates';
  end if;
- select count(*),min(id) into v_count,v_id from public.partner_ad_campaigns_list();
+ select count(*),(array_agg(id))[1] into v_count,v_id from public.partner_ad_campaigns_list();
  if v_count<>1 or v_id is distinct from '60000000-0000-4000-8000-000000000001'::uuid then raise exception 'A: campaign list crossed tenant boundary'; end if;
  select count(*),bool_and(credit_payment_available) into v_count,v_credit from public.partner_ad_products_list();
  if v_count<>1 or v_credit is distinct from true then raise exception 'A: shared product catalogue or account credit eligibility is wrong'; end if;
