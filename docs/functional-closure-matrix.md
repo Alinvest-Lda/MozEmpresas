@@ -391,3 +391,12 @@ A função `admin_cancel_partner_ad_campaign` já impedia que a referência exte
 Foi criada a migration `20261221140000_b6_guard_partner_refund_reference_collision.sql`, que acrescenta a verificação contra os campos `reference` e `provider_transaction_id` de todos os pagamentos financeiros antes de registar o ajuste. A protecção mantém a validação de Super Admin e falha de forma fechada se a definição remota não corresponder ao ponto de inserção esperado. Foi acrescentada cobertura estática em `tests/partner-payment-proof.test.ts`.
 
 A verificação é feita transaccionalmente no procedimento de cancelamento; não constitui uma restrição de unicidade global entre tabelas para escritores independentes concorrentes. A unicidade continua também protegida pelas constraints existentes nas tabelas de ordens e ajustes. A migration não foi aplicada em produção.
+
+
+## 3.22. Reconciliação do pagamento original antes do estorno (21/12/2026)
+
+A revisão da função de cancelamento revelou que a ordem da campanha tinha de estar `PAID`, mas a função não reconciliava explicitamente o registo de `financial_payments` associado antes de criar o ajuste. Isso deixava a operação dependente da consistência histórica entre a ordem e o pagamento, sem validar no próprio acto de estorno o estado, método, entidade parceira e montante do pagamento original.
+
+Foi criada a migration `20261221150000_b6_reconcile_payment_before_partner_refund.sql`. Antes de qualquer estorno, a função bloqueia a linha do pagamento original e exige estado `CONFIRMED`, método igual ao da ordem, `partner_account_id` igual à conta da ordem e montante igual ao montante da ordem. Divergências bloqueiam a operação com `CAMPAIGN_PAYMENT_NOT_CONFIRMED`. A migration verifica os dois pontos de inserção e falha de forma fechada se a definição remota divergir.
+
+Foi acrescentada cobertura estática em `tests/partner-payment-proof.test.ts`. Esta validação não executa o reembolso externo: confirma apenas que o registo financeiro original é elegível e consistente antes de se registar o ajuste administrativo. A migration não foi aplicada em produção.
