@@ -7,6 +7,7 @@ describe("B6.2 partner bank transfer proof lifecycle",()=>{
   const migration=read("supabase/migrations/20261218143000_b6_partner_bank_transfer_proof_upload.sql");
   const settlementGuard=read("supabase/migrations/20261221120000_b6_require_partner_bank_transfer_proof.sql");
   const staleProofGuard=read("supabase/migrations/20261221130000_b6_clear_stale_partner_payment_proof.sql");
+  const refundReferenceGuard=read("supabase/migrations/20261221140000_b6_guard_partner_refund_reference_collision.sql");
   const uploadRoute=read("app/api/parceiro/publicidade/comprovativo/route.ts");
   const adminRoute=read("app/api/admin/partner-ad-payment-orders/[id]/proof/route.ts");
   const partnerPage=read("app/parceiro/publicidade/page.tsx");
@@ -57,6 +58,14 @@ describe("B6.2 partner bank transfer proof lifecycle",()=>{
     expect(staleProofGuard).toContain("proof_mime_type=null");
     expect(staleProofGuard).toContain("proof_size_bytes=null");
     expect(staleProofGuard).toContain("B6.4_STALE_PROOF_RESET_ANCHOR_MISMATCH");
+  });
+
+  it("prevents partner refund references from colliding with financial payment references",()=>{
+    expect(refundReferenceGuard).toContain("admin_cancel_partner_ad_campaign(uuid,text,text)");
+    expect(refundReferenceGuard).toContain("fp.reference=v_reference");
+    expect(refundReferenceGuard).toContain("fp.provider_transaction_id=v_reference");
+    expect(refundReferenceGuard).toContain("B6.5_REFUND_REFERENCE_GUARD_ANCHOR_MISMATCH");
+    expect(refundReferenceGuard).toContain("grant execute on function public.admin_cancel_partner_ad_campaign(uuid,text,text) to authenticated");
   });
 
   it("does not settle or activate a campaign when proof is submitted",()=>{
