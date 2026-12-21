@@ -6,7 +6,7 @@
 -- 1) Exact migration versions recorded remotely.
 with expected(version, migration_name) as (
   values
-    ('20261218143000','b6_partner_bank_transfer_proof_upload'),
+    ('20261221105000','b6_partner_bank_transfer_proof_upload'),
     ('20261221100000','guard_credit_purchase_manual_settlement'),
     ('20261221120000','b6_require_partner_bank_transfer_proof'),
     ('20261221130000','b6_clear_stale_partner_payment_proof'),
