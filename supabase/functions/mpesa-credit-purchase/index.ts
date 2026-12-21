@@ -47,7 +47,7 @@ async function authenticatedUser(req: Request) {
 
 async function canManageBusiness(userId: string, businessId: string) {
   const { data: business, error: businessError } = await admin
-    .from("businesses").select("id,owner_id").eq("id", businessId).maybeSingle();
+    .from("businesses").select("id,owner_id").eq("id", businessId).is("archived_at", null).maybeSingle();
   if (businessError || !business) return false;
   if (business.owner_id === userId) return true;
   const { data: membership, error: membershipError } = await admin
