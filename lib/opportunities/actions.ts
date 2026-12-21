@@ -78,6 +78,8 @@ export async function createOpportunity(formData: FormData) {
     (organization && organization.length > 180) ||
     (location && location.length > 180) ||
     (requirements && requirements.length > 5000) ||
+    (opensAt !== null && !opensDate) ||
+    (closesAt !== null && !closesDate) ||
     (opensTime !== null && !Number.isFinite(opensTime)) ||
     (closesTime !== null && !Number.isFinite(closesTime)) ||
     (closesTime !== null && opensTime !== null && closesTime < opensTime)
