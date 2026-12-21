@@ -1240,7 +1240,7 @@ jobs:
             -v "$GITHUB_WORKSPACE:/workspace" \
             -w /workspace \
             denoland/deno:2.2.12 \
-            check --no-lock \
+            deno check --no-lock \
               supabase/functions/mpesa-c2b-callback/index.ts \
               supabase/functions/mpesa-sandbox-test/index.ts \
               supabase/functions/mpesa-credit-purchase/index.ts
