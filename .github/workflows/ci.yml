@@ -539,6 +539,51 @@ jobs:
             -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
             public.ecr.aws/docker/library/postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-refund-guards.sql
 
+  credit-purchase-settlement-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Setup isolated credit purchase and payment ledger schema
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          docker run --rm -i --network host \
+            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+            public.ecr.aws/docker/library/postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-credit-purchase-e2e.sql
+      - name: Apply M-Pesa payment method and end-to-end settlement migrations
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql() {
+            docker run --rm -i --network host \
+              -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+              public.ecr.aws/docker/library/postgres:16 psql "$@"
+          }
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221200000_b6_credit_purchase_payment_method_guard.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221210000_b6_mpesa_credit_purchase_end_to_end.sql
+      - name: Verify M-Pesa initiation, authenticated settlement, idempotency and audit
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          docker run --rm -i --network host \
+            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+            public.ecr.aws/docker/library/postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-credit-purchase-e2e.sql
+
   credit-ledger-integrity:
     runs-on: ubuntu-latest
     timeout-minutes: 7
