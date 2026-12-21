@@ -132,6 +132,8 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
           invalid: "Os dados da decisão são inválidos.",
           failed: "Não foi possível concluir a decisão. Verifique o estado do pedido e tente novamente.",
           "bank-transfer-expired": "O prazo de 24 horas para confirmar a transferência bancária deste pedido terminou. A aprovação está bloqueada.",
+          "mpesa-callback-required": "A confirmação M-Pesa depende do callback validado. Não é permitida creditação manual.",
+          "bank-transfer-proof-required": "Não é possível aprovar sem comprovativo de transferência bancária.",
         } as Record<string, string>)[params.decision] || "Operação concluída."}</div> : null}
 
         <section className={styles.metrics} aria-label="Indicadores de créditos">
@@ -188,12 +190,16 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
               {request.payment_method==="BANK_TRANSFER" && ["REQUESTED","PAYMENT_PENDING","PENDING"].includes(status) ? <small>Prazo de confirmação: {dateTime(new Date(new Date(request.created_at).getTime()+24*60*60*1000).toISOString())}. Se ultrapassado, a aprovação por transferência está bloqueada.</small> : null}</div>
               <span className={`${styles.status} ${pending ? styles.pending : status === "APPROVED" || status === "PAID" ? styles.approved : styles.neutral}`}>{statusLabel[status] || status || "Sem estado"}</span>
               {["REQUESTED", "PAYMENT_PENDING"].includes(status) ? <div className={styles.decisionArea}>
-                {bankTransferExpired ? <p className={styles.notice}>Prazo de 24 horas expirado. A aprovação está bloqueada; recuse este pedido para permitir uma nova solicitação.</p> : <form action={decideCreditPurchase} className={styles.decisionForm}>
-                  <input type="hidden" name="request_id" value={request.id} />
-                  <input type="hidden" name="decision" value="APPROVE" />
-                  <input className={styles.decisionNotes} name="notes" maxLength={2000} placeholder="Nota interna (opcional)" aria-label="Nota interna para aprovação" />
-                  <button className={styles.approveButton} type="submit">Confirmar pagamento e creditar</button>
-                </form>}
+                {request.payment_method === "MPESA" ? <p className={styles.notice}>A aguardar confirmação automática do pagamento M-Pesa. A creditação manual está bloqueada; só o callback validado pode confirmar e creditar este pedido.</p>
+                  : request.payment_method !== "BANK_TRANSFER" ? <p className={styles.notice}>Método de pagamento não reconhecido. A aprovação está bloqueada até à regularização do pedido.</p>
+                  : bankTransferExpired ? <p className={styles.notice}>Prazo de 24 horas expirado. A aprovação está bloqueada; recuse este pedido para permitir uma nova solicitação.</p>
+                  : request.proof_path ? <form action={decideCreditPurchase} className={styles.decisionForm}>
+                    <input type="hidden" name="request_id" value={request.id} />
+                    <input type="hidden" name="decision" value="APPROVE" />
+                    <input className={styles.decisionNotes} name="notes" maxLength={2000} placeholder="Nota interna (opcional)" aria-label="Nota interna para aprovação" />
+                    <button className={styles.approveButton} type="submit">Confirmar transferência e creditar</button>
+                  </form>
+                  : <p className={styles.notice}>Comprovativo de transferência em falta. A aprovação está bloqueada.</p>}
                 <form action={decideCreditPurchase} className={styles.decisionForm}>
                   <input type="hidden" name="request_id" value={request.id} />
                   <input type="hidden" name="decision" value="REJECT" />

@@ -314,3 +314,12 @@ O advisory também identifica 80 funções `SECURITY DEFINER` executáveis por `
 ### Decisão de segurança e release
 
 Nenhuma migração foi aplicada, nenhum grant/RLS foi alterado e não houve deploy. A reconciliação do esquema permanece bloqueador de release; o trabalho de código independente pode continuar sem alterar o ambiente de produção.
+
+
+## 3.14. Integridade da confirmação de compras de créditos (21/12/2026)
+
+A revisão do RPC `admin_decide_credit_purchase` e da interface administrativa identificou que um pedido M-Pesa ainda pendente podia ser aprovado manualmente por um Super Admin, apesar de existir um fluxo próprio de callback de serviço que valida referência, valor, moeda e identificador de transacção e credita a carteira de forma atómica. Foi também confirmado que a interface só deve permitir aprovação manual de transferência bancária quando existe comprovativo.
+
+Foi preparada uma migração `20261221100000_guard_credit_purchase_manual_settlement.sql` que bloqueia aprovação manual de pedidos M-Pesa, exige comprovativo para transferências bancárias e mantém a verificação de papel Super Admin e a transacção atómica existentes. A interface administrativa foi alinhada com estas regras: pedidos M-Pesa aguardam callback, métodos desconhecidos não podem ser aprovados e transferências sem comprovativo não apresentam acção de aprovação.
+
+A migração está apenas no repositório. **Não foi aplicada em produção**, porque a reconciliação global do histórico de migrações ainda é um bloqueador. Até à aplicação desta migração, a protecção definitiva ao nível do RPC não está activa no ambiente remoto; a restrição visual da interface, por si só, não substitui a protecção na base de dados.
