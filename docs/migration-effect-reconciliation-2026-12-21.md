@@ -81,7 +81,7 @@ A ausência de uma função pelo nome antigo não é prova de ausência do efeit
 
 ## 5B. Limite estrutural da reconciliação
 
-O histórico remoto fornece apenas versão e nome; não conserva o SQL-fonte nem checksum do ficheiro local. Existem 42 entradas REMOTE_ONLY sem ficheiro fonte neste repositório. Para essas entradas, o ledger prova que a versão foi registada, mas não permite comparar o corpo SQL original. As 108 correspondências exactas também não constituem checksum do conteúdo. A reconciliação semântica total exige recuperar os 42 SQL-fonte remotos de um arquivo de release confiável ou aceitar explicitamente uma classificação baseada apenas nos efeitos actuais do catálogo.
+O histórico remoto fornece apenas versão e nome; não conserva o SQL-fonte nem checksum do ficheiro local. Existem 42 entradas REMOTE_ONLY sem ficheiro fonte neste repositório; a lista exacta de versões, nomes e caminhos esperados está em docs/remote-only-migration-source-gap-2026-12-21.csv. Para essas entradas, o ledger prova que a versão foi registada, mas não permite comparar o corpo SQL original. As 108 correspondências exactas também não constituem checksum do conteúdo. A reconciliação semântica total exige recuperar os 42 SQL-fonte remotos de um arquivo de release confiável ou aceitar explicitamente uma classificação baseada apenas nos efeitos actuais do catálogo.
 
 ## 6. Regras de segurança
 
