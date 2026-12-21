@@ -68,7 +68,7 @@ begin
   or to_regprocedure('public.admin_update_service_request(uuid,text,numeric,text,timestamptz)') is null
   or to_regclass('public.service_request_deliveries') is null
   or not exists(select 1 from information_schema.columns where table_schema='public' and table_name='service_requests' and column_name='quote_expires_at')
-  or not exists(select 1 from information_schema.columns where table_schema='public' and table_name='service_request_admin_events' and column_name in ('old_quote_expires_at','new_quote_expires_at')) then
+  or (select count(*) from information_schema.columns where table_schema='public' and table_name='service_request_admin_events' and column_name in ('old_quote_expires_at','new_quote_expires_at')) <> 2 then
   raise exception 'RELEASE_PREFLIGHT: B8-T05 effects do not match the executed tranche';
  end if;
 
