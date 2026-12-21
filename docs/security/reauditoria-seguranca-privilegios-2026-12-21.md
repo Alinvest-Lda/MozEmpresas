@@ -10,8 +10,8 @@
 |---|---:|
 | Tabelas com RLS activo e sem políticas | 20 |
 | Dessas tabelas com DML/SELECT directo concedido a anon/authenticated | 0 |
-| Funções SECURITY DEFINER em public executáveis por authenticated sinalizadas pelo Advisor | 80 |
-| Funções SECURITY DEFINER sem search_path explícito | Não recontado nesta consulta; manter verificação separada |
+| Funções SECURITY DEFINER em public/private executáveis por authenticated na consulta directa | 83 |
+| Funções SECURITY DEFINER sem search_path explícito | 0 de 141 |
 | Protecção Auth contra passwords comprometidas | Desactivada |
 | Avisos de foreign keys sem índice | 16 |
 | Grupos com múltiplas políticas permissivas | 30 |
@@ -20,11 +20,11 @@
 
 A consulta directa confirmou, para cada uma das 20 tabelas sem políticas, ausência de privilégios directos SELECT/INSERT/UPDATE/DELETE para `anon` e `authenticated`. O aviso RLS não prova, neste conjunto, exposição directa pela Data API. Não criar políticas genéricas só para eliminar o aviso.
 
-A função `private.partner_access_grants` foi revalidada nesta consulta: RLS continua desactivado, não existem políticas e não há privilégios directos SELECT/INSERT/UPDATE/DELETE para `anon` ou `authenticated`. A migration local `20261217190000_b8_private_partner_access_grants_rls.sql` não consta do histórico e está fora de ordem face à cabeça remota `20261219100203`. Não aplicar nem reparar o histórico por suposição; preparar uma migration forward-only com timestamp posterior, depois de confirmar que nenhum efeito posterior já a consolidou.
+A tabela `private.partner_access_grants` foi revalidada: RLS continua desactivado, não existem políticas e não há privilégios directos SELECT/INSERT/UPDATE/DELETE para `anon` ou `authenticated`. A migration histórica `20261217190000` permanece fora de ordem e não será reaplicada nem terá o histórico reparado. Foi criada a migration forward-only `20261221230000_b8_private_partner_access_grants_rls_forward.sql`; a sua aplicação em produção continua pendente de autorização.
 
 ## 2. Funções SECURITY DEFINER — tratamento por risco
 
-O Advisor sinaliza 80 funções executáveis por `authenticated`. A consulta de catálogo confirmou que nenhuma das 80 é executável por `anon`; 74 referenciam `auth.uid()` e as seis restantes são RPCs de leitura Parceiro que delegam o escopo a `current_partner_account_id()`/helpers de contexto. A triagem estática não encontrou funções `admin_*` sem referências a identidade ou helpers administrativos comuns. Isto é uma triagem de padrões, não uma prova de autorização correcta nem 80 vulnerabilidades comprovadas.
+A consulta directa encontrou 83 funções executáveis por `authenticated` (77 referenciam `auth.uid()`, nove também referenciam helpers de contexto Parceiro; os grupos sobrepõem-se). Nenhuma das 83 é executável por `anon`; não foi encontrada função sem referência a `auth.uid()` ou a helper de contexto. O inventário total inclui 141 funções `SECURITY DEFINER` em `public`/`private`, todas com `search_path` explícito. A triagem estática não encontrou funções `admin_*` sem referências a identidade ou helpers administrativos comuns. Isto é uma triagem de padrões, não uma prova de autorização correcta nem 80 vulnerabilidades comprovadas.
 
 A consulta de catálogo agrupou as funções não `admin_*` e confirmou:
 - As funções de contexto e operações de negócio usam identidade `auth.uid()` ou delegam a resolução de conta a helpers específicos.
@@ -69,7 +69,7 @@ A validação de índices deve ser integrada na reconciliação de migrations, n
 ## 7. Estado e decisão
 
 - RLS sem políticas: **classificado**, sem privilégio directo de cliente observado; manter deny-by-default.
-- `private.partner_access_grants`: **pendente de defesa adicional**; RLS desligado mas sem privilégios directos de cliente. O timestamp da migration existente é anterior à cabeça remota, exigindo reconciliação antes de qualquer alteração.
+- `private.partner_access_grants`: **migration forward-only criada e coberta por CI**; RLS continua desligado em produção até à aplicação autorizada, sem privilégios directos de cliente.
 - SECURITY DEFINER: **revisão semântica em curso**, sem revogação em massa.
 - Isolamento de Parceiros: **teste E2E entre duas organizações ainda pendente**.
 - Auth leaked-password protection: **pendente de configuração/plano**.
