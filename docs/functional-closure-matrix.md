@@ -263,3 +263,10 @@ O detalhe do pedido passou a servir os dois intervenientes autorizados: comprado
 Foi identificada uma regressão na função `notify_support_message_recipient()`: a actualização posterior de notificações não bloqueantes voltou a incluir excertos do corpo das mensagens nos registos de notificação, contrariando a regra de privacidade introduzida pela F3.64. A migration `20261219210000_b11_restore_support_notification_privacy.sql` restaura notificações sem conteúdo da conversa, mantendo o encaminhamento para o responsável activo ou para a equipa Super Admin e o registo não bloqueante de falhas de entrega. O conteúdo integral continua disponível apenas na conversa autenticada.
 
 A migration está preparada no repositório e **não foi aplicada em produção**. A correcção só terá efeito no ambiente activo após reconciliação e autorização de release. Não foram executados testes nem deploy.
+
+
+## 3.9. Visibilidade administrativa da entrega de serviços (21/12/2026)
+
+O centro de controlo administrativo passa a consultar o registo formal de entrega associado a cada pedido de serviço e a apresentar o resumo, a justificação do fecho, o responsável e a data de conclusão. Se a consulta falhar, o painel assinala a indisponibilidade; se um pedido surgir como concluído sem registo de entrega, apresenta uma ocorrência explícita em vez de sugerir que a evidência existe. A vista do solicitante já apresentava o resumo da entrega, pelo que esta alteração fecha a leitura operacional dos dois lados sem criar um segundo registo.
+
+Não houve alteração de esquema nem escrita em dados de produção. Não foram executados testes nem deploy.

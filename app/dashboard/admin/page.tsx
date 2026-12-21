@@ -130,6 +130,12 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
     const existing = serviceEventsByRequest.get(event.service_request_id) ?? [];
     serviceEventsByRequest.set(event.service_request_id, [...existing, event]);
   }
+  const { data: serviceDeliveries, error: serviceDeliveriesError } = serviceRequestIds.length
+    ? await supabase.from("service_request_deliveries")
+        .select("id,service_request_id,completed_by,summary,completion_reason,completed_at")
+        .in("service_request_id", serviceRequestIds)
+    : { data: [], error: null };
+  const deliveryByServiceRequest = new Map((serviceDeliveries ?? []).map((delivery) => [delivery.service_request_id, delivery]));
   return <main className="dashboard-main admin-workspace"><div className="dashboard-content">
     <AdminAnalytics />
     {adminDataError ? <div className="notice" role="alert">Alguns indicadores do centro de controlo não puderam ser carregados. Os valores afectados são ocultados em vez de apresentados como zero.</div> : null}
@@ -238,6 +244,20 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
               <span>Responsável: <strong>{request.assigned_to ? staffNames.get(request.assigned_to) || "Responsável atribuído" : "Por atribuir"}</strong></span>
             </div>
             <p>{request.notes || "Sem observações adicionais."}</p>
+            {serviceDeliveriesError ? (
+              <p className="notice" role="alert">O registo da entrega não está disponível. Não é possível confirmar os detalhes da conclusão neste momento.</p>
+            ) : deliveryByServiceRequest.has(request.id) ? (() => {
+              const delivery = deliveryByServiceRequest.get(request.id)!;
+              return <details className="service-request-delivery" open>
+                <summary>Entrega registada · {new Date(delivery.completed_at).toLocaleString("pt-MZ", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Maputo" })}</summary>
+                <p><strong>Resumo da entrega</strong></p>
+                <p>{delivery.summary}</p>
+                <p><strong>Justificação do fecho:</strong> {delivery.completion_reason}</p>
+                <small>Responsável: {staffNames.get(delivery.completed_by) || "Membro da equipa"}</small>
+              </details>;
+            })() : request.status === "COMPLETED" ? (
+              <p className="notice" role="alert">O pedido está marcado como concluído, mas não foi encontrado um registo de entrega associado. Requer reconciliação operacional.</p>
+            ) : null}
             {serviceAdminEventsError ? <p className="notice" role="alert">O histórico administrativo deste pedido não está disponível.</p> : <details><summary>Histórico de decisões · {(serviceEventsByRequest.get(request.id) ?? []).length} evento(s)</summary>{(serviceEventsByRequest.get(request.id) ?? []).map((event) => <p key={event.id}>{event.event_type === "STATUS_CHANGED" ? `${event.old_status} → ${event.new_status}` : event.event_type === "ASSIGNEE_CHANGED" ? `Responsável: ${event.old_assigned_to ? staffNames.get(event.old_assigned_to) || "Anterior" : "Sem responsável"} → ${event.new_assigned_to ? staffNames.get(event.new_assigned_to) || "Novo responsável" : "Sem responsável"}` : `Orçamento actualizado${event.old_requested_price !== event.new_requested_price ? ` · ${event.old_requested_price ?? "—"} → ${event.new_requested_price ?? "—"} MZN` : ""}${event.old_quote_expires_at !== event.new_quote_expires_at ? ` · validade ${event.old_quote_expires_at ? new Date(event.old_quote_expires_at).toLocaleString("pt-MZ", { timeZone: "Africa/Maputo" }) : "sem prazo"} → ${event.new_quote_expires_at ? new Date(event.new_quote_expires_at).toLocaleString("pt-MZ", { timeZone: "Africa/Maputo" }) : "sem prazo"}` : ""}`} · {new Date(event.created_at).toLocaleString("pt-MZ")}<br />Motivo: {event.action_reason}</p>)}</details>}
             <form action={async (formData) => { "use server"; const outcome = await updatePlatformServiceRequest(formData); redirect(`/dashboard/admin?result=${"error" in outcome ? "error" : "success"}&action=service`); }} className="admin-request-form">
               <input type="hidden" name="requestId" value={request.id} />
