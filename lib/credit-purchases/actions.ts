@@ -22,9 +22,11 @@ export async function requestCreditPurchase(formData: FormData) {
   const businessId = String(formData.get("business_id") || "").trim();
   const packageId = String(formData.get("package_id") || "").trim();
   const paymentMethod = String(formData.get("payment_method") || "MPESA");
+  const mpesaMsisdn = String(formData.get("mpesa_msisdn") || "").trim();
   const notes = String(formData.get("notes") || "").trim();
   if (!UUID.test(businessId) || !UUID.test(packageId) ||
-      !["MPESA", "BANK_TRANSFER"].includes(paymentMethod) || notes.length > 2000) {
+      !["MPESA", "BANK_TRANSFER"].includes(paymentMethod) || notes.length > 2000 ||
+      (paymentMethod === "MPESA" && !/^2588[2-9][0-9]{7}$/.test(mpesaMsisdn))) {
     redirect("/dashboard/monetizacao/creditos?error=purchase");
   }
   if (!(await canManageBusiness(supabase, user.id, businessId))) {
@@ -99,8 +101,83 @@ export async function requestCreditPurchase(formData: FormData) {
     redirect("/dashboard/monetizacao/creditos?error=purchase");
   }
 
+  if (paymentMethod === "MPESA") {
+    const { data: { session } } = await supabase.auth.getSession();
+    const { error: initiationError } = await supabase.functions.invoke("mpesa-credit-purchase", {
+      body: { action: "initiate", request_id: (await supabase.from("credit_purchase_requests")
+        .select("id").eq("payment_reference", paymentReference).single()).data?.id, msisdn: mpesaMsisdn },
+      headers: session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {},
+    });
+    if (initiationError) {
+      revalidatePath("/dashboard/monetizacao/creditos");
+      redirect("/dashboard/monetizacao/creditos?error=mpesa-initiation");
+    }
+  }
+
   revalidatePath("/dashboard/monetizacao/creditos");
   revalidatePath("/dashboard/financeiro");
   revalidatePath("/dashboard/admin/monetizacao/creditos");
   redirect("/dashboard/monetizacao/creditos?success=purchase");
+}
+
+async function invokeMpesaCreditPurchase(
+  supabase: Awaited<ReturnType<typeof requireNormalAccount>>["supabase"],
+  body: Record<string, string>,
+) {
+  const { data: { session } } = await supabase.auth.getSession();
+  return supabase.functions.invoke("mpesa-credit-purchase", {
+    body,
+    headers: session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {},
+  });
+}
+
+export async function initiateCreditPurchaseMpesa(formData: FormData) {
+  const context = await requireNormalAccount();
+  if (!context.user) redirect("/login?next=/dashboard/monetizacao/creditos");
+  const requestId = String(formData.get("request_id") || "").trim();
+  const msisdn = String(formData.get("mpesa_msisdn") || "").trim();
+  if (!UUID.test(requestId) || !/^2588[2-9][0-9]{7}$/.test(msisdn)) {
+    redirect("/dashboard/monetizacao/creditos?error=mpesa-initiation");
+  }
+  const { data: request, error } = await context.supabase
+    .from("credit_purchase_requests")
+    .select("business_id,payment_method,status,mpesa_attempt_state")
+    .eq("id", requestId).maybeSingle();
+  if (error || !request || request.payment_method !== "MPESA"
+    || request.status !== "PAYMENT_PENDING"
+    || request.mpesa_attempt_state !== "NOT_STARTED"
+    || !(await canManageBusiness(context.supabase, context.user.id, request.business_id))) {
+    redirect("/dashboard/monetizacao/creditos?error=mpesa-initiation");
+  }
+  const { error: invokeError } = await invokeMpesaCreditPurchase(context.supabase, {
+    action: "initiate", request_id: requestId, msisdn,
+  });
+  revalidatePath("/dashboard/monetizacao/creditos");
+  revalidatePath("/dashboard/admin/monetizacao/creditos");
+  if (invokeError) redirect("/dashboard/monetizacao/creditos?error=mpesa-initiation");
+  redirect("/dashboard/monetizacao/creditos?success=mpesa-pending");
+}
+
+export async function reconcileCreditPurchaseMpesa(formData: FormData) {
+  const context = await requireNormalAccount();
+  if (!context.user) redirect("/login?next=/dashboard/monetizacao/creditos");
+  const requestId = String(formData.get("request_id") || "").trim();
+  if (!UUID.test(requestId)) redirect("/dashboard/monetizacao/creditos?error=mpesa-status");
+  const { data: request, error } = await context.supabase
+    .from("credit_purchase_requests")
+    .select("business_id,payment_method,status")
+    .eq("id", requestId).maybeSingle();
+  if (error || !request || request.payment_method !== "MPESA"
+    || !(await canManageBusiness(context.supabase, context.user.id, request.business_id))) {
+    redirect("/dashboard/monetizacao/creditos?error=mpesa-status");
+  }
+  const { data, error: invokeError } = await invokeMpesaCreditPurchase(context.supabase, {
+    action: "status", request_id: requestId,
+  });
+  revalidatePath("/dashboard/monetizacao/creditos");
+  revalidatePath("/dashboard/admin/monetizacao/creditos");
+  if (invokeError) redirect("/dashboard/monetizacao/creditos?error=mpesa-status");
+  redirect(data?.result === "settled" || data?.result === "already_settled"
+    ? "/dashboard/monetizacao/creditos?success=mpesa-settled"
+    : "/dashboard/monetizacao/creditos?success=mpesa-pending");
 }
