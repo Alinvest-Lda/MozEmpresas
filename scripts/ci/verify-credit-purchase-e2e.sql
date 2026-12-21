@@ -20,7 +20,7 @@ begin
  begin
    perform public.begin_mpesa_credit_purchase('20000000-0000-4000-8000-000000000001','258841234567','bad');
    raise exception 'TEST: invalid provider shortcode accepted';
- exception when raise_exception then
+ exception when invalid_parameter_value then
    if sqlerrm<>'INVALID_MPESA_CREDIT_PURCHASE_INPUT' then raise; end if;
  end;
  v:=public.finish_mpesa_credit_purchase_initiation('20000000-0000-4000-8000-000000000001','ACCEPTED','CONV-CRD001','INS-0','Accepted');
