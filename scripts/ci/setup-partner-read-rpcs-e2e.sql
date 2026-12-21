@@ -51,13 +51,32 @@ create table public.partner_entitlements(
  created_at timestamptz not null default now()
 );
 create table public.business_credit_wallets(business_id uuid primary key, balance_credits integer not null);
+create table public.platform_members(user_id uuid primary key,active boolean not null,role text not null);
+create table public.financial_documents(id uuid primary key,partner_account_id uuid not null);
+create table public.financial_payments(id uuid primary key,partner_account_id uuid not null);
+create table public.partner_ad_payment_orders(id uuid primary key,account_id uuid not null);
+create table public.partner_ad_payment_adjustments(id uuid primary key,account_id uuid not null);
+alter table public.financial_documents enable row level security;
+alter table public.financial_payments enable row level security;
+alter table public.partner_ad_payment_orders enable row level security;
+alter table public.partner_ad_payment_adjustments enable row level security;
+grant select on public.financial_documents,public.financial_payments,
+ public.partner_ad_payment_orders,public.partner_ad_payment_adjustments to authenticated;
+create or replace function public.is_super_admin()
+returns boolean language sql stable security definer set search_path=public,pg_temp as $
+ select exists(select 1 from public.platform_members pm
+  where pm.user_id=auth.uid() and pm.active=true and pm.role='super_admin')
+$;
+grant execute on function public.is_super_admin() to authenticated;
 
 insert into auth.users values
  ('20000000-0000-4000-8000-000000000001','a@example.test'),
- ('20000000-0000-4000-8000-000000000002','b@example.test');
+ ('20000000-0000-4000-8000-000000000002','b@example.test'),
+ ('20000000-0000-4000-8000-000000000003','c@example.test');
 insert into public.profiles values
  ('20000000-0000-4000-8000-000000000001','Utilizador A','parceiro','ACTIVE'),
- ('20000000-0000-4000-8000-000000000002','Utilizador B','parceiro','ACTIVE');
+ ('20000000-0000-4000-8000-000000000002','Utilizador B','parceiro','ACTIVE'),
+ ('20000000-0000-4000-8000-000000000003','Utilizador C','parceiro','ACTIVE');
 insert into public.partner_accounts(
  id,name,status,portal_enabled,partner_code,description,website,contact_email,contact_phone,business_id
 ) values
@@ -83,6 +102,18 @@ insert into public.partner_entitlements values
 insert into public.business_credit_wallets values
  ('30000000-0000-4000-8000-000000000001',25),
  ('30000000-0000-4000-8000-000000000002',0);
+insert into public.financial_documents values
+ ('90000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
+ ('90000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002');
+insert into public.financial_payments values
+ ('91000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
+ ('91000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002');
+insert into public.partner_ad_payment_orders values
+ ('92000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
+ ('92000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002');
+insert into public.partner_ad_payment_adjustments values
+ ('93000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
+ ('93000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002');
 
 create or replace function public.current_partner_account_id()
 returns uuid language sql stable security definer set search_path=public,pg_temp as $$
@@ -96,6 +127,15 @@ returns uuid language sql stable security definer set search_path=public,pg_temp
  )
  select (array_agg(account_id))[1] from eligible having count(*)=1
 $$;
+
+create or replace function public.current_partner_opportunity_role()
+returns text language sql stable security definer set search_path=public,pg_temp as $
+ select m.role from public.partner_account_members m
+ where m.user_id=auth.uid()
+   and m.account_id=(select public.current_partner_account_id())
+   and m.active=true
+ limit 1
+$;
 
 create or replace function public.partner_account_members_list()
 returns table(member_id uuid,user_id uuid,full_name text,email text,member_role text,active boolean,created_at timestamptz)
