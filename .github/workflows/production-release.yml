@@ -231,12 +231,9 @@ jobs:
           SUPER_ADMIN_PASSWORD: ${{ secrets.SUPABASE_E2E_SUPER_ADMIN_PASSWORD }}
         run: |
           set -euo pipefail
-          for name in SUPABASE_ANON_KEY SUPER_ADMIN_EMAIL SUPER_ADMIN_PASSWORD; do
-            test -n "${!name:-}" || {
-              echo "::error::Missing environment secret $name. Configure the dedicated E2E super-admin credentials in the production GitHub Environment."
-              exit 1
-            }
-          done
+          test -n "$SUPABASE_ANON_KEY" || { echo "::error::Missing SUPABASE_E2E_ANON_KEY."; exit 1; }
+          test -n "$SUPER_ADMIN_EMAIL" || { echo "::error::Missing SUPABASE_E2E_SUPER_ADMIN_EMAIL."; exit 1; }
+          test -n "$SUPER_ADMIN_PASSWORD" || { echo "::error::Missing SUPABASE_E2E_SUPER_ADMIN_PASSWORD."; exit 1; }
           payload="$(jq -n --arg email "$SUPER_ADMIN_EMAIL" --arg password "$SUPER_ADMIN_PASSWORD" '{email:$email,password:$password}')"
           auth_code="$(curl -sS -o /tmp/mozempresas-e2e-auth.json -w '%{http_code}' \
             -X POST 'https://zikjvjzbbfzrelbkaaci.supabase.co/auth/v1/token?grant_type=password' \
