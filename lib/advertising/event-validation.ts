@@ -2,7 +2,7 @@ import { z } from "zod";
 import { isValidAdSurfaceSlot } from "@/lib/advertising/placements";
 
 export const adEventSchema = z.object({
-  visitorKey: z.string().min(16).max(120),
+  visitorKey: z.string().trim().min(16).max(120),
   campaignSource: z.enum(["business", "partner"]),
   campaignId: z.string().uuid(),
   surface: z.enum(["HOME", "DIRECTORY", "MARKETPLACE", "OPPORTUNITIES"]),
