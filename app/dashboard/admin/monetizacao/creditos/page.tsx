@@ -134,6 +134,7 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
           "bank-transfer-expired": "O prazo de 24 horas para confirmar a transferência bancária deste pedido terminou. A aprovação está bloqueada.",
           "mpesa-callback-required": "A confirmação M-Pesa depende do callback validado. Não é permitida creditação manual.",
           "bank-transfer-proof-required": "Não é possível aprovar sem comprovativo de transferência bancária.",
+          "unsupported-payment-method": "O método de pagamento deste pedido não é suportado para aprovação manual.",
         } as Record<string, string>)[params.decision] || "Operação concluída."}</div> : null}
 
         <section className={styles.metrics} aria-label="Indicadores de créditos">
