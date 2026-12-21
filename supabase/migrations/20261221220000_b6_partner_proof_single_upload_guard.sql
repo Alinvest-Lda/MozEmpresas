@@ -14,21 +14,32 @@ begin
     return false;
   end if;
 
-  -- Serialize concurrent uploads for the same order until the Storage insert commits.
-  perform pg_advisory_xact_lock(
-    hashtextextended('partner-payment-proof:' || p_order_id, 0)
-  );
-
-  if exists (
+  -- Check membership before taking a lock so unrelated users cannot lock arbitrary orders.
+  if not exists (
     select 1
-    from storage.objects so
-    where so.bucket_id='partner-payment-proofs'
-      and (storage.foldername(so.name))[2]=p_order_id
+    from public.partner_ad_payment_orders o
+    join public.partner_account_members m on m.account_id=o.account_id
+    where o.id::text=p_order_id
+      and o.payment_method='BANK_TRANSFER'
+      and o.status='PENDING'
+      and o.proof_path is null
+      and m.user_id=v_user
+      and m.active=true
   ) then
     return false;
   end if;
 
-  return exists (
+  -- Serialize concurrent uploads for the same eligible order until the Storage insert commits.
+  perform pg_advisory_xact_lock(
+    hashtextextended('partner-payment-proof:' || p_order_id, 0)
+  );
+
+  return not exists (
+    select 1
+    from storage.objects so
+    where so.bucket_id='partner-payment-proofs'
+      and (storage.foldername(so.name))[2]=p_order_id
+  ) and exists (
     select 1
     from public.partner_ad_payment_orders o
     join public.partner_account_members m on m.account_id=o.account_id
