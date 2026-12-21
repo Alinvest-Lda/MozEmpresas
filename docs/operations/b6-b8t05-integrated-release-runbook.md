@@ -68,7 +68,7 @@ Todos os pontos abaixo são obrigatórios:
 1. Aprovação explícita do proprietário para a janela e para o âmbito exacto B8-T05 + B6.
 2. Confirmar que o projecto alvo é `zikjvjzbbfzrelbkaaci`.
 3. Guardar o output integral de `supabase migration list --linked`.
-4. Reexecutar `scripts/ops/b8-t05-production-preflight.sql` e `scripts/ops/b6-production-preflight.sql`, statement a statement, contra o estado imediatamente anterior à mudança. O primeiro deve confirmar que nenhuma versão B6 foi aplicada antes de B8-T05; o segundo deve mostrar as seis versões B8-T05 registadas antes de iniciar B6.
+4. Reexecutar `scripts/ops/b8-t05-production-preflight.sql` e `scripts/ops/b6-production-preflight.sql`, statement a statement, contra o estado imediatamente anterior à mudança. O primeiro deve confirmar que nenhuma versão B6 foi aplicada antes de B8-T05; o segundo deve mostrar as seis versões B8-T05 registadas antes de iniciar B6 e o estado actual de RLS/grants de `private.partner_access_grants`.
 5. Confirmar que a cabeça remota permanece `20261219100203`, que nenhuma das 20 versões alvo está registada e que todas as dependências e âncoras permanecem válidas.
 6. Reconciliar todos os identificadores locais/remotos divergentes por conteúdo e efeito. A diferença de timestamps/nome não pode ser usada como prova de migration pendente nem como autorização para `migration repair`.
 7. Rever o SQL exacto das 20 migrations e confirmar ausência de alterações concorrentes.
@@ -123,7 +123,7 @@ Não existe rollback automático recomendado para estas tranches. Se houver falh
 - CI B6 + RLS forward-only: testes financeiros e de hardening executados em PostgreSQL isolado; a CI final do SHA de libertação deve ser confirmada.
 - Produção: preflight read-only confirma que os efeitos B6 e B8-T05 estão ausentes.
 - Histórico global: reconciliação semântica das divergências locais/remotas continua aberta; este pacote não resolve automaticamente todas as 224 versões locais sem correspondência exacta.
-- Segurança: 20 tabelas com RLS sem políticas e 80 avisos de funções SECURITY DEFINER executáveis por authenticated permanecem em revisão por objecto/consumidor. Não fazer revogação em bloco.
+- Segurança: 20 tabelas com RLS sem políticas continuam sem privilégios directos de cliente. O inventário remoto contém 141 funções SECURITY DEFINER; 83 são executáveis por authenticated (80 públicas e três privadas), nenhuma por anon, e todas têm search_path explícito. Isto é uma superfície de execução a rever por consumidor, não 83 avisos nem 83 vulnerabilidades. Não fazer revogação em bloco.
 - `private.partner_access_grants`: a migration forward-only foi criada e integrada no CI; a RLS continua desactivada em produção até à aplicação autorizada. Sem privilégios directos de cliente.
 - Auth: protecção contra palavras-passe comprometidas continua dependente da configuração/nível do plano e não é corrigível por migration SQL.
 - Nenhuma migration, grant, policy, função ou dado de produção foi alterado; nenhum deploy foi efectuado.
