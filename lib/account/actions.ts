@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isSafeHref } from "@/lib/security/safe-href";
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from "@/lib/security/password";
+import { checkPasswordExposure, PASSWORD_CHECK_UNAVAILABLE_MESSAGE, PASSWORD_COMPROMISED_MESSAGE } from "@/lib/security/password-breach";
 
 const profileSchema = z.object({ fullName: z.string().trim().min(2).max(120), location: z.string().trim().max(160).optional(), website: z.string().trim().refine(value => !value || isSafeHref(value), "URL inválido.").optional().or(z.literal("")), bio: z.string().trim().max(1000).optional(), mpesaMsisdn: z.string().trim().optional().or(z.literal("")) });
 const passwordSchema = z.object({ password: z.string().refine(isStrongPassword, PASSWORD_POLICY_MESSAGE), confirmPassword: z.string().refine(isStrongPassword, PASSWORD_POLICY_MESSAGE) });
@@ -61,6 +62,10 @@ export async function updatePassword(_state: AccountState, formData: FormData): 
 
   const access = await verifyActiveProfile(supabase, user.id);
   if (!access.ok) return { error: access.message };
+
+  const exposure = await checkPasswordExposure(parsed.data.password);
+  if (exposure.status === "compromised") return { error: PASSWORD_COMPROMISED_MESSAGE };
+  if (exposure.status === "unavailable") return { error: PASSWORD_CHECK_UNAVAILABLE_MESSAGE };
 
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) return { error: "Não foi possível alterar a password." };
