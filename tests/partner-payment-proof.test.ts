@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 const read=(path:string)=>readFileSync(path,"utf8");
 
 describe("B6.2 partner bank transfer proof lifecycle",()=>{
-  const migration=read("supabase/migrations/20261218143000_b6_partner_bank_transfer_proof_upload.sql");
+  const migration=read("supabase/migrations/20261221105000_b6_partner_bank_transfer_proof_upload.sql");
   const settlementGuard=read("supabase/migrations/20261221120000_b6_require_partner_bank_transfer_proof.sql");
   const staleProofGuard=read("supabase/migrations/20261221130000_b6_clear_stale_partner_payment_proof.sql");
   const refundReferenceGuard=read("supabase/migrations/20261221140000_b6_guard_partner_refund_reference_collision.sql");
