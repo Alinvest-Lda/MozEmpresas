@@ -34,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Require explicit database compatibility and recovery confirmations
+      - name: Require explicit database compatibility confirmation
         env:
           CONFIRM_DATABASE_COMPATIBILITY: ${{ inputs.confirm_database_compatibility }}
         run: |
@@ -150,7 +150,7 @@ jobs:
             echo "::error::Missing environment-scoped VERCEL_PRODUCTION_RELEASE_TOKEN. Do not create it as a repository-level secret."
             exit 1
           }
-      - name: Require reconciled production database and recovery evidence
+      - name: Require reconciled production database compatibility and migration history
         env:
           DB_SCHEMA_COMPATIBILITY: ${{ vars.PRODUCTION_DB_SCHEMA_COMPATIBILITY }}
           MIGRATION_RECONCILIATION: ${{ vars.PRODUCTION_DB_MIGRATION_RECONCILIATION }}
