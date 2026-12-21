@@ -118,6 +118,13 @@ begin
  if v->>'status'<>'PAID' or (v->>'credits_added')::integer<>100 then
   raise exception 'B6.10 verified bank transfer did not settle';
  end if;
+ if (select balance_credits from public.business_credit_wallets where business_id='10000000-0000-4000-8000-000000000006')<>100
+   or (select count(*) from public.credit_transactions where reference_id='20000000-0000-4000-8000-000000000006' and type='PURCHASE')<>1 then
+  raise exception 'B6.10 manual bank transfer did not create exactly one wallet credit ledger entry';
+ end if;
+ if exists(select 1 from public.business_credit_wallets where business_id='10000000-0000-4000-8000-000000000005') then
+  raise exception 'B6.10 manual M-Pesa rejection created a wallet';
+ end if;
 end
 $manual_guards$;
 reset role;
@@ -132,3 +139,15 @@ begin
  end if;
 end
 $privileges$;
+
+set request.jwt.claim.sub='90000000-0000-4000-8000-000000000002';
+do $deny_non_admin_audit$
+begin
+ begin
+  perform * from public.admin_list_mpesa_credit_gateway_callbacks(100);
+  raise exception 'TEST: non-Super Admin read M-Pesa callback audit';
+ exception when raise_exception then
+  if sqlerrm<>'FORBIDDEN' then raise; end if;
+ end;
+end
+$deny_non_admin_audit$;
