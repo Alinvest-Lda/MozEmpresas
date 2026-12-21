@@ -200,7 +200,14 @@ async function reconcile(requestId: string, userId: string) {
   const request = await loadRequest(requestId);
   if (!await canManageBusiness(userId, request.business_id)) return json({ error: "FORBIDDEN" }, 403);
   if (request.payment_method !== "MPESA") return json({ error: "CREDIT_PURCHASE_PAYMENT_METHOD_MISMATCH" }, 409);
-  if (request.status === "PAID") return json({ result: "already_settled", request_id: requestId });
+  if (request.status === "PAID") {
+    if (request.provider_transaction_id) {
+      await admin.rpc("mark_mpesa_gateway_callback_reconciled", {
+        p_provider_transaction_id: request.provider_transaction_id,
+      });
+    }
+    return json({ result: "already_settled", request_id: requestId });
+  }
   if (request.status !== "PAYMENT_PENDING"
     || !["ACCEPTED", "UNKNOWN", "REQUESTING"].includes(request.mpesa_attempt_state ?? "")) {
     return json({ error: "CREDIT_PURCHASE_NOT_RECONCILABLE", attempt_state: request.mpesa_attempt_state }, 409);
