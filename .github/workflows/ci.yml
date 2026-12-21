@@ -26,6 +26,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Dependency audit
         run: npm audit --audit-level=high
+      - name: Assert isolated CI coverage for all 20 release migrations
+        run: bash scripts/ci/verify-20-migration-release-coverage.sh
       - name: Unit tests
         run: npm test
       - name: Type check
