@@ -292,7 +292,7 @@ async function reconcile(requestId: string, userId: string) {
   });
 }
 
-Deno.serve(async (req: Request) => {
+export async function handler(req: Request): Promise<Response> {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   try {
     const user = await authenticatedUser(req);
@@ -312,4 +312,9 @@ Deno.serve(async (req: Request) => {
     const status = message === "MPESA_NOT_CONFIGURED" || message === "MPESA_CREDIT_PURCHASE_SANDBOX_ONLY" ? 503 : 500;
     return json({ error: message }, status);
   }
-});
+}
+
+if (import.meta.main) {
+  Deno.serve(handler);
+}
+
