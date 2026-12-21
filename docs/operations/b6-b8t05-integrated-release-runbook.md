@@ -72,8 +72,8 @@ Todos os pontos abaixo são obrigatórios:
 5. Confirmar que a cabeça remota permanece `20261219100203`, que nenhuma das 20 versões alvo está registada e que todas as dependências e âncoras permanecem válidas.
 6. Reconciliar todos os identificadores locais/remotos divergentes por conteúdo e efeito. A diferença de timestamps/nome não pode ser usada como prova de migration pendente nem como autorização para `migration repair`.
 7. Rever o SQL exacto das 20 migrations e confirmar ausência de alterações concorrentes.
-8. Confirmar backup/PITR recuperável, janela, responsável e plano de comunicação.
-9. Executar CI E2E das duas tranches no SHA exacto que será libertado, incluindo `partner-read-rpcs-tenant-isolation`. O job multi-tenant foi integrado e aguarda resultado; não considerar o gate aprovado até concluir.
+8. Confirmar backup/PITR recuperável anterior à primeira migration, retenção, ponto de restauro, acesso e prova de recuperação. **Estado actual: o proprietário confirmou que não existe backup/PITR recuperável anterior à tranche. Gate reprovado; não iniciar qualquer escrita de produção.** Antes de reconsiderar a janela, estabelecer uma via de recuperação aprovada e validar tecnicamente o restauro. Um backup criado depois da aplicação parcial não substitui o ponto anterior.
+9. Executar CI E2E das duas tranches no SHA exacto que será libertado, incluindo `partner-read-rpcs-tenant-isolation`. **Execução `50844026511` no commit `c38efa1b906b8fbc5768cb447e788cb724a6513e`: 24/24 jobs aprovados**, incluindo isolamento de duas organizações nas seis RPCs e build de produção.
 
 Se qualquer condição falhar, parar sem escrever na base de dados.
 
@@ -119,13 +119,13 @@ Não existe rollback automático recomendado para estas tranches. Se houver falh
 
 ## 7. Estado actual e limites
 
-- CI B8-T05: aprovada, incluindo E2E e migration-hardening.
-- CI B6 + RLS forward-only: testes financeiros e de hardening executados em PostgreSQL isolado; o novo E2E multi-organização foi adicionado à CI, ainda sem resultado final no momento desta revisão.
-- Produção: preflight read-only confirma que os efeitos B6 e B8-T05 estão ausentes.
+- CI B8-T05/B6 + RLS forward-only: execução `50844026511` aprovada, 24/24 jobs, incluindo E2E multi-tenant e build.
+- E2E Parceiro: duas organizações distintas validadas nas seis RPCs de leitura; job `partner-read-rpcs-tenant-isolation` passou.
+- Produção: preflight read-only confirma que os efeitos B6 e B8-T05 estão ausentes. O proprietário confirmou que não existe backup/PITR recuperável anterior à tranche; a libertação está bloqueada, mesmo com CI aprovado.
 - Histórico: a matriz foi actualizada para 341 ficheiros locais e 273 entradas remotas (108 exactas, 120 mesmo nome/versão diferente, uma mesma versão/nome diferente, 112 local-only e 42 remote-only). Todas as linhas estão classificadas por identidade; a equivalência semântica dos grupos não exactos continua em revisão, e não foi executado repair.
 - Segurança: 20 tabelas com RLS sem políticas continuam sem privilégios directos de cliente. O inventário remoto contém 141 funções SECURITY DEFINER; 83 são executáveis por authenticated (80 públicas e três privadas), nenhuma por anon, e todas têm search_path explícito. Isto é uma superfície de execução a rever por consumidor, não 83 avisos nem 83 vulnerabilidades. Não fazer revogação em bloco.
 - `private.partner_access_grants`: a migration forward-only foi criada e integrada no CI; a RLS continua desactivada em produção até à aplicação autorizada. Sem privilégios directos de cliente.
 - Auth: protecção contra palavras-passe comprometidas continua dependente da configuração/nível do plano e não é corrigível por migration SQL.
 - Nenhuma migration, grant, policy, função ou dado de produção foi alterado; nenhum deploy foi efectuado.
 
-**Este pacote é preparação e controlo de libertação, não autorização de produção.**
+**Este pacote é preparação e controlo de libertação, não autorização de produção. A ausência confirmada de backup/PITR recuperável é um bloqueio activo; não aplicar as 20 migrations enquanto não existir e for verificada uma via de recuperação anterior à mudança.**
