@@ -16,7 +16,7 @@ Efeitos ausentes confirmados no catálogo remoto:
 - B6: as treze versões, metadados e bucket de comprovativos de parceiros, guard de upload, protecções de estorno, triggers/índices de ledger, revogações de escrita directa na carteira e RPCs de ciclo de compra de créditos.
 - A `service_role` mantém privilégios directos de INSERT/UPDATE na carteira e UPDATE/DELETE no ledger; as protecções locais ainda não estão activas no remoto.
 
-Também foi confirmado que `private.partner_access_grants` continua sem RLS activo, embora não conceda SELECT/INSERT/UPDATE/DELETE directo a `anon` ou `authenticated` e não tenha políticas. A migration local `20261217190000_b8_private_partner_access_grants_rls.sql` tem timestamp anterior à cabeça remota e não consta do histórico; não deve ser incluída automaticamente no conjunto abaixo. O seu efeito requer reconciliação histórica e, se continuar pendente, uma migration forward-only com timestamp posterior, criada e validada pelo fluxo normal.
+Também foi confirmado que `private.partner_access_grants` continua sem RLS activo, embora não conceda SELECT/INSERT/UPDATE/DELETE directo a `anon` ou `authenticated` e não tenha políticas. A migration local `20261217190000_b8_private_partner_access_grants_rls.sql` tem timestamp anterior à cabeça remota e não consta do histórico; não será reaplicada nem será reparado o histórico. Foi criada uma migration forward-only `20261221230000_b8_private_partner_access_grants_rls_forward.sql`, que repõe apenas o efeito de RLS sem políticas, mantendo o acesso por funções SECURITY DEFINER. A migration foi adicionada à sequência e ao CI.
 
 Esta confirmação é específica aos objectos consultados. Não substitui a reconciliação semântica integral de todas as migrations locais/remotas.
 
@@ -49,6 +49,10 @@ A sequência respeita os timestamps e as dependências funcionais. B8-T05 tem de
 12. `20261221210000_b6_mpesa_credit_purchase_end_to_end.sql`
 13. `20261221220000_b6_partner_proof_single_upload_guard.sql`
 
+### Etapa C — endurecimento forward-only (uma migration)
+
+14. `20261221230000_b8_private_partner_access_grants_rls_forward.sql` — activa RLS em `private.partner_access_grants`, sem políticas de cliente e sem alterar grants. Não reaplica nem altera o histórico da migration antiga.
+
 **Dependências críticas B6:**
 - B6.1 exige que o objecto do comprovativo exista no bucket privado `payment-proofs` antes da aprovação manual de transferência de compra de créditos. Esse bucket/fluxo é distinto do bucket `partner-payment-proofs` criado por B6.2.
 - B6.3–B6.6 reescrevem RPCs existentes por âncoras SQL exactas. O preflight tem de confirmar cada âncora no texto remoto imediatamente antes da janela.
@@ -65,9 +69,9 @@ Todos os pontos abaixo são obrigatórios:
 2. Confirmar que o projecto alvo é `zikjvjzbbfzrelbkaaci`.
 3. Guardar o output integral de `supabase migration list --linked`.
 4. Reexecutar `scripts/ops/b8-t05-production-preflight.sql` e `scripts/ops/b6-production-preflight.sql`, statement a statement, contra o estado imediatamente anterior à mudança. O primeiro deve confirmar que nenhuma versão B6 foi aplicada antes de B8-T05; o segundo deve mostrar as seis versões B8-T05 registadas antes de iniciar B6.
-5. Confirmar que a cabeça remota permanece `20261219100203`, que nenhuma das 19 versões alvo está registada e que todas as dependências e âncoras permanecem válidas.
+5. Confirmar que a cabeça remota permanece `20261219100203`, que nenhuma das 20 versões alvo está registada e que todas as dependências e âncoras permanecem válidas.
 6. Reconciliar todos os identificadores locais/remotos divergentes por conteúdo e efeito. A diferença de timestamps/nome não pode ser usada como prova de migration pendente nem como autorização para `migration repair`.
-7. Rever o SQL exacto das 19 migrations e confirmar ausência de alterações concorrentes.
+7. Rever o SQL exacto das 20 migrations e confirmar ausência de alterações concorrentes.
 8. Confirmar backup/PITR recuperável, janela, responsável e plano de comunicação.
 9. Executar CI E2E das duas tranches no SHA exacto que será libertado. Os jobs isolados já passaram, mas a CI verde do SHA final tem de ser verificada de novo.
 
@@ -115,11 +119,11 @@ Não existe rollback automático recomendado para estas tranches. Se houver falh
 ## 7. Estado actual e limites
 
 - CI B8-T05: aprovada, incluindo E2E e migration-hardening.
-- CI B6: testes E2E financeiros aprovados em PostgreSQL isolado; a CI final do SHA de libertação deve ser confirmada.
+- CI B6 + RLS forward-only: testes financeiros e de hardening executados em PostgreSQL isolado; a CI final do SHA de libertação deve ser confirmada.
 - Produção: preflight read-only confirma que os efeitos B6 e B8-T05 estão ausentes.
 - Histórico global: reconciliação semântica das divergências locais/remotas continua aberta; este pacote não resolve automaticamente todas as 224 versões locais sem correspondência exacta.
 - Segurança: 20 tabelas com RLS sem políticas e 80 avisos de funções SECURITY DEFINER executáveis por authenticated permanecem em revisão por objecto/consumidor. Não fazer revogação em bloco.
-- `private.partner_access_grants`: RLS ainda desactivado, sem privilégios directos de cliente; a defesa adicional permanece pendente de reconciliação e correcção forward-only.
+- `private.partner_access_grants`: a migration forward-only foi criada e integrada no CI; a RLS continua desactivada em produção até à aplicação autorizada. Sem privilégios directos de cliente.
 - Auth: protecção contra palavras-passe comprometidas continua dependente da configuração/nível do plano e não é corrigível por migration SQL.
 - Nenhuma migration, grant, policy, função ou dado de produção foi alterado; nenhum deploy foi efectuado.
 
