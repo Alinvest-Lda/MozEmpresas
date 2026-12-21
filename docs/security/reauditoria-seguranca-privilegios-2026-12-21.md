@@ -31,7 +31,7 @@ A consulta directa mais recente encontrou 83 funções `SECURITY DEFINER` em `pu
 
 A consulta de catálogo agrupou as funções não `admin_*` e confirmou:
 - As funções de contexto e operações de negócio usam identidade `auth.uid()` ou delegam a resolução de conta a helpers específicos.
-- As seis RPCs de leitura do portal Parceiro não contêm necessariamente `auth.uid()` no corpo; dependem de `current_partner_account_id()` e do contexto activo. As expressões de escopo e grants foram verificadas estaticamente, e os testes de contexto A/B, sem associação e conta suspensa existem no CI; continua pendente a prova E2E de leitura efectiva de dados entre duas organizações distintas.
+- As seis RPCs de leitura do portal Parceiro não contêm necessariamente `auth.uid()` no corpo; dependem de `current_partner_account_id()` e do contexto activo. As expressões de escopo e grants foram verificadas estaticamente. O E2E `partner-read-rpcs-tenant-isolation` passou na execução `50844026511` (24/24 jobs), com duas organizações e identidades distintas, cobrindo membros, perfil, métricas, campanhas, catálogo/elegibilidade de créditos e direitos.
 - As funções de convite e criação de conta devem ser verificadas com token expirado, replay, e-mail divergente e tentativa concorrente.
 - As funções administrativas devem ser testadas por chamada RPC directa com utilizador normal, operador sem privilégio suficiente e Super Admin.
 
@@ -41,7 +41,7 @@ O relatório agregado actual também sinaliza 30 grupos de políticas permissiva
 
 ## 3. Matriz de testes negativos ainda necessária
 
-1. **Parceiros:** duas organizações A/B; utilizador A não lê nem altera dados, métricas, campanhas, oportunidades, documentos ou membros de B.
+1. **Parceiros:** isolamento de leitura A/B nas seis RPCs confirmado por E2E. Permanecem por provar, neste mesmo nível E2E, os limites de acesso cruzado para alterações, oportunidades, documentos e membros.
 2. **Convites:** token inválido/expirado, replay, e-mail diferente, membership já activa e duas reivindicações concorrentes.
 3. **Admin:** chamadas directas a RPCs sensíveis por utilizador comum, staff sem escopo e Super Admin; confirmar identidade, papel, estado activo e motivo obrigatório.
 4. **Financeiro:** acesso cruzado a pedidos, comprovativos, carteira, ledger e callbacks; confirmar isolamento por conta/empresa e privilégios service-role.
@@ -74,10 +74,15 @@ A validação de índices deve ser integrada na reconciliação de migrations, n
 - RLS sem políticas: **classificado**, sem privilégio directo de cliente observado; manter deny-by-default.
 - `private.partner_access_grants`: **migration forward-only criada e coberta por CI**; RLS continua desligado em produção até à aplicação autorizada, sem privilégios directos de cliente.
 - SECURITY DEFINER: **revisão semântica em curso**, sem revogação em massa.
-- Isolamento de Parceiros: **teste E2E entre duas organizações ainda pendente**.
+- Isolamento de leitura Parceiro: **E2E A/B aprovado nas seis RPCs**; mutações, oportunidades, documentos e membros continuam a exigir prova negativa transversal.
 - Auth leaked-password protection: **pendente de configuração/plano**.
 - Foreign keys: **16 avisos pendentes de reconciliação e avaliação de carga**.
 - Composição RLS/performance: **30 grupos de políticas permissivas, 12 políticas com initplan e 140 índices sem utilização observada**; revisão selectiva pendente.
 - Produção: nenhuma alteração realizada.
 
 Este relatório não declara o sistema seguro de forma global; delimita o que foi confirmado e o que ainda exige prova comportamental.
+
+
+## 8. Actualização de validação E2E
+
+A execução CI `50844026511`, no commit `c38efa1b906b8fbc5768cb447e788cb724a6513e`, terminou com 24/24 jobs aprovados. O teste de duas organizações passou nas seis RPCs de leitura. A confirmação directa ao catálogo remoto também mostrou `anon_effective=false` e `authenticated_effective=true` para cada RPC. Esta evidência fecha o risco específico de leitura cruzada nas seis funções testadas; não deve ser extrapolada para RPCs de mutação, oportunidades, documentos ou operações financeiras.
