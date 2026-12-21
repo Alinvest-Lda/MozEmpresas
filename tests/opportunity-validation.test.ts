@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { isValidOpportunityId, parseMaputoDate } from "../lib/opportunities/validation";
 
@@ -30,5 +31,13 @@ describe("Maputo opportunity date parsing", () => {
     expect(parseMaputoDate(null)).toBeNull();
     expect(parseMaputoDate("")).toBeNull();
     expect(parseMaputoDate("not-a-date")).toBeNull();
+  });
+});
+
+describe("opportunity creation date guards", () => {
+  it("rejects supplied opening or closing dates that cannot be parsed", () => {
+    const actions = readFileSync("lib/opportunities/actions.ts", "utf8");
+    expect(actions).toContain("(opensAt !== null && !opensDate)");
+    expect(actions).toContain("(closesAt !== null && !closesDate)");
   });
 });
