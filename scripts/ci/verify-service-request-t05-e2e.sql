@@ -20,6 +20,10 @@ begin
   perform set_config('request.jwt.claim.sub',v_admin::text,true);
   insert into public.service_requests(id,service_id,requester_user_id,status)
   values(v_request,v_service,v_requester,'REQUESTED');
+  -- The lifecycle requires the request to enter review before a quote is issued.
+  perform public.admin_update_service_request(
+    v_request,'UNDER_REVIEW',null,'Análise inicial do pedido'
+  );
   perform public.admin_update_service_request(
     v_request,'QUOTED',1600,'Proposta comercial emitida',
     now()+interval '2 days'
@@ -118,6 +122,9 @@ begin
   perform set_config('request.jwt.claim.sub',v_admin::text,true);
   insert into public.service_requests(id,service_id,requester_user_id,status)
   values(v_expired_request,v_service,v_requester,'REQUESTED');
+  perform public.admin_update_service_request(
+    v_expired_request,'UNDER_REVIEW',null,'Análise inicial do pedido'
+  );
   perform public.admin_update_service_request(
     v_expired_request,'QUOTED',900,'Proposta com prazo',
     now()+interval '1 day'
