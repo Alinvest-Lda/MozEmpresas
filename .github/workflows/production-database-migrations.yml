@@ -1,0 +1,151 @@
+name: Production database migrations (explicit approval)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_migrations:
+        description: "Autorizo aplicar as 20 migrations aprovadas na base de produção."
+        required: true
+        type: boolean
+        default: false
+      backup_reference:
+        description: "Identificador e timestamp do backup/PITR verificado antes da janela."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: mozempresas-production-database-migrations
+  cancel-in-progress: false
+
+jobs:
+  verify-ci:
+    name: Require successful CI for exact commit
+    if: github.ref == 'refs/heads/main' && inputs.confirm_migrations == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require protected main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/branches/main" > branch.json
+          python - <<'PY'
+          import json,sys
+          with open("branch.json",encoding="utf-8") as f: branch=json.load(f)
+          if branch.get("protected") is not True:
+              print("::error::Database release blocked: main is not protected.")
+              sys.exit(1)
+          PY
+      - name: Require successful CI on exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${TARGET_SHA}&branch=main&per_page=100" > runs.json
+          python - <<'PY'
+          import json,os,sys
+          with open("runs.json",encoding="utf-8") as f: runs=json.load(f).get("workflow_runs",[])
+          sha=os.environ["TARGET_SHA"]
+          ok=[r for r in runs if r.get("name")=="CI" and r.get("head_sha")==sha and r.get("status")=="completed" and r.get("conclusion")=="success"]
+          if not ok:
+              print(f"::error::No successful CI run for exact commit {sha}.")
+              sys.exit(1)
+          print(f"Verified CI run {ok[0]['id']} for {sha}.")
+          PY
+
+  migrate:
+    name: Apply only the 20 reviewed migrations
+    needs: verify-ci
+    if: github.ref == 'refs/heads/main' && inputs.confirm_migrations == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment:
+      name: production
+    steps:
+      - name: Checkout exact validated commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: supabase/setup-cli@v3
+        with:
+          version: ^2
+      - name: Validate approval gate, backup reference and credentials
+        env:
+          APPROVAL_GATE: ${{ vars.PRODUCTION_APPROVAL_GATE }}
+          BACKUP_REFERENCE: ${{ inputs.backup_reference }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test "$APPROVAL_GATE" = "enabled" || { echo "::error::Production approval gate is not enabled."; exit 1; }
+          test -n "$BACKUP_REFERENCE" || { echo "::error::Backup/PITR reference is required."; exit 1; }
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Missing environment-scoped SUPABASE_ACCESS_TOKEN."; exit 1; }
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Missing environment-scoped SUPABASE_DB_PASSWORD."; exit 1; }
+          echo "Backup/PITR reference supplied: $BACKUP_REFERENCE"
+      - name: Link the exact production project
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: supabase link --project-ref zikjvjzbbfzrelbkaaci --password "$SUPABASE_DB_PASSWORD"
+      - name: Verify local pending set is exactly the approved 20 versions
+        run: |
+          python - <<'PY'
+          import re,sys
+          from pathlib import Path
+          expected=[
+            "20261219100204","20261219110000","20261219120000","20261219130000","20261219140000","20261219150000",
+            "20261221100000","20261221105000","20261221120000","20261221130000","20261221140000","20261221150000",
+            "20261221160000","20261221170000","20261221180000","20261221190000","20261221200000","20261221210000",
+            "20261221220000","20261221230000"
+          ]
+          found=sorted(p.name[:14] for p in Path("supabase/migrations").glob("*.sql") if re.match(r"^\d{14}_",p.name) and p.name[:14]>"20261219100203")
+          if found!=expected:
+              print("::error::Local migrations newer than remote head differ from the approved 20-item set.")
+              print("Found:",found)
+              sys.exit(1)
+          print("Verified exact 20-item pending local set.")
+          PY
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Strict read-only production preflight
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PGHOST: db.zikjvjzbbfzrelbkaaci.supabase.co
+          PGUSER: postgres
+          PGDATABASE: postgres
+          PGPORT: "5432"
+          PGSSLMODE: require
+        run: |
+          set -euo pipefail
+          supabase migration list --linked
+          psql -v ON_ERROR_STOP=1 -f scripts/ops/assert-integrated-release-preflight.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/ops/b8-t05-production-preflight.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/ops/b6-production-preflight.sql
+      - name: Apply the 20 pending migrations in timestamp order
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase migration up --linked
+      - name: Verify complete postflight and migration history
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PGHOST: db.zikjvjzbbfzrelbkaaci.supabase.co
+          PGUSER: postgres
+          PGDATABASE: postgres
+          PGPORT: "5432"
+          PGSSLMODE: require
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -f scripts/ops/b8-t05-production-postflight.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/ops/b6-production-postflight.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-access-security.sql
+          psql -v ON_ERROR_STOP=1 -c "do \$assert\$ begin if (select count(*) from supabase_migrations.schema_migrations where version in ('20261219100204','20261219110000','20261219120000','20261219130000','20261219140000','20261219150000','20261221100000','20261221105000','20261221120000','20261221130000','20261221140000','20261221150000','20261221160000','20261221170000','20261221180000','20261221190000','20261221200000','20261221210000','20261221220000','20261221230000')) <> 20 then raise exception 'Expected exactly 20 release migrations in remote history'; end if; end \$assert\$;"
+          supabase migration list --linked
