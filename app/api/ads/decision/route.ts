@@ -16,7 +16,13 @@ const schema=z.object({
 
 export const POST = withApiObservability("api.ads_decision", async (request: Request, apiContext) => {
  const rate = await enforceRateLimit(request, { scope: "ads-decision", limit: 30, windowSeconds: 60 });
- if (!rate.allowed) return rateLimitResponse(rate.unavailable);
+ if (!rate.allowed) {
+   if (rate.unavailable) logger.error("api.ads_decision_rate_limit_unavailable", {
+     request_id: apiContext.requestId, route: apiContext.route, method: request.method,
+     operation: "enforce_rate_limit",
+   });
+   return rateLimitResponse(rate.unavailable);
+ }
 
  const bodyLimit=16_384;
  const declaredLength=Number(request.headers.get("content-length")||0);
@@ -47,7 +53,13 @@ export const POST = withApiObservability("api.ads_decision", async (request: Req
   const supabase=await createClient();
   const {data:{user},error:userError}=await supabase.auth.getUser();
   const rpcClient=createAdminClient();
-  if(!rpcClient) return rateLimitResponse(true);
+  if(!rpcClient) {
+    logger.error("api.ads_decision_admin_client_unavailable", {
+      request_id: apiContext.requestId, route: apiContext.route, method: request.method,
+      operation: "create_admin_client",
+    });
+    return rateLimitResponse(true);
+  }
   if(userError) {
     logger.error("api.ads_decision_auth_lookup_failed", { request_id: apiContext.requestId, route: apiContext.route, method: request.method, operation: "auth_get_user", error_name: userError.name || "AuthError", error_code: userError.code || "unknown" });
     return NextResponse.json({error:"Não foi possível validar a sessão."},{status:500});
