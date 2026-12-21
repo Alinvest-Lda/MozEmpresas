@@ -382,3 +382,12 @@ A análise do fluxo de reemissão revelou que `admin_issue_partner_ad_payment(uu
 Foi criada a migration `20261221130000_b6_clear_stale_partner_payment_proof.sql`, que limpa atomicamente os cinco campos de evidência (caminho, data, utilizador, MIME e dimensão) quando a ordem é reutilizada. A migration falha de forma fechada se o ponto de inserção da definição remota não corresponder exactamente ao esperado. Foi acrescentada cobertura estática em `tests/partner-payment-proof.test.ts`.
 
 A protecção de comprovativo antes da confirmação bancária e a limpeza de evidência na reemissão são alterações preparadas no repositório. Nenhuma migration foi aplicada à base de dados de produção. O CI da migration B6.3 teve uma falha de inicialização do ambiente no job `advertising-lifecycle`; os restantes jobs desse run, incluindo `advertising-bank-transfer-lifecycle`, passaram. A migration B6.4 ainda aguarda CI.
+
+
+## 3.21. Prevenção de colisão de referências de reembolso de parceiros (21/12/2026)
+
+A função `admin_cancel_partner_ad_campaign` já impedia que a referência externa de reembolso fosse igual à referência de cobrança ou à transacção do próprio pagamento. Porém, não verificava se a referência tinha sido utilizada noutro registo de `financial_payments`. Isso criava ambiguidade na reconciliação entre cobranças e estornos.
+
+Foi criada a migration `20261221140000_b6_guard_partner_refund_reference_collision.sql`, que acrescenta a verificação contra os campos `reference` e `provider_transaction_id` de todos os pagamentos financeiros antes de registar o ajuste. A protecção mantém a validação de Super Admin e falha de forma fechada se a definição remota não corresponder ao ponto de inserção esperado. Foi acrescentada cobertura estática em `tests/partner-payment-proof.test.ts`.
+
+A verificação é feita transaccionalmente no procedimento de cancelamento; não constitui uma restrição de unicidade global entre tabelas para escritores independentes concorrentes. A unicidade continua também protegida pelas constraints existentes nas tabelas de ordens e ajustes. A migration não foi aplicada em produção.
