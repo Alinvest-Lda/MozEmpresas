@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createAdminClient, enforceRateLimit, getPostgresClient, rateLimitResponse } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { isValidAdSurfaceSlot } from "@/lib/advertising/placements";
+import { parseMaputoProposalDate } from "@/lib/advertising/proposal-validation";
 
 const schema = z.object({
   companyName: z.string().trim().min(2).max(160),
@@ -33,14 +34,8 @@ const schema = z.object({
   if(!isValidAdSurfaceSlot(payload.surface,payload.slot)){
     ctx.addIssue({code:z.ZodIssueCode.custom,message:"A posição não está disponível no espaço seleccionado.",path:["slot"]});
   }
-  const parseCampaignDate=(value:string|undefined,isEnd=false):number|null=>{
-    if(!value)return null;
-    const normalized=/^\d{4}-\d{2}-\d{2}$/.test(value)?value+(isEnd?"T23:59:59.999+02:00":"T00:00:00+02:00") :/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)?value:value+"+02:00";
-    const timestamp=Date.parse(normalized);
-    return Number.isFinite(timestamp)?timestamp:null;
-  };
-  const start= parseCampaignDate(payload.startsAt);
-  const end=parseCampaignDate(payload.endsAt,true);
+  const start = parseMaputoProposalDate(payload.startsAt)?.getTime() ?? null;
+  const end = parseMaputoProposalDate(payload.endsAt, true)?.getTime() ?? null;
   if(payload.startsAt && start===null){
     ctx.addIssue({code:z.ZodIssueCode.custom,message:"Data inválida.",path:["startsAt"]});
   }
@@ -89,14 +84,8 @@ export const POST = withApiObservability("api.advertising_request", async (reque
 
   try {
     const payload = parsed.data;
-    const toMaputoIso=(value:string|undefined,isEnd=false)=>{
-      if(!value)return null;
-      const normalized=/^\d{4}-\d{2}-\d{2}$/.test(value)?value+(isEnd?"T23:59:59.999+02:00":"T00:00:00+02:00"):/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)?value:value+"+02:00";
-      const date=new Date(normalized);
-      return Number.isFinite(date.getTime())?date.toISOString():null;
-    };
-    const startsAt=toMaputoIso(payload.startsAt);
-    const endsAt=toMaputoIso(payload.endsAt,true);
+    const startsAt = parseMaputoProposalDate(payload.startsAt)?.toISOString() ?? null;
+    const endsAt = parseMaputoProposalDate(payload.endsAt, true)?.toISOString() ?? null;
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
 
