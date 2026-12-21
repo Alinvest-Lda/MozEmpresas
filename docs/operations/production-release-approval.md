@@ -7,6 +7,9 @@
 - A validação (audit, testes, TypeScript, lint e build) tem de terminar com sucesso antes de o job de publicação ficar disponível.
 - O job de publicação usa o ambiente GitHub `production`. O GitHub deve suspender o job até um revisor autorizado aprovar.
 - O job cria primeiro um deployment de produção sem atribuir domínios, verifica-o e só depois promove exactamente esse deployment.
+- A publicação exige confirmações explícitas de compatibilidade do esquema remoto e de um ponto de recuperação recuperável, com restauro validado.
+- A publicação falha fechada se a reconciliação do histórico/efeitos das migrations, a compatibilidade do esquema ou a evidência de recuperação não estiverem marcadas como verificadas no ambiente GitHub `production`.
+- **Não executar actividades em branches pagas.** Não criar branches Supabase pagas nem ambientes de desenvolvimento que gerem custos recorrentes; usar a `main`, CI com PostgreSQL isolado e ambientes gratuitos. Esta regra não autoriza escritas em produção.
 
 ## Configuração obrigatória no GitHub
 
@@ -18,6 +21,10 @@ Em **Settings → Environments → New environment**, criar/editar o ambiente `p
 4. **Administrator bypass**: desactivar a possibilidade de contornar as regras, quando a opção estiver disponível.
 5. Adicionar a variável de ambiente `PRODUCTION_APPROVAL_GATE=enabled`.
 6. Adicionar o segredo de ambiente `VERCEL_PRODUCTION_RELEASE_TOKEN`.
+7. Manter as variáveis de ambiente abaixo sem valor até existirem provas reais; só então definir o valor exacto `verified`:
+   - `PRODUCTION_DB_SCHEMA_COMPATIBILITY`: preflight read-only confirma todos os objectos, colunas, RPCs, grants, RLS e políticas exigidos pelo commit exacto.
+   - `PRODUCTION_DB_MIGRATION_RECONCILIATION`: histórico remoto e efeitos SQL foram reconciliados sem inferência por nomes/timestamps.
+   - `PRODUCTION_DB_RECOVERY_VERIFIED`: existe backup/PITR recuperável e foi validado um restauro.
 
 **Importante:** o segredo tem de existir apenas no ambiente `production`; não o criar como segredo do repositório nem como variável pública. O workflow falha fechado se a variável de aprovação ou o segredo de ambiente estiverem ausentes.
 
@@ -33,6 +40,7 @@ Em **Settings → Environments → New environment**, criar/editar o ambiente `p
 
 1. Confirmar que o commit pretendido está em `main` e que o CI está verde.
 2. Em **Actions → Production release (explicit approval) → Run workflow**, seleccionar `main` e confirmar o pedido.
+3. Assinalar também as confirmações de compatibilidade da base de dados e de recuperação apenas quando existirem provas verificadas. Não assinalar enquanto o gate de backup/PITR estiver reprovado.
 3. A validação é executada primeiro.
 4. O job `release` fica suspenso no ambiente `production`.
 5. O responsável técnico abre **Review deployments** e escolhe **Approve and deploy**.
