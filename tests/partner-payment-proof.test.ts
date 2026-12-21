@@ -6,6 +6,7 @@ const read=(path:string)=>readFileSync(path,"utf8");
 describe("B6.2 partner bank transfer proof lifecycle",()=>{
   const migration=read("supabase/migrations/20261218143000_b6_partner_bank_transfer_proof_upload.sql");
   const settlementGuard=read("supabase/migrations/20261221120000_b6_require_partner_bank_transfer_proof.sql");
+  const staleProofGuard=read("supabase/migrations/20261221130000_b6_clear_stale_partner_payment_proof.sql");
   const uploadRoute=read("app/api/parceiro/publicidade/comprovativo/route.ts");
   const adminRoute=read("app/api/admin/partner-ad-payment-orders/[id]/proof/route.ts");
   const partnerPage=read("app/parceiro/publicidade/page.tsx");
@@ -46,6 +47,16 @@ describe("B6.2 partner bank transfer proof lifecycle",()=>{
     expect(settlementGuard).toContain("BANK_TRANSFER_PROOF_REQUIRED");
     expect(settlementGuard).toContain("B6.3_BANK_TRANSFER_PROOF_GUARD_ANCHOR_MISMATCH");
     expect(settlementGuard).toContain("grant execute on function public.admin_confirm_partner_bank_transfer(uuid,text) to authenticated");
+  });
+
+  it("clears evidence from a failed payment attempt when a campaign payment is reissued",()=>{
+    expect(staleProofGuard).toContain("admin_issue_partner_ad_payment(uuid,text,numeric)");
+    expect(staleProofGuard).toContain("proof_path=null");
+    expect(staleProofGuard).toContain("proof_submitted_at=null");
+    expect(staleProofGuard).toContain("proof_submitted_by=null");
+    expect(staleProofGuard).toContain("proof_mime_type=null");
+    expect(staleProofGuard).toContain("proof_size_bytes=null");
+    expect(staleProofGuard).toContain("B6.4_STALE_PROOF_RESET_ANCHOR_MISMATCH");
   });
 
   it("does not settle or activate a campaign when proof is submitted",()=>{
