@@ -210,12 +210,15 @@ async function reconcile(requestId: string, userId: string) {
   }
 
   let queryReference = String(request.payment_reference);
+  let callbackTransactionId = "";
   const { data: callback } = await admin.rpc("get_mpesa_gateway_callback_for_reference", {
     p_third_party_reference: request.payment_reference,
   });
   if (callback?.provider_transaction_id
-    && (!request.mpesa_conversation_id || callback.original_conversation_id === request.mpesa_conversation_id)) {
-    queryReference = String(callback.provider_transaction_id);
+    && request.mpesa_conversation_id
+    && callback.original_conversation_id === request.mpesa_conversation_id) {
+    callbackTransactionId = String(callback.provider_transaction_id);
+    queryReference = callbackTransactionId;
   }
 
   const result = await providerRequest(cfg, cfg.statusPath, cfg.statusPort, "GET", {
@@ -233,9 +236,12 @@ async function reconcile(requestId: string, userId: string) {
   // The Query Transaction Status response may omit output_TransactionID.
   // When the query itself used a callback TransactionID, the authenticated
   // provider response for this exact ThirdPartyReference validates that ID.
-  const providerTransactionId = String(
-    result.output_TransactionID ?? (queryReference !== request.payment_reference ? queryReference : ""),
-  );
+  const returnedTransactionId = String(result.output_TransactionID ?? "");
+  if (callbackTransactionId && returnedTransactionId && returnedTransactionId !== callbackTransactionId) {
+    return json({ error: "MPESA_TRANSACTION_ID_MISMATCH", settlement_applied: false }, 409);
+  }
+  const providerTransactionId = returnedTransactionId
+    || (queryReference !== request.payment_reference ? queryReference : "");
   const checkedAt = new Date().toISOString();
   const { data: reconciliation, error: reconcileError } = await admin.rpc("reconcile_mpesa_credit_purchase", {
     p_request_id: requestId,
@@ -255,6 +261,11 @@ async function reconcile(requestId: string, userId: string) {
     },
   });
   if (reconcileError) return json({ error: reconcileError.message, settlement_applied: false }, 409);
+  if (reconciliation?.settled && providerTransactionId) {
+    await admin.rpc("mark_mpesa_gateway_callback_reconciled", {
+      p_provider_transaction_id: providerTransactionId,
+    });
+  }
   return json({
     result: reconciliation?.settled ? "settled" : reconciliation?.terminal ? "terminal" : "pending",
     request_id: requestId,
