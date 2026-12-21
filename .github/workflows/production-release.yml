@@ -8,6 +8,16 @@ on:
         required: true
         type: boolean
         default: false
+      confirm_database_compatibility:
+        description: "Confirmo que o esquema remoto foi reconciliado e é compatível com este commit."
+        required: true
+        type: boolean
+        default: false
+      confirm_recovery_point:
+        description: "Confirmo que existe backup/PITR recuperável e que o restauro foi validado."
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -29,6 +39,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Require explicit database compatibility and recovery confirmations
+        env:
+          CONFIRM_DATABASE_COMPATIBILITY: ${{ inputs.confirm_database_compatibility }}
+          CONFIRM_RECOVERY_POINT: ${{ inputs.confirm_recovery_point }}
+        run: |
+          set -euo pipefail
+          test "$CONFIRM_DATABASE_COMPATIBILITY" = "true" || {
+            echo "::error::Production release blocked: database compatibility was not explicitly confirmed."
+            exit 1
+          }
+          test "$CONFIRM_RECOVERY_POINT" = "true" || {
+            echo "::error::Production release blocked: no recoverable and restore-tested backup/PITR was explicitly confirmed."
+            exit 1
+          }
+
       - name: Require protected main before any production release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -135,6 +160,26 @@ jobs:
             echo "::error::Missing environment-scoped VERCEL_PRODUCTION_RELEASE_TOKEN. Do not create it as a repository-level secret."
             exit 1
           }
+      - name: Require reconciled production database and recovery evidence
+        env:
+          DB_SCHEMA_COMPATIBILITY: ${{ vars.PRODUCTION_DB_SCHEMA_COMPATIBILITY }}
+          MIGRATION_RECONCILIATION: ${{ vars.PRODUCTION_DB_MIGRATION_RECONCILIATION }}
+          RECOVERY_VERIFICATION: ${{ vars.PRODUCTION_DB_RECOVERY_VERIFIED }}
+        run: |
+          set -euo pipefail
+          test "$DB_SCHEMA_COMPATIBILITY" = "verified" || {
+            echo "::error::Production release blocked: set PRODUCTION_DB_SCHEMA_COMPATIBILITY=verified only after read-only schema preflight passes for this exact release."
+            exit 1
+          }
+          test "$MIGRATION_RECONCILIATION" = "verified" || {
+            echo "::error::Production release blocked: migration history/effect reconciliation is incomplete."
+            exit 1
+          }
+          test "$RECOVERY_VERIFICATION" = "verified" || {
+            echo "::error::Production release blocked: no tested recovery point is registered."
+            exit 1
+          }
+
       - name: Install pinned Vercel CLI
         run: npm install --global "vercel@${VERCEL_CLI_VERSION}"
       - name: Pull production environment
