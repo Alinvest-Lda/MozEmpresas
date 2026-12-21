@@ -53,6 +53,7 @@ describe("B6.12 M-Pesa credit purchase end-to-end lifecycle", () => {
     expect(migration).toContain("p_response_code='INS-0' and v_status='Completed' and v_tx is not null");
     expect(migration).toContain("public.confirm_mpesa_credit_purchase(");
     expect(migration).toContain("CREDIT_PURCHASE_REFERENCE_MISMATCH");
+    expect(migration).toContain("r.payment_reference=e.third_party_reference");
   });
 
   it("keeps inbound callback receipt audit-only and routes credit references without settling", () => {
