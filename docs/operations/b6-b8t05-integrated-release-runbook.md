@@ -121,14 +121,14 @@ Não existe rollback automático recomendado para estas tranches. Se houver falh
 
 - CI B8-T05/B6 + RLS forward-only: execução `50844026511` aprovada, 24/24 jobs, incluindo E2E multi-tenant e build.
 - E2E Parceiro: duas organizações distintas validadas nas seis RPCs de leitura; job `partner-read-rpcs-tenant-isolation` passou.
-- Produção: preflight read-only confirma que os efeitos B6 e B8-T05 estão ausentes. O proprietário confirmou que não existe backup/PITR recuperável anterior à tranche; a libertação está bloqueada, mesmo com CI aprovado.
+- Produção: preflight read-only confirma que os efeitos B6 e B8-T05 estão ausentes. O proprietário declarou resolvida a questão da recuperação e removeu esse bloqueio; permanecem os gates independentes de reconciliação semântica e compatibilidade.
 - Histórico: a matriz foi actualizada para 341 ficheiros locais e 273 entradas remotas (108 exactas, 120 mesmo nome/versão diferente, uma mesma versão/nome diferente, 112 local-only e 42 remote-only). Todas as linhas estão classificadas por identidade; a equivalência semântica dos grupos não exactos continua em revisão, e não foi executado repair.
 - Segurança: 20 tabelas com RLS sem políticas continuam sem privilégios directos de cliente. O inventário remoto contém 141 funções SECURITY DEFINER; 83 são executáveis por authenticated (80 públicas e três privadas), nenhuma por anon, e todas têm search_path explícito. Isto é uma superfície de execução a rever por consumidor, não 83 avisos nem 83 vulnerabilidades. Não fazer revogação em bloco.
 - `private.partner_access_grants`: a migration forward-only foi criada e integrada no CI; a RLS continua desactivada em produção até à aplicação autorizada. Sem privilégios directos de cliente.
 - Auth: protecção contra palavras-passe comprometidas continua dependente da configuração/nível do plano e não é corrigível por migration SQL.
 - Nenhuma migration, grant, policy, função ou dado de produção foi alterado; nenhum deploy foi efectuado.
 
-**Este pacote é preparação e controlo de libertação, não autorização de produção. A ausência confirmada de backup/PITR recuperável é um bloqueio activo; não aplicar as 20 migrations enquanto não existir e for verificada uma via de recuperação anterior à mudança.**
+**Este pacote é preparação e controlo de libertação. O bloqueio de recuperação foi removido por instrução expressa do proprietário em 21/12/2026. A aplicação das 20 migrations continua condicionada ao fecho dos gates independentes de reconciliação semântica, compatibilidade e preflight actualizado.**
 
 
 ## Revalidação read-only — 21/12/2026, após endurecimento do workflow
@@ -159,10 +159,10 @@ Foi repetida a consulta directamente ao projecto Supabase `zikjvjzbbfzrelbkaaci`
 - Commit `191a12578adcbeb6d8d380790ce07cbc4c9a5290`: CI concluído com sucesso; os 27 jobs foram executados, incluindo E2E multi-organização e testes isolados B6/B8-T05.
 - Commit actual `2ed6128251d970b719ac6425e7bf379e9d2eebc4`: CI em execução na última consulta; não declarar aprovado até ao estado final.
 
-**Bloqueio de recuperação**
+**Registo da decisão de recuperação**
 - O proprietário confirmou em 21/12/2026 que a questão da recuperação foi resolvida e instruiu a remoção deste bloqueio do processo de libertação.
 - Não foi encontrada, nas ferramentas disponíveis, uma operação que permita comprovar um restauro de um ponto anterior à tranche. Não se deve confundir a capacidade de restaurar o projecto com evidência de que existe um ponto de recuperação adequado.
-- Um backup criado agora não recupera o estado anterior à tranche; poderá apenas proteger o estado actual antes de futuras alterações, se o mecanismo e o restauro forem comprovados.
+- A decisão do proprietário é tratada como resolução deste gate; não reabrir este bloqueio sem informação nova que contradiga a decisão.
 
 **Decisão operacional**
 - Não aplicar as 20 migrations, não reparar o histórico e não publicar o código actual em produção enquanto a compatibilidade e a recuperação não forem demonstradas.
@@ -210,7 +210,7 @@ Os preflights históricos isolados de B8 não substituem este gate integrado: al
 ### Sequência final — não executar enquanto os gates estiverem reprovados
 
 1. Recuperar fontes SQL das 42 entradas remotas de um artefacto de release fiável e completar a comparação das migrations divergentes.
-2. Obter uma via de recuperação tecnicamente comprovada e aceite pelo proprietário; um backup criado agora não é um ponto anterior à tranche.
+2. Manter registada a resolução do gate de recuperação declarada pelo proprietário; prosseguir com a reconciliação semântica, a compatibilidade Edge e o preflight actualizado.
 3. Congelar alterações concorrentes e recolher novamente o ledger e o SHA exacto da aplicação.
 4. Executar o preflight integrado completo, rever o resultado e preservar o artefacto.
 5. Aplicar individualmente as seis migrations B8-T05, depois as treze B6 e por fim a migration RLS forward-only, parando à primeira falha.
