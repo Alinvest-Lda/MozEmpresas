@@ -18,8 +18,8 @@ begin
   'professional_connections_respond','professional_contact_notes_owner',
   'professional_profiles_insert_own','professional_profiles_read','professional_profiles_update_own'
  ) and (
-   position('auth.uid()' in regexp_replace(coalesce(qual,''),'\\(\\s*SELECT auth\\.uid\\(\\)\\s+AS uid\\s*\\)','', 'gi'))>0
-   or position('auth.uid()' in regexp_replace(coalesce(with_check,''),'\\(\\s*SELECT auth\\.uid\\(\\)\\s+AS uid\\s*\\)','', 'gi'))>0
+   position('auth.uid()' in replace(coalesce(qual,''),'( SELECT auth.uid() AS uid)',''))>0
+   or position('auth.uid()' in replace(coalesce(with_check,''),'( SELECT auth.uid() AS uid)',''))>0
  );
  if v_bad<>0 then raise exception 'Found % policies still calling auth.uid() without initplan wrapper',v_bad; end if;
  if exists(select 1 from pg_policies where schemaname='public'
