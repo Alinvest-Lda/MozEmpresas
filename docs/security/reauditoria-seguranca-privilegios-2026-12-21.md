@@ -17,7 +17,7 @@
 
 A consulta directa confirmou, para cada uma das 20 tabelas sem políticas, ausência de privilégios directos SELECT/INSERT/UPDATE/DELETE para `anon` e `authenticated`. O aviso RLS não prova, neste conjunto, exposição directa pela Data API. Não criar políticas genéricas só para eliminar o aviso.
 
-A função `private.partner_access_grants` deve continuar a ser avaliada separadamente: a auditoria anterior confirmou que não tinha RLS activo, mas não concedia acesso directo a `anon` ou `authenticated`; o acesso observado estava limitado a `postgres`. Revalidar a ACL antes de qualquer mudança.
+A função `private.partner_access_grants` foi revalidada nesta consulta: RLS continua desactivado, não existem políticas e não há privilégios directos SELECT/INSERT/UPDATE/DELETE para `anon` ou `authenticated`. A migration local `20261217190000_b8_private_partner_access_grants_rls.sql` não consta do histórico e está fora de ordem face à cabeça remota `20261219100203`. Não aplicar nem reparar o histórico por suposição; preparar uma migration forward-only com timestamp posterior, depois de confirmar que nenhum efeito posterior já a consolidou.
 
 ## 2. Funções SECURITY DEFINER — tratamento por risco
 
@@ -57,6 +57,7 @@ A validação de índices deve ser integrada na reconciliação de migrations, n
 ## 6. Estado e decisão
 
 - RLS sem políticas: **classificado**, sem privilégio directo de cliente observado; manter deny-by-default.
+- `private.partner_access_grants`: **pendente de defesa adicional**; RLS desligado mas sem privilégios directos de cliente. O timestamp da migration existente é anterior à cabeça remota, exigindo reconciliação antes de qualquer alteração.
 - SECURITY DEFINER: **revisão semântica em curso**, sem revogação em massa.
 - Isolamento de Parceiros: **teste E2E entre duas organizações ainda pendente**.
 - Auth leaked-password protection: **pendente de configuração/plano**.
