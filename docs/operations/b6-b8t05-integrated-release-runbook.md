@@ -282,3 +282,47 @@ A fonte publicada foi recuperada directamente do projecto Supabase e comparada c
 **Acção técnica:** manter as versões publicadas sem alterações até a tranche de schema estar legitimamente pronta. Antes da publicação coordenada, executar verificação Deno/Edge no CI, testes de contrato das RPCs e smoke tests com autenticação; depois publicar callback, sandbox e credit-purchase na ordem documentada, validando cada versão e logs. Não usar chamadas reais de cobrança como teste de CI.
 
 **CI da branch `main`:** o run `50855335348` no SHA `f5832003795d567bbaa25fb5c45cd5b47183970f` concluiu **27/27 jobs com sucesso**, incluindo `partner-read-rpcs-tenant-isolation`, `service-request-t05-e2e`, `credit-purchase-settlement-e2e`, `credit-ledger-integrity`, `partner-mpesa-lifecycle` e `partner-refund-guards`. O job `validate` também passou por instalação, auditoria, cobertura das 20 migrations, testes unitários, typecheck, lint e build. Esta aprovação é do SHA indicado; a alteração documental subsequente deve obter o seu próprio CI.
+
+
+## 9. Registo operacional — execução parcial e desvio de histórico (21/12/2026)
+
+### 9.1 CI
+
+O commit `df48acd4bdeb7b5f318eb55c11797dd9b6889f23` concluiu o run `50857201583` com **28/28 jobs aprovados**. O job `validate` confirmou dependências, auditoria, cobertura isolada dos 20 ficheiros da tranche, testes unitários, typecheck, lint e build. O job `edge-function-typecheck` também passou para `mpesa-c2b-callback`, `mpesa-sandbox-test` e `mpesa-credit-purchase`.
+
+### 9.2 Execução parcial confirmada em produção
+
+Foram executados os seis ficheiros B8-T05, pela ordem prevista, com resposta de sucesso do mecanismo de aplicação. A verificação read-only posterior confirmou os seus efeitos funcionais:
+- `respond_to_service_request(uuid,text)` presente;
+- `admin_complete_service_request(uuid,text,text)` presente;
+- `admin_update_service_request(uuid,text,numeric,text,timestamptz)` presente;
+- `service_request_deliveries` presente;
+- coluna `service_requests.quote_expires_at` presente;
+- trigger `trg_capture_service_request_status_event_f372` presente.
+
+**Desvio de rastreabilidade:** a ferramenta MCP `apply_migration` gera a versão remota com timestamp de execução; não aceita o timestamp original do ficheiro local. Em consequência, os seis registos foram criados como:
+
+| Versão remota gerada | Nome |
+|---|---|
+| `20261221172649` | `b8_t05_requester_quote_decision` |
+| `20261221172706` | `b8_t05_assignment_notifications` |
+| `20261221172722` | `b8_t05_service_request_delivery` |
+| `20261221172853` | `b8_t05_assignee_execution_start` |
+| `20261221172910` | `b8_t05_service_request_safe_retries` |
+| `20261221172925` | `b8_t05_service_quote_validity` |
+
+Os seis SQL foram executados; contudo, as seis versões originais (`20261219100204` a `20261219150000`) não foram registadas. Não confundir sucesso de DDL com alinhamento do ledger.
+
+### 9.3 Contenção e reconciliação obrigatória
+
+- A sequência foi interrompida após as seis B8-T05. **Nenhuma das 14 migrations restantes B6/RLS foi aplicada.**
+- Não foi executado qualquer `UPDATE`, `DELETE` ou edição manual em `supabase_migrations.schema_migrations`.
+- Não remover os seis registos gerados por SQL directo.
+- O preflight anterior, que esperava cabeça `20261219100203` e seis migrations B8-T05 ausentes, ficou obsoleto após esta execução; não o usar para autorizar nova escrita.
+- Antes de prosseguir, obter output de `supabase migration list --remote` e reconciliar o ledger com o estado real. O procedimento suportado pelo Supabase para migrations cujo SQL já foi aplicado mas cuja versão local está ausente é `supabase migration repair --status applied <timestamp-original> --remote`; esta operação só corrige o histórico e não executa SQL. A operação inversa `--status reverted` remove um registo e não deve ser usada sem plano revisto e aprovação operacional.
+- A reconciliação deve também resolver os seis registos com timestamps gerados, preservando a prova de que os respectivos SQL foram efectivamente executados. **Não executar repair por tentativa nem apagar registos para fazer o preflight antigo passar.**
+- A ferramenta Supabase MCP disponível nesta sessão não expõe `migration repair`; não simular esta operação com SQL manual. A aplicação das restantes migrations deve aguardar uma sessão de CLI Supabase autenticada e o novo preflight desenhado para o estado parcial real.
+- Manter Edge Functions sem publicação até o ledger e a tranche B6 estarem alinhados. Em particular, as RPCs `begin_mpesa_credit_purchase`, `finish_mpesa_credit_purchase_initiation` e `reconcile_mpesa_credit_purchase` continuam ausentes.
+- Sem branches Supabase pagas ou ambientes de desenvolvimento pagos.
+
+**Estado de produção após a contenção:** B8-T05 — 6 SQL executados e efeitos verificados, ledger desalinhado; B6 — 0/13; RLS forward-only — 0/1. Não declarar a tranche de 20 migrations aplicada nem libertação concluída.
