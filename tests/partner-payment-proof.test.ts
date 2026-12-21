@@ -89,6 +89,18 @@ describe("B6.2 partner bank transfer proof lifecycle",()=>{
     expect(ledgerGuard).toContain("create unique index if not exists");
   });
 
+
+  it("requires source consumption reconciliation before credit refunds",()=>{
+    const refundGuard=read("supabase/migrations/20261221170000_b6_credit_refund_source_reconciliation.sql");
+    expect(refundGuard).toContain("guard_credit_refund_source");
+    expect(refundGuard).toContain("CREDIT_REFUND_SOURCE_NOT_FOUND_OR_MISMATCH");
+    expect(refundGuard).toContain("for key share");
+    expect(refundGuard).toContain("v_source.wallet_id is distinct from new.wallet_id");
+    expect(refundGuard).toContain("-v_source.credits <> new.credits");
+    expect(refundGuard).toContain("credit_transactions_platform_service_refund_once_uidx");
+    expect(refundGuard).toContain("credit_transactions_business_promotion_refund_once_uidx");
+  });
+
   it("does not settle or activate a campaign when proof is submitted",()=>{
     expect(uploadRoute).toContain("proof_submitted_at");
     expect(uploadRoute).not.toContain("status: \"PAID\"");
