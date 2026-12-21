@@ -17,7 +17,10 @@ begin
   'professional_connections_cancel','professional_connections_read_participant',
   'professional_connections_respond','professional_contact_notes_owner',
   'professional_profiles_insert_own','professional_profiles_read','professional_profiles_update_own'
- ) and (coalesce(qual,'') like '%auth.uid()%' or coalesce(with_check,'') like '%auth.uid()%');
+ ) and (
+   position('auth.uid()' in regexp_replace(coalesce(qual,''),'\\(\\s*SELECT auth\\.uid\\(\\)\\s+AS uid\\s*\\)','', 'gi'))>0
+   or position('auth.uid()' in regexp_replace(coalesce(with_check,''),'\\(\\s*SELECT auth\\.uid\\(\\)\\s+AS uid\\s*\\)','', 'gi'))>0
+ );
  if v_bad<>0 then raise exception 'Found % policies still calling auth.uid() without initplan wrapper',v_bad; end if;
  if exists(select 1 from pg_policies where schemaname='public'
   and policyname='professional_connections_cancel' and cmd<>'UPDATE') then
