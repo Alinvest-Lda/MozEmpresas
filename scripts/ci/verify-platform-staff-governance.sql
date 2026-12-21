@@ -43,6 +43,60 @@ begin
  end;
 end
 $authorized$;
+
+-- Authenticated support staff can call the RPC endpoint but cannot perform
+-- privileged governance actions or read the staff governance directory.
+select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000002',false);
+do $support_denied$
+begin
+ begin
+  perform public.admin_set_platform_staff_active(
+   '40000000-0000-4000-8000-000000000003',false,'Tentativa sem privilégio');
+  raise exception 'Support staff unexpectedly changed platform staff status';
+ exception when insufficient_privilege then
+  if sqlerrm <> 'FORBIDDEN' then raise; end if;
+ end;
+ begin
+  perform count(*) from public.admin_list_platform_staff_governance();
+  raise exception 'Support staff unexpectedly read staff governance directory';
+ exception when insufficient_privilege then
+  if sqlerrm <> 'FORBIDDEN' then raise; end if;
+ end;
+ if (select active from public.platform_members where user_id='40000000-0000-4000-8000-000000000003') is distinct from true then
+  raise exception 'Denied support action changed target membership';
+ end if;
+ if exists(select 1 from public.platform_staff_audit_log where actor_user_id='40000000-0000-4000-8000-000000000002') then
+  raise exception 'Denied support action created an audit event';
+ end if;
+end
+$support_denied$;
+
+-- A normal authenticated user with no platform membership is also denied.
+select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000004',false);
+do $ordinary_denied$
+begin
+ begin
+  perform public.admin_set_platform_staff_active(
+   '40000000-0000-4000-8000-000000000001',false,'Tentativa de utilizador');
+  raise exception 'Ordinary user unexpectedly changed platform staff status';
+ exception when insufficient_privilege then
+  if sqlerrm <> 'FORBIDDEN' then raise; end if;
+ end;
+ begin
+  perform count(*) from public.admin_list_platform_staff_governance();
+  raise exception 'Ordinary user unexpectedly read staff governance directory';
+ exception when insufficient_privilege then
+  if sqlerrm <> 'FORBIDDEN' then raise; end if;
+ end;
+ if (select active from public.platform_members where user_id='40000000-0000-4000-8000-000000000001') is distinct from true then
+  raise exception 'Denied ordinary-user action changed target membership';
+ end if;
+ if exists(select 1 from public.platform_staff_audit_log where actor_user_id='40000000-0000-4000-8000-000000000004') then
+  raise exception 'Denied ordinary-user action created an audit event';
+ end if;
+end
+$ordinary_denied$;
+
 reset role;
 
 reset role;
