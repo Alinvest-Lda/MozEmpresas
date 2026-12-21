@@ -165,3 +165,13 @@ revoke all on function public.partner_ad_campaign_metrics() from anon;
 revoke all on function public.partner_ad_campaigns_list() from anon;
 revoke all on function public.partner_ad_products_list() from anon;
 revoke all on function public.partner_entitlements_list() from anon;
+
+-- PostgreSQL grants EXECUTE to PUBLIC on newly created functions by default.
+-- Match production's effective ACLs, not only its direct role grants.
+revoke all on function public.current_partner_account_id() from public, anon;
+revoke all on function public.partner_account_members_list() from public, anon;
+revoke all on function public.partner_account_profile() from public, anon;
+revoke all on function public.partner_ad_campaign_metrics() from public, anon;
+revoke all on function public.partner_ad_campaigns_list() from public, anon;
+revoke all on function public.partner_ad_products_list() from public, anon;
+revoke all on function public.partner_entitlements_list() from public, anon;
