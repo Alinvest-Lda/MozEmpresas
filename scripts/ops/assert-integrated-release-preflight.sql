@@ -90,8 +90,26 @@ begin
   or to_regprocedure('public.can_upload_partner_payment_proof(text)') is not null
   or to_regprocedure('public.begin_mpesa_credit_purchase(uuid,text,text)') is not null
   or to_regprocedure('public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text)') is not null
-  or to_regprocedure('public.reconcile_mpesa_credit_purchase(uuid,text,text,text,text,text,timestamptz,jsonb)') is not null then
+  or to_regprocedure('public.reconcile_mpesa_credit_purchase(uuid,text,text,text,text,text,timestamptz,jsonb)') is not null
+  or to_regprocedure('public.admin_list_mpesa_credit_gateway_callbacks(integer)') is not null
+  or (select count(*) from information_schema.columns where table_schema='public' and table_name='partner_ad_payment_orders' and column_name in ('proof_path','proof_submitted_at','proof_submitted_by','proof_mime_type','proof_size_bytes')) <> 0
+  or (select count(*) from information_schema.columns where table_schema='public' and table_name='credit_purchase_requests' and column_name in ('mpesa_msisdn','mpesa_service_provider_code','mpesa_conversation_id','mpesa_attempt_state','mpesa_gateway_response_code','mpesa_gateway_response_desc','mpesa_initiated_at','mpesa_status_checked_at','mpesa_status_check_count')) <> 0
+  or exists(select 1 from pg_indexes where schemaname='public' and indexname in ('credit_transactions_partner_campaign_refund_once_uidx','credit_transactions_platform_service_refund_once_uidx','credit_transactions_business_promotion_refund_once_uidx'))
+  or exists(select 1 from pg_trigger where not tgisinternal and tgname in ('credit_transactions_refund_source_guard','credit_transactions_immutable')) then
   raise exception 'RELEASE_PREFLIGHT: B6 object state is not the expected unapplied baseline';
+ end if;
+
+ if to_regclass('private.mpesa_gateway_callback_events') is null
+  or to_regprocedure('public.get_mpesa_gateway_callback_for_reference(text)') is null
+  or to_regprocedure('public.mark_mpesa_gateway_callback_reconciled(text)') is null
+  or to_regprocedure('public.get_mpesa_gateway_runtime_config()') is null
+  or to_regprocedure('public.confirm_mpesa_credit_purchase(text,text,numeric,text,jsonb)') is null
+  or to_regprocedure('public.admin_confirm_partner_bank_transfer(uuid,text)') is null
+  or to_regprocedure('public.admin_issue_partner_ad_payment(uuid,text,numeric)') is null
+  or to_regprocedure('public.admin_cancel_partner_ad_campaign(uuid,text,text)') is null
+  or to_regclass('public.credit_purchase_decision_events') is null
+  or to_regclass('public.partner_account_members') is null then
+  raise exception 'RELEASE_PREFLIGHT: required pre-existing B6 dependencies are missing';
  end if;
 
  if not has_table_privilege('service_role','public.business_credit_wallets','INSERT')
