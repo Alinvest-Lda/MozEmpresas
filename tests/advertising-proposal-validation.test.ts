@@ -5,6 +5,7 @@ describe("public advertising proposal date validation", () => {
   it("interprets date-only boundaries in Maputo time", () => {
     expect(parseMaputoProposalDate("2026-11-02")?.toISOString()).toBe("2026-11-01T22:00:00.000Z");
     expect(parseMaputoProposalDate("2026-11-02", true)?.toISOString()).toBe("2026-11-02T21:59:59.999Z");
+    expect(parseMaputoProposalDate(" 2026-11-02 ", true)?.toISOString()).toBe("2026-11-02T21:59:59.999Z");
   });
 
   it("preserves explicit offsets and applies Maputo offset to local date-times", () => {
