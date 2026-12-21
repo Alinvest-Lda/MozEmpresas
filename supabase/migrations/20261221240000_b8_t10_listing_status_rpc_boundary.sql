@@ -90,6 +90,30 @@ revoke all on function public.owner_change_listing_status_f375(uuid,public.listi
 grant execute on function public.owner_change_listing_status_f375(uuid,public.listing_status)
   to authenticated;
 
+drop policy if exists "business managers update listings" on public.listings;
+create policy "business managers update listings"
+on public.listings for update to authenticated
+using (
+  (business_id is null and owner_id = (select auth.uid()))
+  or (
+    business_id in (select private.user_managed_business_ids())
+    and exists (
+      select 1 from public.businesses b
+      where b.id = listings.business_id and b.archived_at is null
+    )
+  )
+)
+with check (
+  (business_id is null and owner_id = (select auth.uid()))
+  or (
+    business_id in (select private.user_managed_business_ids())
+    and exists (
+      select 1 from public.businesses b
+      where b.id = listings.business_id and b.archived_at is null
+    )
+  )
+);
+
 revoke update on public.listings from public, anon, authenticated;
 grant update (title, description, type, business_id, category_id, location, price, currency, slug, updated_at)
   on public.listings to authenticated;
