@@ -220,3 +220,52 @@ Os preflights históricos isolados de B8 não substituem este gate integrado: al
 
 **Sem branches pagas:** todo o desenvolvimento e CI continuam em `main` e em PostgreSQL isolado gratuito. Nenhuma branch paga ou ambiente Supabase pago será criado.
 
+## 8. Execução E2E complementar — 21/12/2026
+
+### 8.1 Recuperação de fontes históricas
+
+Foram verificadas a branch principal, a lista de releases GitHub e os artefactos de Actions (zero artefactos disponíveis). Foi também feita pesquisa de código por cinco identificadores representativos das entradas remote-only; não foram encontrados ficheiros SQL. As 42 entradas permanecem individualizadas no inventário CSV, agora classificadas como não recuperadas na branch principal nem nos artefactos/release disponíveis. Isto **não** prova inexistência em backups externos, cópias locais ou históricos privados não acessíveis; não inventar nem reconstruir SQL por nome.
+
+### 8.2 Efeitos observados em produção
+
+Consulta read-only executada após o preflight:
+- migration head: `20261219100203`;
+- migrations-alvo aplicadas: `0/20`;
+- `service_request_deliveries`: ausente;
+- RPC `respond_to_service_request(uuid,text)`: ausente;
+- RPC `begin_mpesa_credit_purchase(uuid,text,text)`: ausente;
+- `partner_ad_payment_orders` e `private.partner_access_grants`: presentes;
+- RLS em `private.partner_access_grants`: desactivado, conforme baseline do gate;
+- bucket `partner-payment-proofs`: ausente;
+- grupos duplicados de estornos nas categorias verificadas: `0`.
+
+Os resultados confirmam que a tranche de 20 migrations continua por aplicar e que as condições observadas correspondem ao baseline esperado pelo preflight. Não provam equivalência semântica de todo o histórico.
+
+### 8.3 Preflight formal
+
+O bloco `DO $release_preflight$` do ficheiro `scripts/ops/assert-integrated-release-preflight.sql` foi executado directamente via SQL read-only no projecto de produção e terminou sem erro SQL. A consulta read-only subsequente confirmou os valores listados em 8.2. Não foram executados DDL, DML, grants, migration repair ou operações de escrita.
+
+O preflight deve ser repetido imediatamente antes de qualquer janela de libertação, porque o estado pode mudar. O resultado actual não é autorização para aplicar migrations.
+
+### 8.4 CI e testes integrados
+
+Run `50854330398`, commit `2ee52657256e1277bfe4ac11db4e94a2399227fd`: **27/27 jobs concluídos com sucesso**. Inclui `service-request-t05-e2e`, `credit-ledger-integrity`, `partner-read-rpcs-tenant-isolation`, `private-media-storage-http-e2e`, `credit-purchase-settlement-e2e`, `partner-payment-proof-storage`, `partner-mpesa-lifecycle` e `partner-refund-guards`. Esta é evidência de testes em ambientes isolados, não de execução pós-migration em produção.
+
+### 8.5 Compatibilidade das Edge Functions
+
+Estado publicado observado no Supabase:
+- `mpesa-c2b-callback`: ACTIVE, versão 1, `verify_jwt=false`. A fonte publicada não contém o ramo de correlação para `credit_purchase_requests), enquanto a fonte da `main` já o contém. **Drift confirmado**.
+- `mpesa-sandbox-test`: ACTIVE, versão 11, `verify_jwt=true). O conteúdo publicado não é idêntico ao ficheiro actual da `main); requer revisão diferencial antes de qualquer substituição.
+- `mpesa-credit-purchase`: existe na `main`, mas não consta da lista de Edge Functions publicadas. Depende dos RPCs B6 ainda ausentes em produção.
+
+Decisão: não publicar nenhuma destas funções nesta etapa. A publicação de `mpesa-credit-purchase` antes das migrations criaria incompatibilidade funcional; substituir o callback antes de validar o conjunto B6 poderia deixar um caminho de callback parcialmente activo. O callback actual não liquida pagamentos directamente; a fonte local encaminha callbacks de créditos para o ledger de callbacks e a liquidação permanece dependente de reconciliação autenticada.
+
+### 8.6 Decisão E2E de libertação
+
+- Testes automatizados e preflight read-only: aprovados no estado observado.
+- Compatibilidade Edge Functions: **não fechada**; drift e função ausente documentados.
+- Reconciliação histórica integral: **não fechada**; 42 fontes remote-only não recuperadas, além dos outros grupos divergentes já identificados.
+- Recuperação anterior à tranche: **não disponível** por confirmação do proprietário.
+- Aplicação das 20 migrations e deploy: **bloqueados**.
+
+Próxima execução técnica: fechar a reconciliação individual dos 42 registos com evidência alternativa de efeitos/contratos, rever o diff exacto das duas Edge Functions publicadas versus `main`, e preparar um pacote de compatibilidade para publicação coordenada após a tranche B6. Não criar branches pagas nem ambientes pagos.
