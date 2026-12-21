@@ -100,6 +100,18 @@ A prioridade de execução deve considerar o valor e a capacidade operacional do
 - Quando solicitado, apresentar percentagem global de fecho e percentagens por área, mas só actualizar a percentagem perante evidência de avanço real. Explicar brevemente a base da estimativa; não fabricar precisão.
 - Evitar pedir ao proprietário que repita decisões ou contexto que já estejam documentados neste repositório.
 
+### 6.1. Estado de fecho obrigatório em todas as respostas e sessões
+
+**Todas as respostas ao proprietário devem incluir o estado geral de fecho do MozEmpresas**, mesmo quando a resposta trate de uma questão pontual, e esta obrigação mantém-se quando for iniciado um novo chat ou uma nova sessão sem histórico conversacional.
+
+- Apresentar sempre uma estimativa percentual do fecho global da plataforma, acompanhada de uma indicação breve do estado actual (por exemplo: em desenvolvimento, em consolidação, pronto para validação E2E ou pronto para publicação, conforme a evidência).
+- A percentagem global deve reflectir a maturidade real dos domínios e jornadas E2E, e não a quantidade de commits, páginas, componentes ou tarefas executadas. Usar a matriz de fecho funcional, o estado actual do repositório, os bloqueadores e as evidências verificáveis como base.
+- Sempre que a intervenção incida sobre uma área com subtarefas ou componentes funcionais relevantes, apresentar também o estado de fecho dessas subtarefas/áreas, identificando claramente o que está concluído, em curso ou bloqueado. Não criar subtarefas artificiais apenas para preencher o relatório.
+- Distinguir implementação integrada em `main`, validação efectivamente executada, dependências externas/migrações pendentes e publicação em produção. Código integrado não equivale automaticamente a fluxo validado ou publicado.
+- Quando não existir informação suficiente para recalcular uma percentagem com rigor, manter a última estimativa fundamentada e assinalar que não houve evidência nova para a alterar; nunca inventar progresso ou precisão.
+- No início de cada novo chat/sessão, reconstruir o estado a partir deste ficheiro, da matriz de fecho, do HEAD actual de `main` e das evidências disponíveis. Não depender da memória da conversa anterior nem apresentar o estado antigo como actual sem reconfirmação.
+- O estado de fecho deve ser conciso e acompanhar a resposta principal, sem se transformar num report intermédio que interrompa a execução. A obrigação de comunicar o estado não altera a regra de executar blocos coerentes antes de reportar resultados.
+
 ## 7. Regra de comunicação: sem reports intermédios
 
 - **Não enviar reports intermédios, actualizações de progresso, resumos de CI ou mensagens de estado enquanto a tarefa estiver em execução.** O proprietário prefere receber a tarefa concluída, não acompanhar cada etapa.
