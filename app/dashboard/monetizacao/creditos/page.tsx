@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic";
 import { createClient } from "@/lib/supabase/server";
 import { getManagedBusinessIds } from "@/lib/businesses/permissions";
 import { CreditPurchaseForm } from "@/components/credit-purchase-form";
+import { initiateCreditPurchaseMpesa, reconcileCreditPurchaseMpesa } from "@/lib/credit-purchases/actions";
 
 const purchaseStatusLabels: Record<string, string> = {
   REQUESTED: "Por validar",
@@ -37,8 +38,13 @@ function dateTime(value: string) {
 }
 
 function getFlash(params: { success?: string; error?: string }) {
-  if (params.success === "purchase") {
-    return { kind: "success", message: "Pedido de compra registado. O saldo só será actualizado depois da confirmação do pagamento." };
+  const successMessages: Record<string, string> = {
+    purchase: "Pedido de compra registado. O saldo só será actualizado depois da confirmação do pagamento.",
+    "mpesa-pending": "Pedido M-Pesa submetido. Consulte o estado até a transacção ser confirmada.",
+    "mpesa-settled": "Pagamento confirmado. Os créditos foram lançados na carteira e no ledger.",
+  };
+  if (params.success && successMessages[params.success]) {
+    return { kind: "success", message: successMessages[params.success] };
   }
 
   const errors: Record<string, string> = {
@@ -47,6 +53,9 @@ function getFlash(params: { success?: string; error?: string }) {
     forbidden: "Não tem permissão para solicitar créditos para esta empresa.",
     proof: "O comprovativo é obrigatório na transferência bancária e deve ser PDF, JPG, PNG ou WEBP, até 10 MB.",
     cleanup: "O pedido não foi concluído e não foi possível remover o ficheiro temporário. Contacte o suporte antes de repetir o envio.",
+    "mpesa-initiation": "O pedido foi registado, mas a cobrança M-Pesa não foi iniciada. Verifique a configuração ou tente iniciar a cobrança novamente no histórico.",
+    "mpesa-status": "Não foi possível consultar o estado M-Pesa. O saldo não foi alterado; tente consultar novamente.",
+
   };
 
   return params.error
@@ -105,7 +114,7 @@ export default async function CreditosPage({
 
   const { data: purchaseRequests } = businesses.length
     ? await supabase.from("credit_purchase_requests")
-      .select("id,business_id,credits,amount_mzn,payment_method,payment_reference,status,created_at")
+      .select("id,business_id,credits,amount_mzn,payment_method,payment_reference,status,created_at,mpesa_msisdn,mpesa_attempt_state,mpesa_gateway_response_desc,mpesa_status_checked_at")
       .in("business_id", businesses.map((business) => business.id))
       .order("created_at", { ascending: false })
       .limit(8)
@@ -201,13 +210,32 @@ export default async function CreditosPage({
             payment_reference: string | null;
             status: string;
             created_at: string;
+            mpesa_msisdn: string | null;
+            mpesa_attempt_state: string | null;
+            mpesa_gateway_response_desc: string | null;
+            mpesa_status_checked_at: string | null;
           }) => (
             <div key={request.id} className="credit-request-row">
               <div>
                 <strong>{businesses.find((business) => business.id === request.business_id)?.name || "Empresa"} · {request.credits.toLocaleString("pt-MZ")} créditos</strong>
                 <small>{money(request.amount_mzn)} · {request.payment_method || "Pagamento"} · {dateTime(request.created_at)}</small>
-                {request.payment_reference ? <div className="credit-payment-reference"><strong>Referência de pagamento: {request.payment_reference}</strong><span>Indique exactamente esta referência ao efectuar o pagamento e guarde o comprovativo. O saldo só será creditado após confirmação.</span></div> : null}
-                {request.payment_method === "MPESA" && request.status === "PAYMENT_PENDING" ? <small>O pedido está registado e aguarda confirmação do pagamento. A referência identifica este pedido; não representa, por si só, confirmação de transferência.</small> : null}
+                {request.payment_reference && request.payment_method === "BANK_TRANSFER" ? <div className="credit-payment-reference"><strong>Referência do pedido: {request.payment_reference}</strong><span>Associe esta referência ao comprovativo da transferência.</span></div> : null}
+                {request.payment_reference && request.payment_method === "MPESA" ? <div className="credit-payment-reference"><strong>Referência C2B: {request.payment_reference}</strong><span>Use esta referência apenas para identificar a cobrança iniciada pelo sistema. Não efectue uma transferência manual com base nesta referência.</span></div> : null}
+                {request.payment_method === "MPESA" && request.status === "PAYMENT_PENDING" && (request.mpesa_attempt_state || "NOT_STARTED") === "NOT_STARTED" ? (
+                  <form action={initiateCreditPurchaseMpesa} className="credit-mpesa-action">
+                    <input type="hidden" name="request_id" value={request.id} />
+                    <label>Número M-Pesa <input name="mpesa_msisdn" type="tel" inputMode="numeric" pattern="2588[2-9][0-9]{7}" placeholder="2588XXXXXXXX" defaultValue={request.mpesa_msisdn || ""} required /></label>
+                    <button className="btn secondary" type="submit">Iniciar cobrança M-Pesa</button>
+                  </form>
+                ) : null}
+                {request.payment_method === "MPESA" && request.status === "PAYMENT_PENDING" && ["ACCEPTED","UNKNOWN","REQUESTING"].includes(request.mpesa_attempt_state || "") ? (
+                  <form action={reconcileCreditPurchaseMpesa} className="credit-mpesa-action">
+                    <input type="hidden" name="request_id" value={request.id} />
+                    <button className="btn secondary" type="submit">Consultar estado M-Pesa</button>
+                  </form>
+                ) : null}
+                {request.payment_method === "MPESA" && request.mpesa_gateway_response_desc ? <small>{request.mpesa_gateway_response_desc}</small> : null}
+                {request.payment_method === "MPESA" && request.mpesa_status_checked_at ? <small>Última consulta: {dateTime(request.mpesa_status_checked_at)}</small> : null}
                 {request.payment_method === "BANK_TRANSFER" && ["REQUESTED","PAYMENT_PENDING","PENDING"].includes(request.status) ? <small>{new Date(request.created_at).getTime()+24*60*60*1000<=Date.now()?"Prazo de 24 horas expirado. Este pedido já não pode ser aprovado; contacte a equipa para libertar uma nova solicitação.":"Confirmação da transferência bancária até "+dateTime(new Date(new Date(request.created_at).getTime()+24*60*60*1000).toISOString())+". Após esse prazo, a aprovação é bloqueada."}</small> : null}
               </div>
               <span>{purchaseStatusLabels[request.status] || request.status}</span>
