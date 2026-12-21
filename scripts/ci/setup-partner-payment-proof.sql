@@ -23,7 +23,7 @@ create or replace function storage.foldername(name text) returns text[] language
 $$;
 create table if not exists public.partner_account_members(account_id uuid not null,user_id uuid not null,active boolean not null default true);
 create table public.partner_ad_payment_orders(
-  id uuid primary key,account_id uuid not null,payment_method text not null,status text not null,proof_path text
+  id uuid primary key,account_id uuid not null,payment_method text not null,status text not null
 );
 alter table public.partner_ad_payment_orders enable row level security;
 create policy "test partner payment order member read" on public.partner_ad_payment_orders
