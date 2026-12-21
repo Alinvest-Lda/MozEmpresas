@@ -101,6 +101,14 @@ describe("B6.2 partner bank transfer proof lifecycle",()=>{
     expect(refundGuard).toContain("credit_transactions_business_promotion_refund_once_uidx");
   });
 
+
+  it("keeps the credit transaction ledger append-only",()=>{
+    const appendOnly=read("supabase/migrations/20261221180000_b6_credit_ledger_append_only.sql");
+    expect(appendOnly).toContain("CREDIT_LEDGER_IMMUTABLE");
+    expect(appendOnly).toContain("before update or delete on public.credit_transactions");
+    expect(appendOnly).toContain("revoke update, delete, truncate on table public.credit_transactions from service_role");
+  });
+
   it("does not settle or activate a campaign when proof is submitted",()=>{
     expect(uploadRoute).toContain("proof_submitted_at");
     expect(uploadRoute).not.toContain("status: \"PAID\"");
