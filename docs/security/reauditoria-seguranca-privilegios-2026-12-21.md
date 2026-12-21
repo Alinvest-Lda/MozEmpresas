@@ -10,7 +10,7 @@
 |---|---:|
 | Tabelas com RLS activo e sem políticas | 20 |
 | Dessas tabelas com DML/SELECT directo concedido a anon/authenticated | 0 |
-| Funções SECURITY DEFINER em public/private executáveis por authenticated na consulta directa | 83 |
+| Funções SECURITY DEFINER em public executáveis por authenticated na consulta directa | 80 |
 | Funções SECURITY DEFINER sem search_path explícito | 0 de 141 |
 | Protecção Auth contra passwords comprometidas | Desactivada |
 | Avisos de foreign keys sem índice | 16 |
@@ -24,11 +24,11 @@ A tabela `private.partner_access_grants` foi revalidada: RLS continua desactivad
 
 ## 2. Funções SECURITY DEFINER — tratamento por risco
 
-A consulta directa encontrou 83 funções executáveis por `authenticated` (77 referenciam `auth.uid()`, nove também referenciam helpers de contexto Parceiro; os grupos sobrepõem-se). Nenhuma das 83 é executável por `anon`; não foi encontrada função sem referência a `auth.uid()` ou a helper de contexto. O inventário total inclui 141 funções `SECURITY DEFINER` em `public`/`private`, todas com `search_path` explícito. A triagem estática não encontrou funções `admin_*` sem referências a identidade ou helpers administrativos comuns. Isto é uma triagem de padrões, não uma prova de autorização correcta nem 80 vulnerabilidades comprovadas.
+A consulta directa mais recente encontrou 80 funções `SECURITY DEFINER` do schema `public` executáveis por `authenticated` e zero executáveis por `anon`. Destas 80, 74 referenciam `auth.uid()` e as restantes recorrem aos helpers de contexto Parceiro; nenhuma ficou sem referência reconhecida a identidade/contexto. Entre as funções `admin_*` expostas a `authenticated`, a triagem encontrou referência a `auth.uid()` e a `platform_members` ou `is_super_admin()`. O inventário global anterior contou 141 funções `SECURITY DEFINER` em `public`/`private`, todas com `search_path` explícito. A contagem de 80 representa superfície RPC autenticada, não 80 vulnerabilidades comprovadas. O CI recebeu uma asserção estática de regressão para impedir que novas funções `SECURITY DEFINER` expostas a `authenticated` sejam adicionadas sem referência reconhecida a identidade/contexto e, para `admin_*`, sem referência a controlo de papel de plataforma. Isto continua a ser triagem estática, não prova de autorização correcta.
 
 A consulta de catálogo agrupou as funções não `admin_*` e confirmou:
 - As funções de contexto e operações de negócio usam identidade `auth.uid()` ou delegam a resolução de conta a helpers específicos.
-- As seis RPCs de leitura do portal Parceiro não contêm necessariamente `auth.uid()` no corpo; dependem de `current_partner_account_id()` e do contexto activo. Devem ser testadas com duas contas distintas, utilizador sem associação e membership suspensa.
+- As seis RPCs de leitura do portal Parceiro não contêm necessariamente `auth.uid()` no corpo; dependem de `current_partner_account_id()` e do contexto activo. As expressões de escopo e grants foram verificadas estaticamente, e os testes de contexto A/B, sem associação e conta suspensa existem no CI; continua pendente a prova E2E de leitura efectiva de dados entre duas organizações distintas.
 - As funções de convite e criação de conta devem ser verificadas com token expirado, replay, e-mail divergente e tentativa concorrente.
 - As funções administrativas devem ser testadas por chamada RPC directa com utilizador normal, operador sem privilégio suficiente e Super Admin.
 
