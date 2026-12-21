@@ -27,6 +27,7 @@ describe("B6.2 partner bank transfer proof lifecycle",()=>{
     expect(migration).toContain("proof_size_bytes is not null");
     const singleUploadGuard=read("supabase/migrations/20261221220000_b6_partner_proof_single_upload_guard.sql");
     expect(singleUploadGuard).toContain("pg_advisory_xact_lock");
+    expect(singleUploadGuard.indexOf("join public.partner_account_members")).toBeLessThan(singleUploadGuard.indexOf("pg_advisory_xact_lock"));
     expect(singleUploadGuard).toContain("partner-payment-proof:");
     expect(singleUploadGuard).toContain("storage.objects so");
     expect(singleUploadGuard).toContain("grant execute on function public.can_upload_partner_payment_proof(text) to authenticated");
