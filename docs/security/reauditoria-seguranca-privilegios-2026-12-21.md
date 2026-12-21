@@ -14,6 +14,9 @@
 | Funções SECURITY DEFINER sem search_path explícito | Não recontado nesta consulta; manter verificação separada |
 | Protecção Auth contra passwords comprometidas | Desactivada |
 | Avisos de foreign keys sem índice | 16 |
+| Grupos com múltiplas políticas permissivas | 30 |
+| Políticas com auth/current_setting reavaliado por linha | 12 |
+| Índices sinalizados como não utilizados | 140 |
 
 A consulta directa confirmou, para cada uma das 20 tabelas sem políticas, ausência de privilégios directos SELECT/INSERT/UPDATE/DELETE para `anon` e `authenticated`. O aviso RLS não prova, neste conjunto, exposição directa pela Data API. Não criar políticas genéricas só para eliminar o aviso.
 
@@ -30,6 +33,8 @@ A consulta de catálogo agrupou as funções não `admin_*` e confirmou:
 - As funções administrativas devem ser testadas por chamada RPC directa com utilizador normal, operador sem privilégio suficiente e Super Admin.
 
 Não revogar EXECUTE em bloco. A alteração de grants pode quebrar fluxos legítimos e não substitui a validação semântica do corpo da função.
+
+O relatório agregado actual também sinaliza 30 grupos de políticas permissivas. O PostgreSQL combina políticas permissivas aplicáveis com OR; a revisão deve considerar a expressão efectiva de cada tabela/comando e não eliminar políticas apenas para reduzir a contagem. Foram listados grupos em empresas, listagens, anexos/media, comércio, documentos/pagamentos, oportunidades, promoções e relações de parceiros.
 
 ## 3. Matriz de testes negativos ainda necessária
 
@@ -54,7 +59,14 @@ O Performance Advisor sinaliza 16 foreign keys sem índice de cobertura. A lista
 
 A validação de índices deve ser integrada na reconciliação de migrations, não executada como tarefa isolada sem análise.
 
-## 6. Estado e decisão
+## 6. Performance e composição de políticas
+
+- 12 políticas apresentam avaliação por linha de `auth.<function>()`/`current_setting()`. O padrão `(select auth.uid())` pode reduzir reavaliações, mas qualquer alteração deve preservar exactamente o predicado e ser testada.
+- 16 foreign keys sem índice de cobertura exigem análise de índices existentes e impacto de carga antes de criar novos índices.
+- 140 índices são sinalizados como não utilizados. Não os remover sem janela de observação, análise de consultas e confirmação de que não suportam constraints ou workloads pouco frequentes.
+- 30 grupos de múltiplas políticas permissivas exigem revisão combinada por tabela/comando, considerando a semântica OR.
+
+## 7. Estado e decisão
 
 - RLS sem políticas: **classificado**, sem privilégio directo de cliente observado; manter deny-by-default.
 - `private.partner_access_grants`: **pendente de defesa adicional**; RLS desligado mas sem privilégios directos de cliente. O timestamp da migration existente é anterior à cabeça remota, exigindo reconciliação antes de qualquer alteração.
@@ -62,6 +74,7 @@ A validação de índices deve ser integrada na reconciliação de migrations, n
 - Isolamento de Parceiros: **teste E2E entre duas organizações ainda pendente**.
 - Auth leaked-password protection: **pendente de configuração/plano**.
 - Foreign keys: **16 avisos pendentes de reconciliação e avaliação de carga**.
+- Composição RLS/performance: **30 grupos de políticas permissivas, 12 políticas com initplan e 140 índices sem utilização observada**; revisão selectiva pendente.
 - Produção: nenhuma alteração realizada.
 
 Este relatório não declara o sistema seguro de forma global; delimita o que foi confirmado e o que ainda exige prova comportamental.
