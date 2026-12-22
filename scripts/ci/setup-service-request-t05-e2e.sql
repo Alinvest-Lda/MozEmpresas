@@ -55,6 +55,13 @@ create table public.notification_delivery_failures(
  created_at timestamptz not null default now()
 );
 
+-- Model the obsolete public RPC grant so the forward migration proves it is revoked.
+create or replace function public.respond_to_service_request_quote(p_request_id uuid,p_decision text)
+returns jsonb language sql security definer
+set search_path=pg_catalog,public,auth,pg_temp
+as $ select jsonb_build_object('request_id',p_request_id,'decision',p_decision) $;
+grant execute on function public.respond_to_service_request_quote(uuid,text) to authenticated;
+
 create or replace function public.is_super_admin()
 returns boolean language sql stable security definer
 set search_path=pg_catalog,public,auth,pg_temp
