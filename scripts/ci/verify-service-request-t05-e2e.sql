@@ -143,3 +143,31 @@ begin
   if v_count<>1 then raise exception 'TEST: expired quote changed state'; end if;
 end;
 $verify_service_request_t05$;
+
+
+-- The obsolete quote-response path must not remain an alternate public RPC.
+do $verify_legacy_quote_rpc$
+begin
+  if has_function_privilege(
+    'authenticated',
+    'public.respond_to_service_request_quote(uuid,text)',
+    'EXECUTE'
+  ) then
+    raise exception 'TEST: authenticated can still execute the legacy quote-response RPC';
+  end if;
+  if has_function_privilege(
+    'anon',
+    'public.respond_to_service_request_quote(uuid,text)',
+    'EXECUTE'
+  ) then
+    raise exception 'TEST: anon can execute the legacy quote-response RPC';
+  end if;
+  if not has_function_privilege(
+    'authenticated',
+    'public.respond_to_service_request(uuid,text)',
+    'EXECUTE'
+  ) then
+    raise exception 'TEST: current requester quote-response RPC lost authenticated access';
+  end if;
+end;
+$verify_legacy_quote_rpc$;
