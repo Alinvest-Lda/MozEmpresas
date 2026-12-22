@@ -78,6 +78,11 @@ create trigger fail_support_notification_for_test
 before insert on public.notifications
 for each row execute function public.fail_support_notification_for_test();
 
+-- Placeholder so the trigger can be installed before the migration replaces the function.
+create or replace function public.notify_support_message_recipient()
+returns trigger language plpgsql
+as $function$ begin return new; end; $function$;
+
 create trigger support_message_notification
 after insert on public.support_messages
 for each row execute function public.notify_support_message_recipient();
