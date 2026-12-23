@@ -255,7 +255,7 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-partner-opportunity-owner-only.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261219060000_b8_partner_opportunity_owner_only_authorization.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221200000_b10_partner_opportunity_owner_policy_forward_fix.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221232000_b10_partner_opportunity_owner_policy_forward_fix.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-opportunity-owner-only.sql
 
 
