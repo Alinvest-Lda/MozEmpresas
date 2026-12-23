@@ -140,5 +140,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f scripts/ops/b8-t05-production-postflight.sql
           psql -v ON_ERROR_STOP=1 -f scripts/ops/b6-production-postflight.sql
           psql -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-access-security.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/ops/security-priority-postflight.sql
           psql -v ON_ERROR_STOP=1 -c "do \$assert\$ begin if (select count(*) from supabase_migrations.schema_migrations where version in ('20261219100204','20261219110000','20261219120000','20261219130000','20261219140000','20261219150000','20261221100000','20261221105000','20261221120000','20261221130000','20261221140000','20261221150000','20261221160000','20261221170000','20261221180000','20261221190000','20261221200000','20261221210000','20261221220000','20261221230000')) <> 20 then raise exception 'Expected exactly 20 release migrations in remote history'; end if; end \$assert\$;"
           supabase migration list --linked
