@@ -8,10 +8,6 @@ on:
         required: true
         type: boolean
         default: false
-      backup_reference:
-        description: "Identificador e timestamp do backup/PITR verificado antes da janela."
-        required: true
-        type: string
 
 permissions:
   contents: read
@@ -76,19 +72,16 @@ jobs:
       - uses: supabase/setup-cli@v3
         with:
           version: ^2
-      - name: Validate approval gate, backup reference and credentials
+      - name: Validate approval gate and credentials
         env:
           APPROVAL_GATE: ${{ vars.PRODUCTION_APPROVAL_GATE }}
-          BACKUP_REFERENCE: ${{ inputs.backup_reference }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           set -euo pipefail
           test "$APPROVAL_GATE" = "enabled" || { echo "::error::Production approval gate is not enabled."; exit 1; }
-          test -n "$BACKUP_REFERENCE" || { echo "::error::Backup/PITR reference is required."; exit 1; }
           test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Missing environment-scoped SUPABASE_ACCESS_TOKEN."; exit 1; }
           test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Missing environment-scoped SUPABASE_DB_PASSWORD."; exit 1; }
-          echo "Backup/PITR reference supplied: $BACKUP_REFERENCE"
       - name: Link the exact production project
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

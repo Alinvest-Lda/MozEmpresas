@@ -41,4 +41,16 @@ if [[ "${#migrations[@]}" -ne 20 ]]; then
   exit 1
 fi
 
-echo "PASS: all 20 release migrations exist and are applied by isolated CI migration scenarios."
+# Every timestamp must identify exactly one SQL file.
+declare -A seen_versions=()
+while IFS= read -r file; do
+  version="${file:0:14}"
+  [[ "$version" =~ ^[0-9]{14}$ ]] || continue
+  if [[ -n "${seen_versions[$version]:-}" ]]; then
+    echo "Duplicate migration version $version: ${seen_versions[$version]} and $file" >&2
+    exit 1
+  fi
+  seen_versions[$version]="$file"
+done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)
+
+echo "PASS: all 20 release migrations exist, have isolated CI coverage, and all migration versions are unique."
