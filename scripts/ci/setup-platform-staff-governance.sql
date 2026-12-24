@@ -129,7 +129,7 @@ insert into auth.sessions values
  ('50000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002');
 
 update public.profiles set user_type='parceiro' where id='40000000-0000-4000-8000-000000000005';
-insert into public.partner_accounts(id,name) values ('60000000-0000-4000-8000-000000000001','Parceiro de Teste');
+insert into public.partner_accounts(id,name,operating_model) values ('60000000-0000-4000-8000-000000000001','Parceiro de Teste','SELF_SERVICE');
 insert into public.partner_account_members values ('60000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000005',true,now());
 insert into private.partner_access_grants values ('70000000-0000-4000-8000-000000000001','pending@example.test','PENDING','60000000-0000-4000-8000-000000000001');
 insert into auth.sessions values ('50000000-0000-4000-8000-000000000002','40000000-0000-4000-8000-000000000005');
