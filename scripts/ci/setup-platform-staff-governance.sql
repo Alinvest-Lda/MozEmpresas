@@ -46,11 +46,15 @@ create table public.partner_entitlements(id uuid primary key default gen_random_
 create table public.partner_documents(
  id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),
  document_type text not null,parent_type text not null,parent_id uuid,series_key text not null default 'GENERAL',
- storage_path text not null,uploaded_by uuid,version_number integer not null default 1,previous_version_id uuid
+ title text not null default 'Documento de teste',original_filename text not null default 'test.pdf',storage_path text not null,uploaded_by uuid,version_number integer not null default 1,previous_version_id uuid,mime_type text not null default 'application/pdf',size_bytes bigint not null default 128,sha256_hash text not null default repeat('a',64),notes text
 );
 alter table public.partner_contacts add column created_by uuid;
 create schema if not exists storage;
 create table storage.objects(bucket_id text not null,name text not null);
+create table public.partner_operational_audit(
+ id uuid primary key default gen_random_uuid(),account_id uuid not null,entity_type text not null,entity_id uuid not null,
+ action text not null,actor_user_id uuid,before_state jsonb,after_state jsonb,reason text,created_at timestamptz not null default now()
+);
 create or replace function storage.foldername(text) returns text[] language sql immutable as $$
  select string_to_array($1,'/')
 $;
