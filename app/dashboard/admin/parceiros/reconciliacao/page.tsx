@@ -38,8 +38,8 @@ const labels:Record<string,string> = {
 };
 
 export default async function PartnerReconciliationPage(){
- const {supabase,authorized}=await getSuperAdminContext();
- if(!authorized) return null;
+ await requirePlatformPermission("commercial.manage", "/dashboard/admin/parceiros/reconciliacao");
+ const supabase=await createClient();
  const {data,error}=await supabase.rpc("admin_partner_operational_reconciliation_f361");
  const result=(data??{}) as Reconciliation;
  const issues=result.issues??[];
