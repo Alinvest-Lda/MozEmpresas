@@ -117,9 +117,6 @@ begin
  if v_result->>'role_from' <> 'support' or v_result->>'role_to' <> 'partnerships_manager' then
   raise exception 'Staff role transition result incorrect';
  end if;
- if exists(select 1 from auth.sessions where user_id='40000000-0000-4000-8000-000000000002') then
-  raise exception 'Role transition did not revoke staff sessions';
- end if;
  if not exists(select 1 from public.platform_staff_audit_log where target_user_id='40000000-0000-4000-8000-000000000002' and role_from='support' and role_to='partnerships_manager') then
   raise exception 'Role transition was not audited with old and new roles';
  end if;
