@@ -7,16 +7,17 @@ import { sendPartnerReportEmail as deliverPartnerReportEmail } from "@/lib/email
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getSuperAdminContext } from "@/lib/auth/super-admin";
+import { createClient } from "@/lib/supabase/server";
+import { requirePlatformPermission, type PlatformPermission } from "@/lib/auth/platform-permissions";
 
-type AdminSupabase = Awaited<ReturnType<typeof getSuperAdminContext>>["supabase"];
+type AdminSupabase = Awaited<ReturnType<typeof createClient>>;
 const uuid = z.string().uuid();
 const money = z.coerce.number().finite().nonnegative().max(100000000000);
 
-async function adminContext() {
-  const context = await getSuperAdminContext();
-  if (!context.authorized || !context.user) redirect("/login?next=/dashboard/admin/parceiros/gestao");
-  return context;
+async function adminContext(permission: PlatformPermission = "partners.manage") {
+  const user = await requirePlatformPermission(permission, "/dashboard/admin/parceiros/gestao");
+  const supabase = await createClient();
+  return { supabase, user, authorized: true as const };
 }
 
 function value(data: FormData, key: string) {
@@ -138,7 +139,7 @@ export async function createPartnerContract(formData: FormData) {
     (parsed.data.ends_on && !validCalendarDate(parsed.data.ends_on)) ||
     (parsed.data.starts_on && parsed.data.ends_on && parsed.data.ends_on < parsed.data.starts_on))
     redirect("/dashboard/admin/parceiros/gestao?error=contract");
-  const { supabase,user } = await adminContext();
+  const { supabase,user } = await adminContext("partners.contracts.manage");
   if(!(await partnerAccountIsActive(supabase,parsed.data.account_id))) redirect("/dashboard/admin/parceiros/gestao?error=contract");
   const { error } = await supabase.from("partner_contracts").insert({
     ...parsed.data, starts_on:parsed.data.starts_on || null, ends_on:parsed.data.ends_on || null,
@@ -195,7 +196,7 @@ export async function issuePartnerInvoice(formData: FormData) {
       amount_mzn:value(formData,"amount_mzn")});
   if (!parsed.success || (parsed.data.contract_id && !uuid.safeParse(parsed.data.contract_id).success) ||
       (parsed.data.engagement_id && !uuid.safeParse(parsed.data.engagement_id).success) || (parsed.data.campaign_id && !uuid.safeParse(parsed.data.campaign_id).success)) redirect("/dashboard/admin/parceiros/gestao?error=invoice");
-  const {supabase}=await adminContext();
+  const {supabase}=await adminContext("commercial.manage");
   if(!(await partnerAccountIsActive(supabase,parsed.data.account_id))) redirect("/dashboard/admin/parceiros/gestao?error=invoice");
   if(!(await partnerLinksValid(supabase,parsed.data.account_id,{contractId:parsed.data.contract_id,engagementId:parsed.data.engagement_id,campaignId:parsed.data.campaign_id}))) redirect("/dashboard/admin/parceiros/gestao?error=invoice");
   const {error}=await supabase.rpc("admin_issue_partner_invoice",{
@@ -221,7 +222,7 @@ export async function recordPartnerBankTransfer(formData: FormData) {
       proof_url:value(formData,"proof_url")});
   if(!parsed.success || [parsed.data.contract_id,parsed.data.engagement_id,parsed.data.campaign_id,parsed.data.document_id].some(x=>x && !uuid.safeParse(x).success))
     redirect("/dashboard/admin/parceiros/gestao?error=transfer");
-  const {supabase}=await adminContext();
+  const {supabase}=await adminContext("commercial.manage");
   if(!(await partnerAccountIsActive(supabase,parsed.data.account_id))) redirect("/dashboard/admin/parceiros/gestao?error=transfer");
   if(!(await partnerLinksValid(supabase,parsed.data.account_id,{contractId:parsed.data.contract_id,engagementId:parsed.data.engagement_id,campaignId:parsed.data.campaign_id,documentId:parsed.data.document_id}))) redirect("/dashboard/admin/parceiros/gestao?error=transfer");
   const {error}=await supabase.rpc("admin_record_partner_bank_transfer",{
@@ -241,7 +242,7 @@ export async function recordPartnerBankTransfer(formData: FormData) {
 export async function verifyPartnerBankTransfer(formData: FormData) {
   const paymentId=value(formData,"payment_id");
   if(!uuid.safeParse(paymentId).success) redirect("/dashboard/admin/parceiros/gestao?error=payment-id");
-  const {supabase}=await adminContext();
+  const {supabase}=await adminContext("commercial.manage");
   const {error}=await supabase.rpc("admin_confirm_partner_bank_transfer",{
     p_payment_id:paymentId,p_notes:value(formData,"verification_notes") || null,
   });
@@ -282,7 +283,7 @@ export async function createPartnerReportDelivery(formData: FormData) {
  if(!parsed.success || [parsed.data.contract_id,parsed.data.engagement_id,parsed.data.campaign_id].some(x=>x&&!uuid.safeParse(x).success) ||
    (parsed.data.period_start&&!validCalendarDate(parsed.data.period_start)) || (parsed.data.period_end&&!validCalendarDate(parsed.data.period_end)) ||
    (parsed.data.period_start&&parsed.data.period_end&&parsed.data.period_end<parsed.data.period_start)) redirect("/dashboard/admin/parceiros/gestao?error=report");
- const {supabase,user}=await adminContext();
+ const {supabase,user}=await adminContext("partners.reports.manage");
  if(!(await partnerAccountIsActive(supabase,parsed.data.account_id))) redirect("/dashboard/admin/parceiros/gestao?error=report");
  if(!(await partnerLinksValid(supabase,parsed.data.account_id,{contractId:parsed.data.contract_id,engagementId:parsed.data.engagement_id,campaignId:parsed.data.campaign_id}))) redirect("/dashboard/admin/parceiros/gestao?error=report");
  if(parsed.data.storage_path) {
@@ -310,7 +311,7 @@ export async function createBackofficePartnerCampaign(formData: FormData) {
     (parsed.data.starts_at&&!validLocalDateTime(parsed.data.starts_at)) ||
     (parsed.data.ends_at&&!validLocalDateTime(parsed.data.ends_at)) ||
     (parsed.data.starts_at&&parsed.data.ends_at&&parsed.data.ends_at<=parsed.data.starts_at)) redirect("/dashboard/admin/parceiros/gestao?error=campaign");
-  const {supabase}=await adminContext();
+  const {supabase}=await adminContext("partners.campaigns.manage");
   if(!(await partnerAccountIsActive(supabase,parsed.data.account_id))) redirect("/dashboard/admin/parceiros/gestao?error=campaign");
   if(parsed.data.contract_id && !(await partnerLinksValid(supabase,parsed.data.account_id,{contractId:parsed.data.contract_id}))) redirect("/dashboard/admin/parceiros/gestao?error=campaign");
   if(!(await isActivePlatformMember(supabase,parsed.data.assigned_operations_user_id))) redirect("/dashboard/admin/parceiros/gestao?error=campaign");
@@ -366,7 +367,7 @@ export async function createPartnerEntitlement(formData: FormData) {
     (parsed.data.entitlement_type === "EXCLUSIVITY" && !parsed.data.scope?.trim())) {
     redirect("/dashboard/admin/parceiros/gestao?error=entitlement");
   }
-  const {supabase,user}=await adminContext();
+  const {supabase,user}=await adminContext(parsed.data.entitlement_type === "EXCLUSIVITY" ? "partners.exclusivity.approve" : "partners.exclusivity.manage");
   if(!(await partnerAccountIsActive(supabase,parsed.data.account_id))) redirect("/dashboard/admin/parceiros/gestao?error=entitlement");
   const {error}=await supabase.from("partner_entitlements").insert({
     account_id:parsed.data.account_id,
@@ -388,7 +389,7 @@ export async function createPartnerEntitlement(formData: FormData) {
 export async function updatePartnerEntitlementStatus(formData: FormData) {
  const id=value(formData,"entitlement_id"),status=value(formData,"status"),reason=value(formData,"reason");
  if(!uuid.safeParse(id).success || reason.length<8 || reason.length>500) redirect("/dashboard/admin/parceiros/gestao?error=entitlement");
- const {supabase}=await adminContext();
+ const {supabase}=await adminContext("partners.exclusivity.approve");
  const {error}=await supabase.rpc("admin_update_partner_entitlement_status",{p_entitlement_id:id,p_status:status,p_reason:reason});
  if(error) redirect("/dashboard/admin/parceiros/gestao?error=entitlement-save");
  revalidatePath("/dashboard/admin/parceiros/gestao");redirect("/dashboard/admin/parceiros/gestao?saved=entitlement-status");
@@ -417,7 +418,7 @@ export async function updateInstitutionalContact(formData:FormData) {
 export async function transitionPartnerContract(formData: FormData) {
  const id=value(formData,"contract_id"),status=value(formData,"status"),signed=value(formData,"signed_document_path"),reason=value(formData,"reason");
  if(!uuid.safeParse(id).success || reason.length<8 || reason.length>500 || signed.length>500) redirect("/dashboard/admin/parceiros/gestao?error=contract-transition");
- const {supabase}=await adminContext();
+ const {supabase}=await adminContext("partners.contracts.approve");
  if(signed) {
   const {data:contract,error:contractError}=await supabase.from("partner_contracts").select("account_id").eq("id",id).maybeSingle();
   const {data:document,error:documentError}=await supabase.from("partner_documents").select("id").eq("account_id",contract?.account_id??"").eq("storage_path",signed).eq("document_type","SIGNED_CONTRACT").eq("parent_type","CONTRACT").eq("parent_id",id).maybeSingle();
@@ -430,7 +431,7 @@ export async function transitionPartnerContract(formData: FormData) {
 export async function transitionPartnerReport(formData: FormData) {
  const id=value(formData,"report_id"),status=value(formData,"status"),reference=value(formData,"delivery_reference"),reason=value(formData,"reason");
  if(!uuid.safeParse(id).success || reason.length<8 || reason.length>500 || reference.length>500) redirect("/dashboard/admin/parceiros/gestao?error=report-transition");
- const {supabase}=await adminContext();
+ const {supabase}=await adminContext("partners.reports.manage");
  const {error}=await supabase.rpc("admin_update_partner_report_delivery",{p_report_id:id,p_status:status,p_delivery_reference:reference||null,p_reason:reason});
  if(error) redirect("/dashboard/admin/parceiros/gestao?error=report-transition");
  revalidatePath("/dashboard/admin/parceiros/gestao");redirect("/dashboard/admin/parceiros/gestao?saved=report-transition");
@@ -529,7 +530,7 @@ export async function openPartnerDocument(formData: FormData) {
 export async function sendPartnerReportEmail(formData: FormData) {
   const reportId=value(formData,"report_id");
   if(!uuid.safeParse(reportId).success) redirect("/dashboard/admin/parceiros/gestao?error=email-report");
-  const {supabase}=await adminContext();
+  const {supabase}=await adminContext("partners.reports.manage");
   const {data:report,error}=await supabase.from("partner_report_deliveries")
     .select("id,account_id,title,status,delivery_channel,recipient_emails,storage_path,external_url,period_start,period_end")
     .eq("id",reportId).maybeSingle();
@@ -585,7 +586,7 @@ export async function updatePartnerContractRenewal(formData: FormData) {
     !["NOT_REVIEWED","REVIEW_REQUIRED","IN_PROGRESS","RENEWED","NON_RENEWAL"].includes(status) ||
     (owner&&!uuid.safeParse(owner).success) || (due&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(due)) ||
     notes.length<8 || notes.length>1000) redirect("/dashboard/admin/parceiros/controlo?error=renewal");
-  const {supabase}=await adminContext();
+  const {supabase}=await adminContext("partners.contracts.manage");
   const {error}=await supabase.rpc("admin_update_partner_contract_renewal_f363",{
     p_contract_id:contractId,p_renewal_status:status,p_renewal_due_on:due||null,
     p_renewal_owner_user_id:owner||null,p_renewal_notes:notes,
