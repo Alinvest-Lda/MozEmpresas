@@ -394,7 +394,12 @@ export async function createPartnerEntitlement(formData: FormData) {
 export async function updatePartnerEntitlementStatus(formData: FormData) {
  const id=value(formData,"entitlement_id"),status=value(formData,"status"),reason=value(formData,"reason");
  if(!uuid.safeParse(id).success || reason.length<8 || reason.length>500) redirect("/dashboard/admin/parceiros/gestao?error=entitlement");
- const {supabase}=await adminContext("partners.exclusivity.approve");
+ const lookup=await createPlatformAdminReadClient("partners.view");
+ const {data:entitlement,error:lookupError}=await lookup.from("partner_entitlements").select("entitlement_type").eq("id",id).maybeSingle();
+ if(lookupError || !entitlement) redirect("/dashboard/admin/parceiros/gestao?error=entitlement");
+ const permission=entitlement.entitlement_type==="EXCLUSIVITY" ? "partners.exclusivity.approve" : "partners.exclusivity.manage";
+ const {supabase}=await adminContext(permission);
+ if(!["ACTIVE","SUSPENDED","EXPIRED"].includes(status)) redirect("/dashboard/admin/parceiros/gestao?error=entitlement");
  const {error}=await supabase.rpc("admin_update_partner_entitlement_status",{p_entitlement_id:id,p_status:status,p_reason:reason});
  if(error) redirect("/dashboard/admin/parceiros/gestao?error=entitlement-save");
  revalidatePath("/dashboard/admin/parceiros/gestao");redirect("/dashboard/admin/parceiros/gestao?saved=entitlement-status");
