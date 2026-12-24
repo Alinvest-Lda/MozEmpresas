@@ -5,8 +5,7 @@ import { safeHref } from "@/lib/security/safe-href";
 import { createSuperAdminReadClient } from "@/lib/admin/super-admin-read";
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
 import { Input, Select } from "@/components/ui";
-import { moderateBusinessPromotion, moderatePartnerCampaign, updateAdvertisingRequest, cancelBusinessPromotion, confirmBusinessPromotionMpesaPayment, issuePartnerAdPayment, cancelPartnerAdCampaign, confirmPartnerAdBankTransfer } from "@/lib/admin/advertising-actions";
-import { updatePartnerAdCreditPrice } from "@/lib/admin/partner-billing-actions";
+import { moderateBusinessPromotion, moderatePartnerCampaign, updateAdvertisingRequest, cancelBusinessPromotion, confirmBusinessPromotionMpesaPayment, cancelPartnerAdCampaign, confirmPartnerAdBankTransfer } from "@/lib/admin/advertising-actions";
 import styles from "./publicidade.module.css";
 import { getAdvertisingRequestNextStatuses, getBusinessCampaignNextStatuses, getPartnerCampaignNextStatuses } from "@/lib/advertising/state-machine";
 
@@ -123,14 +122,12 @@ export default async function AdminAdvertisingPage({ searchParams }: { searchPar
     { data: partnerCampaigns, error: partnerError, count: partnerTotalCount },
     { data: requests, error: requestError, count: requestTotalCount },
     { count: impressionEvents, error: impressionEventsError }, { count: clickEvents, error: clickEventsError },
-    { data: partnerProducts, error: partnerProductsError },
   ] = await Promise.all([
     businessQueueQuery,
     partnerQueueQuery,
     requestQueueQuery,
     adminRead.from("ad_delivery_events").select("id", { count: "exact", head: true }).eq("event_type", "IMPRESSION"),
     adminRead.from("ad_delivery_events").select("id", { count: "exact", head: true }).eq("event_type", "CLICK"),
-    adminRead.from("partner_ad_products").select("id,name,price_mzn,credit_price,active").order("name").limit(100),
   ]);
 
   const allBusiness = (businessCampaigns ?? []) as Campaign[];
@@ -227,7 +224,7 @@ export default async function AdminAdvertisingPage({ searchParams }: { searchPar
   const totalImpressions = businessError || partnerError || deliveryMetricsError ? null : filteredCampaigns.reduce((sum, c) => sum + Number(c.impressions_count ?? 0), 0);
   const totalClicks = businessError || partnerError || deliveryMetricsError ? null : filteredCampaigns.reduce((sum, c) => sum + Number(c.clicks_count ?? 0), 0);
   const pendingCount = allBusiness.filter(c => c.status === "PENDING").length + allPartner.filter(c => ["REQUESTED", "PENDING", "UNDER_REVIEW"].includes(c.status ?? "") || (c.status === "APPROVED" && c.payment?.[0]?.status !== "PAID")).length + allRequests.filter(r => ["NEW", "CONTACTED", "PROPOSAL", "AWAITING_PAYMENT", "PAID"].includes(r.status ?? "")).length;
-  const error = businessError || businessNameSearchError || partnerAccountSearchError || partnerAccountsError || partnerError || requestError || partnerPaymentOrdersError || partnerFinancialPaymentsError || impressionEventsError || clickEventsError || partnerProductsError || partnerStatusEventsError || advertisingAdminEventsError || deliveryMetricsError;
+  const error = businessError || businessNameSearchError || partnerAccountSearchError || partnerAccountsError || partnerError || requestError || partnerPaymentOrdersError || partnerFinancialPaymentsError || impressionEventsError || clickEventsError || partnerStatusEventsError || advertisingAdminEventsError || deliveryMetricsError;
 
   return <main className={`dashboard-main admin-workspace ${styles.page}`}><div className={`dashboard-content ${styles.content}`}>
     <header className={styles.hero}>
@@ -244,21 +241,6 @@ export default async function AdminAdvertisingPage({ searchParams }: { searchPar
       <article className={styles.metric}><span>Impressões / cliques</span><strong>{error ? "—" : fmtNumber(totalImpressions) + " / " + fmtNumber(totalClicks)}</strong><small>{error ? "CTR indisponível" : "CTR na selecção filtrada: " + ctr(totalClicks, totalImpressions)}</small></article>
     </section>
     {error ? null : <p className={styles.dataNote}>Eventos registados na plataforma: {fmtNumber(impressionEvents)} impressões e {fmtNumber(clickEvents)} cliques. São contagens separadas dos contadores por campanha.</p>}
-    <section className={styles.section}>
-      <div className={styles.sectionHead}><div><span className={styles.sectionKicker}>Catálogo comercial</span><h2>Preços de publicidade para parceiros</h2><p>O preço em créditos é independente do preço directo em MZN, seguindo a mesma lógica de preços diferenciados já usada nos produtos publicitários empresariais. Não se presume equivalência de 1 MZN por crédito.</p></div></div>
-      {partnerProductsError ? <div className={styles.resultNotice + " " + styles.resultError}>Não foi possível carregar o catálogo de espaços publicitários.</div> : <div className={styles.campaignList}>
-        {(partnerProducts??[]).map((product:any)=><article className={styles.campaignCard} key={product.id}>
-          <div className={styles.campaignTop}><div className={styles.campaignMain}><span className={styles.campaignKicker}>Produto Parceiro · {product.active?"Activo":"Inactivo"}</span><h3>{product.name}</h3></div><span className={styles.status}>{product.price_mzn==null?"Preço sob proposta":fmtNumber(product.price_mzn)+" MZN"}</span></div>
-          <form action={updatePartnerAdCreditPrice} className={styles.moderationForm}>
-            <input type="hidden" name="product_id" value={product.id}/>
-            <label><span>Preço em créditos</span><Input name="credit_price" type="number" min={1} step={1} defaultValue={product.credit_price??""} placeholder="Não configurado"/></label>
-            <button className="btn primary" type="submit">Guardar preço</button>
-          </form>
-          <small>Deixe vazio para impedir pagamentos deste formato por créditos. O pagamento M-Pesa continua disponível.</small>
-        </article>)}
-        {!partnerProducts?.length ? <div className={styles.emptyState}>Não existem produtos de publicidade para parceiros.</div> : null}
-      </div>}
-    </section>
     <section className={styles.section}>
       <div className={styles.sectionHead}><div><span className={styles.sectionKicker}>Gestão operacional</span><h2>Fila de publicidade</h2><p>Pesquise anunciantes, filtre por origem, estado e prazo e actualize os estados permitidos em cada fluxo.</p></div><span className={styles.resultsSummary}><strong>{filteredCampaigns.length + filteredRequests.length}</strong><span>resultados</span></span></div>
       <form className={styles.filters} method="get">
@@ -285,13 +267,8 @@ export default async function AdminAdvertisingPage({ searchParams }: { searchPar
               {payment ? <div className={styles.destination}><strong>Cobrança anterior: {payment.payment_method==="BANK_TRANSFER"&&payment.status==="FAILED"?"Prazo de transferência expirado":label(payment.status)}</strong><p>{payment.payment_method} · {fmtNumber(payment.amount_mzn)} MZN · Referência {payment.payment_reference}</p>{payment.payment_method==="BANK_TRANSFER"&&payment.proof_path?<p><strong>Comprovativo submetido:</strong> {payment.proof_submitted_at?new Date(payment.proof_submitted_at).toLocaleString("pt-MZ",{timeZone:"Africa/Maputo"}):"Data indisponível"} · {payment.proof_size_bytes?Math.ceil(payment.proof_size_bytes/1024)+" KB":""} · <a href={"/api/admin/partner-ad-payment-orders/"+payment.id+"/proof"} target="_blank" rel="noreferrer">Abrir comprovativo (acesso protegido)</a></p>:null}</div> : null}
               {payment?.payment_method==="BANK_TRANSFER" && payment.status==="PENDING" ? <div className={styles.resultNotice}><strong>Confirmação de transferência bancária</strong><p>{payment.expires_at?"Prazo para confirmar: "+new Date(payment.expires_at).toLocaleString("pt-MZ"):"Prazo de confirmação indisponível nesta consulta."}</p>{payment.financial_payment_id ? <form action={confirmPartnerAdBankTransfer} className={styles.moderationForm}><input type="hidden" name="payment_id" value={payment.financial_payment_id}/><label><span>Notas de verificação (opcional)</span><Input name="notes" maxLength={500} placeholder="Referência conferida no extracto bancário"/></label><button className="btn primary" type="submit">Confirmar transferência bancária</button><small>Confirme apenas depois de verificar o crédito recebido. A confirmação tem de ocorrer antes do prazo de 24 horas.</small></form> : <small>Não foi possível localizar o registo financeiro associado; a confirmação está indisponível.</small>}</div> : null}
               {payment?.status==="PAID" && payment.payment_method==="BANK_TRANSFER" && c.status==="APPROVED" && payment.confirmed_at ? (() => { const activationDeadline=new Date(new Date(payment.confirmed_at).getTime()+24*60*60*1000); const expired=activationDeadline.getTime()<=now.getTime(); return <div className={styles.resultNotice + (expired ? " "+styles.resultError : "")}><strong>{expired?"Prazo de activação ultrapassado":"Prazo de activação: 24 horas"}</strong><p>{expired?"A campanha não foi activada dentro de 24 horas após a confirmação da transferência. Está elegível para cancelamento e reembolso manual.":"Activar a campanha antes de "+activationDeadline.toLocaleString("pt-MZ")+"; se não for activada, ficará elegível para cancelamento e reembolso manual após o prazo."}</p></div>; })() : null}
-              {(!payment || payment.status === "FAILED" || bankTransferExpired) && ["REQUESTED","APPROVED"].includes(c.status ?? "") ? <form action={issuePartnerAdPayment} className={styles.moderationForm}>
-                  <input type="hidden" name="id" value={c.id}/>
-                  <label><span>Preço acordado (MZN)</span><Input name="price_mzn" type="number" min={1} step="0.01" defaultValue={c.price_mzn ?? ""} placeholder="Obrigatório se o formato tiver preço sob proposta"/></label>
-                  <label><span>Forma de pagamento</span><Select name="payment_method" defaultValue={c.payment_method_preference || "MPESA"}><option value="MPESA">M-Pesa (aguarda confirmação)</option><option value="BANK_TRANSFER">Transferência bancária (confirmação em 24h)</option><option value="CREDITS">Créditos (debita e activa)</option></Select></label>
-                  <button className="btn primary" type="submit">{payment?.status === "FAILED" || bankTransferExpired ? "Reemitir cobrança" : "Emitir cobrança"}</button>
-                  <small>Por créditos, a conta Parceiro precisa de associação empresarial e saldo suficiente. Por M-Pesa, a campanha só activa após confirmação do operador.</small>
-                </form> : null}
+              {/* New partner campaign charges are issued through institutional contracts and invoices. Historic orders remain visible and reconcilable above. */}
+
             </>;
           })() : null}
           {c.table === "partner" && canCancelPartnerCampaign(c,now) ? <form action={cancelPartnerAdCampaign} className={styles.cancelForm}>
@@ -299,7 +276,7 @@ export default async function AdminAdvertisingPage({ searchParams }: { searchPar
             <label><span>Motivo do cancelamento</span><Input name="reason" minLength={8} maxLength={1000} required placeholder="Motivo (mín. 8 caracteres)"/></label>
             {["MPESA","BANK_TRANSFER"].includes(c.payment?.[0]?.payment_method ?? "") ? <label><span>Referência do reembolso {c.payment?.[0]?.payment_method === "BANK_TRANSFER" ? "bancário" : "M-Pesa"}</span><Input name="external_refund_reference" minLength={4} maxLength={160} required placeholder="Referência da transferência de reembolso"/></label> : null}
             <button className="btn" type="submit">Cancelar campanha e estornar</button>
-            <small>Créditos são devolvidos automaticamente. Para M-Pesa ou transferência bancária, execute o reembolso externamente e registe a referência antes de cancelar.</small>
+            <small>Para cobranças históricas por M-Pesa ou transferência bancária, execute o reembolso externamente e registe a referência antes de cancelar.</small>
           </form> : null}
           {c.table === "business" && c.payment_method === "MPESA" && c.paid_at ? <div className={styles.destination}><strong>Liquidação M-Pesa confirmada</strong><p>{fmtNumber(c.price_mzn)} MZN · Referência {c.payment_reference||"não indicada"} · {fmtDate(c.paid_at)}</p></div> : null}
           {c.table === "business" && c.status === "PENDING" && c.payment_method === "MPESA" && !c.paid_at ? <form action={confirmBusinessPromotionMpesaPayment} className={styles.moderationForm}>
