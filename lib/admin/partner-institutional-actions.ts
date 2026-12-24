@@ -9,6 +9,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requirePlatformPermission, type PlatformPermission } from "@/lib/auth/platform-permissions";
+import { createPlatformAdminReadClient } from "@/lib/admin/platform-admin-read";
 
 type AdminSupabase = Awaited<ReturnType<typeof createClient>>;
 const uuid = z.string().uuid();
@@ -82,11 +83,16 @@ async function partnerLinksValid(supabase: AdminSupabase, accountId: string, lin
   }
   return true;
 }
-async function isActivePlatformMember(supabase: any, userId?: string) {
+async function isActivePlatformMember(_supabase: AdminSupabase, userId?: string) {
   if (!userId) return true;
-  const {data,error}=await supabase.rpc("admin_list_platform_staff");
-  const members=(data??[]) as Array<{user_id:string}>;
-  return !error && members.some(member=>member.user_id===userId);
+  const adminRead = await createPlatformAdminReadClient("partners.manage");
+  const { data, error } = await adminRead
+    .from("platform_members")
+    .select("user_id")
+    .eq("user_id", userId)
+    .eq("active", true)
+    .maybeSingle();
+  return !error && !!data;
 }
 export async function createInstitutionalPartner(formData: FormData) {
   const parsed = z.object({
