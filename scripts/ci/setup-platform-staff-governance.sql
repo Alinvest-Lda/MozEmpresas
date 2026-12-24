@@ -50,6 +50,7 @@ create table public.partner_documents(
 );
 alter table public.partner_contacts add column created_by uuid;
 create schema if not exists storage;
+grant usage on schema storage to authenticated;
 create table storage.objects(bucket_id text not null,name text not null);
 create table public.partner_relationship_action_plans(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id));
 create table public.partner_relationship_action_history(id bigint generated always as identity primary key,action_id uuid not null,account_id uuid not null);
