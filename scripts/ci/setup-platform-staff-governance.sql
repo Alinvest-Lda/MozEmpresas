@@ -120,9 +120,19 @@ grant execute on function public.partner_access_validate(text) to anon,authentic
 grant execute on function public.partner_access_claim(text,uuid) to authenticated,service_role;
 create table public.platform_members(user_id uuid primary key references auth.users(id),role text not null,active boolean not null);
 grant select on public.platform_members to authenticated;
-create or replace function auth.uid() returns uuid language sql stable as $$
+create or replace function auth.uid() returns uuid language sql stable as $
  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
-$$;
+$;
+
+create or replace function public.is_super_admin()
+returns boolean language sql stable security definer
+set search_path=pg_catalog,public,auth,pg_temp
+as $is_super_admin$
+ select exists(
+  select 1 from public.platform_members pm
+  where pm.user_id=auth.uid() and pm.active=true and pm.role='super_admin'
+ )
+$is_super_admin$;
 insert into auth.users values
  ('40000000-0000-4000-8000-000000000001','actor@example.test'),
  ('40000000-0000-4000-8000-000000000002','staff@example.test'),
