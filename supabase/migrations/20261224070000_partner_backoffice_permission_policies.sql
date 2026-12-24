@@ -75,7 +75,7 @@ create or replace function public.admin_update_partner_contact(
 declare v_account_id uuid;
 begin
  if auth.uid() is null or not public.has_platform_permission('partners.manage') then raise exception 'FORBIDDEN' using errcode='42501'; end if;
- if p_contact_id is null or length(trim(coalesce(p_full_name,'')) not between 2 and 160 or (nullif(trim(coalesce(p_email,'')),'') is null and nullif(trim(coalesce(p_phone,'')),'') is null) or length(trim(coalesce(p_reason,''))) not between 8 and 500 then raise exception 'INVALID_PARTNER_CONTACT' using errcode='22023'; end if;
+ if p_contact_id is null or length(trim(coalesce(p_full_name,''))) not between 2 and 160 or (nullif(trim(coalesce(p_email,'')),'') is null and nullif(trim(coalesce(p_phone,'')),'') is null) or length(trim(coalesce(p_reason,''))) not between 8 and 500 then raise exception 'INVALID_PARTNER_CONTACT' using errcode='22023'; end if;
  perform set_config('app.partner_change_reason',trim(p_reason),true);
  select account_id into v_account_id from public.partner_contacts where id=p_contact_id for update;
  if not found then raise exception 'PARTNER_CONTACT_NOT_FOUND' using errcode='P0002'; end if;
