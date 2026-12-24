@@ -45,8 +45,13 @@ export default async function InstitutionalPartnersPage({searchParams}:{searchPa
     supabase.from("partner_contract_financial_summary").select("contract_id,invoiced_amount_mzn,received_amount_mzn,outstanding_amount_mzn"),
     adminRead.from("partner_ad_products").select("id,name,price_mzn,duration_days,capacity").eq("active",true).order("name"),
     adminRead.from("partner_ad_campaigns").select("id,account_id,product_id,contract_id,assigned_operations_user_id,title,status,request_source,price_mzn,starts_at,ends_at,created_at").order("created_at",{ascending:false}).limit(100),
-    supabase.from("platform_members").select("user_id,role,profiles(full_name)").eq("active",true),
+    supabase.from("platform_members").select("user_id,role").eq("active",true),
   ]);
+  const staffIds=(staff??[]).map((x:any)=>x.user_id);
+  const {data:staffProfiles,error:staffProfilesError}=staffIds.length
+    ? await supabase.from("profiles").select("id,full_name").in("id",staffIds)
+    : {data:[],error:null};
+  const staffNameById=new Map((staffProfiles??[]).map((x:any)=>[x.id,x.full_name]));
   const {data:relationshipAudit,error:relationshipAuditError}=await supabase.from("partner_relationship_audit").select("id,entity_type,entity_id,account_id,actor_user_id,action,before_state,after_state,reason,created_at").order("created_at",{ascending:false}).limit(250);
   const {data:operationalAudit,error:operationalAuditError}=await supabase.from("partner_operational_audit").select("id,account_id,entity_type,entity_id,action,actor_user_id,before_state,after_state,reason,created_at").order("created_at",{ascending:false}).limit(400);
   const {data:partnerDocuments,error:partnerDocumentsError}=await supabase.from("partner_documents").select("id,account_id,document_type,parent_type,parent_id,title,original_filename,mime_type,size_bytes,version_number,storage_path,created_at").order("created_at",{ascending:false}).limit(300);
@@ -55,7 +60,7 @@ export default async function InstitutionalPartnersPage({searchParams}:{searchPa
   const entitlementRows=entitlements??[];
   const partnerDocumentRows=partnerDocuments??[];
   const p=partners??[], c=contracts??[], e=engagements??[], pay=payments??[], docs=documents??[], contactsRows=contacts??[], reportRows=reports??[], financeRows=contractFinance??[], products=adProducts??[], campaignRows=campaigns??[];
-  const staffUsers=(staff??[]).map((x:any)=>({id:x.user_id,name:x.profiles?.full_name||"Utilizador interno",role:x.role}));
+  const staffUsers=(staff??[]).map((x:any)=>({id:x.user_id,name:staffNameById.get(x.user_id)||"Utilizador interno",role:x.role}));
   const partnerName=(id:string)=>p.find((x:{id:string;name:string})=>x.id===id)?.name??"Parceiro";
   const staffName=(id:string|null)=>staffUsers.find((x:{id:string;name:string;role:string})=>x.id===id)?.name??"Não atribuído";
   const timelineEntries=[
@@ -66,7 +71,7 @@ export default async function InstitutionalPartnersPage({searchParams}:{searchPa
     ...pay.map(x=>({id:`pay-${x.id}`,at:x.created_at,accountId:x.partner_account_id,entity:"Pagamento",entityId:x.id,action:`${x.method} · ${x.status}`,detail:[x.reference,x.bank_name,x.payer_name].filter(Boolean).join(" · ")||money(x.amount_mzn),actorId:x.verified_by,source:"Financeiro"})),
   ].sort((a,b)=>new Date(b.at).getTime()-new Date(a.at).getTime()).slice(0,500);
   return <main className={`dashboard-main admin-workspace ${styles.page}`}>
-  {[contractsError,engagementsError,paymentsError,documentsError,contactsError,reportsError,contractFinanceError,adProductsError,campaignsError,staffError,relationshipAuditError,operationalAuditError,partnerDocumentsError,campaignStatusEventsError,entitlementsError].filter(Boolean).length>0?<div className={styles.error} role="alert">Parte dos dados institucionais não foi carregada. Listagens e indicadores podem estar incompletos; confirme antes de tomar decisões ou repetir operações.</div>:null}<div className={`dashboard-content ${styles.content}`}>
+  {[contractsError,engagementsError,paymentsError,documentsError,contactsError,reportsError,contractFinanceError,adProductsError,campaignsError,staffError,staffProfilesError,relationshipAuditError,operationalAuditError,partnerDocumentsError,campaignStatusEventsError,entitlementsError].filter(Boolean).length>0?<div className={styles.error} role="alert">Parte dos dados institucionais não foi carregada. Listagens e indicadores podem estar incompletos; confirme antes de tomar decisões ou repetir operações.</div>:null}<div className={`dashboard-content ${styles.content}`}>
     <header className={styles.hero}><div><span className={styles.eyebrow}>Backoffice institucional · F3.26</span><h1>Gestão de parceiros</h1><p>Registe entidades, contratos, pedidos recebidos fora do portal, execução interna, facturação e pagamentos por transferência. A relação institucional é gerida exclusivamente pela equipa MozEmpresas.</p></div><div className={styles.heroLinks}><a href="/dashboard/admin/parceiros/controlo">Controlo e continuidade <span>→</span></a><a href="/dashboard/admin/parceiros/reconciliacao">Conciliação operacional <span>→</span></a><a href="/dashboard/admin/parceiros">Utilizadores e permissões internas <span>→</span></a></div></header>
     {params.error?<div className={styles.error} role="alert">{messages[params.error]??"Não foi possível concluir a operação."}</div>:null}
     {params.saved?<div className={styles.success} role="status">{saved[params.saved]??"Operação registada."}</div>:null}
