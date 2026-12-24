@@ -18,6 +18,35 @@ $service_role$;
 create table public.profiles(id uuid primary key references auth.users(id),full_name text,account_status text not null);
 alter table public.profiles add column user_type text not null default 'empresa';
 create table public.partner_accounts(id uuid primary key,name text not null,portal_enabled boolean not null,updated_at timestamptz not null default now());
+alter table public.partner_accounts
+  add column legal_name text,
+  add column tax_id text,
+  add column billing_address text,
+  add column billing_city text,
+  add column contact_email text,
+  add column contact_phone text,
+  add column operating_model text not null default 'MANAGED',
+  add column status text not null default 'ACTIVE',
+  add column description text,
+  add column internal_notes text;
+create table public.partner_contacts(
+ id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),
+ full_name text not null,role_title text,email text,phone text,is_primary boolean not null default false,
+ is_billing_contact boolean not null default false,receives_reports boolean not null default true,
+ active boolean not null default true,updated_at timestamptz not null default now()
+);
+create table public.partner_contracts(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id));
+create table public.partner_service_engagements(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id));
+create table public.partner_report_deliveries(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id));
+create table public.financial_documents(id uuid primary key default gen_random_uuid());
+create table public.financial_payments(id uuid primary key default gen_random_uuid());
+alter table public.partner_accounts enable row level security;
+alter table public.partner_contacts enable row level security;
+alter table public.partner_contracts enable row level security;
+alter table public.partner_service_engagements enable row level security;
+alter table public.partner_report_deliveries enable row level security;
+alter table public.financial_documents enable row level security;
+alter table public.financial_payments enable row level security;
 create table public.partner_account_members(account_id uuid not null references public.partner_accounts(id),user_id uuid not null references auth.users(id),active boolean not null,updated_at timestamptz not null default now(),primary key(account_id,user_id));
 create table private.partner_access_grants(id uuid primary key,email text not null,status text not null,account_id uuid);
 create function public.partner_access_create(text,text,timestamptz,uuid) returns uuid language sql as $ select gen_random_uuid() $;
