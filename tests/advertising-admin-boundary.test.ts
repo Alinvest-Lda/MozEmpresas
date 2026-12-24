@@ -23,7 +23,7 @@ describe("B8 transversal advertising admin boundary", () => {
     expect(platformHelper).toMatch(/^import "server-only";/);
     expect(platformHelper.indexOf("await requirePlatformPermission(permission")).toBeGreaterThan(-1);
     expect(platformHelper.indexOf("await requirePlatformPermission(permission")).toBeLessThan(platformHelper.indexOf("return createServiceRoleClient()"));
-    expect(partnerManagementPage).toContain('createPlatformAdminReadClient("partners.manage")');
+    expect(partnerManagementPage).toContain('createPlatformAdminReadClient(canManagePartners ? "partners.manage" : "partners.view")');
     expect(partnerManagementPage).toContain('hasCurrentPlatformPermission("partners.exclusivity.approve")');
     expect(partnerManagementPage).not.toContain("getSuperAdminContext");
   });

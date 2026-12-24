@@ -19,7 +19,7 @@ describe("retired external Partner SaaS portal", () => {
   });
 
   it("keeps institutional partner management inside the MozEmpresas backoffice", () => {
-    expect(partnerBackoffice).toContain('createPlatformAdminReadClient("partners.manage")');
+    expect(partnerBackoffice).toContain('createPlatformAdminReadClient(canManagePartners ? "partners.manage" : "partners.view")');
     expect(partnerBackoffice).toContain("Não é necessário criar uma conta de utilizador para a entidade parceira.");
     expect(partnerBackoffice).toContain('from("partner_accounts")');
   });
@@ -35,7 +35,7 @@ describe("retired external Partner SaaS portal", () => {
 
   it("keeps legacy administration URLs inside the permission-guarded backoffice", () => {
     expect(legacyAdminRoute).toContain('redirect("/dashboard/admin/parceiros")');
-    expect(adminRoute).toContain('requirePlatformPermission("partners.manage"');
+    expect(adminRoute).toContain('requirePlatformPermission("partners.view"');
     expect(adminRoute).toContain('redirect("/dashboard/admin/parceiros/gestao")');
   });
 
