@@ -56,9 +56,9 @@ grant select,insert,update,delete on public.financial_documents to authenticated
 grant select,insert,update,delete on public.financial_payments to authenticated;
 create table public.partner_account_members(account_id uuid not null references public.partner_accounts(id),user_id uuid not null references auth.users(id),active boolean not null,updated_at timestamptz not null default now(),primary key(account_id,user_id));
 create table private.partner_access_grants(id uuid primary key,email text not null,status text not null,account_id uuid);
-create function public.partner_access_create(text,text,timestamptz,uuid) returns uuid language sql as $ select gen_random_uuid() $;
-create function public.partner_access_validate(text) returns table(email text,expires_at timestamptz) language sql as $ select null::text,null::timestamptz where false $;
-create function public.partner_access_claim(text,uuid) returns boolean language sql as $ select false $;
+create function public.partner_access_create(text,text,timestamptz,uuid) returns uuid language sql as $$ select gen_random_uuid() $$;
+create function public.partner_access_validate(text) returns table(email text,expires_at timestamptz) language sql as $$ select null::text,null::timestamptz where false $$;
+create function public.partner_access_claim(text,uuid) returns boolean language sql as $$ select false $$;
 grant execute on function public.partner_access_create(text,text,timestamptz,uuid) to authenticated,service_role;
 grant execute on function public.partner_access_validate(text) to anon,authenticated,service_role;
 grant execute on function public.partner_access_claim(text,uuid) to authenticated,service_role;
