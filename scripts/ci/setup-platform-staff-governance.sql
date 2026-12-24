@@ -65,7 +65,7 @@ create table storage.objects(bucket_id text not null,name text not null);
 create policy "partner campaign proof upload" on storage.objects for insert to authenticated with check (true);
 create policy "partner campaign proof read" on storage.objects for select to authenticated using (true);
 create function public.can_upload_partner_payment_proof(text)
-returns boolean language sql stable as $ select true $;
+returns boolean language sql stable as $fn$ select true $fn$;
 grant execute on function public.can_upload_partner_payment_proof(text) to authenticated;
 create table public.partner_relationship_action_plans(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id));
 create table public.partner_relationship_action_history(id bigint generated always as identity primary key,action_id uuid not null,account_id uuid not null);
