@@ -29,7 +29,7 @@ export function isDashboardNavActive(pathname: string, href: string) {
   return !hasMoreSpecificMatch && (pathname === href || pathname.startsWith(href + "/"));
 }
 
-export function DashboardSidebarNav({ platformAccess, unreadNotifications = 0 }: { platformAccess?: string | null; unreadNotifications?: number }) {
+export function DashboardSidebarNav({ platformAccess, canViewPlatformDashboard = false, canViewPartners = false, canManagePartners = false, canManageCommercial = false, unreadNotifications = 0 }: { platformAccess?: string | null; canViewPlatformDashboard?: boolean; canViewPartners?: boolean; canManagePartners?: boolean; canManageCommercial?: boolean; unreadNotifications?: number }) {
   const pathname = usePathname() || "/dashboard";
   if (platformAccess === "super_admin") {
     const adminLinks: DashboardNavLink[] = [
@@ -41,7 +41,7 @@ export function DashboardSidebarNav({ platformAccess, unreadNotifications = 0 }:
       ["/dashboard/admin/suporte", "Central de suporte"],
       ["/dashboard/admin/monetizacao", "Monetização"],
       ["/dashboard/admin/configuracoes/mpesa", "Configuração M-Pesa"],
-      ["/dashboard/admin/parceiros", "Acessos de parceiros"],
+      ["/dashboard/admin/parceiros", "Gestão de parceiros"],
       ["/dashboard/notificacoes", "Notificações"],
       ["/dashboard/conta", "Conta e segurança"],
     ];
@@ -70,12 +70,13 @@ export function DashboardSidebarNav({ platformAccess, unreadNotifications = 0 }:
           })}
         </div>
       ))}
-      {platformAccess && platformAccess !== "super_admin" && (
+      {platformAccess && platformAccess !== "super_admin" && (canViewPlatformDashboard || canViewPartners || canManageCommercial) && (
         <div className="dashboard-nav-group">
           <span>Plataforma</span>
-          <Link className={"dashboard-nav-link" + (pathname.startsWith("/dashboard/admin") ? " active" : "")} href="/dashboard/admin" aria-current={pathname.startsWith("/dashboard/admin") ? "page" : undefined}>
-            <i className="nav-dot" />Administração · {platformAccess}
-          </Link>
+          {canViewPlatformDashboard ? <Link className={"dashboard-nav-link" + (pathname === "/dashboard/admin" ? " active" : "")} href="/dashboard/admin" aria-current={pathname === "/dashboard/admin" ? "page" : undefined}><i className="nav-dot" />Administração · {platformAccess}</Link> : null}
+          {canViewPartners ? <Link className={"dashboard-nav-link" + (pathname.startsWith("/dashboard/admin/parceiros") ? " active" : "")} href="/dashboard/admin/parceiros" aria-current={pathname.startsWith("/dashboard/admin/parceiros") ? "page" : undefined}><i className="nav-dot" />Gestão de parceiros</Link> : null}
+          {canManagePartners ? <Link className={"dashboard-nav-link" + (pathname.startsWith("/dashboard/admin/parceiros/controlo") ? " active" : "")} href="/dashboard/admin/parceiros/controlo"><i className="nav-dot" />Controlo e continuidade</Link> : null}
+          {canManageCommercial ? <Link className={"dashboard-nav-link" + (pathname.startsWith("/dashboard/admin/parceiros/reconciliacao") ? " active" : "")} href="/dashboard/admin/parceiros/reconciliacao"><i className="nav-dot" />Conciliação de parceiros</Link> : null}
         </div>
       )}
     </nav>

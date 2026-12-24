@@ -114,17 +114,32 @@ insert into auth.users values
  ('40000000-0000-4000-8000-000000000002','staff@example.test'),
  ('40000000-0000-4000-8000-000000000003','admin@example.test'),
  ('40000000-0000-4000-8000-000000000004','ordinary@example.test'),
- ('40000000-0000-4000-8000-000000000005','partner@example.test');
+ ('40000000-0000-4000-8000-000000000005','partner@example.test'),
+ ('40000000-0000-4000-8000-000000000006','system-admin@example.test'),
+ ('40000000-0000-4000-8000-000000000007','operations-manager@example.test'),
+ ('40000000-0000-4000-8000-000000000008','content-manager@example.test'),
+ ('40000000-0000-4000-8000-000000000009','commercial-manager@example.test'),
+ ('40000000-0000-4000-8000-000000000010','intelligence-analyst@example.test');
 insert into public.profiles values
  ('40000000-0000-4000-8000-000000000001','Actor Admin','ACTIVE'),
  ('40000000-0000-4000-8000-000000000002','Staff Member','ACTIVE'),
  ('40000000-0000-4000-8000-000000000003','Second Admin','ACTIVE'),
  ('40000000-0000-4000-8000-000000000004','Ordinary User','ACTIVE'),
- ('40000000-0000-4000-8000-000000000005','Partner User','ACTIVE');
+ ('40000000-0000-4000-8000-000000000005','Partner User','ACTIVE'),
+ ('40000000-0000-4000-8000-000000000006','System Admin','ACTIVE'),
+ ('40000000-0000-4000-8000-000000000007','Operations Manager','ACTIVE'),
+ ('40000000-0000-4000-8000-000000000008','Content Manager','ACTIVE'),
+ ('40000000-0000-4000-8000-000000000009','Commercial Manager','ACTIVE'),
+ ('40000000-0000-4000-8000-000000000010','Intelligence Analyst','ACTIVE');
 insert into public.platform_members values
  ('40000000-0000-4000-8000-000000000001','super_admin',true),
  ('40000000-0000-4000-8000-000000000002','support',true),
- ('40000000-0000-4000-8000-000000000003','super_admin',true);
+ ('40000000-0000-4000-8000-000000000003','super_admin',true),
+ ('40000000-0000-4000-8000-000000000006','system_admin',true),
+ ('40000000-0000-4000-8000-000000000007','operations_manager',true),
+ ('40000000-0000-4000-8000-000000000008','content_manager',true),
+ ('40000000-0000-4000-8000-000000000009','commercial_manager',true),
+ ('40000000-0000-4000-8000-000000000010','intelligence_analyst',true);
 insert into auth.sessions values
  ('50000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002');
 

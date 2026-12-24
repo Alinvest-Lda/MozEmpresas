@@ -42,7 +42,7 @@ do $authorized$
 declare v_result jsonb; v_count integer;
 begin
  select count(*) into v_count from public.admin_list_platform_staff_governance();
- if v_count <> 3 then raise exception 'Directory did not include active and inactive staff'; end if;
+ if v_count <> 8 then raise exception 'Directory did not include every seeded active staff role'; end if;
 
  v_result := public.admin_set_platform_staff_active(
   '40000000-0000-4000-8000-000000000002',false,'Revogação de acesso validada');
@@ -151,6 +151,78 @@ begin
  end if;
 end
 $role_assignment$;
+reset role;
+
+-- Exercise the actual DB-backed permission function for every internal role.
+set role authenticated;
+do $role_permission_matrix$
+declare
+ v_user uuid;
+ v_role text;
+ v_permission text;
+ v_expected boolean;
+ v_actual boolean;
+begin
+ for v_user,v_role,v_permission,v_expected in
+  select user_id::uuid,role,permission,expected
+  from (values
+   ('40000000-0000-4000-8000-000000000001','super_admin','platform.users.manage',true),
+   ('40000000-0000-4000-8000-000000000001','super_admin','partners.contracts.approve',true),
+   ('40000000-0000-4000-8000-000000000001','super_admin','partners.exclusivity.approve',true),
+   ('40000000-0000-4000-8000-000000000001','super_admin','commercial.manage',true),
+   ('40000000-0000-4000-8000-000000000001','super_admin','system.settings.manage',true),
+   ('40000000-0000-4000-8000-000000000006','system_admin','platform.users.view',true),
+   ('40000000-0000-4000-8000-000000000006','system_admin','partners.manage',true),
+   ('40000000-0000-4000-8000-000000000006','system_admin','partners.exclusivity.manage',true),
+   ('40000000-0000-4000-8000-000000000006','system_admin','platform.users.manage',false),
+   ('40000000-0000-4000-8000-000000000006','system_admin','partners.contracts.approve',false),
+   ('40000000-0000-4000-8000-000000000006','system_admin','partners.exclusivity.approve',false),
+   ('40000000-0000-4000-8000-000000000006','system_admin','commercial.manage',false),
+   ('40000000-0000-4000-8000-000000000007','operations_manager','businesses.manage',true),
+   ('40000000-0000-4000-8000-000000000007','operations_manager','opportunities.manage',true),
+   ('40000000-0000-4000-8000-000000000007','operations_manager','partners.view',false),
+   ('40000000-0000-4000-8000-000000000007','operations_manager','partners.manage',false),
+   ('40000000-0000-4000-8000-000000000007','operations_manager','commercial.manage',false),
+   ('40000000-0000-4000-8000-000000000008','content_manager','content.manage',true),
+   ('40000000-0000-4000-8000-000000000008','content_manager','listings.manage',true),
+   ('40000000-0000-4000-8000-000000000008','content_manager','businesses.manage',false),
+   ('40000000-0000-4000-8000-000000000008','content_manager','partners.manage',false),
+   ('40000000-0000-4000-8000-000000000008','content_manager','commercial.manage',false),
+   ('40000000-0000-4000-8000-000000000009','commercial_manager','commercial.manage',true),
+   ('40000000-0000-4000-8000-000000000009','commercial_manager','partners.view',true),
+   ('40000000-0000-4000-8000-000000000009','commercial_manager','partners.referrals.manage',true),
+   ('40000000-0000-4000-8000-000000000009','commercial_manager','partners.manage',false),
+   ('40000000-0000-4000-8000-000000000009','commercial_manager','partners.contracts.approve',false),
+   ('40000000-0000-4000-8000-000000000009','commercial_manager','platform.users.manage',false),
+   ('40000000-0000-4000-8000-000000000002','partnerships_manager','partners.view',true),
+   ('40000000-0000-4000-8000-000000000002','partnerships_manager','partners.manage',true),
+   ('40000000-0000-4000-8000-000000000002','partnerships_manager','partners.contracts.manage',true),
+   ('40000000-0000-4000-8000-000000000002','partnerships_manager','partners.reports.manage',true),
+   ('40000000-0000-4000-8000-000000000002','partnerships_manager','commercial.manage',false),
+   ('40000000-0000-4000-8000-000000000002','partnerships_manager','partners.contracts.approve',false),
+   ('40000000-0000-4000-8000-000000000002','partnerships_manager','partners.exclusivity.approve',false),
+   ('40000000-0000-4000-8000-000000000010','intelligence_analyst','partners.view',true),
+   ('40000000-0000-4000-8000-000000000010','intelligence_analyst','partners.intelligence.view',true),
+   ('40000000-0000-4000-8000-000000000010','intelligence_analyst','analytics.view',true),
+   ('40000000-0000-4000-8000-000000000010','intelligence_analyst','partners.manage',false),
+   ('40000000-0000-4000-8000-000000000010','intelligence_analyst','commercial.manage',false),
+   ('40000000-0000-4000-8000-000000000010','intelligence_analyst','partners.reports.manage',false),
+   ('40000000-0000-4000-8000-000000000004','auditor','partners.view',true),
+   ('40000000-0000-4000-8000-000000000004','auditor','platform.audit.view',true),
+   ('40000000-0000-4000-8000-000000000004','auditor','analytics.view',true),
+   ('40000000-0000-4000-8000-000000000004','auditor','partners.manage',false),
+   ('40000000-0000-4000-8000-000000000004','auditor','commercial.manage',false),
+   ('40000000-0000-4000-8000-000000000004','auditor','partners.intelligence.view',false)
+  ) as matrix(user_id,role,permission,expected)
+ loop
+  perform set_config('request.jwt.claim.sub',v_user::text,true);
+  select public.has_platform_permission(v_permission) into v_actual;
+  if v_actual is distinct from v_expected then
+   raise exception 'Role % permission % expected %, received %',v_role,v_permission,v_expected,v_actual;
+  end if;
+ end loop;
+end
+$role_permission_matrix$;
 reset role;
 
 -- Session revocation is checked as the database owner, not as an application user.

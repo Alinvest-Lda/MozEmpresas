@@ -4,6 +4,11 @@ import { describe, expect, it } from "vitest";
 const access = readFileSync("lib/auth/access.ts", "utf8");
 const partnerBackoffice = readFileSync("app/dashboard/admin/parceiros/gestao/page.tsx", "utf8");
 const publicPartnerPage = readFileSync("app/parceiros/page.tsx", "utf8");
+const partnerAdminPage = readFileSync("app/dashboard/admin/parceiros/gestao/page.tsx", "utf8");
+const partnerAdminRoute = readFileSync("app/dashboard/admin/parceiros/page.tsx", "utf8");
+const partnerAdminActions = readFileSync("lib/admin/partner-institutional-actions.ts", "utf8");
+const desktopAdminNav = readFileSync("components/dashboard-sidebar-nav.tsx", "utf8");
+const mobileAdminNav = readFileSync("components/dashboard-mobile-menu.tsx", "utf8");
 const legacyAdminRoute = readFileSync("app/admin/parceiros/page.tsx", "utf8");
 const adminRoute = readFileSync("app/dashboard/admin/parceiros/page.tsx", "utf8");
 
@@ -32,6 +37,17 @@ describe("retired external Partner SaaS portal", () => {
     expect(legacyAdminRoute).toContain('redirect("/dashboard/admin/parceiros")');
     expect(adminRoute).toContain('requirePlatformPermission("partners.manage"');
     expect(adminRoute).toContain('redirect("/dashboard/admin/parceiros/gestao")');
+  });
+
+  it("supports partner read access separately from partner mutation and commercial finance", () => {
+    expect(partnerAdminRoute).toContain('requirePlatformPermission("partners.view"');
+    expect(partnerAdminPage).toContain('createPlatformAdminReadClient(canManagePartners ? "partners.manage" : "partners.view")');
+    expect(partnerAdminPage).toContain("hidden={!canManagePartners}");
+    expect(partnerAdminPage).toContain("{canManageCommercial?<article");
+    expect(partnerAdminPage).toContain("canApproveContracts");
+    expect(partnerAdminActions).toContain('adminContext("partners.view")');
+    expect(desktopAdminNav).toContain("canViewPartners");
+    expect(mobileAdminNav).toContain("canViewPartners");
   });
 
   it("removes external workspace components and partner-only authorization helpers", () => {

@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { signOut } from "@/lib/auth/actions";
 import { dashboardNavGroups, isDashboardNavActive } from "@/components/dashboard-sidebar-nav";
 
-export function DashboardMobileMenu({ platformAccess, unreadNotifications = 0 }: { platformAccess?: string | null; unreadNotifications?: number }) {
+export function DashboardMobileMenu({ platformAccess, canViewPlatformDashboard = false, canViewPartners = false, canManagePartners = false, canManageCommercial = false, unreadNotifications = 0 }: { platformAccess?: string | null; canViewPlatformDashboard?: boolean; canViewPartners?: boolean; canManagePartners?: boolean; canManageCommercial?: boolean; unreadNotifications?: number }) {
   const pathname = usePathname() || "/dashboard";
   const [open, setOpen] = useState(false);
 
@@ -58,7 +58,7 @@ export function DashboardMobileMenu({ platformAccess, unreadNotifications = 0 }:
                 ["/dashboard/admin/publicidade", "Publicidade e campanhas"],
                 ["/dashboard/admin/suporte", "Central de suporte"],
                 ["/dashboard/admin/monetizacao", "Monetização"],
-                ["/dashboard/admin/parceiros", "Acessos de parceiros"],
+                ["/dashboard/admin/parceiros", "Gestão de parceiros"],
                 ["/dashboard/notificacoes", "Notificações"],
                 ["/dashboard/conta", "Conta e segurança"],
               ] as const).map(([href, label]) => {
@@ -90,18 +90,13 @@ export function DashboardMobileMenu({ platformAccess, unreadNotifications = 0 }:
             </div>
           ))}
 
-          {platformAccess && platformAccess !== "super_admin" ? (
+          {platformAccess && platformAccess !== "super_admin" && (canViewPlatformDashboard || canViewPartners || canManageCommercial) ? (
             <div className="dashboard-mobile-nav-group">
               <span>Plataforma</span>
-              <Link
-                href="/dashboard/admin"
-                className={"dashboard-mobile-nav-link" + (pathname.startsWith("/dashboard/admin") ? " active" : "")}
-                aria-current={pathname.startsWith("/dashboard/admin") ? "page" : undefined}
-                onClick={() => setOpen(false)}
-              >
-                <i className="nav-dot" />
-                <span>Administração · {platformAccess}</span>
-              </Link>
+              {canViewPlatformDashboard ? <Link href="/dashboard/admin" className={"dashboard-mobile-nav-link" + (pathname === "/dashboard/admin" ? " active" : "")} aria-current={pathname === "/dashboard/admin" ? "page" : undefined} onClick={() => setOpen(false)}><i className="nav-dot" /><span>Administração · {platformAccess}</span></Link> : null}
+              {canViewPartners ? <Link href="/dashboard/admin/parceiros" className={"dashboard-mobile-nav-link" + (pathname.startsWith("/dashboard/admin/parceiros") ? " active" : "")} aria-current={pathname.startsWith("/dashboard/admin/parceiros") ? "page" : undefined} onClick={() => setOpen(false)}><i className="nav-dot" /><span>Gestão de parceiros</span></Link> : null}
+              {canManagePartners ? <Link href="/dashboard/admin/parceiros/controlo" className={"dashboard-mobile-nav-link" + (pathname.startsWith("/dashboard/admin/parceiros/controlo") ? " active" : "")} onClick={() => setOpen(false)}><i className="nav-dot" /><span>Controlo e continuidade</span></Link> : null}
+              {canManageCommercial ? <Link href="/dashboard/admin/parceiros/reconciliacao" className={"dashboard-mobile-nav-link" + (pathname.startsWith("/dashboard/admin/parceiros/reconciliacao") ? " active" : "")} onClick={() => setOpen(false)}><i className="nav-dot" /><span>Conciliação de parceiros</span></Link> : null}
             </div>
           ) : null}
         </nav>

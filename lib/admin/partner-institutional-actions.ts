@@ -529,7 +529,7 @@ export async function createPartnerDocument(formData: FormData) {
 export async function openPartnerDocument(formData: FormData) {
   const id=value(formData,"document_id");
   if(!uuid.safeParse(id).success) redirect("/dashboard/admin/parceiros/gestao?error=document-open");
-  const {supabase}=await adminContext();
+  const {supabase}=await adminContext("partners.view");
   const {data,error}=await supabase.from("partner_documents").select("storage_path,original_filename").eq("id",id).maybeSingle();
   if(error || !data) redirect("/dashboard/admin/parceiros/gestao?error=document-open");
   const {data:signed,error:signedError}=await supabase.storage.from("partner-documents").createSignedUrl(data.storage_path,600,{download:data.original_filename});
