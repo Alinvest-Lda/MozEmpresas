@@ -51,7 +51,7 @@ create table public.partner_documents(
 alter table public.partner_contacts add column created_by uuid;
 create schema if not exists storage;
 create table storage.objects(bucket_id text not null,name text not null);
-create or replace function storage.foldername(text) returns text[] language sql immutable as $
+create or replace function storage.foldername(text) returns text[] language sql immutable as $$
  select string_to_array($1,'/')
 $;
 
