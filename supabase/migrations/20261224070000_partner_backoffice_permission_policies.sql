@@ -255,7 +255,7 @@ begin
  end if;
  new.updated_at:=now();
  return new;
-end $;
+end $$;
 revoke all on function public.guard_partner_account_lifecycle() from public,anon,authenticated;
 drop trigger if exists partner_accounts_lifecycle_guard on public.partner_accounts;
 create trigger partner_accounts_lifecycle_guard before insert or update on public.partner_accounts
