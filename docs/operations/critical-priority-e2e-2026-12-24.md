@@ -82,4 +82,14 @@ O bloco só pode ser declarado concluído quando:
 4. postflight confirmar função publicitária, RBAC Parceiro, políticas, dados históricos e ausência dos antigos fluxos externos;
 5. smoke tests de publicidade e backoffice forem executados na versão publicada.
 
-**Estado actual:** correcções de código e cobertura E2E preparadas em `main`; execução E2E aguarda CI; produção permanece deliberadamente inalterada.
+## Resultado E2E confirmado
+
+- Commit validado: `c088624d8cfa3313b7f030dbcef5cf270570552d`.
+- Execução CI: `51542517117` — **28/28 jobs concluídos com sucesso**.
+- Testes unitários: **273 aprovados, 4 ignorados**; 44 ficheiros aprovados e 1 ficheiro ignorado.
+- Cobertura de migrações: **30/30 entradas verificadas**.
+- TypeScript, lint, auditoria de dependências e build de produção: aprovados.
+- `advertising-event-atomicity`: aprovado, incluindo aplicação dupla da migração forward-only e execução como `service_role`.
+- `platform-staff-governance-e2e`: aprovado, incluindo retirada da submissão de comprovativos, restrição de leitura histórica ao Super Admin e preservação de ordens.
+
+**Estado actual:** as quatro frentes críticas têm correcção/cobertura técnica validada em CI. A reconciliação semântica de todo o histórico ainda não está concluída. Produção permanece deliberadamente inalterada: a função publicitária continua ausente, a tabela RBAC continua ausente e os campos do portal Parceiro antigo continuam presentes até à aplicação autorizada da tranche forward-only.
