@@ -44,7 +44,7 @@ for migration in "${migrations[@]}"; do
   }
 done
 
-if [[ "${#migrations[@]}" -ne 27 ]]; then
+if [[ "${#migrations[@]}" -ne 28 ]]; then
   echo "Expected exactly 28 reviewed migration files" >&2
   exit 1
 fi
