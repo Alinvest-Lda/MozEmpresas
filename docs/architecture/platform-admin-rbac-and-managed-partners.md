@@ -42,14 +42,15 @@ Os papéis legados `admin`, `operator` e `support` permanecem reconhecíveis ape
 - Retirada do upload externo de comprovativos: `20261224081000_retire_partner_payment_proof_upload.sql`.
 - Ciclo de vida dos benefícios e auditoria: `20261224082000_partner_entitlement_status_backoffice_rpc.sql`.
 - Remoção de privilégios implícitos legados: `20261224083000_harden_legacy_platform_role_permissions.sql`.
+- Normalização e bloqueio dos antigos modelos externos `SELF_SERVICE`/`HYBRID`: `20261224084000_retire_legacy_partner_operating_models.sql`.
 
 ## Verificação
 
-CI integral no commit `fec994470015bc6db6250b09744cae711f9f34e3`:
+CI integral no commit `e40d0153a4812ebc2039f529dfe353507c7ab191`:
 - 27/27 jobs E2E/migrações aprovados;
 - 267 testes unitários aprovados e 4 ignorados;
 - TypeScript, lint e build de produção aprovados;
-- auditoria de dependências e cobertura das 27 migrações aprovadas.
+- auditoria de dependências e cobertura das 28 migrações aprovadas.
 
 ## Dados e receitas preservados
 

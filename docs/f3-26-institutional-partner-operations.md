@@ -33,6 +33,6 @@ Não existem modelos operacionais `HYBRID` ou `SELF_SERVICE` para acesso externo
 
 ## Implementação e validação
 
-A retirada do portal e a migração para o back-office estão registadas nas migrações `20261224060000` a `20261224083000`. A CI integral no commit `fec994470015bc6db6250b09744cae711f9f34e3` passou 27/27 jobs E2E, 267 testes unitários, TypeScript, lint, build, auditoria de dependências e cobertura das 27 migrações.
+A retirada do portal, a migração para o back-office e a eliminação dos antigos modelos `SELF_SERVICE`/`HYBRID` estão registadas nas migrações `20261224060000` a `20261224084000`. A CI integral no commit `e40d0153a4812ebc2039f529dfe353507c7ab191` passou 27/27 jobs E2E, 267 testes unitários, TypeScript, lint, build, auditoria de dependências e cobertura das 28 migrações.
 
 Não aplicar migrações em produção nem publicar Vercel sem autorização expressa.

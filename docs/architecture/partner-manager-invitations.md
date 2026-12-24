@@ -32,5 +32,6 @@ Os contratos, contactos, campanhas, oportunidades públicas, documentos, relató
 - `20261224081000_retire_partner_payment_proof_upload.sql`: remoção do upload externo de comprovativos, preservando consulta histórica protegida.
 - `20261224082000_partner_entitlement_status_backoffice_rpc.sql`: transições de benefícios no back-office com autorização e auditoria.
 - `20261224083000_harden_legacy_platform_role_permissions.sql`: remoção de privilégios implícitos de papéis internos legados.
+- `20261224084000_retire_legacy_partner_operating_models.sql`: conversão dos modelos antigos `SELF_SERVICE`/`HYBRID` para `MANAGED` e bloqueio da sua reintrodução.
 
 **Regra de manutenção:** não reintroduzir portal, convites, claims, memberships operacionais ou qualquer subscrição/licenciamento de workspace. Qualquer necessidade futura de colaboração externa exige uma decisão de produto separada e não pode reutilizar automaticamente os fluxos retirados.

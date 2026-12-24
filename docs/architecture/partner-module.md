@@ -71,4 +71,4 @@ Contratos, receitas, leads, inventários e exclusividades do MozEmpresas e de Fi
 
 A autorização de execução é verificada no servidor através de `has_platform_permission`, RPCs protegidas, RLS e acções administrativas auditadas.
 
-As migrações de retirada e RBAC estão cobertas pela CI. Não aplicar migrações em produção nem publicar Vercel sem autorização expressa.
+As migrações de retirada e RBAC, incluindo `20261224084000_retire_legacy_partner_operating_models.sql` (normalização de `SELF_SERVICE`/`HYBRID` para `MANAGED` e restrição dos modelos permitidos), estão cobertas pela CI. Não aplicar migrações em produção nem publicar Vercel sem autorização expressa.
