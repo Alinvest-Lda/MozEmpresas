@@ -6,6 +6,7 @@ begin
 end
 $roles$;
 create schema if not exists auth;
+grant usage on schema auth to authenticated;
 create table auth.users(id uuid primary key,email text not null);
 create table auth.sessions(id uuid primary key,user_id uuid not null references auth.users(id));
 create table public.profiles(id uuid primary key references auth.users(id),full_name text,account_status text not null);
