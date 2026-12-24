@@ -55,19 +55,12 @@ export async function requireNormalAccount() {
   return context;
 }
 
-export async function requirePartnerAccount() {
-  const context = await getCurrentAccountContext();
-  if (!context.user) redirect("/login?next=/parceiro");
-  if (context.contextError) redirect("/login?error=account_context");
-  if (context.accountType !== "parceiro") redirect("/dashboard");
-  if (context.accountStatus !== "ACTIVE") redirect("/login?inactive=1");
-
-  const { data: partnerContext, error } = await context.supabase.rpc("partner_account_context");
-  const account = Array.isArray(partnerContext) ? partnerContext[0] : null;
-
-  if (error || !account || account.account_status !== "ACTIVE" || !account.member_role) {
-    redirect("/dashboard");
+export async function requirePartnerAccount(): Promise<
+  Awaited<ReturnType<typeof getCurrentAccountContext>> & {
+    partnerContext: { account_id: string; member_role: string; account_status: string };
   }
-
-  return { ...context, partnerContext: account };
+> {
+  // External Partner SaaS access has been retired. Keep this guard central so
+  // pages and server actions fail closed even when called outside the UI.
+  redirect("/?partner_portal=retired");
 }
