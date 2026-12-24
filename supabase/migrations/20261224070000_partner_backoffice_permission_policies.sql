@@ -238,6 +238,12 @@ begin
  return new;
 end $$;
 revoke all on function public.audit_partner_document_insert() from public,anon,authenticated;
+drop trigger if exists partner_documents_version_guard on public.partner_documents;
+create trigger partner_documents_version_guard before insert on public.partner_documents
+for each row execute function public.guard_partner_document_insert();
+drop trigger if exists partner_documents_audit_insert on public.partner_documents;
+create trigger partner_documents_audit_insert after insert on public.partner_documents
+for each row execute function public.audit_partner_document_insert();
 
 
 -- The retired portal flag is permanently fail-closed, including direct table updates.
