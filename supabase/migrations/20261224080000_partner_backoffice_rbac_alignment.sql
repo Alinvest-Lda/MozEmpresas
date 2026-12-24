@@ -424,3 +424,9 @@ drop function if exists public.partner_ad_campaign_metrics();
 drop function if exists public.partner_ad_campaigns_list();
 drop function if exists public.partner_ad_products_list();
 drop function if exists public.partner_entitlements_list();
+
+-- Retire partner-user opportunity management and campaign self-service requests.
+drop function if exists public.partner_change_opportunity_status_f372(uuid,text);
+drop function if exists public.partner_change_application_status_f372(uuid,text);
+drop function if exists public.partner_ad_request(uuid,text,text,timestamptz,timestamptz,jsonb);
+drop function if exists public.partner_account_context();
