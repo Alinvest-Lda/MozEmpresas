@@ -22,8 +22,10 @@ describe("retired external Partner SaaS portal", () => {
   it("keeps the public partner page informational and routes institutions to the internal team", () => {
     expect(publicPartnerPage).toContain("Não existe portal autónomo de parceiro.");
     expect(publicPartnerPage).toContain("Propor oportunidades");
-    expect(publicPartnerPage).not.toMatch(/href=["']\\/parceiro(?:\\/|["'])/);
-    expect(publicPartnerPage).not.toMatch(/href=["']\\/login/);
+    expect(publicPartnerPage).not.toContain('href="/parceiro/');
+    expect(publicPartnerPage).not.toContain("href='/parceiro/");
+    expect(publicPartnerPage).not.toContain('href="/login');
+    expect(publicPartnerPage).not.toContain("href='/login");
   });
 
   it("keeps legacy administration URLs inside the permission-guarded backoffice", () => {
