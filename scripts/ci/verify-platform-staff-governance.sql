@@ -281,8 +281,8 @@ begin
   raise exception 'Partnerships Manager could not transition a non-exclusive entitlement';
  end if;
  begin
-  insert into public.partner_entitlements(account_id,entitlement_type,status)
-  values('60000000-0000-4000-8000-000000000002','EXCLUSIVITY','ACTIVE');
+  insert into public.partner_entitlements(account_id,entitlement_type,status,scope)
+  values('60000000-0000-4000-8000-000000000002','EXCLUSIVITY','ACTIVE','manager-scope');
   raise exception 'Partnerships Manager unexpectedly activated exclusivity';
  exception when insufficient_privilege then
   null;
