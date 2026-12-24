@@ -33,13 +33,15 @@ describe("B8 transversal advertising admin boundary", () => {
       "partner_ad_campaigns",
       "advertising_requests",
       "ad_delivery_events",
-      "partner_ad_products",
       "partner_ad_campaign_status_events",
       "advertising_admin_events",
     ]) {
       expect(advertisingPage).toContain(`adminRead.from("${table}")`);
       expect(advertisingPage).not.toContain(`supabase.from("${table}")`);
     }
+    expect(advertisingPage).not.toContain('adminRead.from("partner_ad_products")');
+    expect(advertisingPage).not.toContain("credit_price");
+    expect(advertisingPage).not.toContain("issuePartnerAdPayment");
     expect(monetizationPage).toContain('adminRead.from("partner_ad_products")');
     expect(monetizationPage).toContain('adminRead.from("ad_delivery_events")');
     expect(monetizationPage).not.toContain('supabase.from("partner_ad_products")');
