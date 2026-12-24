@@ -194,6 +194,14 @@ begin
    or to_regprocedure('public.partner_account_context()') is not null then
   raise exception 'Retired external Partner action RPC remains in the database';
  end if;
+ if to_regprocedure('public.admin_update_partner_ad_product_credit_price(uuid,integer)') is not null
+   or to_regprocedure('public.admin_issue_partner_ad_payment(uuid,text,numeric)') is not null
+   or to_regprocedure('public.admin_issue_partner_ad_payment(uuid,text)') is not null then
+  raise exception 'Retired Partner credit/payment-order initiation RPC remains in the database';
+ end if;
+ if exists(select 1 from information_schema.columns where table_schema='public' and table_name='partner_ad_products' and column_name='credit_price') then
+  raise exception 'Retired Partner ad credit price remains in the product schema';
+ end if;
  if exists(select 1 from information_schema.columns where table_schema='public' and table_name='partner_accounts' and column_name='portal_enabled') then
   raise exception 'Retired portal capability remains in the partner schema';
  end if;
