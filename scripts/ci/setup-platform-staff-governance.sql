@@ -53,6 +53,10 @@ create schema if not exists storage;
 create table storage.objects(bucket_id text not null,name text not null);
 create table public.partner_relationship_action_plans(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id));
 create table public.partner_relationship_action_history(id bigint generated always as identity primary key,action_id uuid not null,account_id uuid not null);
+create table public.partner_relationship_audit(
+ id uuid primary key default gen_random_uuid(),entity_type text not null,entity_id uuid not null,account_id uuid,
+ actor_user_id uuid,action text not null,before_state jsonb,after_state jsonb,reason text,created_at timestamptz not null default now()
+);
 create table public.partner_operational_audit(
  id uuid primary key default gen_random_uuid(),account_id uuid not null,entity_type text not null,entity_id uuid not null,
  action text not null,actor_user_id uuid,before_state jsonb,after_state jsonb,reason text,created_at timestamptz not null default now()
@@ -68,6 +72,8 @@ alter table public.partner_service_engagements enable row level security;
 alter table public.partner_report_deliveries enable row level security;
 alter table public.partner_entitlements enable row level security;
 alter table public.partner_documents enable row level security;
+alter table public.partner_relationship_audit enable row level security;
+alter table public.partner_operational_audit enable row level security;
 alter table public.partner_relationship_action_plans enable row level security;
 alter table public.partner_relationship_action_history enable row level security;
 alter table public.partner_ad_campaigns enable row level security;
@@ -81,6 +87,7 @@ grant select,insert,update,delete on public.partner_service_engagements to authe
 grant select,insert,update,delete on public.partner_report_deliveries to authenticated;
 grant select,insert,update on public.partner_entitlements to authenticated;
 grant select,insert on public.partner_documents to authenticated;
+grant select on public.partner_relationship_audit,public.partner_operational_audit to authenticated;
 grant select,insert,update on public.partner_relationship_action_plans to authenticated;
 grant select,insert on public.partner_relationship_action_history to authenticated;
 grant select,insert on public.partner_ad_campaigns to authenticated;
