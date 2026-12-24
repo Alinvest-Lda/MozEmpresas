@@ -36,6 +36,7 @@ export default async function InstitutionalPartnersPage({searchParams}:{searchPa
   const adminRead=supabase;
   const canManageCommercial=await hasCurrentPlatformPermission("commercial.manage");
   const canManagePlatformUsers=await hasCurrentPlatformPermission("platform.users.view");
+  const canApproveExclusivity=await hasCurrentPlatformPermission("partners.exclusivity.approve");
   const financeRead=canManageCommercial?await createPlatformAdminReadClient("commercial.manage"):null;
   const params=await searchParams;
   const [{data:partners,error:partnerError},{data:contracts,error:contractsError},{data:engagements,error:engagementsError},{data:payments,error:paymentsError},{data:documents,error:documentsError},{data:contacts,error:contactsError},{data:reports,error:reportsError},{data:contractFinance,error:contractFinanceError},{data:adProducts,error:adProductsError},{data:campaigns,error:campaignsError},{data:staff,error:staffError}] = await Promise.all([
@@ -166,7 +167,7 @@ export default async function InstitutionalPartnersPage({searchParams}:{searchPa
       <form action={createPartnerEntitlement} className={styles.form}>
         <label>Entidade parceira<select name="account_id" required>{p.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
         <div className={styles.two}>
-          <label>Tipo<select name="entitlement_type"><option value="SERVICE">Serviço</option><option value="EXCLUSIVITY">Exclusividade</option><option value="ADVERTISING">Publicidade</option><option value="INTELLIGENCE">Inteligência</option></select></label>
+          <label>Tipo<select name="entitlement_type"><option value="SERVICE">Serviço</option>{canApproveExclusivity?<option value="EXCLUSIVITY">Exclusividade</option>:null}<option value="ADVERTISING">Publicidade</option><option value="INTELLIGENCE">Inteligência</option></select></label>
           <label>Designação<input name="name" required minLength={2} maxLength={180} placeholder="Ex.: Exclusividade sectorial"/></label>
         </div>
         <label>Âmbito / mercado / território<input name="scope" maxLength={500} placeholder="Ex.: sector de energia · Moçambique"/></label>
@@ -175,7 +176,7 @@ export default async function InstitutionalPartnersPage({searchParams}:{searchPa
         <button type="submit" disabled={!p.length}>Registar benefício</button>
       </form>
       <div className={styles.tableWrap}><table><thead><tr><th>Benefício</th><th>Parceiro</th><th>Âmbito</th><th>Validade</th><th>Estado / acção</th></tr></thead><tbody>
-        {entitlementRows.map(x=><tr key={x.id}><td><strong>{x.name}</strong><small>{x.entitlement_type} · {x.description||"—"}</small></td><td>{partnerName(x.account_id)}</td><td>{x.scope||"Geral"}</td><td>{date(x.starts_at)} – {date(x.ends_at)}</td><td><form action={updatePartnerEntitlementStatus} className={styles.lifecycle}><input type="hidden" name="entitlement_id" value={x.id}/><select name="status" defaultValue={x.status} disabled={x.status==="EXPIRED"}>{(x.status==="EXPIRED"?["EXPIRED"]:["ACTIVE","SUSPENDED","EXPIRED"]).map(v=><option key={v} value={v}>{v==="ACTIVE"?"Activo":v==="SUSPENDED"?"Suspenso":"Expirado"}</option>)}</select><input name="reason" required minLength={8} maxLength={500} placeholder="Justificação"/><button type="submit" disabled={x.status==="EXPIRED"}>Guardar</button></form></td></tr>)}
+        {entitlementRows.map(x=><tr key={x.id}><td><strong>{x.name}</strong><small>{x.entitlement_type} · {x.description||"—"}</small></td><td>{partnerName(x.account_id)}</td><td>{x.scope||"Geral"}</td><td>{date(x.starts_at)} – {date(x.ends_at)}</td><td><form action={updatePartnerEntitlementStatus} className={styles.lifecycle}><input type="hidden" name="entitlement_id" value={x.id}/><select name="status" defaultValue={x.status} disabled={x.status==="EXPIRED" || (x.entitlement_type==="EXCLUSIVITY" && !canApproveExclusivity)}>{(x.status==="EXPIRED"?["EXPIRED"]:["ACTIVE","SUSPENDED","EXPIRED"]).map(v=><option key={v} value={v}>{v==="ACTIVE"?"Activo":v==="SUSPENDED"?"Suspenso":"Expirado"}</option>)}</select><input name="reason" required minLength={8} maxLength={500} placeholder="Justificação"/><button type="submit" disabled={x.status==="EXPIRED"}>Guardar</button></form></td></tr>)}
         {!entitlementRows.length?<tr><td colSpan={5}>Ainda não existem benefícios ou exclusividades registados.</td></tr>:null}
       </tbody></table></div>
     </section>
