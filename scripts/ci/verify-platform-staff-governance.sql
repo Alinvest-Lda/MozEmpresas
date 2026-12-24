@@ -2,11 +2,15 @@
 do $grants$
 begin
  if not has_function_privilege('authenticated','public.admin_set_platform_staff_active(uuid,boolean,text)','EXECUTE')
-   or not has_function_privilege('authenticated','public.admin_list_platform_staff_governance()','EXECUTE') then
+   or not has_function_privilege('authenticated','public.admin_list_platform_staff_governance()','EXECUTE')
+   or not has_function_privilege('authenticated','public.admin_set_platform_staff_role(uuid,text,text)','EXECUTE')
+   or not has_function_privilege('authenticated','public.admin_add_platform_staff(uuid,text,text)','EXECUTE') then
    raise exception 'Authenticated role lacks expected RPC execute grant';
  end if;
  if has_function_privilege('anon','public.admin_set_platform_staff_active(uuid,boolean,text)','EXECUTE')
-   or has_function_privilege('anon','public.admin_list_platform_staff_governance()','EXECUTE') then
+   or has_function_privilege('anon','public.admin_list_platform_staff_governance()','EXECUTE')
+   or has_function_privilege('anon','public.admin_set_platform_staff_role(uuid,text,text)','EXECUTE')
+   or has_function_privilege('anon','public.admin_add_platform_staff(uuid,text,text)','EXECUTE') then
    raise exception 'Anonymous role can execute staff governance RPC';
  end if;
  if not (select relrowsecurity from pg_class where oid='public.platform_staff_audit_log'::regclass) then
@@ -99,6 +103,40 @@ $ordinary_denied$;
 
 reset role;
 
+reset role;
+
+
+-- Only the Super Admin can assign roles and onboard existing active accounts.
+set role authenticated;
+select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000001',false);
+do $role_assignment$
+declare v_result jsonb;
+begin
+ v_result := public.admin_set_platform_staff_role(
+  '40000000-0000-4000-8000-000000000002','partnerships_manager','Atribuição de gestor de parcerias');
+ if v_result->>'role_from' <> 'support' or v_result->>'role_to' <> 'partnerships_manager' then
+  raise exception 'Staff role transition result incorrect';
+ end if;
+ if exists(select 1 from auth.sessions where user_id='40000000-0000-4000-8000-000000000002') then
+  raise exception 'Role transition did not revoke staff sessions';
+ end if;
+ if not exists(select 1 from public.platform_staff_audit_log where target_user_id='40000000-0000-4000-8000-000000000002' and role_from='support' and role_to='partnerships_manager') then
+  raise exception 'Role transition was not audited with old and new roles';
+ end if;
+
+ v_result := public.admin_add_platform_staff(
+  '40000000-0000-4000-8000-000000000004','auditor','Acesso de auditoria aprovado');
+ if v_result->>'role' <> 'auditor' or v_result->>'active' <> 'true' then
+  raise exception 'New staff onboarding result incorrect';
+ end if;
+ if not exists(select 1 from public.platform_members where user_id='40000000-0000-4000-8000-000000000004' and role='auditor' and active) then
+  raise exception 'New staff membership was not created';
+ end if;
+ if not exists(select 1 from public.platform_staff_audit_log where target_user_id='40000000-0000-4000-8000-000000000004' and role_from is null and role_to='auditor') then
+  raise exception 'New staff onboarding was not audited';
+ end if;
+end
+$role_assignment$;
 reset role;
 
 -- Session revocation is checked as the database owner, not as an application user.
