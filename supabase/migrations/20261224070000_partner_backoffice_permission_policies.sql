@@ -47,7 +47,7 @@ create policy partner_admin_manage_financial_payments_f326
 -- Partner relationship edits are delegated to the scoped partner manager permission.
 create or replace function public.admin_update_partner_account(
  p_account_id uuid,p_name text,p_legal_name text,p_tax_id text,p_billing_address text,p_billing_city text,
- p_contact_email text,p_contact_phone text,p_operating_model text,p_status text,p_portal_enabled boolean,
+ p_contact_email text,p_contact_phone text,p_operating_model text,p_status text,
  p_description text,p_internal_notes text,p_reason text
 ) returns jsonb language plpgsql security definer set search_path=pg_catalog,public,auth,pg_temp as $$
 declare v_account public.partner_accounts;
@@ -59,14 +59,14 @@ begin
  update public.partner_accounts set name=trim(p_name),legal_name=nullif(trim(coalesce(p_legal_name,'')),''),tax_id=nullif(trim(coalesce(p_tax_id,'')),''),
  billing_address=nullif(trim(coalesce(p_billing_address,'')),''),billing_city=nullif(trim(coalesce(p_billing_city,'')),''),
  contact_email=nullif(trim(coalesce(p_contact_email,'')),''),contact_phone=nullif(trim(coalesce(p_contact_phone,'')),''),
- operating_model=p_operating_model,status=p_status,portal_enabled=false,
+ operating_model=p_operating_model,status=p_status,
  description=nullif(trim(coalesce(p_description,'')),''),internal_notes=nullif(trim(coalesce(p_internal_notes,'')),'')
  where id=p_account_id returning * into v_account;
  if not found then raise exception 'PARTNER_ACCOUNT_NOT_FOUND' using errcode='P0002'; end if;
- return jsonb_build_object('id',v_account.id,'status',v_account.status,'portal_enabled',false);
+ return jsonb_build_object('id',v_account.id,'status',v_account.status);
 end $$;
-revoke all on function public.admin_update_partner_account(uuid,text,text,text,text,text,text,text,text,text,boolean,text,text,text) from public,anon;
-grant execute on function public.admin_update_partner_account(uuid,text,text,text,text,text,text,text,text,text,boolean,text,text,text) to authenticated;
+revoke all on function public.admin_update_partner_account(uuid,text,text,text,text,text,text,text,text,text,text,text,text) from public,anon;
+grant execute on function public.admin_update_partner_account(uuid,text,text,text,text,text,text,text,text,text,text,text,text) to authenticated;
 
 create or replace function public.admin_update_partner_contact(
  p_contact_id uuid,p_full_name text,p_role_title text,p_email text,p_phone text,p_is_primary boolean,
@@ -253,7 +253,6 @@ begin
  if tg_op='UPDATE' and old.status='CLOSED' and new.status<>'CLOSED' then
   raise exception 'PARTNER_ACCOUNT_CLOSED_TERMINAL' using errcode='23514';
  end if;
- new.portal_enabled:=false;
  new.updated_at:=now();
  return new;
 end $;
