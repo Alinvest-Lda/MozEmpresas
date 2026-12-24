@@ -416,3 +416,11 @@ drop function if exists public.partner_account_add_manager(text,text);
 alter table private.partner_access_grants drop column if exists token_hash;
 comment on table private.partner_access_grants is
   'Historical metadata for retired external Partner invitations. Claim/validation RPCs are removed; token hashes are not retained.';
+
+-- Six account-scoped read RPCs existed only for the retired external Partner workspace.
+drop function if exists public.partner_account_members_list();
+drop function if exists public.partner_account_profile();
+drop function if exists public.partner_ad_campaign_metrics();
+drop function if exists public.partner_ad_campaigns_list();
+drop function if exists public.partner_ad_products_list();
+drop function if exists public.partner_entitlements_list();
