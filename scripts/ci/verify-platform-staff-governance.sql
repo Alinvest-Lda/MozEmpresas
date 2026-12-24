@@ -174,10 +174,14 @@ begin
  if exists(select 1 from auth.sessions where user_id='40000000-0000-4000-8000-000000000005') then
   raise exception 'External partner sessions were not revoked';
  end if;
- if has_function_privilege('authenticated','public.partner_access_claim(text,uuid)','EXECUTE')
-   or has_function_privilege('anon','public.partner_access_validate(text)','EXECUTE')
-   or has_function_privilege('service_role','public.partner_access_create(text,text,timestamp with time zone,uuid)','EXECUTE') then
-  raise exception 'External partner invitation RPC remains executable';
+ if to_regprocedure('public.partner_access_claim(text,uuid)') is not null
+   or to_regprocedure('public.partner_access_validate(text)') is not null
+   or to_regprocedure('public.partner_access_create(text,text,timestamp with time zone,uuid)') is not null
+   or to_regprocedure('public.partner_access_create(text,text,timestamp with time zone)') is not null then
+  raise exception 'External partner invitation RPC remains in the database';
+ end if;
+ if exists(select 1 from information_schema.columns where table_schema='public' and table_name='partner_accounts' and column_name='portal_enabled') then
+  raise exception 'Retired portal capability remains in the partner schema';
  end if;
 end
 $partner_portal_retirement$;
