@@ -10,9 +10,13 @@ end
 $roles$;
 
 create table if not exists auth.users(id uuid primary key);
-create or replace function auth.uid() returns uuid language sql stable as $$
+create or replace function auth.uid() returns uuid language sql stable as $
   select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
-$$;
+$;
+create or replace function public.is_super_admin() returns boolean language sql stable as $
+  select auth.uid()='20000000-0000-4000-8000-000000000003'::uuid
+$;
+grant execute on function public.is_super_admin() to authenticated;
 create table storage.buckets(
   id text primary key,name text not null,public boolean not null default false,
   file_size_limit bigint,allowed_mime_types text[]
@@ -26,7 +30,7 @@ create table public.partner_ad_payment_orders(
   id uuid primary key,account_id uuid not null,payment_method text not null,status text not null
 );
 alter table public.partner_ad_payment_orders enable row level security;
-create policy "test partner payment order member read" on public.partner_ad_payment_orders
+create policy "partner ad payment order owner read" on public.partner_ad_payment_orders
 for select to authenticated using (
   exists(select 1 from public.partner_account_members m where m.account_id=partner_ad_payment_orders.account_id and m.user_id=auth.uid() and m.active)
 );
