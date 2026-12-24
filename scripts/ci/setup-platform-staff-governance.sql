@@ -120,9 +120,9 @@ grant execute on function public.partner_access_validate(text) to anon,authentic
 grant execute on function public.partner_access_claim(text,uuid) to authenticated,service_role;
 create table public.platform_members(user_id uuid primary key references auth.users(id),role text not null,active boolean not null);
 grant select on public.platform_members to authenticated;
-create or replace function auth.uid() returns uuid language sql stable as $
+create or replace function auth.uid() returns uuid language sql stable as $auth_uid$
  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
-$;
+$auth_uid$;
 
 create or replace function public.is_super_admin()
 returns boolean language sql stable security definer
