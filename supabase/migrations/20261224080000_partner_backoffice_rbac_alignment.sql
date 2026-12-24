@@ -1,29 +1,5 @@
--- Align institutional partner operations with the internal platform RBAC model.
--- Finance reconciliation remains restricted to staff with commercial.manage.
-
--- F3.62/F3.63: execution accountability dashboard and contract renewal pipeline.
-alter table public.partner_contracts
-  add column if not exists renewal_status text not null default 'NOT_REVIEWED',
-  add column if not exists renewal_owner_user_id uuid references auth.users(id),
-  add column if not exists renewal_due_on date,
-  add column if not exists renewal_notes text;
-
-alter table public.partner_contracts drop constraint if exists partner_contracts_renewal_status_check;
-alter table public.partner_contracts add constraint partner_contracts_renewal_status_check
-  check (renewal_status in ('NOT_REVIEWED','REVIEW_REQUIRED','IN_PROGRESS','RENEWED','NON_RENEWAL'));
-alter table public.partner_contracts drop constraint if exists partner_contracts_renewal_notes_check;
-alter table public.partner_contracts add constraint partner_contracts_renewal_notes_check
-  check (renewal_notes is null or length(trim(renewal_notes)) between 8 and 1000);
-create index if not exists partner_contracts_renewal_queue_idx
-  on public.partner_contracts(renewal_status,ends_on,renewal_due_on)
-  where status='ACTIVE';
-create index if not exists partner_engagement_due_queue_idx
-  on public.partner_service_engagements(due_at,status)
-  where status not in ('DELIVERED','CLOSED','CANCELLED');
-create index if not exists partner_reports_pending_queue_idx
-  on public.partner_report_deliveries(status,created_at)
-  where status in ('DRAFT','READY','FAILED');
-
+-- Move operational partner workflows from Super Admin-only to scoped internal roles.
+-- Reconciliation includes financial records and therefore requires commercial.manage.
 create or replace function public.admin_update_partner_contract_renewal_f363(
   p_contract_id uuid,
   p_renewal_status text,
@@ -151,11 +127,6 @@ $$;
 revoke all on function public.admin_partner_execution_renewal_dashboard_f362() from public,anon;
 grant execute on function public.admin_partner_execution_renewal_dashboard_f362() to authenticated;
 
-
--- F3.64: transparent partner relationship performance signals.
-create index if not exists partner_engagement_account_status_due_f364_idx on public.partner_service_engagements(account_id,status,due_at);
-create index if not exists partner_report_account_status_f364_idx on public.partner_report_deliveries(account_id,status,created_at desc);
-create index if not exists partner_contract_account_status_end_f364_idx on public.partner_contracts(account_id,status,ends_on);
 create or replace function public.admin_partner_relationship_performance_f364()
 returns jsonb language plpgsql security invoker set search_path=pg_catalog,public,auth,pg_temp as $$
 declare v_result jsonb;
@@ -211,7 +182,6 @@ end; $$;
 revoke all on function public.admin_partner_relationship_performance_f364() from public,anon;
 grant execute on function public.admin_partner_relationship_performance_f364() to authenticated;
 
--- F3.61: read-only reconciliation across institutional contracts, delivery and finance.
 create or replace function public.admin_partner_operational_reconciliation_f361()
 returns jsonb
 language plpgsql
@@ -405,17 +375,22 @@ revoke all on function public.admin_partner_operational_reconciliation_f361() fr
 grant execute on function public.admin_partner_operational_reconciliation_f361() to authenticated,service_role;
 
 
+-- Internal partner performance can read campaign/entitlement metadata.
+drop policy if exists partner_campaigns_backoffice_read on public.partner_ad_campaigns;
+create policy partner_campaigns_backoffice_read on public.partner_ad_campaigns
+ for select to authenticated using(public.has_platform_permission('partners.view'));
 
+-- Relationship recovery plans are managed by the Partnerships Manager.
 drop policy if exists partner_rel_action_superadmin_manage on public.partner_relationship_action_plans;
 create policy partner_rel_action_manager_manage on public.partner_relationship_action_plans for all to authenticated
-using(public.has_platform_permission('partners.manage'))
-with check(public.has_platform_permission('partners.manage'));
+ using(public.has_platform_permission('partners.manage'))
+ with check(public.has_platform_permission('partners.manage'));
 drop policy if exists partner_rel_action_history_superadmin_read on public.partner_relationship_action_history;
 create policy partner_rel_action_history_manager_read on public.partner_relationship_action_history for select to authenticated
-using(public.has_platform_permission('partners.view'));
+ using(public.has_platform_permission('partners.view'));
 drop policy if exists partner_rel_action_history_superadmin_insert on public.partner_relationship_action_history;
 create policy partner_rel_action_history_manager_insert on public.partner_relationship_action_history for insert to authenticated
-with check(public.has_platform_permission('partners.manage'));
+ with check(public.has_platform_permission('partners.manage'));
 
 
 create or replace function public.admin_partner_relationship_action_dashboard_f365() returns jsonb language plpgsql security invoker set search_path=pg_catalog,public,auth,pg_temp as $$ declare v jsonb;begin if auth.uid() is null or not public.has_platform_permission('partners.manage') then raise exception 'FORBIDDEN' using errcode='42501';end if;select jsonb_build_object('actions',coalesce((select jsonb_agg(jsonb_build_object('id',a.id,'account_id',a.account_id,'account_name',p.name,'title',a.title,'details',a.details,'priority',a.priority,'status',a.status,'owner_user_id',a.owner_user_id,'due_at',a.due_at,'decision',a.decision,'resolution_note',a.resolution_note,'created_at',a.created_at,'updated_at',a.updated_at,'history',coalesce(h.history,'[]'::jsonb)) order by case a.priority when 'CRITICAL' then 1 when 'HIGH' then 2 when 'MEDIUM' then 3 else 4 end,a.due_at nulls last,a.created_at desc) from public.partner_relationship_action_plans a join public.partner_accounts p on p.id=a.account_id left join lateral(select jsonb_agg(jsonb_build_object('event_type',x.event_type,'snapshot',x.snapshot,'note',x.note,'occurred_at',x.occurred_at,'actor_user_id',x.actor_user_id) order by x.occurred_at desc) history from public.partner_relationship_action_history x where x.action_id=a.id) h on true),'[]'::jsonb)) into v;return v;end;$$;revoke all on function public.admin_partner_relationship_action_dashboard_f365() from public,anon;grant execute on function public.admin_partner_relationship_action_dashboard_f365() to authenticated;
