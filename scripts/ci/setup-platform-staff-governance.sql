@@ -40,11 +40,30 @@ create table public.partner_service_engagements(id uuid primary key default gen_
 create table public.partner_report_deliveries(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id));
 create table public.financial_documents(id uuid primary key default gen_random_uuid());
 create table public.financial_payments(id uuid primary key default gen_random_uuid());
+
+create table public.partner_ad_campaigns(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id));
+create table public.partner_entitlements(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),entitlement_type text not null,status text not null default 'ACTIVE');
+create table public.partner_documents(
+ id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),
+ document_type text not null,parent_type text not null,parent_id uuid,series_key text not null default 'GENERAL',
+ storage_path text not null,uploaded_by uuid,version_number integer not null default 1,previous_version_id uuid
+);
+alter table public.partner_contacts add column created_by uuid;
+create schema if not exists storage;
+create table storage.objects(bucket_id text not null,name text not null);
+create or replace function storage.foldername(text) returns text[] language sql immutable as $
+ select string_to_array($1,'/')
+$;
+
 alter table public.partner_accounts enable row level security;
 alter table public.partner_contacts enable row level security;
 alter table public.partner_contracts enable row level security;
 alter table public.partner_service_engagements enable row level security;
 alter table public.partner_report_deliveries enable row level security;
+alter table public.partner_entitlements enable row level security;
+alter table public.partner_documents enable row level security;
+alter table public.partner_ad_campaigns enable row level security;
+alter table storage.objects enable row level security;
 alter table public.financial_documents enable row level security;
 alter table public.financial_payments enable row level security;
 grant select,insert,update,delete on public.partner_accounts to authenticated;
@@ -52,6 +71,10 @@ grant select,insert,update,delete on public.partner_contacts to authenticated;
 grant select,insert,update,delete on public.partner_contracts to authenticated;
 grant select,insert,update,delete on public.partner_service_engagements to authenticated;
 grant select,insert,update,delete on public.partner_report_deliveries to authenticated;
+grant select,insert,update on public.partner_entitlements to authenticated;
+grant select,insert on public.partner_documents to authenticated;
+grant select,insert on public.partner_ad_campaigns to authenticated;
+grant select,insert on storage.objects to authenticated;
 grant select,insert,update,delete on public.financial_documents to authenticated;
 grant select,insert,update,delete on public.financial_payments to authenticated;
 create table public.partner_account_members(account_id uuid not null references public.partner_accounts(id),user_id uuid not null references auth.users(id),active boolean not null,updated_at timestamptz not null default now(),primary key(account_id,user_id));
