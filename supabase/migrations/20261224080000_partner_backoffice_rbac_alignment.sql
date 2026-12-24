@@ -22,7 +22,7 @@ begin
   if p_renewal_status not in ('NOT_REVIEWED','REVIEW_REQUIRED','IN_PROGRESS','RENEWED','NON_RENEWAL') then
     raise exception 'INVALID_RENEWAL_STATUS' using errcode='22023';
   end if;
-  if p_renewal_notes is null or length(trim(p_renewal_notes)) not between 8 and 1000 then
+  if p_renewal_notes is null or length(trim(p_renewal_notes)) not between 8 and 500 then
     raise exception 'RENEWAL_REASON_REQUIRED' using errcode='22023';
   end if;
   if p_renewal_status='IN_PROGRESS' and (p_renewal_due_on is null or p_renewal_due_on<current_date) then

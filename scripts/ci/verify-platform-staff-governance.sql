@@ -430,6 +430,16 @@ begin
   raise exception 'Contract renewal did not append exactly one operational audit event';
  end if;
 
+ -- The database, server action and form share the audit trigger's 500-character limit.
+ begin
+  perform public.admin_update_partner_contract_renewal_f363(
+   '60000000-0000-4000-8000-000000000002','IN_PROGRESS',current_date+30,
+   '40000000-0000-4000-8000-000000000002',repeat('x',501));
+  raise exception 'Contract renewal accepted a reason longer than 500 characters';
+ exception when sqlstate '22023' then
+  if sqlerrm <> 'RENEWAL_REASON_REQUIRED' then raise; end if;
+ end;
+
  -- Direct table writes remain forbidden; only the guarded RPC may append audit rows.
  begin
   insert into public.partner_operational_audit(

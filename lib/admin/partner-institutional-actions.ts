@@ -595,7 +595,7 @@ export async function updatePartnerContractRenewal(formData: FormData) {
   if(!uuid.safeParse(contractId).success ||
     !["NOT_REVIEWED","REVIEW_REQUIRED","IN_PROGRESS","RENEWED","NON_RENEWAL"].includes(status) ||
     (owner&&!uuid.safeParse(owner).success) || (due&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(due)) ||
-    notes.length<8 || notes.length>1000) redirect("/dashboard/admin/parceiros/controlo?error=renewal");
+    notes.length<8 || notes.length>500) redirect("/dashboard/admin/parceiros/controlo?error=renewal");
   const {supabase}=await adminContext("partners.contracts.manage");
   const {error}=await supabase.rpc("admin_update_partner_contract_renewal_f363",{
     p_contract_id:contractId,p_renewal_status:status,p_renewal_due_on:due||null,
