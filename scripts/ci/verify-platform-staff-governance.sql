@@ -352,7 +352,7 @@ begin
   raise exception 'Super Admin exclusivity activation did not persist';
  end if;
  if (select count(*) from public.partner_relationship_audit
-   where entity_type='ENTITLEMENT' and entity_id='60000000-0000-4000-8000-000000000003'
+   where entity_type='PARTNER_ENTITLEMENT' and entity_id='60000000-0000-4000-8000-000000000003'
     and action='ENTITLEMENT_STATUS_UPDATED') <> 1 then
   raise exception 'Entitlement status transition was not audited exactly once';
  end if;
