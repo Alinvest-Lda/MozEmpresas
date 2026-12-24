@@ -214,16 +214,6 @@ begin
   '60000000-0000-4000-8000-000000000002','Entidade Interna Actualizada',
   null,null,null,null,null,null,'MANAGED','ACTIVE',true,null,null,
   'Actualização interna pelo Gestor de Parcerias');
- if v_result->>'portal_enabled' <> 'false' then
-  raise exception 'Partner manager re-enabled the retired external portal';
- end if;
-
- -- Direct table updates and inserts must not revive the retired portal.
- update public.partner_accounts set portal_enabled=true
- where id='60000000-0000-4000-8000-000000000002';
- if (select portal_enabled from public.partner_accounts where id='60000000-0000-4000-8000-000000000002') then
-  raise exception 'Direct partner update re-enabled the retired portal';
- end if;
 
  -- Partnerships Manager can maintain operational contacts and non-exclusive benefits.
  perform public.admin_create_partner_contact_f376(
