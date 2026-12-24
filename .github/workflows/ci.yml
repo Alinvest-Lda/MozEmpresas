@@ -1346,6 +1346,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261224050000_admin_platform_staff_role_assignment.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261224060000_retire_external_partner_portal.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261224070000_partner_backoffice_permission_policies.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261224080000_partner_backoffice_rbac_alignment.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-platform-staff-governance.sql
 
   partner-access-claim-e2e:
