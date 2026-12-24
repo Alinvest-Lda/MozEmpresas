@@ -260,3 +260,6 @@ revoke all on function public.guard_partner_account_lifecycle() from public,anon
 drop trigger if exists partner_accounts_lifecycle_guard on public.partner_accounts;
 create trigger partner_accounts_lifecycle_guard before insert or update on public.partner_accounts
 for each row execute function public.guard_partner_account_lifecycle();
+-- Remove the obsolete RPC signature and the portal-only database attribute.
+drop function if exists public.admin_update_partner_account(uuid,text,text,text,text,text,text,text,text,text,boolean,text,text,text);
+alter table public.partner_accounts drop column if exists portal_enabled;
