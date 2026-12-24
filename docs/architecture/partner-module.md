@@ -55,6 +55,10 @@ Não apresentar métricas sem fonte de dados verificável. Distinguir dados obse
 
 Os papéis legados `admin`, `operator` e `support` não conferem permissões implícitas. A autorização é baseada em permissões explícitas na base de dados, não em claims editáveis pelo utilizador.
 
+### Separação de permissões
+
+A consulta é controlada por `partners.view`; a manutenção institucional por `partners.manage`; e facturação, pagamentos e reconciliação por `commercial.manage`. O Gestor Comercial pode consultar dados necessários à actividade financeira sem receber poderes de gestão institucional. Analistas de inteligência e auditores têm consulta sem escrita. Aprovações de contratos e exclusividades permanecem separadas e reservadas ao Super Admin.
+
 ## 6. Histórico e dados antigos
 
 As memberships e concessões de acesso ao portal externo foram desactivadas/revogadas. Os registos técnicos históricos são preservados sem capacidade de autenticação ou reutilização de tokens.

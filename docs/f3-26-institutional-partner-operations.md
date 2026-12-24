@@ -31,8 +31,16 @@ Não existem modelos operacionais `HYBRID` ou `SELF_SERVICE` para acesso externo
 - Não apresentar métricas sem fonte verificável.
 - Toda a operação administrativa deve usar permissões internas, RLS/RPC e auditoria.
 
+## Permissões por função
+
+- `partners.view`: consulta de informação institucional e documentos autorizados.
+- `partners.manage`: manutenção de entidades, contactos, contratos em preparação, campanhas, relatórios e benefícios permitidos.
+- `commercial.manage`: facturação, pagamentos, verificação e reconciliação sem gestão institucional.
+- `partners.contracts.approve` e `partners.exclusivity.approve`: aprovação final reservada ao Super Admin.
+- Analista de Inteligência e Auditor têm consulta sem operações de escrita.
+
 ## Implementação e validação
 
-A retirada do portal, a migração para o back-office e a eliminação dos antigos modelos `SELF_SERVICE`/`HYBRID` estão registadas nas migrações `20261224060000` a `20261224084000`. A CI integral no commit `e40d0153a4812ebc2039f529dfe353507c7ab191` passou 27/27 jobs E2E, 267 testes unitários, TypeScript, lint, build, auditoria de dependências e cobertura das 28 migrações.
+A retirada do portal, a migração para o back-office e a eliminação dos antigos modelos `SELF_SERVICE`/`HYBRID` estão registadas nas migrações `20261224060000` a `20261224084000`. A CI integral no commit `d28abf7a5ef8021b6acaaced7377a16f6819a571` passou 27/27 jobs E2E, a matriz DB-backed dos oito papéis internos, 273 testes unitários (4 ignorados), TypeScript, lint, build, auditoria de dependências e cobertura das 28 migrações.
 
 Não aplicar migrações em produção nem publicar Vercel sem autorização expressa.

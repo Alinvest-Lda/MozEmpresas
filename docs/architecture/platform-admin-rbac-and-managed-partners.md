@@ -23,6 +23,14 @@ A página pública `/parceiros` é informativa e encaminha organizações para o
 
 Os papéis legados `admin`, `operator` e `support` permanecem reconhecíveis apenas para compatibilidade histórica e não concedem permissões implícitas.
 
+## Acesso ao módulo de parceiros
+
+- `partners.view`: consulta de entidades, contratos, campanhas, relatórios e documentos autorizados. `intelligence_analyst` e `auditor` têm consulta sem operações de escrita.
+- `partners.manage`: manutenção institucional, contactos, contratos em preparação, campanhas, documentos, relatórios e benefícios permitidos.
+- `commercial.manage`: acesso financeiro limitado a facturação, pagamentos, verificação e reconciliação. O Gestor Comercial não recebe `partners.manage`.
+- `partners.contracts.approve` e `partners.exclusivity.approve`: aprovações finais reservadas ao Super Admin.
+- A página de parceiros separa consulta, mutação institucional e operações financeiras; os formulários são apresentados conforme as permissões e as server actions voltam a validar cada acção.
+
 ## Limites de aprovação
 
 - Gestor de Parcerias pode preparar e gerir contratos, mas não aprovar definitivamente contratos.
@@ -46,9 +54,9 @@ Os papéis legados `admin`, `operator` e `support` permanecem reconhecíveis ape
 
 ## Verificação
 
-CI integral no commit `e40d0153a4812ebc2039f529dfe353507c7ab191`:
-- 27/27 jobs E2E/migrações aprovados;
-- 267 testes unitários aprovados e 4 ignorados;
+CI integral no commit `d28abf7a5ef8021b6acaaced7377a16f6819a571`:
+- 27/27 jobs E2E/migrações aprovados, incluindo matriz DB-backed de todos os oito papéis internos;
+- 273 testes unitários aprovados e 4 ignorados;
 - TypeScript, lint e build de produção aprovados;
 - auditoria de dependências e cobertura das 28 migrações aprovadas.
 
