@@ -22,8 +22,9 @@ const accessSchema = z.object({
   accountId: z.string().uuid().optional().or(z.literal("")),
 });
 
-export async function createPartnerAccess(formData: FormData): Promise<void> {
+export async function createPartnerAccess(_formData: FormData): Promise<void> {
   await requireSuperAdmin();
+  redirect("/dashboard/admin/parceiros/gestao?error=portal-retired");
   const parsed = accessSchema.safeParse({
     email: formData.get("email"),
     expiresInDays: formData.get("expiresInDays") || 7,
@@ -60,7 +61,9 @@ const activationSchema = z.object({
   password: z.string().refine(isStrongPassword, PASSWORD_POLICY_MESSAGE),
 });
 
-export async function activatePartnerAccess(_state: PartnerAccessState, formData: FormData): Promise<PartnerAccessState> {
+export async function activatePartnerAccess(_state: PartnerAccessState, _formData: FormData): Promise<PartnerAccessState> {
+  return { error: "A activação de contas externas de parceiros foi descontinuada. A gestão é feita internamente pelo MozEmpresas." };
+  /* Retained temporarily for historical migration traceability; unreachable after portal retirement.
   const parsed = activationSchema.safeParse({
     token: formData.get("token"),
     fullName: formData.get("fullName"),
@@ -91,4 +94,5 @@ export async function activatePartnerAccess(_state: PartnerAccessState, formData
 
   if (data.session) redirect("/parceiro");
   redirect("/login?registered=1");
+  */
 }
