@@ -34,7 +34,6 @@ const resultMessages: Record<string,string> = {
   "staff-updated":"Acesso administrativo actualizado, sessões revogadas quando aplicável e decisão auditada.",
   "role-invalid":"Seleccione um nível de acesso válido e indique uma justificação (mínimo 8 caracteres).",
   "role-self":"Não pode alterar o seu próprio nível de acesso.",
-  "LAST_ACTIVE_SUPER_ADMIN_PROTECTED":"A alteração foi bloqueada para proteger o último Super Admin activo.",
   "PLATFORM_STAFF_ROLE_UNCHANGED":"O membro já possui esse nível de acesso.",
   "INVALID_PLATFORM_ROLE":"O nível de acesso indicado não é permitido.",
   "role-update-failed":"Não foi possível alterar o nível de acesso.",
