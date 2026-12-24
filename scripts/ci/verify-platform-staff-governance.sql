@@ -157,3 +157,30 @@ begin
 end
 $immutable$;
 
+
+-- External Partner SaaS retirement preserves the institutional entity but
+-- disables invitations, memberships, sessions and portal capability.
+do $partner_portal_retirement$
+begin
+ if exists(select 1 from public.partner_accounts where id='60000000-0000-4000-8000-000000000001' and portal_enabled) then
+  raise exception 'Partner portal remained enabled';
+ end if;
+ if not exists(select 1 from public.partner_accounts where id='60000000-0000-4000-8000-000000000001') then
+  raise exception 'Institutional partner record was deleted';
+ end if;
+ if exists(select 1 from public.partner_account_members where account_id='60000000-0000-4000-8000-000000000001' and active) then
+  raise exception 'External partner membership remained active';
+ end if;
+ if exists(select 1 from private.partner_access_grants where status='PENDING') then
+  raise exception 'Pending partner invitation remained claimable';
+ end if;
+ if exists(select 1 from auth.sessions where user_id='40000000-0000-4000-8000-000000000004') then
+  raise exception 'External partner sessions were not revoked';
+ end if;
+ if has_function_privilege('authenticated','public.partner_access_claim(text,uuid)','EXECUTE')
+   or has_function_privilege('anon','public.partner_access_validate(text)','EXECUTE')
+   or has_function_privilege('service_role','public.partner_access_create(text,text,timestamp with time zone,uuid)','EXECUTE') then
+  raise exception 'External partner invitation RPC remains executable';
+ end if;
+end
+$partner_portal_retirement$;
