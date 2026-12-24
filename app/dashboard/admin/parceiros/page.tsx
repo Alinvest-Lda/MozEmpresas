@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { requireSuperAdmin } from "@/lib/auth/super-admin";
+import { requirePlatformPermission } from "@/lib/auth/platform-permissions";
 
 export default async function PartnerAdminRedirect() {
-  await requireSuperAdmin();
+  await requirePlatformPermission("partners.manage","/dashboard/admin/parceiros");
   redirect("/dashboard/admin/parceiros/gestao");
 }
