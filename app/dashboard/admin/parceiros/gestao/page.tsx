@@ -2,7 +2,7 @@ import { createPlatformAdminReadClient } from "@/lib/admin/platform-admin-read";
 import { hasCurrentPlatformPermission } from "@/lib/auth/platform-permissions";
 import {
   createInstitutionalPartner, createPartnerContract, createPartnerEngagement,
-  verifyPartnerBankTransfer,
+  verifyPartnerBankTransfer, issuePartnerInvoice, recordPartnerBankTransfer,
   createPartnerContact, createPartnerReportDelivery, createBackofficePartnerCampaign, updatePartnerEngagementStatus,
   createPartnerEntitlement, updatePartnerEntitlementStatus, updateInstitutionalPartner, updateInstitutionalContact, transitionPartnerContract, transitionPartnerReport, createPartnerDocument, openPartnerDocument, sendPartnerReportEmail,
 } from "@/lib/admin/partner-institutional-actions";
