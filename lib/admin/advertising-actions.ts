@@ -138,36 +138,6 @@ export async function cancelBusinessPromotion(formData: FormData) {
     + "&reference=" + encodeURIComponent(String(data?.external_reference ?? "")));
 }
 
-export async function issuePartnerAdPayment(formData: FormData) {
-  const id = String(formData.get("id") || "");
-  const method = String(formData.get("payment_method") || "").toUpperCase();
-  const rawPrice = String(formData.get("price_mzn") || "").trim();
-  const price = rawPrice === "" ? null : Number(rawPrice);
-  if (!z.string().uuid().safeParse(id).success || !["MPESA", "CREDITS", "BANK_TRANSFER"].includes(method)
-    || (price !== null && (!Number.isFinite(price) || price <= 0))) {
-    redirect("/dashboard/admin/publicidade?result=payment-error");
-  }
-  const { supabase, authorized } = await getSuperAdminContext();
-  if (!authorized) redirect("/login?next=/dashboard/admin/publicidade");
-  const { data, error } = await supabase.rpc("admin_issue_partner_ad_payment", {
-    p_campaign_id: id,
-    p_payment_method: method,
-    p_price_mzn: price,
-  });
-  if (error) {
-    const known = [
-      "PARTNER_CREDIT_WALLET_NOT_LINKED", "PARTNER_CREDIT_WALLET_NOT_FOUND",
-      "INSUFFICIENT_CREDITS", "CAMPAIGN_PAYMENT_ALREADY_ISSUED",
-      "CAMPAIGN_NOT_PAYABLE", "CAMPAIGN_PRICE_NOT_CONFIGURED",
-      "PARTNER_AD_CREDIT_PRICE_NOT_CONFIGURED", "AD_PRODUCT_NOT_DELIVERABLE", "INVALID_CAMPAIGN_PRICE", "FIXED_PRODUCT_PRICE_CANNOT_BE_OVERRIDDEN",
-    ].find((code) => error.message.includes(code));
-    redirect("/dashboard/admin/publicidade?result=" + (known || "payment-error"));
-  }
-  revalidatePath("/dashboard/admin/publicidade");
-  revalidatePath("/parceiro/publicidade");
-  redirect("/dashboard/admin/publicidade?result=payment-issued&method=" + method + "&reference=" + encodeURIComponent(String(data?.payment_reference || "")) + "&credits=" + String(data?.credits_charged || 0));
-}
-
 export async function confirmPartnerAdBankTransfer(formData: FormData) {
   const paymentId=String(formData.get("payment_id")||"");
   const notes=String(formData.get("notes")||"").trim();
