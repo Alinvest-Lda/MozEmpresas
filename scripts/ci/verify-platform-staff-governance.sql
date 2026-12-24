@@ -311,11 +311,11 @@ reset role;
 
 -- An EXCLUSIVITY entitlement is created by the database fixture owner in a
 -- suspended state, then exercised through the same RPC used by the backoffice.
-insert into public.partner_entitlements(id,account_id,entitlement_type,status)
+insert into public.partner_entitlements(id,account_id,entitlement_type,status,scope)
 values(
  '60000000-0000-4000-8000-000000000003',
  '60000000-0000-4000-8000-000000000002',
- 'EXCLUSIVITY','SUSPENDED'
+ 'EXCLUSIVITY','SUSPENDED','sector-x'
 );
 
 set role authenticated;
