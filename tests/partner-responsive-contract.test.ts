@@ -1,31 +1,30 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync("app/parceiro/partner.css", "utf8");
-const page = readFileSync("app/parceiro/publicidade/page.tsx", "utf8");
-const proof = readFileSync("components/partner-bank-transfer-proof.tsx", "utf8");
+const access = readFileSync("lib/auth/access.ts", "utf8");
+const partnerBackoffice = readFileSync("app/dashboard/admin/parceiros/gestao/page.tsx", "utf8");
 
-describe("B6.4 partner workspace responsive and payment-state contracts", () => {
-  it("defines tablet and mobile layout transitions for the partner workspace", () => {
-    expect(css).toContain("@media(max-width:1100px)");
-    expect(css).toContain("@media(max-width:850px)");
-    expect(css).toContain("@media(max-width:600px)");
-    expect(css).toContain(".partner-sidebar{display:none}");
-    expect(css).toContain(".partner-main{margin-left:0}");
-    expect(css).toContain(".partner-metrics-grid,.partner-home-metrics,.partner-product-grid");
-    expect(css).toContain(".partner-content{width:calc(100% - 24px)");
+describe("retired external Partner SaaS portal", () => {
+  it("fails closed for partner accounts and redirects them away from the retired portal", () => {
+    expect(access).toContain('if (context.accountType === "parceiro") redirect("/?partner_portal=retired")');
+    expect(access).toContain('redirect("/?partner_portal=retired")');
   });
 
-  it("keeps proof upload controls touch-sized and feedback accessible", () => {
-    expect(css).toContain(".partner-proof-form button{min-height:44px");
-    expect(proof).toContain('aria-busy={busy}');
-    expect(proof).toContain('role="alert" aria-live="assertive"');
-    expect(proof).toContain('role="status" aria-live="polite"');
+  it("keeps institutional partner management inside the MozEmpresas backoffice", () => {
+    expect(partnerBackoffice).toContain('createPlatformAdminReadClient("partners.manage")');
+    expect(partnerBackoffice).toContain("Não é necessário criar uma conta de utilizador para a entidade parceira.");
+    expect(partnerBackoffice).toContain('from("partner_accounts")');
   });
 
-  it("uses the explicit payment-state helper in the partner campaign view", () => {
-    expect(page).toContain("partnerPaymentStatus");
-    expect(page).toContain("paymentState.label");
-    expect(page).toContain('timeZone:"Africa/Maputo"');
+  it("removes external workspace components and partner-only authorization helpers", () => {
+    for (const path of [
+      "app/parceiro",
+      "components/partner-workspace.tsx",
+      "components/partner-sidebar.tsx",
+      "lib/auth/partner-permissions.ts",
+      "lib/auth/partner-access.ts",
+    ]) {
+      expect(existsSync(path), path).toBe(false);
+    }
   });
 });
