@@ -246,12 +246,16 @@ begin
  -- Campaign creation and private document registration are internal backoffice actions.
  insert into public.partner_ad_campaigns(account_id)
  values('60000000-0000-4000-8000-000000000002');
+ insert into storage.objects(bucket_id,name)
+ values('partner-documents','60000000-0000-4000-8000-000000000002/general/general/test.pdf');
  insert into public.partner_documents(
-  account_id,document_type,parent_type,parent_id,series_key,storage_path,uploaded_by,version_number
+  account_id,document_type,parent_type,parent_id,series_key,title,original_filename,
+  storage_path,mime_type,size_bytes,sha256_hash,uploaded_by,version_number
  ) values(
   '60000000-0000-4000-8000-000000000002','OTHER','GENERAL',null,'GENERAL',
+  'Documento de teste','test.pdf',
   '60000000-0000-4000-8000-000000000002/general/general/test.pdf',
-  '40000000-0000-4000-8000-000000000002',1
+  'application/pdf',128,repeat('a',64),'40000000-0000-4000-8000-000000000002',1
  );
  if not exists(select 1 from public.partner_documents where account_id='60000000-0000-4000-8000-000000000002') then
   raise exception 'Partnerships Manager could not register an institutional document';
