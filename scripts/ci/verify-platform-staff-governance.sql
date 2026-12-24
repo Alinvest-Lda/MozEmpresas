@@ -183,6 +183,9 @@ begin
  if exists(select 1 from information_schema.columns where table_schema='public' and table_name='partner_accounts' and column_name='portal_enabled') then
   raise exception 'Retired portal capability remains in the partner schema';
  end if;
+ if exists(select 1 from information_schema.columns where table_schema='private' and table_name='partner_access_grants' and column_name='token_hash') then
+  raise exception 'Retired invitation token material remains stored';
+ end if;
 end
 $partner_portal_retirement$;
 
