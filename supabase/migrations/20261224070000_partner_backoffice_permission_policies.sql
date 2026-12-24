@@ -238,3 +238,17 @@ begin
  return new;
 end $$;
 revoke all on function public.audit_partner_document_insert() from public,anon,authenticated;
+
+
+-- The retired portal flag is permanently fail-closed, including direct table updates.
+create or replace function public.guard_partner_account_lifecycle()
+returns trigger language plpgsql set search_path=pg_catalog,public,pg_temp as $$
+begin
+ if old.status='CLOSED' and new.status<>'CLOSED' then
+  raise exception 'PARTNER_ACCOUNT_CLOSED_TERMINAL' using errcode='23514';
+ end if;
+ new.portal_enabled:=false;
+ new.updated_at:=now();
+ return new;
+end $$;
+revoke all on function public.guard_partner_account_lifecycle() from public,anon,authenticated;
