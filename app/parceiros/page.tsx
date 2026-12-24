@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 const roles = [
-  { number:"01", title:"Publicar", text:"Apresente iniciativas de interesse para a comunidade. A equipa MozEmpresas avalia, prepara e acompanha a publicação de oportunidades institucionais." },
+  { number:"01", title:"Propor", text:"Apresente iniciativas de interesse para a comunidade. A equipa MozEmpresas avalia, prepara e acompanha a publicação de oportunidades institucionais." },
   { number:"02", title:"Posicionar", text:"Dê mais visibilidade à sua organização, marca, produto, serviço ou oportunidade através de publicidade e campanhas no MozEmpresas." },
   { number:"03", title:"Obter inteligência", text:"Saiba onde está a procura, como o mercado está a mover-se e como a sua organização está posicionada, através de dados e análises." },
 ];
@@ -19,7 +19,7 @@ export default function ParceirosPage() {
           </div>
           <aside className="partners-v2-side">
             <span className="eyebrow">Relações institucionais</span>
-            <strong>Publicar</strong><strong>Posicionar</strong><strong>Obter inteligência</strong>
+            <strong>Propor</strong><strong>Posicionar</strong><strong>Obter inteligência</strong>
             <small>A presença institucional, os contactos e as iniciativas são acompanhados pela equipa MozEmpresas. Não existe portal autónomo de parceiro.</small>
           </aside>
         </section>
