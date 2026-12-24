@@ -174,7 +174,7 @@ begin
  if exists(select 1 from private.partner_access_grants where status='PENDING') then
   raise exception 'Pending partner invitation remained claimable';
  end if;
- if exists(select 1 from auth.sessions where user_id='40000000-0000-4000-8000-000000000004') then
+ if exists(select 1 from auth.sessions where user_id='40000000-0000-4000-8000-000000000005') then
   raise exception 'External partner sessions were not revoked';
  end if;
  if has_function_privilege('authenticated','public.partner_access_claim(text,uuid)','EXECUTE')
