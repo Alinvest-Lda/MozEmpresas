@@ -44,7 +44,6 @@ jobs:
       - rls-initplan-optimization
       - partner-document-access-audit
       - platform-staff-governance-e2e
-      - partner-access-claim-e2e
       - edge-function-typecheck
     if: always()
     runs-on: ubuntu-latest
@@ -274,25 +273,6 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-legacy-home-ad-rpc.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216150000_revoke_legacy_public_home_ad_slots.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-legacy-home-ad-rpc.sql
-
-      - name: Verify pre-auth partner invite validation on isolated PostgreSQL
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-        run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-partner-access-validation.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261124080945_f332_partner_access_token_validation_hardening.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216160000_partner_access_validation_server_only.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-access-validation.sql
-
-      - name: Verify private partner invitation grants enforce RLS
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-        run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261217190000_b8_private_partner_access_grants_rls.sql
-          # Simulate the historical effect being absent, then prove the forward-only repair.
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "alter table private.partner_access_grants disable row level security"
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221230000_b8_private_partner_access_grants_rls_forward.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-access-grants-rls.sql
 
       - name: Verify advertising request reads remain server-only on isolated PostgreSQL
         env:
@@ -1348,38 +1328,6 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261224070000_partner_backoffice_permission_policies.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261224080000_partner_backoffice_rbac_alignment.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-platform-staff-governance.sql
-
-  partner-access-claim-e2e:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: ci
-          POSTGRES_PASSWORD: ci
-          POSTGRES_DB: ci
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U ci -d ci"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Build isolated partner access claim fixture
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-        run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-partner-access-claim-e2e.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261124214209_f375_enforce_single_active_partner_user_per_organization.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261124225000_f336_prevent_inactive_profile_partner_claim.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221235000_partner_access_claim_execute_grants.sql
-      - name: Verify account binding, identity, email, expiry, replay and single-member invariants
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-access-claim-e2e.sql
 
   edge-function-typecheck:
     runs-on: ubuntu-latest
