@@ -26,7 +26,9 @@ export default async function PartnerControlPage({searchParams}:{searchParams:Pr
   supabase.rpc("admin_partner_relationship_action_dashboard_f365")
  ]);
  const performance=(performanceData??{}) as Performance, actions=(actionData??{actions:[]}) as ActionDashboard;
- const d=(data??{}) as Dashboard, staff=(staffData??[]) as Array<{user_id:string;full_name:string;role:string}>;
+ const d=(data??{}) as Dashboard, staffRows=(staffData??[]) as Array<{user_id:string;role:string}>;
+ const {data:staffProfiles}=await adminRead.from("profiles").select("id,full_name").in("id",staffRows.map(x=>x.user_id));
+ const staff=staffRows.map(x=>({...x,full_name:staffProfiles?.find(p=>p.id===x.user_id)?.full_name??"Utilizador interno"}));
  const staffName=(id:string|null)=>staff.find(x=>x.user_id===id)?.full_name||"Não atribuído";
  const errors:Record<string,string>={renewal:"Não foi possível actualizar o plano de renovação. Confirme o estado, responsável, prazo e justificação."};
  return <main className={`dashboard-main admin-workspace ${styles.page}`}><div className={`dashboard-content ${styles.content}`}>
