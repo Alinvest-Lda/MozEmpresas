@@ -50,7 +50,7 @@ export async function requireNormalAccount() {
   const context = await getCurrentAccountContext();
   if (!context.user) redirect("/login");
   if (context.contextError) redirect("/login?error=account_context");
-  if (context.accountType === "parceiro") redirect("/parceiro");
+  if (context.accountType === "parceiro") redirect("/?partner_portal=retired");
   if (context.accountStatus !== "ACTIVE") redirect("/login?inactive=1");
   return context;
 }
