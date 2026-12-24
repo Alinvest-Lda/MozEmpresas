@@ -1,3 +1,5 @@
+> **ARQUIVO HISTÓRICO — SUPERADO EM 24/12/2026:** Este levantamento descreve riscos do antigo portal SaaS, convites e memberships externas. O fluxo foi retirado; as decisões actuais são gerir parceiros internamente e manter os registos antigos apenas como histórico revogado. Não usar as recomendações de convite/claim deste relatório como requisitos vigentes.
+
 # Parceiros — achados de autorização e convite (2026-10-31)
 
 **Âmbito:** revisão estática de migrações e acções na branch `main`. Não foi executado SQL nem alterada a base de dados. Os achados abaixo descrevem o código do repositório consultado; o esquema actualmente activo tem de ser reconfirmado antes de implementar uma correcção.
