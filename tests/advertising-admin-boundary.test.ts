@@ -5,17 +5,27 @@ const read = (path: string) => readFileSync(path, "utf8");
 
 describe("B8 transversal advertising admin boundary", () => {
   const helper = read("lib/admin/super-admin-read.ts");
+  const platformHelper = read("lib/admin/platform-admin-read.ts");
   const advertisingPage = read("app/dashboard/admin/publicidade/page.tsx");
   const monetizationPage = read("app/dashboard/admin/monetizacao/page.tsx");
   const controlPage = read("app/dashboard/admin/page.tsx");
   const partnerManagementPage = read("app/dashboard/admin/parceiros/gestao/page.tsx");
-  const privilegedPages = [advertisingPage, monetizationPage, controlPage, partnerManagementPage];
+  const privilegedPages = [advertisingPage, monetizationPage, controlPage];
   const migration = read("supabase/migrations/20261217100000_b8_transversal_advertising_reconciliation.sql");
 
-  it("keeps the privileged client server-only and behind the Super Admin guard", () => {
+  it("keeps the Super Admin privileged client behind its authorization guard", () => {
     expect(helper).toMatch(/^import "server-only";/);
     expect(helper.indexOf("if (!authorized)")).toBeGreaterThan(-1);
     expect(helper.indexOf("if (!authorized)")).toBeLessThan(helper.indexOf("return createServiceRoleClient()"));
+  });
+
+  it("keeps the internal platform client behind its DB-backed permission guard", () => {
+    expect(platformHelper).toMatch(/^import "server-only";/);
+    expect(platformHelper.indexOf("await requirePlatformPermission(permission")).toBeGreaterThan(-1);
+    expect(platformHelper.indexOf("await requirePlatformPermission(permission")).toBeLessThan(platformHelper.indexOf("return createServiceRoleClient()"));
+    expect(partnerManagementPage).toContain('createPlatformAdminReadClient("partners.manage")');
+    expect(partnerManagementPage).toContain('hasCurrentPlatformPermission("partners.exclusivity.approve")');
+    expect(partnerManagementPage).not.toContain("getSuperAdminContext");
   });
 
   it("routes restricted advertising tables through the guarded server client", () => {
@@ -56,12 +66,10 @@ describe("B8 transversal advertising admin boundary", () => {
     expect(migration).toContain("admin_transition_partner_ad_campaign");
   });
 
-
-  it("authorises the Super Admin session before constructing privileged read clients", () => {
+  it("authorises Super Admin sessions before constructing privileged read clients", () => {
     for (const page of privilegedPages) {
       const auth = page.indexOf("getSuperAdminContext");
-      // Accept the page-level guard variants that also require a resolved admin user.
-      const guardMatch = page.match(/if\s*\(\s*!authorized(?:\s*\|\|\s*!user)?\s*\)/);
+      const guardMatch = page.match(/if\\s*\\(\\s*!authorized(?:\\s*\\|\\|\\s*!user)?\\s*\\)/);
       const guard = guardMatch?.index ?? -1;
       const client = page.indexOf("createSuperAdminReadClient(authorized)");
       expect(auth).toBeGreaterThanOrEqual(0);
@@ -71,7 +79,7 @@ describe("B8 transversal advertising admin boundary", () => {
   });
 
   it("does not reopen direct client reads on protected advertising telemetry", () => {
-    expect(migration).not.toMatch(/grant\s+select\s+on\s+(?:table\s+)?public\.ad_delivery_events\s+to\s+(?:anon|authenticated)/i);
-    expect(migration).not.toMatch(/grant\s+select\s+on\s+(?:table\s+)?public\.advertising_requests\s+to\s+(?:anon|authenticated)/i);
+    expect(migration).not.toMatch(/grant\\s+select\\s+on\\s+(?:table\\s+)?public\\.ad_delivery_events\\s+to\\s+(?:anon|authenticated)/i);
+    expect(migration).not.toMatch(/grant\\s+select\\s+on\\s+(?:table\\s+)?public\\.advertising_requests\\s+to\\s+(?:anon|authenticated)/i);
   });
 });
