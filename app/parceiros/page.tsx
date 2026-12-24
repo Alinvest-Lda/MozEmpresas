@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 const roles = [
-  { number:"01", title:"Publicar", text:"Coloque no mercado oportunidades de interesse directo para a comunidade: financiamento, desenvolvimento empresarial, apoio a empreendedores, iniciativas juvenis, formação e capacitação, e internacionalização." },
+  { number:"01", title:"Publicar", text:"Apresente iniciativas de interesse para a comunidade. A equipa MozEmpresas avalia, prepara e acompanha a publicação de oportunidades institucionais." },
   { number:"02", title:"Posicionar", text:"Dê mais visibilidade à sua organização, marca, produto, serviço ou oportunidade através de publicidade e campanhas no MozEmpresas." },
   { number:"03", title:"Obter inteligência", text:"Saiba onde está a procura, como o mercado está a mover-se e como a sua organização está posicionada, através de dados e análises." },
 ];
@@ -14,7 +14,7 @@ export default function ParceirosPage() {
           <div>
             <span className="eyebrow">Para organizações</span>
             <h1>Chegue ao público certo. <span>Com mais contexto.</span></h1>
-            <p>O MozEmpresas permite às organizações publicar oportunidades, ganhar exposição perante o público empresarial e contratar informação para compreender melhor o mercado.</p>
+            <p>O MozEmpresas acompanha a presença institucional das organizações, a divulgação de oportunidades, a exposição perante o público empresarial e o acesso a informação para apoiar decisões.</p>
             <div className="cta-actions"><Link href="/contactos" className="btn primary">Falar com o MozEmpresas →</Link><Link href="/oportunidades" className="btn">Ver oportunidades</Link></div>
           </div>
           <aside className="partners-v2-side">
@@ -29,9 +29,9 @@ export default function ParceirosPage() {
         </section>
 
         <section className="partners-v2-flow">
-          <div className="partners-v2-flow-copy"><span className="eyebrow">Um ciclo de actividade</span><h2>Apresente uma oportunidade. Depois, decida o que fazer com a atenção e os dados.</h2><p>O valor não termina na publicação. A organização pode promover a sua actividade e, quando fizer sentido, solicitar informação adicional para apoiar decisões.</p></div>
+          <div className="partners-v2-flow-copy"><span className="eyebrow">Um ciclo de actividade</span><h2>Apresente uma iniciativa. A equipa acompanha a publicação, a exposição e a informação relevante.</h2><p>O valor não termina na publicação. A organização pode acordar com a equipa a promoção da sua actividade e solicitar informação adicional para apoiar decisões.</p></div>
           <div className="partners-v2-steps">
-            <div><b>01</b><div><strong>Publique</strong><span>Defina a oportunidade, condições e período de participação.</span></div></div>
+            <div><b>01</b><div><strong>Proponha</strong><span>Partilhe a iniciativa, as condições e o período de participação com a equipa MozEmpresas.</span></div></div>
             <div><b>02</b><div><strong>Posicione</strong><span>Escolha exposição, destaque ou campanha para chegar melhor ao público.</span></div></div>
             <div><b>03</b><div><strong>Obtenha inteligência</strong><span>Saiba mais sobre procura, mercado, exposição, reputação e oportunidades de decisão.</span></div></div>
           </div>
@@ -40,14 +40,14 @@ export default function ParceirosPage() {
         <section className="partners-v2-catalogue">
           <div className="partners-v2-section-head"><div><span className="eyebrow">O que pode fazer</span><h2>Serviços e possibilidades</h2></div></div>
           <div className="partners-v2-catalogue-grid">
-            <article><span>ACTIVIDADE</span><h3>Publicar oportunidades</h3><p>Financiamentos, programas de apoio ao empresariado, iniciativas juvenis, formação, apoio a empreendedores, inovação e internacionalização.</p><Link href="/oportunidades">Ver oportunidades públicas →</Link></article>
+            <article><span>ACTIVIDADE</span><h3>Propor oportunidades</h3><p>Apresente financiamentos, programas de apoio ao empresariado, iniciativas juvenis, formação, inovação e internacionalização para avaliação e acompanhamento pela equipa.</p><Link href="/oportunidades">Ver oportunidades públicas →</Link></article>
             <article><span>EXPOSIÇÃO</span><h3>Promover actividade</h3><p>Publicidade, destaques, patrocínios e campanhas para apresentar a sua actividade ao público do MozEmpresas.</p><Link href="/contactos">Falar sobre exposição →</Link></article>
             <article><span>INTELIGÊNCIA · DADOS</span><h3>Obter inteligência</h3><p>Dados empresariais, procura, mercado, sectores, benchmarking, verificação, reputação e estudos personalizados para apoiar decisões.</p><Link href="/contactos">Falar sobre inteligência →</Link></article>
           </div>
         </section>
 
         <section className="partners-v2-cta">
-          <div><span className="eyebrow">Relações institucionais</span><h2>Representa uma organização?</h2><p>A presença institucional e as iniciativas da organização são acompanhadas pela equipa MozEmpresas. Contacte-nos para apresentar a sua organização e avaliar oportunidades de colaboração.</p></div>
+          <div><span className="eyebrow">Relações institucionais</span><h2>Representa uma organização?</h2><p>A presença institucional, os contactos e as iniciativas são acompanhados pela equipa MozEmpresas. Não existe portal autónomo de parceiro. Contacte-nos para avaliar oportunidades de colaboração.</p></div>
           <Link href="/contactos" className="btn primary">Contactar a equipa →</Link>
         </section>
       </div>
