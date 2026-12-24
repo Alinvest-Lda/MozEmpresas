@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const read=(path:string)=>readFileSync(path,"utf8");
@@ -9,43 +9,22 @@ describe("B6.2 partner bank transfer proof lifecycle",()=>{
   const staleProofGuard=read("supabase/migrations/20261221130000_b6_clear_stale_partner_payment_proof.sql");
   const refundReferenceGuard=read("supabase/migrations/20261221140000_b6_guard_partner_refund_reference_collision.sql");
   const refundPaymentGuard=read("supabase/migrations/20261221150000_b6_reconcile_payment_before_partner_refund.sql");
-  const uploadRoute=read("app/api/parceiro/publicidade/comprovativo/route.ts");
   const adminRoute=read("app/api/admin/partner-ad-payment-orders/[id]/proof/route.ts");
-  const partnerPage=read("app/parceiro/publicidade/page.tsx");
-  const partnerComponent=read("components/partner-bank-transfer-proof.tsx");
   const adminPage=read("app/dashboard/admin/publicidade/page.tsx");
+  const retirement=read("supabase/migrations/20261224081000_retire_partner_payment_proof_upload.sql");
 
-  it("stores proof privately and scopes upload to an active partner member and pending bank transfer",()=>{
+  it("preserves historical private proof records but removes external upload and read access",()=>{
     expect(migration).toContain("'partner-payment-proofs'");
     expect(migration).toContain("public=false");
-    expect(migration).toContain("o.payment_method='BANK_TRANSFER'");
-    expect(migration).toContain("o.status='PENDING'");
-    expect(migration).toContain("o.proof_path is null");
-    expect(migration).toContain("m.active=true");
     expect(migration).toContain("partner_ad_payment_orders_proof_path_unique");
-    expect(migration).toContain("references auth.users(id) on delete restrict");
     expect(migration).toContain("proof_size_bytes is not null");
-    const singleUploadGuard=read("supabase/migrations/20261221220000_b6_partner_proof_single_upload_guard.sql");
-    expect(singleUploadGuard).toContain("pg_advisory_xact_lock");
-    expect(singleUploadGuard.indexOf("join public.partner_account_members")).toBeLessThan(singleUploadGuard.indexOf("pg_advisory_xact_lock"));
-    expect(singleUploadGuard).toContain("partner-payment-proof:");
-    expect(singleUploadGuard).toContain("storage.objects so");
-    expect(singleUploadGuard).toContain("grant execute on function public.can_upload_partner_payment_proof(text) to authenticated");
-    expect(singleUploadGuard).toContain("and public.can_upload_partner_payment_proof((storage.foldername(name))[2])");
-  });
-
-  it("validates identity, ownership, size, MIME and file signature before storage",()=>{
-    expect(uploadRoute).toContain("supabase.auth.getUser()");
-    expect(uploadRoute).toContain("request.headers.get(\"origin\")");
-    expect(uploadRoute).toContain("contentLength > MAX_BYTES + 256 * 1024");
-    expect(uploadRoute).toContain('file.size > MAX_BYTES');
-    expect(uploadRoute).toContain("TYPES[file.type");
-    expect(uploadRoute).toContain("type.signature(bytes)");
-    expect(uploadRoute).toContain('order.payment_method !== "BANK_TRANSFER"');
-    expect(uploadRoute).toContain('order.status !== "PENDING"');
-    expect(uploadRoute).toContain("order.proof_path");
-    expect(uploadRoute).toContain('.is("proof_path", null)');
-    expect(uploadRoute).toContain('await admin.storage.from("partner-payment-proofs").remove([path])');
+    expect(retirement).toContain('drop policy if exists "partner campaign proof upload"');
+    expect(retirement).toContain('drop policy if exists "partner campaign proof read"');
+    expect(retirement).toContain("drop function if exists public.can_upload_partner_payment_proof(text)");
+    expect(retirement).toContain('partner ad payment order superadmin read');
+    expect(existsSync("app/api/parceiro/publicidade/comprovativo/route.ts")).toBe(false);
+    expect(existsSync("app/parceiro/publicidade/page.tsx")).toBe(false);
+    expect(existsSync("components/partner-bank-transfer-proof.tsx")).toBe(false);
   });
 
   it("requires an existing private proof object before an admin can confirm bank transfer settlement",()=>{
@@ -122,18 +101,7 @@ describe("B6.2 partner bank transfer proof lifecycle",()=>{
     expect(walletGuard).toContain("revoke insert, update, delete, truncate on table public.business_credit_wallets from service_role");
   });
 
-  it("does not settle or activate a campaign when proof is submitted",()=>{
-    expect(uploadRoute).toContain("proof_submitted_at");
-    expect(uploadRoute).not.toContain("status: \"PAID\"");
-    expect(uploadRoute).not.toContain("status: \"CONFIRMED\"");
-    expect(uploadRoute).not.toContain("partner_ad_campaigns");
-    expect(partnerComponent).toContain("O pagamento permanece pendente");
-    expect(partnerComponent).toContain("O envio não confirma nem activa a campanha");
-  });
-
-  it("lets the partner submit one proof and shows the admin a protected review link",()=>{
-    expect(partnerPage).toContain("PartnerBankTransferProof");
-    expect(partnerPage).toContain("proof_submitted_at");
+  it("keeps historical proof review available only to authorised Super Admins",()=>{
     expect(adminPage).toContain("proof_path");
     expect(adminPage).toContain("/api/admin/partner-ad-payment-orders/");
     expect(adminPage).toContain("Abrir comprovativo (acesso protegido)");
