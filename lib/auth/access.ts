@@ -3,7 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 
 export type AccountType = "empresa" | "profissional" | "parceiro";
 
-function normalizeAccountType(value: unknown): Exclude<AccountType, "parceiro"> {
+function normalizeAccountType(value: unknown): AccountType {
+  if (value === "parceiro") return "parceiro";
   return value === "profissional" ? "profissional" : "empresa";
 }
 
@@ -38,7 +39,7 @@ export async function getCurrentAccountContext() {
     user,
     accountType: contextError
       ? null
-      : isPartner
+      : isPartner || profile.user_type === "parceiro"
         ? "parceiro" as const
         : normalizeAccountType(profile.user_type),
     accountStatus: contextError ? "UNKNOWN" : profile.account_status ?? "ACTIVE",
