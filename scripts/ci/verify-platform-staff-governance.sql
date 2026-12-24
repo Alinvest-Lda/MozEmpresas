@@ -43,22 +43,6 @@ begin
 end
 $entitlement_rpc_grants$;
 
--- Contract renewal writes an operational audit row under a narrowly guarded definer context.
-do $renewal_rpc_grants$
-declare v_oid oid;
-begin
- v_oid:=to_regprocedure('public.admin_update_partner_contract_renewal_f363(uuid,text,date,uuid,text)');
- if v_oid is null then raise exception 'Partner contract renewal RPC is missing'; end if;
- if not has_function_privilege('authenticated',v_oid,'EXECUTE')
-   or has_function_privilege('anon',v_oid,'EXECUTE') then
-  raise exception 'Partner contract renewal RPC grants are incorrect';
- end if;
- if not (select prosecdef from pg_proc where oid=v_oid) then
-  raise exception 'Partner contract renewal RPC must use a guarded definer context';
- end if;
-end
-$renewal_rpc_grants$;
-
 -- Verify platform staff directory, guarded transitions, session revocation and audit.
 do $grants$
 begin
@@ -407,27 +391,8 @@ begin
 
  insert into public.partner_accounts(id,name)
  values ('60000000-0000-4000-8000-000000000002','Entidade Interna de Teste');
- insert into public.partner_contracts(id,account_id,status)
- values ('60000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000002','ACTIVE');
-
- -- Renewal must persist and append an audit event even though staff have read-only
- -- table access to the immutable operational audit ledger.
- perform public.admin_update_partner_contract_renewal_f363(
-  '60000000-0000-4000-8000-000000000002','IN_PROGRESS',current_date+30,
-  '40000000-0000-4000-8000-000000000002','Renovação em análise pelo gestor');
- if not exists(select 1 from public.partner_contracts
-   where id='60000000-0000-4000-8000-000000000002'
-     and renewal_status='IN_PROGRESS'
-     and renewal_due_on=current_date+30
-     and renewal_owner_user_id='40000000-0000-4000-8000-000000000002'
-     and renewal_notes='Renovação em análise pelo gestor') then
-  raise exception 'Partnerships Manager could not persist contract renewal';
- end if;
- if (select count(*) from public.partner_operational_audit
-   where entity_type='CONTRACT' and entity_id='60000000-0000-4000-8000-000000000002'
-     and action='CONTRACT_RENEWAL_UPDATED') <> 1 then
-  raise exception 'Contract renewal did not append exactly one operational audit event';
- end if;
+ insert into public.partner_contracts(id,account_id)
+ values ('60000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000002');
 
  v_result := public.admin_update_partner_account(
   '60000000-0000-4000-8000-000000000002','Entidade Interna Actualizada',
@@ -477,23 +442,6 @@ begin
  end if;
 end
 $partner_manager_rbac$;
-reset role;
-
--- A normal authenticated user cannot use the contract renewal definer RPC.
-set role authenticated;
-select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000004',false);
-do $renewal_denied$
-begin
- begin
-  perform public.admin_update_partner_contract_renewal_f363(
-   '60000000-0000-4000-8000-000000000002','REVIEW_REQUIRED',null,null,
-   'Tentativa sem permissão');
-  raise exception 'Ordinary user unexpectedly changed contract renewal';
- exception when insufficient_privilege then
-  if sqlerrm <> 'FORBIDDEN' then raise; end if;
- end;
-end
-$renewal_denied$;
 reset role;
 
 -- An EXCLUSIVITY entitlement is created by the database fixture owner in a

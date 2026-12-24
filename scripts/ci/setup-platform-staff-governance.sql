@@ -35,7 +35,7 @@ create table public.partner_contacts(
  is_billing_contact boolean not null default false,receives_reports boolean not null default true,
  active boolean not null default true,updated_at timestamptz not null default now()
 );
-create table public.partner_contracts(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),status text not null default 'DRAFT',signed_document_path text,renewal_status text not null default 'NOT_REVIEWED',renewal_due_on date,renewal_owner_user_id uuid,renewal_notes text);
+create table public.partner_contracts(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),status text not null default 'DRAFT',signed_document_path text,updated_at timestamptz not null default now(),renewal_status text not null default 'NOT_REVIEWED',renewal_due_on date,renewal_owner_user_id uuid,renewal_notes text);
 create table public.partner_service_engagements(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),status text not null default 'RECEIVED',assigned_commercial_user_id uuid,assigned_operations_user_id uuid,due_at timestamptz,received_at timestamptz not null default now());
 create table public.partner_report_deliveries(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),status text not null default 'DRAFT',storage_path text,external_url text,delivery_reference text);
 create table public.financial_documents(id uuid primary key default gen_random_uuid());

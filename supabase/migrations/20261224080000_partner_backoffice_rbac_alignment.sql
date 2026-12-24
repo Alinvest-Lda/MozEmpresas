@@ -8,7 +8,7 @@ create or replace function public.admin_update_partner_contract_renewal_f363(
   p_renewal_notes text
 ) returns void
 language plpgsql
-security definer
+security invoker
 set search_path=pg_catalog,public,auth,pg_temp
 as $$
 declare
