@@ -216,7 +216,7 @@ $partner_portal_retirement$;
 set role authenticated;
 select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000002',false);
 do $partner_manager_rbac$
-declare v_result jsonb;
+declare v_result jsonb; v_service_entitlement uuid;
 begin
  if not public.has_platform_permission('partners.manage')
    or not public.has_platform_permission('partners.contracts.manage')
@@ -256,7 +256,13 @@ begin
   raise exception 'Partnerships Manager could not create an institutional contact';
  end if;
  insert into public.partner_entitlements(account_id,entitlement_type,status)
- values('60000000-0000-4000-8000-000000000002','SERVICE','ACTIVE');
+ values('60000000-0000-4000-8000-000000000002','SERVICE','ACTIVE')
+ returning id into v_service_entitlement;
+ perform public.admin_update_partner_entitlement_status(
+  v_service_entitlement,'SUSPENDED','Suspensão operacional autorizada');
+ if not exists(select 1 from public.partner_entitlements where id=v_service_entitlement and status='SUSPENDED') then
+  raise exception 'Partnerships Manager could not transition a non-exclusive entitlement';
+ end if;
  begin
   insert into public.partner_entitlements(account_id,entitlement_type,status)
   values('60000000-0000-4000-8000-000000000002','EXCLUSIVITY','ACTIVE');
@@ -285,3 +291,53 @@ begin
 end
 $partner_manager_rbac$;
 reset role;
+
+-- An EXCLUSIVITY entitlement is created by the database fixture owner in a
+-- suspended state, then exercised through the same RPC used by the backoffice.
+insert into public.partner_entitlements(id,account_id,entitlement_type,status)
+values(
+ '60000000-0000-4000-8000-000000000003',
+ '60000000-0000-4000-8000-000000000002',
+ 'EXCLUSIVITY','SUSPENDED'
+);
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000002',false);
+do $manager_exclusivity_status_denied$
+begin
+ begin
+  perform public.admin_update_partner_entitlement_status(
+   '60000000-0000-4000-8000-000000000003','ACTIVE',
+   'Tentativa de activação sem aprovação');
+  raise exception 'Partnerships Manager unexpectedly activated exclusivity through the status RPC';
+ exception when insufficient_privilege then
+  if sqlerrm <> 'FORBIDDEN' then raise; end if;
+ end;
+end
+$manager_exclusivity_status_denied$;
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000001',false);
+do $super_admin_exclusivity_status_allowed$
+begin
+ perform public.admin_update_partner_entitlement_status(
+  '60000000-0000-4000-8000-000000000003','ACTIVE',
+  'Aprovação de exclusividade pelo Super Admin');
+end
+$super_admin_exclusivity_status_allowed$;
+reset role;
+
+do $entitlement_status_audit$
+begin
+ if not exists(select 1 from public.partner_entitlements
+   where id='60000000-0000-4000-8000-000000000003' and status='ACTIVE') then
+  raise exception 'Super Admin exclusivity activation did not persist';
+ end if;
+ if (select count(*) from public.partner_relationship_audit
+   where entity_type='ENTITLEMENT' and entity_id='60000000-0000-4000-8000-000000000003'
+    and action='ENTITLEMENT_STATUS_UPDATED') <> 1 then
+  raise exception 'Entitlement status transition was not audited exactly once';
+ end if;
+end
+$entitlement_status_audit$;
