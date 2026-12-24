@@ -25,6 +25,11 @@ migrations=(
   20261221210000_b6_mpesa_credit_purchase_end_to_end.sql
   20261221220000_b6_partner_proof_single_upload_guard.sql
   20261221230000_b8_private_partner_access_grants_rls_forward.sql
+  20261221232000_b10_partner_opportunity_owner_policy_forward_fix.sql
+  20261221235000_partner_access_claim_execute_grants.sql
+  20261221240000_b8_t10_listing_status_rpc_boundary.sql
+  20261221250000_b8_t12_rls_initplan_optimization.sql
+  20261222130000_b8_t05_revoke_legacy_quote_response_rpc.sql
 )
 
 for migration in "${migrations[@]}"; do
@@ -36,8 +41,8 @@ for migration in "${migrations[@]}"; do
   }
 done
 
-if [[ "${#migrations[@]}" -ne 20 ]]; then
-  echo "Expected exactly 20 release migrations" >&2
+if [[ "${#migrations[@]}" -ne 25 ]]; then
+  echo "Expected exactly 25 reviewed migration files" >&2
   exit 1
 fi
 
@@ -53,4 +58,4 @@ while IFS= read -r file; do
   seen_versions[$version]="$file"
 done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)
 
-echo "PASS: all 20 release migrations exist, have isolated CI coverage, and all migration versions are unique."
+echo "PASS: all 25 reviewed migration files exist, have isolated CI coverage, and all migration versions are unique."
