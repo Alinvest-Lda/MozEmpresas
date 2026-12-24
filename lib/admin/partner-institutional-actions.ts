@@ -118,7 +118,7 @@ export async function createInstitutionalPartner(formData: FormData) {
     name: parsed.data.name, legal_name: parsed.data.legal_name ?? null, tax_id: parsed.data.tax_id ?? null,
     billing_address: parsed.data.billing_address ?? null, billing_city: parsed.data.billing_city ?? null,
     contact_email: parsed.data.contact_email || null, contact_phone: parsed.data.contact_phone || null,
-    operating_model: parsed.data.operating_model, portal_enabled: false,
+    operating_model: parsed.data.operating_model,
     description: parsed.data.description ?? null, business_id: null, status: "ACTIVE",
   });
   if (error) redirect("/dashboard/admin/parceiros/gestao?error=partner-save");
@@ -401,11 +401,11 @@ export async function updatePartnerEntitlementStatus(formData: FormData) {
 }
 
 export async function updateInstitutionalPartner(formData:FormData) {
- const parsed=z.object({account_id:uuid,name:z.string().min(2).max(180),legal_name:z.string().max(180),tax_id:z.string().max(80),billing_address:z.string().max(300),billing_city:z.string().max(120),contact_email:z.string().email().or(z.literal("")),contact_phone:z.string().max(60),operating_model:z.enum(["MANAGED","STRATEGIC"]),status:z.enum(["ACTIVE","SUSPENDED","CLOSED"]),portal_enabled:z.enum(["true","false"]),description:z.string().max(2000),internal_notes:z.string().max(4000),reason:z.string().min(8).max(500)}).safeParse({
- account_id:value(formData,"account_id"),name:value(formData,"name"),legal_name:value(formData,"legal_name"),tax_id:value(formData,"tax_id"),billing_address:value(formData,"billing_address"),billing_city:value(formData,"billing_city"),contact_email:value(formData,"contact_email"),contact_phone:value(formData,"contact_phone"),operating_model:value(formData,"operating_model"),status:value(formData,"status"),portal_enabled:value(formData,"portal_enabled"),description:value(formData,"description"),internal_notes:value(formData,"internal_notes"),reason:value(formData,"reason")});
+ const parsed=z.object({account_id:uuid,name:z.string().min(2).max(180),legal_name:z.string().max(180),tax_id:z.string().max(80),billing_address:z.string().max(300),billing_city:z.string().max(120),contact_email:z.string().email().or(z.literal("")),contact_phone:z.string().max(60),operating_model:z.enum(["MANAGED","STRATEGIC"]),status:z.enum(["ACTIVE","SUSPENDED","CLOSED"]),description:z.string().max(2000),internal_notes:z.string().max(4000),reason:z.string().min(8).max(500)}).safeParse({
+ account_id:value(formData,"account_id"),name:value(formData,"name"),legal_name:value(formData,"legal_name"),tax_id:value(formData,"tax_id"),billing_address:value(formData,"billing_address"),billing_city:value(formData,"billing_city"),contact_email:value(formData,"contact_email"),contact_phone:value(formData,"contact_phone"),operating_model:value(formData,"operating_model"),status:value(formData,"status"),description:value(formData,"description"),internal_notes:value(formData,"internal_notes"),reason:value(formData,"reason")});
  if(!parsed.success) redirect("/dashboard/admin/parceiros/gestao?error=partner-update");
  const {supabase}=await adminContext();
- const {error}=await supabase.rpc("admin_update_partner_account",{p_account_id:parsed.data.account_id,p_name:parsed.data.name,p_legal_name:parsed.data.legal_name||null,p_tax_id:parsed.data.tax_id||null,p_billing_address:parsed.data.billing_address||null,p_billing_city:parsed.data.billing_city||null,p_contact_email:parsed.data.contact_email||null,p_contact_phone:parsed.data.contact_phone||null,p_operating_model:parsed.data.operating_model,p_status:parsed.data.status,p_portal_enabled:false,p_description:parsed.data.description||null,p_internal_notes:parsed.data.internal_notes||null,p_reason:parsed.data.reason});
+ const {error}=await supabase.rpc("admin_update_partner_account",{p_account_id:parsed.data.account_id,p_name:parsed.data.name,p_legal_name:parsed.data.legal_name||null,p_tax_id:parsed.data.tax_id||null,p_billing_address:parsed.data.billing_address||null,p_billing_city:parsed.data.billing_city||null,p_contact_email:parsed.data.contact_email||null,p_contact_phone:parsed.data.contact_phone||null,p_operating_model:parsed.data.operating_model,p_status:parsed.data.status,p_description:parsed.data.description||null,p_internal_notes:parsed.data.internal_notes||null,p_reason:parsed.data.reason});
  if(error) redirect("/dashboard/admin/parceiros/gestao?error=partner-update");
  revalidatePath("/dashboard/admin/parceiros/gestao");revalidatePath("/dashboard/admin/parceiros");
  redirect("/dashboard/admin/parceiros/gestao?saved=partner-update");
