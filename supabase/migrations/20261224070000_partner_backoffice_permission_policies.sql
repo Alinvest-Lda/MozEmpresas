@@ -217,3 +217,24 @@ begin
 end $$;
 revoke all on function public.admin_create_partner_contact_f376(uuid,text,text,text,text,boolean,boolean,boolean) from public,anon;
 grant execute on function public.admin_create_partner_contact_f376(uuid,text,text,text,text,boolean,boolean,boolean) to authenticated;
+
+
+-- Preserve immutable audit capture when a Partnerships Manager uploads a document.
+create or replace function public.audit_partner_document_insert()
+returns trigger language plpgsql security definer
+set search_path=pg_catalog,public,auth,pg_temp as $$
+begin
+ insert into public.partner_operational_audit(
+  account_id,entity_type,entity_id,action,actor_user_id,before_state,after_state,reason
+ ) values (
+  new.account_id,'DOCUMENT',new.id,'DOCUMENT_UPLOADED',new.uploaded_by,null,
+  jsonb_build_object(
+   'document_type',new.document_type,'parent_type',new.parent_type,
+   'parent_id',new.parent_id,'title',new.title,'version_number',new.version_number,
+   'storage_path',new.storage_path,'sha256_hash',new.sha256_hash
+  ),
+  'Documento institucional carregado e versão registada'
+ );
+ return new;
+end $$;
+revoke all on function public.audit_partner_document_insert() from public,anon,authenticated;
