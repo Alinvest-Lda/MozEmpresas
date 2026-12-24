@@ -68,7 +68,7 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Dependency audit
         run: npm audit --audit-level=high
-      - name: Assert isolated CI coverage for all 26 reviewed migrations
+      - name: Assert isolated CI coverage for all 27 reviewed migrations
         run: bash scripts/ci/verify-20-migration-release-coverage.sh
       - name: Unit tests
         run: npm test
@@ -1272,6 +1272,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261124083505_f335_partner_entitlement_exclusivity_guard.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261124112300_f358f_partner_insert_lifecycle_guards.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261224082000_partner_entitlement_status_backoffice_rpc.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261224083000_harden_legacy_platform_role_permissions.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-platform-staff-governance.sql
 
   edge-function-typecheck:
