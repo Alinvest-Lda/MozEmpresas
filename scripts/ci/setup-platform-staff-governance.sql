@@ -35,15 +35,15 @@ create table public.partner_contacts(
  is_billing_contact boolean not null default false,receives_reports boolean not null default true,
  active boolean not null default true,updated_at timestamptz not null default now()
 );
-create table public.partner_contracts(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id));
-create table public.partner_service_engagements(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id));
-create table public.partner_report_deliveries(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id));
+create table public.partner_contracts(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),status text not null default 'DRAFT',signed_document_path text);
+create table public.partner_service_engagements(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),status text not null default 'RECEIVED',assigned_commercial_user_id uuid,assigned_operations_user_id uuid,due_at timestamptz,received_at timestamptz not null default now());
+create table public.partner_report_deliveries(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),status text not null default 'DRAFT',storage_path text,external_url text,delivery_reference text);
 create table public.financial_documents(id uuid primary key default gen_random_uuid());
 create table public.financial_payments(id uuid primary key default gen_random_uuid());
 
 create table public.partner_ad_products(id uuid primary key default gen_random_uuid(),credit_price integer);
 create table public.partner_ad_campaigns(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id));
-create table public.partner_entitlements(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),entitlement_type text not null,status text not null default 'ACTIVE');
+create table public.partner_entitlements(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),entitlement_type text not null,status text not null default 'ACTIVE',scope text,starts_at timestamptz,ends_at timestamptz);
 create table public.partner_documents(
  id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),
  document_type text not null,parent_type text not null,parent_id uuid,series_key text not null default 'GENERAL',
