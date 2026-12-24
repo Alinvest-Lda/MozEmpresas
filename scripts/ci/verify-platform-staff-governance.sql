@@ -184,3 +184,39 @@ begin
  end if;
 end
 $partner_portal_retirement$;
+
+-- Partnerships Manager can manage partner records but cannot approve contracts,
+-- activate exclusivity or settle commercial payments.
+set role authenticated;
+select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000002',false);
+do $partner_manager_rbac$
+declare v_result jsonb;
+begin
+ if not public.has_platform_permission('partners.manage')
+   or not public.has_platform_permission('partners.contracts.manage')
+   or not public.has_platform_permission('partners.exclusivity.manage')
+   or not public.has_platform_permission('partners.campaigns.manage')
+   or not public.has_platform_permission('partners.reports.manage') then
+  raise exception 'Partnerships Manager is missing expected management permissions';
+ end if;
+ if public.has_platform_permission('partners.contracts.approve')
+   or public.has_platform_permission('partners.exclusivity.approve')
+   or public.has_platform_permission('commercial.manage') then
+  raise exception 'Partnerships Manager received an approval or financial permission';
+ end if;
+
+ insert into public.partner_accounts(id,name,portal_enabled)
+ values ('60000000-0000-4000-8000-000000000002','Entidade Interna de Teste',false);
+ insert into public.partner_contracts(id,account_id)
+ values ('60000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000002');
+
+ v_result := public.admin_update_partner_account(
+  '60000000-0000-4000-8000-000000000002','Entidade Interna Actualizada',
+  null,null,null,null,null,null,'MANAGED','ACTIVE',true,null,null,
+  'Actualização interna pelo Gestor de Parcerias');
+ if v_result->>'portal_enabled' <> 'false' then
+  raise exception 'Partner manager re-enabled the retired external portal';
+ end if;
+end
+$partner_manager_rbac$;
+reset role;
