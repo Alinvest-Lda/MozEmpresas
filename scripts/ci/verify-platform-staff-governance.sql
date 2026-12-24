@@ -228,6 +228,19 @@ begin
 end
 $partner_portal_retirement$;
 
+-- Legacy role names remain accepted in historical membership rows but carry
+-- no implicit privileges. System Admin is not a commercial settlement role.
+do $legacy_role_permissions$
+begin
+ if exists(select 1 from public.platform_role_permissions where role in ('admin','operator','support')) then
+  raise exception 'Legacy platform role still has implicit permissions';
+ end if;
+ if exists(select 1 from public.platform_role_permissions where role='system_admin' and permission='commercial.manage') then
+  raise exception 'System Admin still has commercial settlement permission';
+ end if;
+end
+$legacy_role_permissions$;
+
 -- Partnerships Manager can manage partner records but cannot approve contracts,
 -- activate exclusivity or settle commercial payments.
 set role authenticated;
