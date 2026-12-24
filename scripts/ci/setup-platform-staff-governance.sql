@@ -9,7 +9,23 @@ create schema if not exists auth;
 grant usage on schema auth to authenticated;
 create table auth.users(id uuid primary key,email text not null);
 create table auth.sessions(id uuid primary key,user_id uuid not null references auth.users(id));
+create schema if not exists private;
+do $service_role$
+begin
+  if not exists(select 1 from pg_roles where rolname='service_role') then create role service_role nologin; end if;
+end
+$service_role$;
 create table public.profiles(id uuid primary key references auth.users(id),full_name text,account_status text not null);
+alter table public.profiles add column user_type text not null default 'empresa';
+create table public.partner_accounts(id uuid primary key,name text not null,portal_enabled boolean not null,updated_at timestamptz not null default now());
+create table public.partner_account_members(account_id uuid not null references public.partner_accounts(id),user_id uuid not null references auth.users(id),active boolean not null,updated_at timestamptz not null default now(),primary key(account_id,user_id));
+create table private.partner_access_grants(id uuid primary key,email text not null,status text not null,account_id uuid);
+create function public.partner_access_create(text,text,timestamptz,uuid) returns uuid language sql as $ select gen_random_uuid() $;
+create function public.partner_access_validate(text) returns table(email text,expires_at timestamptz) language sql as $ select null::text,null::timestamptz where false $;
+create function public.partner_access_claim(text,uuid) returns boolean language sql as $ select false $;
+grant execute on function public.partner_access_create(text,text,timestamptz,uuid) to authenticated,service_role;
+grant execute on function public.partner_access_validate(text) to anon,authenticated,service_role;
+grant execute on function public.partner_access_claim(text,uuid) to authenticated,service_role;
 create table public.platform_members(user_id uuid primary key references auth.users(id),role text not null,active boolean not null);
 grant select on public.platform_members to authenticated;
 create or replace function auth.uid() returns uuid language sql stable as $$
@@ -31,3 +47,9 @@ insert into public.platform_members values
  ('40000000-0000-4000-8000-000000000003','super_admin',true);
 insert into auth.sessions values
  ('50000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002');
+
+update public.profiles set user_type='parceiro' where id='40000000-0000-4000-8000-000000000004';
+insert into public.partner_accounts values ('60000000-0000-4000-8000-000000000001','Parceiro de Teste',true,now());
+insert into public.partner_account_members values ('60000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000004',true,now());
+insert into private.partner_access_grants values ('70000000-0000-4000-8000-000000000001','pending@example.test','PENDING','60000000-0000-4000-8000-000000000001');
+insert into auth.sessions values ('50000000-0000-4000-8000-000000000002','40000000-0000-4000-8000-000000000004');
