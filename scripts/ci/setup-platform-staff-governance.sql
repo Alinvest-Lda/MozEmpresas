@@ -64,12 +64,14 @@ insert into auth.users values
  ('40000000-0000-4000-8000-000000000001','actor@example.test'),
  ('40000000-0000-4000-8000-000000000002','staff@example.test'),
  ('40000000-0000-4000-8000-000000000003','admin@example.test'),
- ('40000000-0000-4000-8000-000000000004','ordinary@example.test');
+ ('40000000-0000-4000-8000-000000000004','ordinary@example.test'),
+ ('40000000-0000-4000-8000-000000000005','partner@example.test');
 insert into public.profiles values
  ('40000000-0000-4000-8000-000000000001','Actor Admin','ACTIVE'),
  ('40000000-0000-4000-8000-000000000002','Staff Member','ACTIVE'),
  ('40000000-0000-4000-8000-000000000003','Second Admin','ACTIVE'),
- ('40000000-0000-4000-8000-000000000004','Ordinary User','ACTIVE');
+ ('40000000-0000-4000-8000-000000000004','Ordinary User','ACTIVE'),
+ ('40000000-0000-4000-8000-000000000005','Partner User','ACTIVE');
 insert into public.platform_members values
  ('40000000-0000-4000-8000-000000000001','super_admin',true),
  ('40000000-0000-4000-8000-000000000002','support',true),
@@ -77,8 +79,8 @@ insert into public.platform_members values
 insert into auth.sessions values
  ('50000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002');
 
-update public.profiles set user_type='parceiro' where id='40000000-0000-4000-8000-000000000004';
+update public.profiles set user_type='parceiro' where id='40000000-0000-4000-8000-000000000005';
 insert into public.partner_accounts values ('60000000-0000-4000-8000-000000000001','Parceiro de Teste',true,now());
-insert into public.partner_account_members values ('60000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000004',true,now());
+insert into public.partner_account_members values ('60000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000005',true,now());
 insert into private.partner_access_grants values ('70000000-0000-4000-8000-000000000001','pending@example.test','PENDING','60000000-0000-4000-8000-000000000001');
-insert into auth.sessions values ('50000000-0000-4000-8000-000000000002','40000000-0000-4000-8000-000000000004');
+insert into auth.sessions values ('50000000-0000-4000-8000-000000000002','40000000-0000-4000-8000-000000000005');
