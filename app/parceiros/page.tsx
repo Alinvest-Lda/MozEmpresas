@@ -18,9 +18,9 @@ export default function ParceirosPage() {
             <div className="cta-actions"><Link href="/contactos" className="btn primary">Falar com o MozEmpresas →</Link><Link href="/oportunidades" className="btn">Ver oportunidades</Link></div>
           </div>
           <aside className="partners-v2-side">
-            <span className="eyebrow">Área de parceiro</span>
+            <span className="eyebrow">Relações institucionais</span>
             <strong>Publicar</strong><strong>Posicionar</strong><strong>Obter inteligência</strong>
-            <small>Uma conta de parceiro é atribuída pela administração.</small>
+            <small>A presença institucional, os contactos e as iniciativas são acompanhados pela equipa MozEmpresas. Não existe portal autónomo de parceiro.</small>
           </aside>
         </section>
 
