@@ -225,11 +225,14 @@ begin
  if exists(select 1 from public.partner_accounts where operating_model in ('SELF_SERVICE','HYBRID')) then
   raise exception 'Retired external partner operating model remains in institutional data';
  end if;
- if (select column_default from information_schema.columns where table_schema='public' and table_name='partner_accounts' and column_name='operating_model') not like '%MANAGED%' then
+ if coalesce((select column_default from information_schema.columns where table_schema='public' and table_name='partner_accounts' and column_name='operating_model'),'') not like '%MANAGED%' then
   raise exception 'New institutional partners do not default to internal management';
  end if;
  if not exists(select 1 from pg_constraint where conrelid='public.partner_accounts'::regclass and conname='partner_accounts_operating_model_check') then
   raise exception 'Partner operating model constraint is missing';
+ end if;
+ if exists(select 1 from pg_constraint where conrelid='public.partner_accounts'::regclass and conname='partner_accounts_operating_model_check' and pg_get_constraintdef(oid) not like '%STRATEGIC%') then
+  raise exception 'Partner operating model constraint no longer permits strategic relationships';
  end if;
  if exists(select 1 from pg_constraint where conrelid='public.partner_accounts'::regclass and conname='partner_accounts_operating_model_check' and (pg_get_constraintdef(oid) like '%SELF_SERVICE%' or pg_get_constraintdef(oid) like '%HYBRID%')) then
   raise exception 'Partner operating model constraint still permits retired external models';
