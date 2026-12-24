@@ -1,3 +1,5 @@
+> **ARQUIVO HISTÓRICO — SUPERADO EM 24/12/2026:** Este plano descreve o antigo workspace SaaS de parceiros e não é uma especificação vigente. O portal externo, memberships operacionais, convites, documentos self-service e dashboard foram retirados. A relação institucional é gerida pela equipa MozEmpresas no back-office. Não executar tarefas ou instruções deste arquivo como trabalho actual. Ver `docs/architecture/partner-module.md` e `docs/architecture/platform-admin-rbac-and-managed-partners.md` para o modelo vigente.
+
 # B7 — Partner Workspace closure programme (started 26/11/2026)
 
 ## Governing product decisions
