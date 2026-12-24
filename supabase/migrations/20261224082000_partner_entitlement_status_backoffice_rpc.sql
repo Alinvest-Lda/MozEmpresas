@@ -1,5 +1,22 @@
 -- Internal backoffice lifecycle RPC for partner entitlements.
 -- Approval of exclusivity is deliberately separate from ordinary partner management.
+-- Extend the immutable institutional audit vocabulary for entitlement lifecycle events.
+alter table public.partner_relationship_audit
+  drop constraint if exists partner_relationship_audit_entity_type_check;
+alter table public.partner_relationship_audit
+  add constraint partner_relationship_audit_entity_type_check
+  check (entity_type in ('PARTNER_ACCOUNT','PARTNER_CONTACT','PARTNER_ENTITLEMENT'));
+
+alter table public.partner_relationship_audit
+  drop constraint if exists partner_relationship_audit_action_check;
+alter table public.partner_relationship_audit
+  add constraint partner_relationship_audit_action_check
+  check (action in (
+    'CREATED','UPDATED','SUSPENDED','REACTIVATED','CLOSED',
+    'CONTACT_DEACTIVATED','CONTACT_REACTIVATED','DELETED',
+    'ENTITLEMENT_STATUS_UPDATED'
+  ));
+
 create or replace function public.admin_update_partner_entitlement_status(
   p_entitlement_id uuid,
   p_status text,
@@ -68,7 +85,7 @@ begin
     entity_type,entity_id,account_id,actor_user_id,action,
     before_state,after_state,reason
   ) values (
-    'ENTITLEMENT',p_entitlement_id,v_account_id,v_actor,
+    'PARTNER_ENTITLEMENT',p_entitlement_id,v_account_id,v_actor,
     'ENTITLEMENT_STATUS_UPDATED',v_before,v_after,trim(p_reason)
   );
 end;
