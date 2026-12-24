@@ -16,7 +16,8 @@ alter table public.platform_members
     'intelligence_analyst'::text,
     'auditor'::text,
     'admin'::text,
-    'operator'::text
+    'operator'::text,
+    'support'::text
   ]));
 
 create table if not exists public.platform_role_permissions (
@@ -33,7 +34,8 @@ create table if not exists public.platform_role_permissions (
     'intelligence_analyst'::text,
     'auditor'::text,
     'admin'::text,
-    'operator'::text
+    'operator'::text,
+    'support'::text
   ]))
 );
 
