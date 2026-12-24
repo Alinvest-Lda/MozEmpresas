@@ -41,6 +41,7 @@ create table public.partner_report_deliveries(id uuid primary key default gen_ra
 create table public.financial_documents(id uuid primary key default gen_random_uuid());
 create table public.financial_payments(id uuid primary key default gen_random_uuid());
 
+create table public.partner_ad_products(id uuid primary key default gen_random_uuid(),credit_price integer);
 create table public.partner_ad_campaigns(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id));
 create table public.partner_entitlements(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),entitlement_type text not null,status text not null default 'ACTIVE');
 create table public.partner_documents(
