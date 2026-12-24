@@ -409,3 +409,5 @@ create policy partner_relationship_audit_backoffice_read on public.partner_relat
 drop policy if exists partner_operational_audit_backoffice_read on public.partner_operational_audit;
 create policy partner_operational_audit_backoffice_read on public.partner_operational_audit
  for select to authenticated using(public.has_platform_permission('partners.view'));
+
+drop function if exists public.partner_account_add_manager(text,text);
