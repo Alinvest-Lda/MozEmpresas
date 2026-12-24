@@ -1,3 +1,5 @@
+> **ARQUIVO HISTÓRICO — SUPERADO EM 24/12/2026:** Este relatório regista a antiga arquitectura de conta/portal Parceiro. A decisão actual retirou o portal SaaS, o acesso externo e as memberships operacionais. Os passos antigos sobre convites, owner, claims e portal_enabled não são instruções vigentes. Preservar este relatório apenas como histórico de decisões e alterações da época. Consultar `docs/architecture/partner-module.md` para o modelo actual.
+
 # Fecho P0 — modelo de conta de parceiros (2026-11-01)
 
 ## Decisão de negócio
