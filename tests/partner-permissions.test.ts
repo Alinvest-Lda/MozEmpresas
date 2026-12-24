@@ -19,12 +19,27 @@ describe("internal partner-management role permissions", () => {
     expect(hasPlatformRolePermission("partnerships_manager", "platform.users.manage")).toBe(false);
   });
 
+  it("keeps System Admin out of financial settlement and critical approvals", () => {
+    expect(hasPlatformRolePermission("system_admin", "partners.manage")).toBe(true);
+    expect(hasPlatformRolePermission("system_admin", "commercial.manage")).toBe(false);
+    expect(hasPlatformRolePermission("system_admin", "partners.contracts.approve")).toBe(false);
+    expect(hasPlatformRolePermission("system_admin", "partners.exclusivity.approve")).toBe(false);
+  });
+
+  it("does not grant implicit privileges to legacy role aliases", () => {
+    for (const role of ["admin", "operator", "support"]) {
+      expect(hasPlatformRolePermission(role, "platform.dashboard.view")).toBe(false);
+      expect(hasPlatformRolePermission(role, "partners.manage")).toBe(false);
+      expect(hasPlatformRolePermission(role, "commercial.manage")).toBe(false);
+    }
+  });
+
   it("keeps critical approvals available to Super Admin", () => {
     expect(hasPlatformRolePermission("super_admin", "partners.contracts.approve")).toBe(true);
     expect(hasPlatformRolePermission("super_admin", "partners.exclusivity.approve")).toBe(true);
   });
 
-  it.each(["manager", "member", "viewer", "billing", "admin", null, undefined, "", 1])(
+  it.each(["manager", "member", "viewer", "billing", "admin", "operator", "support", null, undefined, "", 1])(
     "rejects legacy or invalid partner portal role %s",
     (role) => {
       expect(hasPlatformRolePermission(role, "partners.manage")).toBe(false);
