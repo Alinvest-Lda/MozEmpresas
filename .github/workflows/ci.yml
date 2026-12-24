@@ -523,6 +523,7 @@ jobs:
               postgres:16 psql "$@"
           }
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221220000_b6_partner_proof_single_upload_guard.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261224081000_retire_partner_payment_proof_upload.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-payment-proof.sql
 
   partner-refund-guards:
