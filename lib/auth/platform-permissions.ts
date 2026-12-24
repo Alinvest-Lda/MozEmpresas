@@ -36,7 +36,7 @@ export const PLATFORM_ROLE_PERMISSIONS: Readonly<Record<string, readonly Platfor
   system_admin: [
     "platform.dashboard.view", "platform.users.view", "platform.audit.view",
     "businesses.view", "businesses.manage", "listings.view", "listings.manage",
-    "opportunities.view", "opportunities.manage", "content.manage", "commercial.manage",
+    "opportunities.view", "opportunities.manage", "content.manage",
     "partners.view", "partners.manage", "partners.contracts.manage",
     "partners.exclusivity.manage", "partners.campaigns.manage", "partners.referrals.manage",
     "partners.intelligence.view", "partners.reports.manage", "analytics.view",
@@ -60,18 +60,10 @@ export const PLATFORM_ROLE_PERMISSIONS: Readonly<Record<string, readonly Platfor
     "platform.dashboard.view", "partners.view", "partners.intelligence.view", "analytics.view",
   ],
   auditor: ["platform.dashboard.view", "platform.audit.view", "partners.view", "analytics.view"],
-  // Compatibility aliases for records created before the granular RBAC model.
-  admin: [
-    "platform.dashboard.view", "platform.users.view", "platform.audit.view",
-    "businesses.view", "businesses.manage", "listings.view", "listings.manage",
-    "opportunities.view", "opportunities.manage", "content.manage", "commercial.manage",
-    "partners.view", "partners.manage", "partners.contracts.manage",
-    "partners.exclusivity.manage", "partners.campaigns.manage", "partners.referrals.manage",
-    "partners.intelligence.view", "partners.reports.manage", "analytics.view",
-  ],
-  operator: [
-    "platform.dashboard.view", "businesses.view", "listings.view", "opportunities.view",
-  ],
+  // Legacy role values remain parseable but receive no implicit privileges.
+  admin: [],
+  operator: [],
+  support: [],
 };
 
 export function hasPlatformRolePermission(role: unknown, permission: PlatformPermission): boolean {
