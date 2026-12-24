@@ -1,4 +1,5 @@
-import { getSuperAdminContext } from "@/lib/auth/super-admin";
+import { createClient } from "@/lib/supabase/server";
+import { requirePlatformPermission } from "@/lib/auth/platform-permissions";
 import styles from "./reconciliacao.module.css";
 
 export const dynamic = "force-dynamic";
