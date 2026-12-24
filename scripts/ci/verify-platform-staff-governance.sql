@@ -205,6 +205,12 @@ begin
    or public.has_platform_permission('commercial.manage') then
   raise exception 'Partnerships Manager received an approval or financial permission';
  end if;
+ begin
+  perform public.admin_partner_operational_reconciliation_f361();
+  raise exception 'Partnerships Manager unexpectedly accessed financial reconciliation';
+ exception when insufficient_privilege then
+  null;
+ end;
 
  insert into public.partner_accounts(id,name)
  values ('60000000-0000-4000-8000-000000000002','Entidade Interna de Teste');
