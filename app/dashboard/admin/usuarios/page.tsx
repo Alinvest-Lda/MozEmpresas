@@ -6,7 +6,7 @@ import { Input, Select } from "@/components/ui";
 import styles from "./usuarios.module.css";
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
 import { setManagedAccountStatus, sendManagedPasswordRecovery } from "@/lib/admin/account-management-actions";
-import { setPlatformStaffActive } from "@/lib/admin/platform-staff-actions";
+import { setPlatformStaffActive, setPlatformStaffRole } from "@/lib/admin/platform-staff-actions";
 
 type SearchParams = Promise<{ q?: string; tipo?: string; estado?: string; acesso?: string; associacao?: string; page?: string; result?: string }>;
 const userTypes: Record<string,string> = { empresa:"Empresa", parceiro:"Parceiro", profissional:"Profissional" };
@@ -30,7 +30,14 @@ const resultMessages: Record<string,string> = {
   "PLATFORM_STAFF_STATUS_UNCHANGED":"O membro já se encontra nesse estado.",
   "FORBIDDEN":"Não tem autorização para esta operação.",
   "staff-update-failed":"Não foi possível actualizar o acesso da equipa administrativa.",
-  "staff-updated":"Acesso administrativo actualizado, sessões revogadas quando aplicável e decisão auditada."
+  "staff-updated":"Acesso administrativo actualizado, sessões revogadas quando aplicável e decisão auditada.",
+  "role-invalid":"Seleccione um nível de acesso válido e indique uma justificação (mínimo 8 caracteres).",
+  "role-self":"Não pode alterar o seu próprio nível de acesso.",
+  "LAST_ACTIVE_SUPER_ADMIN_PROTECTED":"A alteração foi bloqueada para proteger o último Super Admin activo.",
+  "PLATFORM_STAFF_ROLE_UNCHANGED":"O membro já possui esse nível de acesso.",
+  "INVALID_PLATFORM_ROLE":"O nível de acesso indicado não é permitido.",
+  "role-update-failed":"Não foi possível alterar o nível de acesso.",
+  "role-updated":"Nível de acesso actualizado, sessões revogadas e alteração auditada."
 };
 
 export default async function AdminUsersPage({searchParams}:{searchParams?:SearchParams}) {
@@ -61,7 +68,7 @@ export default async function AdminUsersPage({searchParams}:{searchParams?:Searc
   const [{data:audit,error:auditError},{data:staff,error:staffError},{data:staffAudit,error:staffAuditError}]=await Promise.all([
     supabase.rpc("admin_list_account_audit",{p_limit:50}),
     supabase.rpc("admin_list_platform_staff_governance"),
-    supabase.from("platform_staff_audit_log").select("id,actor_user_id,target_user_id,role,active_from,active_to,reason,created_at").order("created_at",{ascending:false}).limit(50)
+    supabase.from("platform_staff_audit_log").select("id,actor_user_id,target_user_id,role,role_from,role_to,active_from,active_to,reason,created_at").order("created_at",{ascending:false}).limit(50)
   ]);
   const result=params?.result&&resultMessages[params.result]?params.result:"";
   const activeCount=users.filter((p:any)=>p.account_status==="ACTIVE").length;
@@ -98,10 +105,10 @@ export default async function AdminUsersPage({searchParams}:{searchParams?:Searc
     </section>
     <section className={styles.directory} aria-labelledby="platform-staff-title">
       <div className={styles.sectionHead}><div><h2 id="platform-staff-title">Equipa administrativa</h2><p>Revogue ou restaure o acesso de membros da plataforma. A alteração exige justificação, protege o último Super Admin e revoga sessões ao desactivar.</p></div></div>
-      {staffError?<div className="notice" role="alert">Não foi possível carregar a equipa administrativa. A gestão foi bloqueada para evitar decisões sobre uma lista incompleta.</div>:staff?.length?<div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Membro</th><th>Perfil</th><th>Estado</th><th>Alterar acesso</th></tr></thead><tbody>{staff.map((member:any)=><tr key={member.user_id}><td><strong>{member.full_name||"Utilizador"}</strong><small className={styles.subDate}>{member.user_id}</small></td><td>{member.role}</td><td>{member.active?"Activo":"Inactivo"}</td><td>{member.user_id===user.id?<span className={styles.secondary}>Sessão administrativa actual</span>:<form action={setPlatformStaffActive} className={styles.operations}><input type="hidden" name="userId" value={member.user_id}/><select name="active" defaultValue={member.active?"false":"true"} aria-label="Novo estado de acesso"><option value="false">Revogar acesso</option><option value="true">Restaurar acesso</option></select><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação (mín. 8 caracteres)" aria-label="Justificação da alteração"/><button className="btn primary" type="submit">Aplicar</button></form>}</td></tr>)}</tbody></table></div>:<div className={styles.emptyState}><strong>Não existem membros administrativos activos.</strong></div>}
+      {staffError?<div className="notice" role="alert">Não foi possível carregar a equipa administrativa. A gestão foi bloqueada para evitar decisões sobre uma lista incompleta.</div>:staff?.length?<div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Membro</th><th>Nível de acesso</th><th>Estado</th><th>Alterar nível e acesso</th></tr></thead><tbody>{staff.map((member:any)=><tr key={member.user_id}><td><strong>{member.full_name||"Utilizador"}</strong><small className={styles.subDate}>{member.user_id}</small></td><td>{member.role}</td><td>{member.active?"Activo":"Inactivo"}</td><td>{member.user_id===user.id?<span className={styles.secondary}>Sessão administrativa actual</span>:<div className={styles.operations}><form action={setPlatformStaffRole}><input type="hidden" name="userId" value={member.user_id}/><select name="role" defaultValue={member.role} aria-label="Novo nível de acesso"><option value="super_admin">Super Admin</option><option value="system_admin">Administrador do Sistema</option><option value="operations_manager">Gestor de Operações</option><option value="content_manager">Gestor de Conteúdos</option><option value="commercial_manager">Gestor Comercial</option><option value="partnerships_manager">Gestor de Parcerias</option><option value="intelligence_analyst">Analista de Inteligência</option><option value="auditor">Auditor / Consulta</option></select><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação para alteração do nível" aria-label="Justificação da alteração de nível"/><button className="btn primary" type="submit">Alterar nível</button></form><form action={setPlatformStaffActive}><input type="hidden" name="userId" value={member.user_id}/><select name="active" defaultValue={member.active?"false":"true"} aria-label="Novo estado de acesso"><option value="false">Revogar acesso</option><option value="true">Restaurar acesso</option></select><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação (mín. 8 caracteres)" aria-label="Justificação da alteração"/><button className="btn" type="submit">Aplicar estado</button></form></div>}</td></tr>)}</tbody></table></div>:<div className={styles.emptyState}><strong>Não existem membros administrativos activos.</strong></div>}
     </section>
     <section className={styles.directory} aria-labelledby="staff-audit-title"><div className={styles.sectionHead}><div><h2 id="staff-audit-title">Histórico de acessos administrativos</h2><p>Revogações e restaurações de acesso, com responsável e justificação.</p></div></div>
-      {staffAuditError?<div className="notice" role="alert">Não foi possível carregar o histórico de acessos administrativos.</div>:staffAudit?.length?<div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Data</th><th>Utilizador</th><th>Perfil</th><th>Estado</th><th>Responsável</th><th>Justificação</th></tr></thead><tbody>{staffAudit.map((event:any)=><tr key={event.id}><td>{new Date(event.created_at).toLocaleString("pt-MZ")}</td><td>{event.target_user_id}</td><td>{event.role}</td><td>{event.active_from?"Activo":"Inactivo"} → {event.active_to?"Activo":"Inactivo"}</td><td>{event.actor_user_id||"Sistema"}</td><td>{event.reason}</td></tr>)}</tbody></table></div>:<div className={styles.emptyState}><strong>Ainda não existem alterações de acesso registadas.</strong></div>}
+      {staffAuditError?<div className="notice" role="alert">Não foi possível carregar o histórico de acessos administrativos.</div>:staffAudit?.length?<div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Data</th><th>Utilizador</th><th>Perfil / alteração</th><th>Estado / nível</th><th>Responsável</th><th>Justificação</th></tr></thead><tbody>{staffAudit.map((event:any)=><tr key={event.id}><td>{new Date(event.created_at).toLocaleString("pt-MZ")}</td><td>{event.target_user_id}</td><td>{event.role_from?`${event.role_from} → ${event.role_to}`:event.role}</td><td>{event.role_from?"Nível alterado":`${event.active_from?"Activo":"Inactivo"} → ${event.active_to?"Activo":"Inactivo"}`}</td><td>{event.actor_user_id||"Sistema"}</td><td>{event.reason}</td></tr>)}</tbody></table></div>:<div className={styles.emptyState}><strong>Ainda não existem alterações de acesso registadas.</strong></div>}
     </section>
   </div></main>;
 }
