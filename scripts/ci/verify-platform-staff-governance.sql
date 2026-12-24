@@ -180,6 +180,14 @@ begin
    or to_regprocedure('public.partner_access_create(text,text,timestamp with time zone)') is not null then
   raise exception 'External partner invitation RPC remains in the database';
  end if;
+ if to_regprocedure('public.partner_account_members_list()') is not null
+   or to_regprocedure('public.partner_account_profile()') is not null
+   or to_regprocedure('public.partner_ad_campaign_metrics()') is not null
+   or to_regprocedure('public.partner_ad_campaigns_list()') is not null
+   or to_regprocedure('public.partner_ad_products_list()') is not null
+   or to_regprocedure('public.partner_entitlements_list()') is not null then
+  raise exception 'Retired external Partner read RPC remains in the database';
+ end if;
  if exists(select 1 from information_schema.columns where table_schema='public' and table_name='partner_accounts' and column_name='portal_enabled') then
   raise exception 'Retired portal capability remains in the partner schema';
  end if;
