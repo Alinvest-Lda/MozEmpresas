@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 
 const access = readFileSync("lib/auth/access.ts", "utf8");
 const partnerBackoffice = readFileSync("app/dashboard/admin/parceiros/gestao/page.tsx", "utf8");
+const publicPartnerPage = readFileSync("app/parceiros/page.tsx", "utf8");
+const legacyAdminRoute = readFileSync("app/admin/parceiros/page.tsx", "utf8");
+const adminRoute = readFileSync("app/dashboard/admin/parceiros/page.tsx", "utf8");
 
 describe("retired external Partner SaaS portal", () => {
   it("fails closed for partner accounts and redirects them away from the retired portal", () => {
@@ -14,6 +17,19 @@ describe("retired external Partner SaaS portal", () => {
     expect(partnerBackoffice).toContain('createPlatformAdminReadClient("partners.manage")');
     expect(partnerBackoffice).toContain("Não é necessário criar uma conta de utilizador para a entidade parceira.");
     expect(partnerBackoffice).toContain('from("partner_accounts")');
+  });
+
+  it("keeps the public partner page informational and routes institutions to the internal team", () => {
+    expect(publicPartnerPage).toContain("Não existe portal autónomo de parceiro.");
+    expect(publicPartnerPage).toContain("Propor oportunidades");
+    expect(publicPartnerPage).not.toMatch(/href=["']\\/parceiro(?:\\/|["'])/);
+    expect(publicPartnerPage).not.toMatch(/href=["']\\/login/);
+  });
+
+  it("keeps legacy administration URLs inside the permission-guarded backoffice", () => {
+    expect(legacyAdminRoute).toContain('redirect("/dashboard/admin/parceiros")');
+    expect(adminRoute).toContain('requirePlatformPermission("partners.manage"');
+    expect(adminRoute).toContain('redirect("/dashboard/admin/parceiros/gestao")');
   });
 
   it("removes external workspace components and partner-only authorization helpers", () => {
