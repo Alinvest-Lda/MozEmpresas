@@ -217,6 +217,45 @@ begin
  if v_result->>'portal_enabled' <> 'false' then
   raise exception 'Partner manager re-enabled the retired external portal';
  end if;
+
+ -- Direct table updates and inserts must not revive the retired portal.
+ update public.partner_accounts set portal_enabled=true
+ where id='60000000-0000-4000-8000-000000000002';
+ if (select portal_enabled from public.partner_accounts where id='60000000-0000-4000-8000-000000000002') then
+  raise exception 'Direct partner update re-enabled the retired portal';
+ end if;
+
+ -- Partnerships Manager can maintain operational contacts and non-exclusive benefits.
+ perform public.admin_create_partner_contact_f376(
+  '60000000-0000-4000-8000-000000000002','Contacto de Teste','Gestor',
+  'contacto@example.test',null,true,false,true
+ );
+ if not exists(select 1 from public.partner_contacts where account_id='60000000-0000-4000-8000-000000000002') then
+  raise exception 'Partnerships Manager could not create an institutional contact';
+ end if;
+ insert into public.partner_entitlements(account_id,entitlement_type,status)
+ values('60000000-0000-4000-8000-000000000002','SERVICE','ACTIVE');
+ begin
+  insert into public.partner_entitlements(account_id,entitlement_type,status)
+  values('60000000-0000-4000-8000-000000000002','EXCLUSIVITY','ACTIVE');
+  raise exception 'Partnerships Manager unexpectedly activated exclusivity';
+ exception when insufficient_privilege then
+  null;
+ end;
+
+ -- Campaign creation and private document registration are internal backoffice actions.
+ insert into public.partner_ad_campaigns(account_id)
+ values('60000000-0000-4000-8000-000000000002');
+ insert into public.partner_documents(
+  account_id,document_type,parent_type,parent_id,series_key,storage_path,uploaded_by,version_number
+ ) values(
+  '60000000-0000-4000-8000-000000000002','OTHER','GENERAL',null,'GENERAL',
+  '60000000-0000-4000-8000-000000000002/general/general/test.pdf',
+  '40000000-0000-4000-8000-000000000002',1
+ );
+ if not exists(select 1 from public.partner_documents where account_id='60000000-0000-4000-8000-000000000002') then
+  raise exception 'Partnerships Manager could not register an institutional document';
+ end if;
 end
 $partner_manager_rbac$;
 reset role;
