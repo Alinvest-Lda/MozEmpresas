@@ -1,9 +1,22 @@
 -- Verify atomic eligibility, impression-before-click and deduplication.
+set role service_role;
+select public.record_ad_delivery_event_f370(
+  'visitor-000000000010',null,'business','78000000-0000-4000-8000-000000000001',
+  'HOME','HERO','IMPRESSION','{"source":"service-role-e2e"}'
+);
+reset role;
+
 do $verify$
 declare
   v boolean;
   v_count integer;
 begin
+  if not has_function_privilege('service_role','public.record_ad_delivery_event_f370(text,uuid,text,uuid,text,text,text,jsonb)','EXECUTE')
+     or has_function_privilege('authenticated','public.record_ad_delivery_event_f370(text,uuid,text,uuid,text,text,text,jsonb)','EXECUTE')
+     or has_function_privilege('anon','public.record_ad_delivery_event_f370(text,uuid,text,uuid,text,text,text,jsonb)','EXECUTE') then
+    raise exception 'Ad delivery event RPC grants are not server-only';
+  end if;
+
   -- First impression is persisted; a repeat within five minutes is deduplicated.
   v:=public.record_ad_delivery_event_f370('visitor-000000000001',null,'business','78000000-0000-4000-8000-000000000001','HOME','HERO','IMPRESSION','{"source":"ci"}');
   if v is distinct from true then raise exception 'First impression was not recorded'; end if;
@@ -75,6 +88,6 @@ begin
   end if;
 
   select count(*) into v_count from public.ad_delivery_events;
-  if v_count<>5 then raise exception 'Unexpected persisted event count: %',v_count; end if;
+  if v_count<>6 then raise exception 'Unexpected persisted event count: %',v_count; end if;
 end
 $verify$;

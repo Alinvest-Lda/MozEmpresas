@@ -1,3 +1,31 @@
+-- Retired Partner proof submission is removed, while financial evidence is retained.
+do $partner_payment_proof_retirement$
+declare v_policy text;
+begin
+ if to_regprocedure('public.can_upload_partner_payment_proof(text)') is not null then
+  raise exception 'Retired Partner proof upload RPC remains callable';
+ end if;
+ if exists(select 1 from pg_policies where schemaname='storage' and tablename='objects'
+   and policyname in ('partner campaign proof upload','partner campaign proof read')) then
+  raise exception 'Retired Partner proof storage policies remain';
+ end if;
+ if exists(select 1 from pg_policies where schemaname='public' and tablename='partner_ad_payment_orders'
+   and policyname='partner ad payment order owner read') then
+  raise exception 'External Partner payment-order read policy remains';
+ end if;
+ select qual into v_policy from pg_policies
+ where schemaname='public' and tablename='partner_ad_payment_orders'
+   and policyname='partner ad payment order superadmin read';
+ if v_policy is null or v_policy not ilike '%is_super_admin%' then
+  raise exception 'Historical payment orders are not restricted to Super Admin';
+ end if;
+ if not exists(select 1 from public.partner_ad_payment_orders
+   where id='61000000-0000-4000-8000-000000000001' and status='PENDING') then
+  raise exception 'Historical Partner payment order was not preserved';
+ end if;
+end
+$partner_payment_proof_retirement$;
+
 -- The entitlement status RPC is callable only by authenticated staff and
 -- runs with a fixed search_path because it writes the immutable audit ledger.
 do $entitlement_rpc_grants$

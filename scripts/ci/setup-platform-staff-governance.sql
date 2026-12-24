@@ -42,6 +42,15 @@ create table public.financial_documents(id uuid primary key default gen_random_u
 create table public.financial_payments(id uuid primary key default gen_random_uuid());
 
 create table public.partner_ad_products(id uuid primary key default gen_random_uuid(),credit_price integer);
+create table public.partner_ad_payment_orders(id uuid primary key default gen_random_uuid(),campaign_id uuid,status text not null);
+alter table public.partner_ad_payment_orders enable row level security;
+grant select on public.partner_ad_payment_orders to authenticated;
+create policy "partner ad payment order owner read"
+  on public.partner_ad_payment_orders for select to authenticated using (true);
+create policy "partner ad payment order superadmin read"
+  on public.partner_ad_payment_orders for select to authenticated using (true);
+insert into public.partner_ad_payment_orders(id,campaign_id,status)
+values('61000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','PENDING');
 create table public.partner_ad_campaigns(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id));
 create table public.partner_entitlements(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),entitlement_type text not null,status text not null default 'ACTIVE',scope text,starts_at timestamptz,ends_at timestamptz);
 create table public.partner_documents(
@@ -53,6 +62,11 @@ alter table public.partner_contacts add column created_by uuid;
 create schema if not exists storage;
 grant usage on schema storage to authenticated;
 create table storage.objects(bucket_id text not null,name text not null);
+create policy "partner campaign proof upload" on storage.objects for insert to authenticated with check (true);
+create policy "partner campaign proof read" on storage.objects for select to authenticated using (true);
+create function public.can_upload_partner_payment_proof(text)
+returns boolean language sql stable as $ select true $;
+grant execute on function public.can_upload_partner_payment_proof(text) to authenticated;
 create table public.partner_relationship_action_plans(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id));
 create table public.partner_relationship_action_history(id bigint generated always as identity primary key,action_id uuid not null,account_id uuid not null);
 create table public.partner_relationship_audit(
