@@ -54,7 +54,7 @@ declare v_account public.partner_accounts;
 begin
  if auth.uid() is null or not public.has_platform_permission('partners.manage') then raise exception 'FORBIDDEN' using errcode='42501'; end if;
  if p_account_id is null or length(trim(coalesce(p_name,''))) not between 2 and 180 or length(trim(coalesce(p_reason,''))) not between 8 and 500 then raise exception 'INVALID_PARTNER_ACCOUNT' using errcode='22023'; end if;
- if p_operating_model not in ('MANAGED','STRATEGIC','HYBRID','SELF_SERVICE') or p_status not in ('ACTIVE','SUSPENDED','CLOSED') then raise exception 'INVALID_PARTNER_STATE' using errcode='22023'; end if;
+ if p_operating_model not in ('MANAGED','STRATEGIC') or p_status not in ('ACTIVE','SUSPENDED','CLOSED') then raise exception 'INVALID_PARTNER_STATE' using errcode='22023'; end if;
  perform set_config('app.partner_change_reason',trim(p_reason),true);
  update public.partner_accounts set name=trim(p_name),legal_name=nullif(trim(coalesce(p_legal_name,'')),''),tax_id=nullif(trim(coalesce(p_tax_id,'')),''),
  billing_address=nullif(trim(coalesce(p_billing_address,'')),''),billing_city=nullif(trim(coalesce(p_billing_city,'')),''),
