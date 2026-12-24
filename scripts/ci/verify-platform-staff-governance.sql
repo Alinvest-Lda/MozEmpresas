@@ -1,3 +1,20 @@
+-- The entitlement status RPC is callable only by authenticated staff and
+-- runs with a fixed search_path because it writes the immutable audit ledger.
+do $entitlement_rpc_grants$
+declare v_oid oid;
+begin
+ v_oid:=to_regprocedure('public.admin_update_partner_entitlement_status(uuid,text,text)');
+ if v_oid is null then raise exception 'Partner entitlement status RPC is missing'; end if;
+ if not has_function_privilege('authenticated',v_oid,'EXECUTE')
+   or has_function_privilege('anon',v_oid,'EXECUTE') then
+  raise exception 'Partner entitlement status RPC grants are incorrect';
+ end if;
+ if not (select prosecdef from pg_proc where oid=v_oid) then
+  raise exception 'Partner entitlement status RPC must use a guarded definer context';
+ end if;
+end
+$entitlement_rpc_grants$;
+
 -- Verify platform staff directory, guarded transitions, session revocation and audit.
 do $grants$
 begin
