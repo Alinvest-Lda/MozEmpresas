@@ -40,6 +40,9 @@ begin
     raise exception 'CONTRACT_NOT_RENEWABLE' using errcode='22023';
   end if;
 
+  -- The lifecycle trigger requires the same reason to accompany the state write.
+  perform set_config('app.partner_change_reason',trim(p_renewal_notes),true);
+
   update public.partner_contracts
   set renewal_status=p_renewal_status,
       renewal_due_on=p_renewal_due_on,

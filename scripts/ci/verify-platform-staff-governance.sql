@@ -407,8 +407,9 @@ begin
 
  insert into public.partner_accounts(id,name)
  values ('60000000-0000-4000-8000-000000000002','Entidade Interna de Teste');
- insert into public.partner_contracts(id,account_id,status)
- values ('60000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000002','ACTIVE');
+ insert into public.partner_contracts(id,account_id,status,signed_document_path)
+ values ('60000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000002','ACTIVE',
+  '60000000-0000-4000-8000-000000000002/contracts/signed.pdf');
 
  -- Renewal must persist and append an audit event even though staff have read-only
  -- table access to the immutable operational audit ledger.
