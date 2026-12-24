@@ -244,11 +244,14 @@ revoke all on function public.audit_partner_document_insert() from public,anon,a
 create or replace function public.guard_partner_account_lifecycle()
 returns trigger language plpgsql set search_path=pg_catalog,public,pg_temp as $$
 begin
- if old.status='CLOSED' and new.status<>'CLOSED' then
+ if tg_op='UPDATE' and old.status='CLOSED' and new.status<>'CLOSED' then
   raise exception 'PARTNER_ACCOUNT_CLOSED_TERMINAL' using errcode='23514';
  end if;
  new.portal_enabled:=false;
  new.updated_at:=now();
  return new;
-end $$;
+end $;
 revoke all on function public.guard_partner_account_lifecycle() from public,anon,authenticated;
+drop trigger if exists partner_accounts_lifecycle_guard on public.partner_accounts;
+create trigger partner_accounts_lifecycle_guard before insert or update on public.partner_accounts
+for each row execute function public.guard_partner_account_lifecycle();
