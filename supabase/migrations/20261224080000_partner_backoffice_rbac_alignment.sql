@@ -430,3 +430,10 @@ drop function if exists public.partner_change_opportunity_status_f372(uuid,text)
 drop function if exists public.partner_change_application_status_f372(uuid,text);
 drop function if exists public.partner_ad_request(uuid,text,text,timestamptz,timestamptz,jsonb);
 drop function if exists public.partner_account_context();
+
+-- Partner ad credit checkout and self-service payment-order issuance are retired.
+-- Existing payment-order and financial ledger rows remain for reconciliation/audit.
+drop function if exists public.admin_update_partner_ad_product_credit_price(uuid,integer);
+drop function if exists public.admin_issue_partner_ad_payment(uuid,text,numeric);
+drop function if exists public.admin_issue_partner_ad_payment(uuid,text);
+alter table public.partner_ad_products drop column if exists credit_price;
