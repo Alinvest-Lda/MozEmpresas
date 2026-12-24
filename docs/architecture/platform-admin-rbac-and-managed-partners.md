@@ -1,63 +1,60 @@
 # Administração do MozEmpresas — RBAC e parceiros geridos internamente
 
-**Estado:** primeira fundação de RBAC preparada em `main`; aplicação da migration e integração gradual dos módulos ainda pendentes.
+**Estado:** implementado na `main` e validado por CI integral em 24/12/2026.
 
 ## Decisão de produto
 
-A entidade Parceiro deixa de ser um tenant SaaS. Não terá registo autónomo, login, workspace, utilizadores, convites, dashboard ou permissões próprias. A entidade, os contactos, contratos, campanhas, direitos, dossiers, relatórios e histórico continuam preservados e passam a ser operados pela equipa MozEmpresas.
+A entidade Parceiro deixou de ser um tenant SaaS. Não tem registo autónomo, login, workspace, utilizadores, convites, dashboard ou permissões próprias. A entidade, os contactos, contratos, campanhas, benefícios, dossiers, relatórios, pagamentos e histórico são operados pela equipa MozEmpresas.
 
-O campo `partner_accounts.portal_enabled` deve permanecer falso para novas entidades. A desactivação dos acessos existentes será feita numa fase de migração controlada, depois de inventariar contas, memberships, convites, tokens e dependências. Não apagar dados históricos nem remover tabelas nesta fase.
+A página pública `/parceiros` é informativa e encaminha organizações para os contactos institucionais. Não é um portal de autenticação.
 
 ## Níveis internos
 
 | Role técnico | Nome funcional | Âmbito |
 |---|---|---|
 | `super_admin` | Super Admin | Controlo integral, gestão de equipa/permissões e aprovações finais. |
-| `system_admin` | Administrador do Sistema | Operação transversal dos módulos, sem gestão de roles ou aprovações reservadas. |
+| `system_admin` | Administrador do Sistema | Administração técnica da plataforma; sem liquidação comercial nem aprovação de exclusividade. |
 | `operations_manager` | Gestor de Operações | Empresas, anúncios/ofertas e oportunidades operacionais. |
 | `content_manager` | Gestor de Conteúdos | Conteúdos e publicações. |
-| `commercial_manager` | Gestor Comercial | Empresas, actividade comercial e encaminhamentos atribuídos. |
-| `partnerships_manager` | Gestor de Parcerias | Cadastro, contratos em preparação, campanhas, dossiers, inteligência e relatórios de parceiros. |
+| `commercial_manager` | Gestor Comercial | Operações comerciais e financeiras autorizadas. |
+| `partnerships_manager` | Gestor de Parcerias | Cadastro, contactos, contratos em preparação, campanhas, dossiers, inteligência e relatórios de parceiros. |
 | `intelligence_analyst` | Analista de Inteligência | Consulta de inteligência e analytics, sem escrita operacional. |
 | `auditor` | Auditor / Consulta | Leitura de auditoria, parceiros e indicadores autorizados. |
 
-Os papéis legados `admin` e `operator` mantêm permissões de compatibilidade, mas não devem ser atribuídos a novos membros. A migração futura deve convertê-los para os papéis nomeados depois de rever os membros existentes.
+Os papéis legados `admin`, `operator` e `support` permanecem reconhecíveis apenas para compatibilidade histórica e não concedem permissões implícitas.
 
 ## Limites de aprovação
 
 - Gestor de Parcerias pode preparar e gerir contratos, mas não aprovar definitivamente contratos.
-- Gestor de Parcerias pode preparar e gerir condições de exclusividade, mas não conceder a exclusividade final.
-- Apenas Super Admin pode gerir roles, alterar membros administrativos, conceder aprovações finais ou alterar configurações críticas.
-- Gestor de Parcerias não pode gerir contas administrativas, conceder-se permissões, alterar políticas de segurança ou eliminar definitivamente dados.
-- Atribuições combinadas devem ser implementadas por permissões explícitas, sem elevar o colaborador a administrador global.
+- Gestor de Parcerias não pode activar ou aprovar exclusividades.
+- Apenas Super Admin pode gerir roles, alterar membros administrativos e conceder aprovações finais.
+- System Admin não recebe `commercial.manage`.
+- Gestor de Parcerias não pode gerir contas administrativas, conceder-se permissões, alterar políticas de segurança ou liquidar pagamentos.
+- A autorização de cada operação é verificada no servidor por permissões explícitas, sem confiar em claims editáveis.
 
-## Catálogo inicial de permissões
+## Implementação
 
-- Administração: `platform.dashboard.view`, `platform.users.view`, `platform.users.manage`, `platform.roles.manage`, `platform.audit.view`.
-- Empresas: `businesses.view`, `businesses.manage`.
-- Ofertas: `listings.view`, `listings.manage`.
-- Oportunidades: `opportunities.view`, `opportunities.manage`.
-- Conteúdos: `content.manage`.
-- Comercial: `commercial.manage`.
-- Parcerias: `partners.view`, `partners.manage`, `partners.contracts.manage`, `partners.contracts.approve`, `partners.exclusivity.manage`, `partners.exclusivity.approve`, `partners.campaigns.manage`, `partners.referrals.manage`, `partners.intelligence.view`, `partners.reports.manage`.
-- Inteligência: `analytics.view`.
-- Sistema: `system.settings.manage`.
+- Fundação RBAC e catálogo de permissões: `20261224040000_platform_admin_rbac_roles_and_permissions.sql`.
+- Atribuição e auditoria de níveis internos: `20261224050000_admin_platform_staff_role_assignment.sql`.
+- Retirada de portal externo: `20261224060000_retire_external_partner_portal.sql`.
+- Políticas de back-office: `20261224070000_partner_backoffice_permission_policies.sql`.
+- Alinhamento de RPCs e permissões: `20261224080000_partner_backoffice_rbac_alignment.sql`.
+- Retirada do upload externo de comprovativos: `20261224081000_retire_partner_payment_proof_upload.sql`.
+- Ciclo de vida dos benefícios e auditoria: `20261224082000_partner_entitlement_status_backoffice_rpc.sql`.
+- Remoção de privilégios implícitos legados: `20261224083000_harden_legacy_platform_role_permissions.sql`.
 
-As permissões de aprovação final constam do catálogo TypeScript, mas ficam reservadas ao Super Admin nesta primeira versão. A fonte de autorização de execução será a função SQL `has_platform_permission`, nunca claims editáveis pelo utilizador.
+## Verificação
 
-## Implementação em fases
+CI integral no commit `fec994470015bc6db6250b09744cae711f9f34e3`:
+- 27/27 jobs E2E/migrações aprovados;
+- 267 testes unitários aprovados e 4 ignorados;
+- TypeScript, lint e build de produção aprovados;
+- auditoria de dependências e cobertura das 27 migrações aprovadas.
 
-1. **Fundação RBAC:** catálogo de permissões, papéis, função SQL fail-closed e testes unitários.
-2. **Atribuição de funções:** interface Super Admin para atribuir papéis, justificar alterações, registar auditoria e revogar sessões quando necessário.
-3. **Integração por módulo:** substituir gates Super Admin por permissões específicas nas páginas, server actions, RPCs e políticas RLS; manter os fluxos de aprovação reservados.
-4. **Gestão de parceiros:** usar a área institucional existente como back-office central; atribuir gestor interno; contactos institucionais não são contas.
-5. **Desactivação SaaS:** desligar login/convites/workspace externos, migrar memberships e dados sem perda, revogar sessões e remover rotas/RPCs externas depois de confirmar substitutos.
-6. **Verificação:** testes negativos de escalada de privilégios, segregação por função, aprovação, auditoria, consentimento de dossiers e regressão dos fluxos públicos de empresas, ofertas e oportunidades.
+## Dados e receitas preservados
 
-## Receitas preservadas
-
-Mantêm-se Strategic Partner, Exclusive Strategic Partner, assistência profissional e inteligência/estudos. Publicidade continua como inventário/oferta elegível para parceiros e empresas dos segmentos da plataforma, sem criar um novo modelo de subscrição SaaS. Não reintroduzir activação, programas, licenciamento de workspace ou revenue-sharing. Contratos, receitas, leads, inventários e exclusividades de MozEmpresas e Finance & Intelligence mantêm segregação própria.
+Mantêm-se contratos, pagamentos, comprovativos históricos, campanhas, inventário, documentos, contactos, consentimentos, leads, relatórios e auditoria. Não reintroduzir subscrições SaaS, licenciamento de workspace, activação externa ou revenue-sharing automático.
 
 ## Segurança e release
 
-A migration é aditiva e mantém os papéis antigos para compatibilidade. A função SQL verifica a membership activa no servidor, nega por omissão e não confia em `user_metadata`. A tabela de permissões não é directamente acessível a clientes. Esta migration deve ser validada em CI e integrada no processo normal de release; não aplicar directamente em produção nem publicar Vercel sem autorização expressa.
+A CI valida as alterações em ambiente isolado. Não aplicar migrações em produção nem publicar Vercel sem autorização expressa.
