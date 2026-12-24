@@ -400,3 +400,12 @@ drop function if exists public.partner_access_create(text,text,timestamptz,uuid)
 drop function if exists public.partner_access_create(text,text,timestamptz);
 drop function if exists public.partner_access_validate(text);
 drop function if exists public.partner_access_claim(text,uuid);
+
+-- Internal managers can inspect relationship audit trails, while writes remain trigger-only.
+grant select on public.partner_relationship_audit,public.partner_operational_audit to authenticated;
+drop policy if exists partner_relationship_audit_backoffice_read on public.partner_relationship_audit;
+create policy partner_relationship_audit_backoffice_read on public.partner_relationship_audit
+ for select to authenticated using(public.has_platform_permission('partners.view'));
+drop policy if exists partner_operational_audit_backoffice_read on public.partner_operational_audit;
+create policy partner_operational_audit_backoffice_read on public.partner_operational_audit
+ for select to authenticated using(public.has_platform_permission('partners.view'));
