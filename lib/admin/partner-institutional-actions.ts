@@ -97,15 +97,14 @@ export async function createInstitutionalPartner(formData: FormData) {
     billing_city: z.string().max(120).optional(),
     contact_email: z.string().email().optional().or(z.literal("")),
     contact_phone: z.string().max(60).optional(),
-    operating_model: z.enum(["MANAGED", "STRATEGIC", "HYBRID", "SELF_SERVICE"]),
-    portal_enabled: z.enum(["true", "false"]),
+    operating_model: z.enum(["MANAGED", "STRATEGIC"]),
     description: z.string().max(2000).optional(),
   }).safeParse({
     name: value(formData,"name"), legal_name: value(formData,"legal_name") || undefined,
     tax_id: value(formData,"tax_id") || undefined, billing_address: value(formData,"billing_address") || undefined,
     billing_city: value(formData,"billing_city") || undefined, contact_email: value(formData,"contact_email"),
     contact_phone: value(formData,"contact_phone"), operating_model: value(formData,"operating_model"),
-    portal_enabled: value(formData,"portal_enabled"), description: value(formData,"description") || undefined,
+    description: value(formData,"description") || undefined,
   });
   if (!parsed.success) redirect("/dashboard/admin/parceiros/gestao?error=partner");
   const { supabase } = await adminContext();
@@ -113,7 +112,7 @@ export async function createInstitutionalPartner(formData: FormData) {
     name: parsed.data.name, legal_name: parsed.data.legal_name ?? null, tax_id: parsed.data.tax_id ?? null,
     billing_address: parsed.data.billing_address ?? null, billing_city: parsed.data.billing_city ?? null,
     contact_email: parsed.data.contact_email || null, contact_phone: parsed.data.contact_phone || null,
-    operating_model: parsed.data.operating_model, portal_enabled: parsed.data.portal_enabled === "true",
+    operating_model: parsed.data.operating_model, portal_enabled: false,
     description: parsed.data.description ?? null, business_id: null, status: "ACTIVE",
   });
   if (error) redirect("/dashboard/admin/parceiros/gestao?error=partner-save");
@@ -400,7 +399,7 @@ export async function updateInstitutionalPartner(formData:FormData) {
  account_id:value(formData,"account_id"),name:value(formData,"name"),legal_name:value(formData,"legal_name"),tax_id:value(formData,"tax_id"),billing_address:value(formData,"billing_address"),billing_city:value(formData,"billing_city"),contact_email:value(formData,"contact_email"),contact_phone:value(formData,"contact_phone"),operating_model:value(formData,"operating_model"),status:value(formData,"status"),portal_enabled:value(formData,"portal_enabled"),description:value(formData,"description"),internal_notes:value(formData,"internal_notes"),reason:value(formData,"reason")});
  if(!parsed.success) redirect("/dashboard/admin/parceiros/gestao?error=partner-update");
  const {supabase}=await adminContext();
- const {error}=await supabase.rpc("admin_update_partner_account",{p_account_id:parsed.data.account_id,p_name:parsed.data.name,p_legal_name:parsed.data.legal_name||null,p_tax_id:parsed.data.tax_id||null,p_billing_address:parsed.data.billing_address||null,p_billing_city:parsed.data.billing_city||null,p_contact_email:parsed.data.contact_email||null,p_contact_phone:parsed.data.contact_phone||null,p_operating_model:parsed.data.operating_model,p_status:parsed.data.status,p_portal_enabled:parsed.data.portal_enabled==="true",p_description:parsed.data.description||null,p_internal_notes:parsed.data.internal_notes||null,p_reason:parsed.data.reason});
+ const {error}=await supabase.rpc("admin_update_partner_account",{p_account_id:parsed.data.account_id,p_name:parsed.data.name,p_legal_name:parsed.data.legal_name||null,p_tax_id:parsed.data.tax_id||null,p_billing_address:parsed.data.billing_address||null,p_billing_city:parsed.data.billing_city||null,p_contact_email:parsed.data.contact_email||null,p_contact_phone:parsed.data.contact_phone||null,p_operating_model:parsed.data.operating_model,p_status:parsed.data.status,p_portal_enabled:false,p_description:parsed.data.description||null,p_internal_notes:parsed.data.internal_notes||null,p_reason:parsed.data.reason});
  if(error) redirect("/dashboard/admin/parceiros/gestao?error=partner-update");
  revalidatePath("/dashboard/admin/parceiros/gestao");revalidatePath("/dashboard/admin/parceiros");
  redirect("/dashboard/admin/parceiros/gestao?saved=partner-update");
