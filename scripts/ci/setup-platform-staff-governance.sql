@@ -17,7 +17,7 @@ end
 $service_role$;
 create table public.profiles(id uuid primary key references auth.users(id),full_name text,account_status text not null);
 alter table public.profiles add column user_type text not null default 'empresa';
-create table public.partner_accounts(id uuid primary key,name text not null,portal_enabled boolean not null,updated_at timestamptz not null default now());
+create table public.partner_accounts(id uuid primary key,name text not null,updated_at timestamptz not null default now());
 alter table public.partner_accounts
   add column legal_name text,
   add column tax_id text,
@@ -114,7 +114,7 @@ insert into auth.sessions values
  ('50000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002');
 
 update public.profiles set user_type='parceiro' where id='40000000-0000-4000-8000-000000000005';
-insert into public.partner_accounts values ('60000000-0000-4000-8000-000000000001','Parceiro de Teste',true,now());
+insert into public.partner_accounts(id,name) values ('60000000-0000-4000-8000-000000000001','Parceiro de Teste');
 insert into public.partner_account_members values ('60000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000005',true,now());
 insert into private.partner_access_grants values ('70000000-0000-4000-8000-000000000001','pending@example.test','PENDING','60000000-0000-4000-8000-000000000001');
 insert into auth.sessions values ('50000000-0000-4000-8000-000000000002','40000000-0000-4000-8000-000000000005');
