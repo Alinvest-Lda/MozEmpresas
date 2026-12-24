@@ -159,12 +159,9 @@ $immutable$;
 
 
 -- External Partner SaaS retirement preserves the institutional entity but
--- disables invitations, memberships, sessions and portal capability.
+-- disables invitations and memberships while preserving the institutional entity.
 do $partner_portal_retirement$
 begin
- if exists(select 1 from public.partner_accounts where id='60000000-0000-4000-8000-000000000001' and portal_enabled) then
-  raise exception 'Partner portal remained enabled';
- end if;
  if not exists(select 1 from public.partner_accounts where id='60000000-0000-4000-8000-000000000001') then
   raise exception 'Institutional partner record was deleted';
  end if;
@@ -212,7 +209,7 @@ begin
 
  v_result := public.admin_update_partner_account(
   '60000000-0000-4000-8000-000000000002','Entidade Interna Actualizada',
-  null,null,null,null,null,null,'MANAGED','ACTIVE',true,null,null,
+  null,null,null,null,null,null,'MANAGED','ACTIVE',null,null,
   'Actualização interna pelo Gestor de Parcerias');
 
  -- Partnerships Manager can maintain operational contacts and non-exclusive benefits.
