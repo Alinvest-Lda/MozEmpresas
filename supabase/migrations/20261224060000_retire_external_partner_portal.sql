@@ -6,15 +6,6 @@ update private.partner_access_grants
 set status = 'REVOKED'
 where status = 'PENDING';
 
--- Disable portal capability without suspending or deleting partner entities.
-select set_config(
-  'app.partner_change_reason',
-  'Descontinuação do portal externo; gestão transferida para a administração interna do MozEmpresas',
-  true
-);
-update public.partner_accounts
-set portal_enabled = false
-where portal_enabled = true;
 
 -- Revoke every active external membership and invalidate existing sessions.
 update public.partner_account_members
