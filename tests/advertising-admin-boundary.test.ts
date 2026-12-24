@@ -69,7 +69,7 @@ describe("B8 transversal advertising admin boundary", () => {
   it("authorises Super Admin sessions before constructing privileged read clients", () => {
     for (const page of privilegedPages) {
       const auth = page.indexOf("getSuperAdminContext");
-      const guardMatch = page.match(/if\\s*\\(\\s*!authorized(?:\\s*\\|\\|\\s*!user)?\\s*\\)/);
+      const guardMatch = page.match(/if\s*\(\s*!authorized(?:\s*\|\|\s*!user)?\s*\)/);
       const guard = guardMatch?.index ?? -1;
       const client = page.indexOf("createSuperAdminReadClient(authorized)");
       expect(auth).toBeGreaterThanOrEqual(0);
@@ -79,7 +79,7 @@ describe("B8 transversal advertising admin boundary", () => {
   });
 
   it("does not reopen direct client reads on protected advertising telemetry", () => {
-    expect(migration).not.toMatch(/grant\\s+select\\s+on\\s+(?:table\\s+)?public\\.ad_delivery_events\\s+to\\s+(?:anon|authenticated)/i);
-    expect(migration).not.toMatch(/grant\\s+select\\s+on\\s+(?:table\\s+)?public\\.advertising_requests\\s+to\\s+(?:anon|authenticated)/i);
+    expect(migration).not.toMatch(/grant\s+select\s+on\s+(?:table\s+)?public\.ad_delivery_events\s+to\s+(?:anon|authenticated)/i);
+    expect(migration).not.toMatch(/grant\s+select\s+on\s+(?:table\s+)?public\.advertising_requests\s+to\s+(?:anon|authenticated)/i);
   });
 });
