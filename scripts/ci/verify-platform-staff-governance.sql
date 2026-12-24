@@ -202,8 +202,8 @@ begin
   raise exception 'Partnerships Manager received an approval or financial permission';
  end if;
 
- insert into public.partner_accounts(id,name,portal_enabled)
- values ('60000000-0000-4000-8000-000000000002','Entidade Interna de Teste',false);
+ insert into public.partner_accounts(id,name)
+ values ('60000000-0000-4000-8000-000000000002','Entidade Interna de Teste');
  insert into public.partner_contracts(id,account_id)
  values ('60000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000002');
 
