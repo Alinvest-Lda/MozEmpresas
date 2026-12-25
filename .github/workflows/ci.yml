@@ -1315,6 +1315,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261225120000_consolidate_partner_backoffice_rls_policies.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261225140000_retire_partner_portal_read_policies.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261225100000_partner_account_backoffice_read_policy.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261122122455_f326l_complete_backoffice_advertising_bank_settlement.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-platform-staff-governance.sql
 
   edge-function-typecheck:
