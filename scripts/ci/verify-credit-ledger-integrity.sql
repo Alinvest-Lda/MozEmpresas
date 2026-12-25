@@ -10,8 +10,10 @@ begin
   if not exists(select 1 from pg_trigger where tgrelid='public.credit_transactions'::regclass
     and tgname='credit_transactions_refund_source_guard' and not tgisinternal)
     or not exists(select 1 from pg_trigger where tgrelid='public.credit_transactions'::regclass
-    and tgname='credit_transactions_immutable' and not tgisinternal) then
-    raise exception 'B6.8/B6.9 ledger triggers missing';
+    and tgname='credit_transactions_immutable' and not tgisinternal)
+    or not exists(select 1 from pg_trigger where tgrelid='public.credit_wallet_adjustment_events'::regclass
+    and tgname='credit_wallet_adjustment_events_immutable' and not tgisinternal) then
+    raise exception 'B6.8/B6.9/B6.11 append-only triggers missing';
   end if;
   if has_table_privilege('service_role','public.business_credit_wallets','INSERT')
      or has_table_privilege('service_role','public.business_credit_wallets','UPDATE')
@@ -26,6 +28,11 @@ begin
   end if;
   if not has_table_privilege('service_role','public.credit_transactions','INSERT') then
     raise exception 'B6.9 unexpectedly revoked ledger INSERT';
+  end if;
+  if has_table_privilege('service_role','public.credit_wallet_adjustment_events','UPDATE')
+     or has_table_privilege('service_role','public.credit_wallet_adjustment_events','DELETE')
+     or has_table_privilege('service_role','public.credit_wallet_adjustment_events','TRUNCATE') then
+    raise exception 'B6.11 direct adjustment-event mutation privileges remain';
   end if;
 end
 $verify$;
@@ -113,3 +120,43 @@ begin
   end;
 end
 $immutable$;
+
+
+-- Adjustment history is append-only for the table owner and service role.
+do $adjustment_history_immutable$
+declare v_id uuid;
+begin
+ select id into v_id from public.credit_wallet_adjustment_events
+ where idempotency_key is not null limit 1;
+ if v_id is null then raise exception 'B6.11 adjustment event fixture missing'; end if;
+ begin
+  update public.credit_wallet_adjustment_events set reason='tampered' where id=v_id;
+  raise exception 'B6.11 adjustment event UPDATE was accepted';
+ exception when check_violation then
+  if sqlerrm <> 'CREDIT_WALLET_ADJUSTMENT_EVENT_IMMUTABLE' then raise; end if;
+ end;
+ begin
+  delete from public.credit_wallet_adjustment_events where id=v_id;
+  raise exception 'B6.11 adjustment event DELETE was accepted';
+ exception when check_violation then
+  if sqlerrm <> 'CREDIT_WALLET_ADJUSTMENT_EVENT_IMMUTABLE' then raise; end if;
+ end;
+end
+$adjustment_history_immutable$;
+
+set role service_role;
+do $adjustment_service_role_denials$
+begin
+ begin
+  update public.credit_wallet_adjustment_events set reason='service-role tampering';
+  raise exception 'B6.11 service role UPDATE was accepted';
+ exception when insufficient_privilege then null;
+ end;
+ begin
+  delete from public.credit_wallet_adjustment_events;
+  raise exception 'B6.11 service role DELETE was accepted';
+ exception when insufficient_privilege then null;
+ end;
+end
+$adjustment_service_role_denials$;
+reset role;
