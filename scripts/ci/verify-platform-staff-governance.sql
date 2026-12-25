@@ -606,7 +606,7 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000010',false);
 do $partner_read_only_scope$
-declare v_count integer; v_accounts integer;
+declare v_count integer; v_accounts integer; v_storage_objects integer;
 begin
  if not public.has_platform_permission('partners.view')
    or public.has_platform_permission('partners.manage') then
@@ -624,6 +624,12 @@ begin
  );
  if v_count < 2 then
   raise exception 'Read-only staff cannot inspect both institutional Partner records';
+ end if;
+ select count(*) into v_storage_objects from storage.objects
+ where bucket_id='partner-documents'
+   and name like '60000000-0000-4000-8000-000000000003/%';
+ if v_storage_objects < 1 then
+  raise exception 'Read-only staff cannot read Partner document objects in storage';
  end if;
  begin
   insert into public.partner_ad_campaigns(account_id)
