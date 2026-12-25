@@ -1,3 +1,4 @@
+# Final close verification run: migration, security, ledger, and RLS E2E coverage.
 name: CI
 
 permissions:
