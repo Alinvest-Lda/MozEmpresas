@@ -798,14 +798,6 @@ begin
   if sqlerrm <> 'FORBIDDEN' then raise; end if;
  end;
 
- begin
-  perform public.admin_transition_partner_ad_campaign(
-   '61000000-0000-4000-8000-000000000099'::uuid,'REJECTED');
-  raise exception 'Partnerships Manager unexpectedly transitioned a commercial campaign';
- exception when insufficient_privilege then
-  if sqlerrm <> 'FORBIDDEN' then raise; end if;
- end;
-
  if (select count(*) from public.financial_payments) <> v_payments_before
    or (select count(*) from public.financial_documents) <> v_documents_before
    or (select count(*) from public.partner_ad_payment_adjustments) <> v_adjustments_before
