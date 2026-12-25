@@ -15,9 +15,10 @@ begin
  end if;
  select qual into v_policy from pg_policies
  where schemaname='public' and tablename='partner_ad_payment_orders'
-   and policyname='partner ad payment order superadmin read';
- if v_policy is null or v_policy not ilike '%is_super_admin%' then
-  raise exception 'Historical payment orders are not restricted to Super Admin';
+   and policyname='partner_ad_payment_orders_backoffice_read';
+ if v_policy is null or v_policy not ilike '%has_platform_permission%' 
+   or v_policy not ilike '%partners.view%' then
+  raise exception 'Historical payment orders are not restricted to authorised Partner backoffice readers';
  end if;
  if not exists(select 1 from public.partner_ad_payment_orders
    where id='61000000-0000-4000-8000-000000000001' and status='PENDING') then
