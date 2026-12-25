@@ -46,3 +46,41 @@ begin
 end
 $function$;
 grant execute on function public.test_wallet_adjust(uuid,integer) to service_role;
+
+-- Minimal append-only audit tables required by the shared hardening migration.
+create table public.account_admin_audit_log(id uuid primary key default gen_random_uuid());
+create table public.business_admin_audit_log(id uuid primary key default gen_random_uuid());
+create table public.financial_audit_issue_action_history(id uuid primary key default gen_random_uuid());
+create table public.partner_documents(id uuid primary key default gen_random_uuid());
+create table public.partner_operational_audit(id uuid primary key default gen_random_uuid());
+create table public.partner_relationship_audit(id uuid primary key default gen_random_uuid());
+create table public.platform_staff_audit_log(id uuid primary key default gen_random_uuid());
+create table public.credit_wallet_adjustment_events(
+ id uuid primary key default gen_random_uuid(),
+ idempotency_key uuid not null,
+ wallet_id uuid not null,
+ business_id uuid not null,
+ actor_user_id uuid not null,
+ delta_credits integer not null,
+ reason text not null,
+ balance_before integer not null,
+ balance_after integer not null,
+ transaction_id uuid,
+ created_at timestamptz not null default now()
+);
+grant select,insert,update,delete,truncate on
+ public.account_admin_audit_log,public.business_admin_audit_log,
+ public.financial_audit_issue_action_history,public.partner_documents,
+ public.partner_operational_audit,public.partner_relationship_audit,
+ public.platform_staff_audit_log,public.credit_wallet_adjustment_events
+to service_role;
+insert into public.credit_wallet_adjustment_events(
+ idempotency_key,wallet_id,business_id,actor_user_id,delta_credits,reason,balance_before,balance_after
+) values (
+ '30000000-0000-4000-8000-000000000001',
+ '30000000-0000-4000-8000-000000000002',
+ '30000000-0000-4000-8000-000000000003',
+ '30000000-0000-4000-8000-000000000004',
+ 10,'fixture event for append-only test',0,10
+);
+
