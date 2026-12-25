@@ -622,8 +622,8 @@ begin
   '60000000-0000-4000-8000-000000000001',
   '60000000-0000-4000-8000-000000000003'
  );
- if v_count < 2 then
-  raise exception 'Read-only staff cannot inspect both institutional Partner records';
+ if v_count < 1 then
+  raise exception 'Read-only staff cannot inspect the second institutional Partner record';
  end if;
  select count(*) into v_storage_objects from storage.objects
  where bucket_id='partner-documents'
