@@ -57,3 +57,14 @@ Verificação directa posterior confirmou ausência de privilégios UPDATE/DELET
 
 ## 8. Estado de conclusão
 A baseline histórica de 89% não foi recalculada. Esta auditoria não atribui uma nova percentagem global porque a execução integral do CI e os testes finais acima continuam pendentes. O estado correcto é **fecho técnico em validação**, não projecto concluído.
+
+## Actualização — 25/12/2026 (reforço append-only)
+
+Foi aplicada a migração `20261225150000_harden_remaining_audit_append_only_grants.sql` ao projecto Supabase activo e registada em `main`.
+
+- Revogados UPDATE, DELETE e TRUNCATE de `service_role` em `partner_relationship_action_history` e `access_audit_log`.
+- Criada trigger BEFORE UPDATE OR DELETE em `access_audit_log`, com erro `ACCESS_AUDIT_LOG_IMMUTABLE`.
+- Verificação directa posterior: os oito alvos financeiros/auditoria consultados apresentam UPDATE/DELETE/TRUNCATE indisponíveis a `service_role`; os oito têm pelo menos um trigger activo.
+- INSERT e SELECT foram preservados.
+
+O CI disparado por este commit encontra-se pendente; não declarar aprovação até conclusão de todos os jobs. O último FK sem índice público não foi alterado nesta tranche porque ainda requer identificação de uso/consulta e avaliação de impacto.
