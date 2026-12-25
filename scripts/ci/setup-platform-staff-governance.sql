@@ -38,11 +38,11 @@ create table public.partner_contacts(
 create table public.partner_contracts(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),status text not null default 'DRAFT',contract_code text,title text,contract_type text,starts_on date,ends_on date,contracted_amount_mzn numeric,currency text,billing_frequency text,payment_terms text,signed_document_path text,updated_at timestamptz not null default now(),renewal_status text not null default 'NOT_REVIEWED',renewal_due_on date,renewal_owner_user_id uuid,renewal_notes text);
 create table public.partner_service_engagements(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),status text not null default 'RECEIVED',assigned_commercial_user_id uuid,assigned_operations_user_id uuid,due_at timestamptz,received_at timestamptz not null default now());
 create table public.partner_report_deliveries(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),status text not null default 'DRAFT',storage_path text,external_url text,delivery_reference text);
-create table public.financial_documents(id uuid primary key default gen_random_uuid());
-create table public.financial_payments(id uuid primary key default gen_random_uuid());
+create table public.financial_documents(id uuid primary key default gen_random_uuid(),partner_account_id uuid,business_id uuid,user_id uuid,issued_by_internal_user_id uuid,contract_id uuid,engagement_id uuid,campaign_id uuid,document_type text,document_number text,status text,amount_mzn numeric,currency text,reference_type text,reference_id uuid);
+create table public.financial_payments(id uuid primary key default gen_random_uuid(),partner_account_id uuid,business_id uuid,user_id uuid,contract_id uuid,engagement_id uuid,campaign_id uuid,document_id uuid,amount_mzn numeric,currency text,method text,status text,reference text,bank_name text,payer_name text,transfer_date date,proof_url text,verified_by uuid,verified_at timestamptz,confirmed_at timestamptz,verification_notes text);
 
 create table public.partner_ad_products(id uuid primary key default gen_random_uuid(),credit_price integer);
-create table public.partner_ad_payment_orders(id uuid primary key default gen_random_uuid(),campaign_id uuid,status text not null);
+create table public.partner_ad_payment_orders(id uuid primary key default gen_random_uuid(),campaign_id uuid,status text not null,payment_method text,amount_mzn numeric,credits_charged integer,financial_document_id uuid,financial_payment_id uuid,provider_transaction_id text,payment_reference text,confirmed_at timestamptz,updated_at timestamptz default now());
 alter table public.partner_ad_payment_orders enable row level security;
 grant select on public.partner_ad_payment_orders to authenticated;
 create policy "partner ad payment order superadmin read"
@@ -52,7 +52,8 @@ values('61000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000
 create table public.partner_ad_campaigns(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id));
 create table public.partner_ad_targets(id uuid primary key default gen_random_uuid(),campaign_id uuid not null);
 create table public.partner_ad_campaign_status_events(id uuid primary key default gen_random_uuid(),account_id uuid);
-create table public.partner_ad_payment_adjustments(id uuid primary key default gen_random_uuid(),account_id uuid);
+create table public.partner_ad_payment_adjustments(id uuid primary key default gen_random_uuid(),account_id uuid,order_id uuid,campaign_id uuid,adjustment_type text,amount_mzn numeric,credits integer,external_refund_reference text,reason text,actor_user_id uuid);
+create table public.business_credit_wallets(id uuid primary key default gen_random_uuid(),business_id uuid,balance_credits integer,updated_at timestamptz default now());
 
 create table public.partner_entitlements(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),entitlement_type text not null,status text not null default 'ACTIVE',scope text,starts_at timestamptz,ends_at timestamptz);
 create table public.partner_documents(
