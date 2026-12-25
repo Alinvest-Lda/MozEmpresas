@@ -269,6 +269,54 @@ end
 $role_permission_matrix$;
 reset role;
 
+-- Negative E2E for administrative SECURITY DEFINER RPCs: an Intelligence
+-- Analyst can view Partners but cannot govern staff or mutate Partner records.
+set role authenticated;
+select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000010',false);
+do $granular_admin_rpc_denials$
+begin
+ begin
+  perform public.admin_set_platform_staff_role(
+   '40000000-0000-4000-8000-000000000002','content_manager','Denied role escalation attempt');
+  raise exception 'Analyst unexpectedly changed a staff role';
+ exception when insufficient_privilege then
+  if sqlerrm <> 'FORBIDDEN' then raise; end if;
+ end;
+ begin
+  perform public.admin_add_platform_staff(
+   '40000000-0000-4000-8000-000000000005','auditor','Denied staff onboarding attempt');
+  raise exception 'Analyst unexpectedly onboarded platform staff';
+ exception when insufficient_privilege then
+  if sqlerrm <> 'FORBIDDEN' then raise; end if;
+ end;
+ begin
+  perform public.admin_update_partner_account(
+   '60000000-0000-4000-8000-000000000001','Nome adulterado',null,null,null,null,
+   null,null,'MANAGED','ACTIVE',null,null,'Denied Partner mutation attempt');
+  raise exception 'Analyst unexpectedly modified a Partner account';
+ exception when insufficient_privilege then
+  if sqlerrm <> 'FORBIDDEN' then raise; end if;
+ end;
+ if (select role from public.platform_members
+     where user_id='40000000-0000-4000-8000-000000000002') <> 'partnerships_manager' then
+  raise exception 'Denied role assignment changed the target role';
+ end if;
+ if exists(select 1 from public.platform_members
+           where user_id='40000000-0000-4000-8000-000000000005') then
+  raise exception 'Denied staff onboarding created a platform membership';
+ end if;
+ if (select name from public.partner_accounts
+     where id='60000000-0000-4000-8000-000000000001') <> 'Parceiro de Teste' then
+  raise exception 'Denied Partner RPC changed institutional data';
+ end if;
+ if exists(select 1 from public.platform_staff_audit_log
+           where actor_user_id='40000000-0000-4000-8000-000000000010') then
+  raise exception 'Denied administrative RPC created a governance audit record';
+ end if;
+end
+$granular_admin_rpc_denials$;
+reset role;
+
 -- Session revocation is checked as the database owner, not as an application user.
 do $sessions$
 begin
