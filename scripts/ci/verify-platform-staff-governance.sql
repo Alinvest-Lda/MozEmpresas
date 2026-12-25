@@ -569,3 +569,102 @@ begin
  end if;
 end
 $entitlement_status_audit$;
+
+
+-- Negative E2E for the internal Partner backoffice: read-only staff may inspect
+-- institutional records across organisations, but cannot mutate them. A manager
+-- may operate across accounts, while document ownership/path binding is enforced.
+insert into public.partner_accounts(id,name,operating_model)
+values ('60000000-0000-4000-8000-000000000003','Segunda Entidade de Teste','MANAGED')
+on conflict (id) do nothing;
+
+insert into storage.objects(bucket_id,name)
+values
+ ('partner-documents','60000000-0000-4000-8000-000000000003/general/general/viewer-test.pdf')
+on conflict do nothing;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000002',false);
+do $second_org_document$
+begin
+ insert into public.partner_documents(
+  account_id,document_type,parent_type,series_key,title,original_filename,
+  storage_path,mime_type,size_bytes,sha256_hash,uploaded_by
+ ) values(
+  '60000000-0000-4000-8000-000000000003','OTHER','GENERAL','GENERAL',
+  'Documento da segunda entidade','viewer-test.pdf',
+  '60000000-0000-4000-8000-000000000003/general/general/viewer-test.pdf',
+  'application/pdf',128,repeat('b',64),
+  '40000000-0000-4000-8000-000000000002'
+ );
+end
+$second_org_document$;
+reset role;
+
+-- Intelligence Analyst has partners.view but not partners.manage: cross-account
+-- reads are intentional for internal intelligence; writes must be denied.
+set role authenticated;
+select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000010',false);
+do $partner_read_only_scope$
+declare v_count integer;
+begin
+ if not public.has_platform_permission('partners.view')
+   or public.has_platform_permission('partners.manage') then
+  raise exception 'Intelligence Analyst permission fixture is incorrect';
+ end if;
+ select count(*) into v_count from public.partner_documents
+ where account_id in (
+  '60000000-0000-4000-8000-000000000002',
+  '60000000-0000-4000-8000-000000000003'
+ );
+ if v_count < 2 then
+  raise exception 'Read-only staff cannot inspect both institutional Partner records';
+ end if;
+ begin
+  insert into public.partner_ad_campaigns(account_id)
+  values('60000000-0000-4000-8000-000000000003');
+  raise exception 'Read-only staff unexpectedly created a Partner campaign';
+ exception when insufficient_privilege then
+  null;
+ end;
+ begin
+  insert into storage.objects(bucket_id,name)
+  values('partner-documents','60000000-0000-4000-8000-000000000003/general/unauthorised.pdf');
+  raise exception 'Read-only staff unexpectedly uploaded a Partner document';
+ exception when insufficient_privilege then
+  null;
+ end;
+end
+$partner_read_only_scope$;
+reset role;
+
+-- A Partnerships Manager is allowed to work across partner organisations, but
+-- cannot bind a document to one account while storing it under another account's path.
+set role authenticated;
+select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000002',false);
+do $partner_document_cross_account_guard$
+declare v_before integer; v_after integer;
+begin
+ select count(*) into v_before from public.partner_documents;
+ begin
+  insert into public.partner_documents(
+   account_id,document_type,parent_type,series_key,title,original_filename,
+   storage_path,mime_type,size_bytes,sha256_hash,uploaded_by
+  ) values(
+   '60000000-0000-4000-8000-000000000002','OTHER','GENERAL','GENERAL',
+   'Cross-account path rejection','rejected.pdf',
+   '60000000-0000-4000-8000-000000000003/general/rejected.pdf',
+   'application/pdf',128,repeat('c',64),
+   '40000000-0000-4000-8000-000000000002'
+  );
+  raise exception 'Cross-account Partner document path unexpectedly succeeded';
+ exception when check_violation then
+  if sqlerrm <> 'DOCUMENT_PATH_ACCOUNT_MISMATCH' then raise; end if;
+ end;
+ select count(*) into v_after from public.partner_documents;
+ if v_after <> v_before then
+  raise exception 'Rejected cross-account document left a persisted record';
+ end if;
+end
+$partner_document_cross_account_guard$;
+reset role;
