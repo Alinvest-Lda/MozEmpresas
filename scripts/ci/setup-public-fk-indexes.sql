@@ -1,0 +1,16 @@
+create table public.profiles(id uuid primary key);
+create table public.businesses(id uuid primary key);
+create table public.users(id uuid primary key);
+create table public.partner_accounts(id uuid primary key);
+create table public.business_contact_interactions(actor_id uuid references public.profiles(id),business_id uuid references public.businesses(id));
+create table public.business_contacts(assigned_to uuid references public.profiles(id),created_by uuid references public.profiles(id));
+create table public.business_promotion_payment_confirmations(confirmed_by uuid references public.users(id));
+create table public.notification_delivery_failures(acknowledged_by uuid references public.users(id));
+create table public.partner_ad_payment_orders(proof_submitted_by uuid references public.users(id));
+create table public.partner_contracts(renewal_owner_user_id uuid references public.users(id));
+create table public.partner_relationship_action_history(account_id uuid references public.partner_accounts(id));
+create table public.platform_staff_audit_log(actor_user_id uuid references public.users(id));
+create table public.professional_contact_notes(contact_user_id uuid references public.profiles(id));
+create table public.service_request_admin_events(actor_user_id uuid references public.users(id),new_assigned_to uuid references public.users(id),old_assigned_to uuid references public.users(id));
+create table public.service_request_deliveries(completed_by uuid references public.users(id));
+create table public.service_request_status_events(actor_user_id uuid references public.users(id));
