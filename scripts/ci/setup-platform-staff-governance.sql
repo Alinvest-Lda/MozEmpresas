@@ -105,6 +105,7 @@ create policy "partner accounts read own ad targets" on public.partner_ad_target
 create policy "partner accounts read own entitlements" on public.partner_entitlements for select to authenticated using (account_id=public.current_partner_account_id() and public.current_partner_opportunity_role() is not null);
 create policy "partner members read own ad payment adjustments" on public.partner_ad_payment_adjustments for select to authenticated using ((account_id=public.current_partner_account_id() and public.current_partner_opportunity_role() is not null) or public.is_super_admin());
 create policy partner_ad_campaign_status_events_read_scope on public.partner_ad_campaign_status_events for select to authenticated using (public.is_super_admin() or (account_id=public.current_partner_account_id() and public.current_partner_opportunity_role() is not null));
+drop policy if exists "partner ad payment order superadmin read" on public.partner_ad_payment_orders;
 create policy "partner ad payment order superadmin read" on public.partner_ad_payment_orders for select to authenticated using (public.is_super_admin());
 alter table public.partner_ad_targets enable row level security;
 alter table public.partner_ad_campaign_status_events enable row level security;
