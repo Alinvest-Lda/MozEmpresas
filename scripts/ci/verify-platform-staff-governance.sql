@@ -766,7 +766,7 @@ begin
  select count(*) into v_audit_before from public.platform_staff_audit_log;
 
  begin
-  perform public.admin_confirm_partner_bank_transfer('61000000-0000-4000-8000-000000000099',null);
+  perform public.admin_confirm_partner_bank_transfer('61000000-0000-4000-8000-000000000099'::uuid,null::text);
   raise exception 'Partnerships Manager unexpectedly confirmed a bank transfer';
  exception when insufficient_privilege then
   if sqlerrm <> 'FORBIDDEN' then raise; end if;
@@ -774,7 +774,7 @@ begin
 
  begin
   perform public.admin_issue_partner_invoice(
-   '60000000-0000-4000-8000-000000000001',null,null,null,'DENIED-INV-001',100);
+   '60000000-0000-4000-8000-000000000001'::uuid,null::uuid,null::uuid,null::uuid,'DENIED-INV-001',100);
   raise exception 'Partnerships Manager unexpectedly issued a Partner invoice';
  exception when insufficient_privilege then
   if sqlerrm <> 'FORBIDDEN' then raise; end if;
@@ -782,9 +782,9 @@ begin
 
  begin
   perform public.admin_record_partner_bank_transfer(
-   '60000000-0000-4000-8000-000000000001',100,'DENIED-REF-001',
+   '60000000-0000-4000-8000-000000000001'::uuid,100,'DENIED-REF-001',
    'Banco de Teste','Pagador de Teste',current_date,'proof',
-   null,null,null,null);
+   null::uuid,null::uuid,null::uuid,null::uuid);
   raise exception 'Partnerships Manager unexpectedly recorded a bank transfer';
  exception when insufficient_privilege then
   if sqlerrm <> 'FORBIDDEN' then raise; end if;
@@ -792,7 +792,7 @@ begin
 
  begin
   perform public.admin_cancel_partner_ad_campaign(
-   '61000000-0000-4000-8000-000000000099','Tentativa sem autorização',null);
+   '61000000-0000-4000-8000-000000000099'::uuid,'Tentativa sem autorização',null::text);
   raise exception 'Partnerships Manager unexpectedly cancelled a paid campaign';
  exception when insufficient_privilege then
   if sqlerrm <> 'FORBIDDEN' then raise; end if;
@@ -800,7 +800,7 @@ begin
 
  begin
   perform public.admin_transition_partner_ad_campaign(
-   '61000000-0000-4000-8000-000000000099','REJECTED');
+   '61000000-0000-4000-8000-000000000099'::uuid,'REJECTED');
   raise exception 'Partnerships Manager unexpectedly transitioned a commercial campaign';
  exception when insufficient_privilege then
   if sqlerrm <> 'FORBIDDEN' then raise; end if;
