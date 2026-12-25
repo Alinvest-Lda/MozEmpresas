@@ -638,6 +638,24 @@ end
 $partner_read_only_scope$;
 reset role;
 
+-- Staff without Partner visibility must not enumerate institutional records.
+set role authenticated;
+select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000007',false);
+do $partner_visibility_denied$
+declare v_accounts integer; v_documents integer;
+begin
+ if public.has_platform_permission('partners.view') then
+  raise exception 'Operations Manager unexpectedly has Partner visibility';
+ end if;
+ select count(*) into v_accounts from public.partner_accounts;
+ select count(*) into v_documents from public.partner_documents;
+ if v_accounts <> 0 or v_documents <> 0 then
+  raise exception 'Staff without partners.view enumerated institutional Partner records';
+ end if;
+end
+$partner_visibility_denied$;
+reset role;
+
 -- A Partnerships Manager is allowed to work across partner organisations, but
 -- cannot bind a document to one account while storing it under another account's path.
 set role authenticated;
