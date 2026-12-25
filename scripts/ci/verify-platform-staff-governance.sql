@@ -746,3 +746,72 @@ begin
 end
 $partner_document_cross_account_guard$;
 reset role;
+
+
+-- Financial and commercial administrative SECURITY DEFINER RPCs must reject
+-- Partnerships Managers before reading or mutating payment, invoice or campaign
+-- records. This role manages institutional Partner operations, not settlements.
+set role authenticated;
+select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000002',false);
+do $partnership_manager_financial_denials$
+declare
+ v_payments_before integer;
+ v_documents_before integer;
+ v_adjustments_before integer;
+ v_audit_before integer;
+begin
+ select count(*) into v_payments_before from public.financial_payments;
+ select count(*) into v_documents_before from public.financial_documents;
+ select count(*) into v_adjustments_before from public.partner_ad_payment_adjustments;
+ select count(*) into v_audit_before from public.platform_staff_audit_log;
+
+ begin
+  perform public.admin_confirm_partner_bank_transfer('61000000-0000-4000-8000-000000000099',null);
+  raise exception 'Partnerships Manager unexpectedly confirmed a bank transfer';
+ exception when insufficient_privilege then
+  if sqlerrm <> 'FORBIDDEN' then raise; end if;
+ end;
+
+ begin
+  perform public.admin_issue_partner_invoice(
+   '60000000-0000-4000-8000-000000000001',null,null,null,'DENIED-INV-001',100);
+  raise exception 'Partnerships Manager unexpectedly issued a Partner invoice';
+ exception when insufficient_privilege then
+  if sqlerrm <> 'FORBIDDEN' then raise; end if;
+ end;
+
+ begin
+  perform public.admin_record_partner_bank_transfer(
+   '60000000-0000-4000-8000-000000000001',100,'DENIED-REF-001',
+   'Banco de Teste','Pagador de Teste',current_date,'proof',
+   null,null,null,null);
+  raise exception 'Partnerships Manager unexpectedly recorded a bank transfer';
+ exception when insufficient_privilege then
+  if sqlerrm <> 'FORBIDDEN' then raise; end if;
+ end;
+
+ begin
+  perform public.admin_cancel_partner_ad_campaign(
+   '61000000-0000-4000-8000-000000000099','Tentativa sem autorização',null);
+  raise exception 'Partnerships Manager unexpectedly cancelled a paid campaign';
+ exception when insufficient_privilege then
+  if sqlerrm <> 'FORBIDDEN' then raise; end if;
+ end;
+
+ begin
+  perform public.admin_transition_partner_ad_campaign(
+   '61000000-0000-4000-8000-000000000099','REJECTED');
+  raise exception 'Partnerships Manager unexpectedly transitioned a commercial campaign';
+ exception when insufficient_privilege then
+  if sqlerrm <> 'FORBIDDEN' then raise; end if;
+ end;
+
+ if (select count(*) from public.financial_payments) <> v_payments_before
+   or (select count(*) from public.financial_documents) <> v_documents_before
+   or (select count(*) from public.partner_ad_payment_adjustments) <> v_adjustments_before
+   or (select count(*) from public.platform_staff_audit_log) <> v_audit_before then
+  raise exception 'Denied financial RPC attempt changed financial or governance records';
+ end if;
+end
+$partnership_manager_financial_denials$;
+reset role;
