@@ -67,7 +67,7 @@ begin
   end if;
 
   if v_before->>'status'=p_status then
-    return;
+    return jsonb_build_object('id',p_entitlement_id,'account_id',v_account_id,'status_from',p_status,'status_to',p_status,'unchanged',true);
   end if;
 
   -- The lifecycle trigger validates the transition and requires a reason.
