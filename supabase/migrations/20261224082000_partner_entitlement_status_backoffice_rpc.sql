@@ -96,7 +96,7 @@ begin
     'status_to',p_status
   );
 end;
-$;
+$$;
 
 revoke all on function public.admin_update_partner_entitlement_status(uuid,text,text)
   from public,anon;
