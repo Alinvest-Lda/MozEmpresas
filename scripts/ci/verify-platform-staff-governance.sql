@@ -606,11 +606,16 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000010',false);
 do $partner_read_only_scope$
-declare v_count integer;
+declare v_count integer; v_accounts integer;
 begin
  if not public.has_platform_permission('partners.view')
    or public.has_platform_permission('partners.manage') then
   raise exception 'Intelligence Analyst permission fixture is incorrect';
+ end if;
+ select count(*) into v_accounts from public.partner_accounts
+ where id in ('60000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000003');
+ if v_accounts <> 2 then
+  raise exception 'Read-only staff cannot inspect institutional Partner account records';
  end if;
  select count(*) into v_count from public.partner_documents
  where account_id in (
