@@ -614,7 +614,7 @@ begin
  end if;
  select count(*) into v_count from public.partner_documents
  where account_id in (
-  '60000000-0000-4000-8000-000000000002',
+  '60000000-0000-4000-8000-000000000001',
   '60000000-0000-4000-8000-000000000003'
  );
  if v_count < 2 then
@@ -651,7 +651,7 @@ begin
    account_id,document_type,parent_type,series_key,title,original_filename,
    storage_path,mime_type,size_bytes,sha256_hash,uploaded_by
   ) values(
-   '60000000-0000-4000-8000-000000000002','OTHER','GENERAL','GENERAL',
+   '60000000-0000-4000-8000-000000000001','OTHER','GENERAL','GENERAL',
    'Cross-account path rejection','rejected.pdf',
    '60000000-0000-4000-8000-000000000003/general/rejected.pdf',
    'application/pdf',128,repeat('c',64),
