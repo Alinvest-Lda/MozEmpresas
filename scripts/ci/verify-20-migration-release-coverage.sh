@@ -41,6 +41,7 @@ migrations=(
   20261224083000_harden_legacy_platform_role_permissions.sql
   20261224084000_retire_legacy_partner_operating_models.sql
   20261225100000_partner_account_backoffice_read_policy.sql
+  20261225110000_financial_and_audit_append_only_service_role_hardening.sql
   20261224090000_repair_ad_delivery_event_writer_forward.sql
   20261222130000_b8_t05_revoke_legacy_quote_response_rpc.sql
 )
@@ -54,7 +55,7 @@ for migration in "${migrations[@]}"; do
   }
 done
 
-if [[ "${#migrations[@]}" -ne 38 ]]; then
+if [[ "${#migrations[@]}" -ne 39 ]]; then
   echo "Expected exactly 37 reviewed migration files" >&2
   exit 1
 fi
@@ -71,4 +72,4 @@ while IFS= read -r file; do
   seen_versions[$version]="$file"
 done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)
 
-echo "PASS: all 38 reviewed migration files exist, have isolated CI coverage, and all migration versions are unique."
+echo "PASS: all 39 reviewed migration files exist, have isolated CI coverage, and all migration versions are unique."
