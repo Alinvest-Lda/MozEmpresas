@@ -94,6 +94,8 @@ alter table public.partner_relationship_audit enable row level security;
 alter table public.partner_operational_audit enable row level security;
 alter table public.partner_relationship_action_plans enable row level security;
 alter table public.partner_relationship_action_history enable row level security;
+create or replace function public.is_super_admin()
+returns boolean language sql stable as $fn$ select false $fn$;
 create or replace function public.current_partner_account_id()
 returns uuid language sql stable as $fn$ select null::uuid $fn$;
 create or replace function public.current_partner_opportunity_role()
