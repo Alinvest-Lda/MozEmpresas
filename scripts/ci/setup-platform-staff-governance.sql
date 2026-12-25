@@ -45,8 +45,6 @@ create table public.partner_ad_products(id uuid primary key default gen_random_u
 create table public.partner_ad_payment_orders(id uuid primary key default gen_random_uuid(),campaign_id uuid,status text not null);
 alter table public.partner_ad_payment_orders enable row level security;
 grant select on public.partner_ad_payment_orders to authenticated;
-create policy "partner ad payment order owner read"
-  on public.partner_ad_payment_orders for select to authenticated using (true);
 create policy "partner ad payment order superadmin read"
   on public.partner_ad_payment_orders for select to authenticated using (true);
 insert into public.partner_ad_payment_orders(id,campaign_id,status)
@@ -96,6 +94,10 @@ alter table public.partner_relationship_audit enable row level security;
 alter table public.partner_operational_audit enable row level security;
 alter table public.partner_relationship_action_plans enable row level security;
 alter table public.partner_relationship_action_history enable row level security;
+create or replace function public.current_partner_account_id()
+returns uuid language sql stable as $fn$ select null::uuid $fn$;
+create or replace function public.current_partner_opportunity_role()
+returns text language sql stable as $fn$ select null::text $fn$;
 create policy "partner accounts read own ad campaigns" on public.partner_ad_campaigns for select to authenticated using (account_id=public.current_partner_account_id() and public.current_partner_opportunity_role() is not null);
 create policy "partner accounts read own ad targets" on public.partner_ad_targets for select to authenticated using (exists(select 1 from public.partner_ad_campaigns c where c.id=partner_ad_targets.campaign_id and c.account_id=public.current_partner_account_id()) and public.current_partner_opportunity_role() is not null);
 create policy "partner accounts read own entitlements" on public.partner_entitlements for select to authenticated using (account_id=public.current_partner_account_id() and public.current_partner_opportunity_role() is not null);
