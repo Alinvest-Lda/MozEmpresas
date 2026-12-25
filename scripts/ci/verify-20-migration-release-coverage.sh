@@ -59,7 +59,7 @@ for migration in "${migrations[@]}"; do
 done
 
 if [[ "${#migrations[@]}" -ne 42 ]]; then
-  echo "Expected exactly 40 reviewed migration files" >&2
+  echo "Expected exactly 42 reviewed migration files" >&2
   exit 1
 fi
 
