@@ -21,7 +21,7 @@ create or replace function public.admin_update_partner_entitlement_status(
   p_entitlement_id uuid,
   p_status text,
   p_reason text
-) returns void
+) returns jsonb
 language plpgsql
 security definer
 set search_path=pg_catalog,public,auth,pg_temp
@@ -88,8 +88,15 @@ begin
     'PARTNER_ENTITLEMENT',p_entitlement_id,v_account_id,v_actor,
     'ENTITLEMENT_STATUS_UPDATED',v_before,v_after,trim(p_reason)
   );
+
+  return jsonb_build_object(
+    'id',p_entitlement_id,
+    'account_id',v_account_id,
+    'status_from',v_before->>'status',
+    'status_to',p_status
+  );
 end;
-$$;
+$;
 
 revoke all on function public.admin_update_partner_entitlement_status(uuid,text,text)
   from public,anon;
