@@ -52,6 +52,10 @@ create policy "partner ad payment order superadmin read"
 insert into public.partner_ad_payment_orders(id,campaign_id,status)
 values('61000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','PENDING');
 create table public.partner_ad_campaigns(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id));
+create table public.partner_ad_targets(id uuid primary key default gen_random_uuid(),campaign_id uuid not null);
+create table public.partner_ad_campaign_status_events(id uuid primary key default gen_random_uuid(),account_id uuid);
+create table public.partner_ad_payment_adjustments(id uuid primary key default gen_random_uuid(),account_id uuid);
+
 create table public.partner_entitlements(id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),entitlement_type text not null,status text not null default 'ACTIVE',scope text,starts_at timestamptz,ends_at timestamptz);
 create table public.partner_documents(
  id uuid primary key default gen_random_uuid(),account_id uuid not null references public.partner_accounts(id),
@@ -92,6 +96,12 @@ alter table public.partner_relationship_audit enable row level security;
 alter table public.partner_operational_audit enable row level security;
 alter table public.partner_relationship_action_plans enable row level security;
 alter table public.partner_relationship_action_history enable row level security;
+create policy "partner accounts read own ad campaigns" on public.partner_ad_campaigns for select to authenticated using (account_id=public.current_partner_account_id() and public.current_partner_opportunity_role() is not null);
+create policy "partner accounts read own ad targets" on public.partner_ad_targets for select to authenticated using (exists(select 1 from public.partner_ad_campaigns c where c.id=partner_ad_targets.campaign_id and c.account_id=public.current_partner_account_id()) and public.current_partner_opportunity_role() is not null);
+create policy "partner accounts read own entitlements" on public.partner_entitlements for select to authenticated using (account_id=public.current_partner_account_id() and public.current_partner_opportunity_role() is not null);
+create policy "partner members read own ad payment adjustments" on public.partner_ad_payment_adjustments for select to authenticated using ((account_id=public.current_partner_account_id() and public.current_partner_opportunity_role() is not null) or public.is_super_admin());
+create policy partner_ad_campaign_status_events_read_scope on public.partner_ad_campaign_status_events for select to authenticated using (public.is_super_admin() or (account_id=public.current_partner_account_id() and public.current_partner_opportunity_role() is not null));
+create policy "partner ad payment order superadmin read" on public.partner_ad_payment_orders for select to authenticated using (public.is_super_admin());
 alter table public.partner_ad_campaigns enable row level security;
 alter table storage.objects enable row level security;
 alter table public.financial_documents enable row level security;
