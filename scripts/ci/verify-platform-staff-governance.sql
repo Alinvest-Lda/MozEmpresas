@@ -768,7 +768,7 @@ begin
  begin
   perform public.admin_confirm_partner_bank_transfer('61000000-0000-4000-8000-000000000099'::uuid,null::text);
   raise exception 'Partnerships Manager unexpectedly confirmed a bank transfer';
- exception when insufficient_privilege then
+ exception when raise_exception then
   if sqlerrm <> 'FORBIDDEN' then raise; end if;
  end;
 
@@ -776,7 +776,7 @@ begin
   perform public.admin_issue_partner_invoice(
    '60000000-0000-4000-8000-000000000001'::uuid,null::uuid,null::uuid,null::uuid,'DENIED-INV-001',100);
   raise exception 'Partnerships Manager unexpectedly issued a Partner invoice';
- exception when insufficient_privilege then
+ exception when raise_exception then
   if sqlerrm <> 'FORBIDDEN' then raise; end if;
  end;
 
@@ -786,7 +786,7 @@ begin
    'Banco de Teste','Pagador de Teste',current_date,'proof',
    null::uuid,null::uuid,null::uuid,null::uuid);
   raise exception 'Partnerships Manager unexpectedly recorded a bank transfer';
- exception when insufficient_privilege then
+ exception when raise_exception then
   if sqlerrm <> 'FORBIDDEN' then raise; end if;
  end;
 
@@ -794,7 +794,7 @@ begin
   perform public.admin_cancel_partner_ad_campaign(
    '61000000-0000-4000-8000-000000000099'::uuid,'Tentativa sem autorização',null::text);
   raise exception 'Partnerships Manager unexpectedly cancelled a paid campaign';
- exception when insufficient_privilege then
+ exception when raise_exception then
   if sqlerrm <> 'FORBIDDEN' then raise; end if;
  end;
 
