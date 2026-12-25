@@ -68,3 +68,21 @@ Foi aplicada a migração `20261225150000_harden_remaining_audit_append_only_gra
 - INSERT e SELECT foram preservados.
 
 O CI disparado por este commit encontra-se pendente; não declarar aprovação até conclusão de todos os jobs. O último FK sem índice público não foi alterado nesta tranche porque ainda requer identificação de uso/consulta e avaliação de impacto.
+
+
+## Actualização final de validação — 25/12/2026
+
+### CI integral
+A execução **#4610** (commit `3b59cec1525a22f43f33911d0d55f9777b9d7301`) terminou com **29/29 jobs aprovados**, sem falhas. O job agregador `validate` confirmou instalação de dependências, auditoria de dependências, cobertura das 38 migrações revistas, testes unitários, type check, lint e build de produção. O E2E `platform-staff-governance-e2e` e o job `credit-ledger-integrity` também terminaram com sucesso.
+
+### Recontagem directa de RLS e políticas
+- A recontagem directa no catálogo PostgreSQL confirmou **17 tabelas públicas com RLS activo e sem políticas**. A verificação de privilégios feita anteriormente confirmou que estas tabelas não concedem SELECT/INSERT/UPDATE/DELETE directamente a `anon` nem a `authenticated`; mantêm-se deny-by-default.
+- A consulta directa agrupada por tabela, conjunto de papéis e comando identificou **14 grupos** com mais de uma política permissiva. Este indicador SQL não é equivalente à contagem do Performance Advisor (37 reportada na leitura anterior); não se devem misturar as métricas nem eliminar políticas sem revisão semântica.
+
+### Índices e escopo
+A última verificação directa de cobertura de FK no schema público identificou como única FK sem índice a coluna `user_id` de `mpesa_sandbox_test_runs`. Mantém-se fora do escopo prioritário por directiva. O job `public-fk-index-coverage` passou e verificou os 16 índices cobertos pela fixture CI.
+
+### Estado corrigido
+As declarações anteriores neste documento de CI pendente/cancelado e de 22 tabelas RLS sem políticas são históricas e ficam substituídas por esta actualização: **CI #4610 aprovado (29/29)** e **17 tabelas** na recontagem actual. Os oito alvos financeiros/auditoria continuam verificados com UPDATE/DELETE/TRUNCATE revogados para `service_role` e triggers activos, conforme a validação directa já registada.
+
+A baseline histórica de fecho global continua em 89% e não foi recalculada. CI verde valida a versão e os testes automatizados, mas não equivale a autorização para publicação nem encerra as verificações operacionais de produção. Não foi feito deploy, não foi alterado o bypass de `main` e o trabalho permanece exclusivamente nessa branch.
