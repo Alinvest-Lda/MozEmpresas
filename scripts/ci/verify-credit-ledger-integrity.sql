@@ -160,3 +160,74 @@ begin
 end
 $adjustment_service_role_denials$;
 reset role;
+
+
+-- The administrative wallet adjustment writes its immutable event with the
+-- ledger transaction already linked, then remains idempotent on retry.
+select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000001',false);
+set role authenticated;
+do $admin_adjustment$
+declare
+ v_result jsonb;
+ v_retry jsonb;
+ v_event_id uuid;
+ v_wallet_id uuid;
+ v_balance integer;
+begin
+ select id into v_wallet_id from public.business_credit_wallets
+ where business_id='10000000-0000-4000-8000-000000000002';
+ v_result:=public.admin_adjust_credit_wallet(
+   v_wallet_id,7,'Correcção administrativa validada',
+   '50000000-0000-4000-8000-000000000001'
+ );
+ v_event_id:=(v_result->>'adjustment_id')::uuid;
+ if coalesce((v_result->>'already_processed')::boolean,true) then
+   raise exception 'Admin adjustment unexpectedly reported an initial retry';
+ end if;
+ if not exists(select 1 from public.credit_wallet_adjustment_events
+   where id=v_event_id and transaction_id is not null
+     and transaction_id in (select id from public.credit_transactions
+       where reference_type='CREDIT_WALLET_ADJUSTMENT' and reference_id=v_event_id)) then
+   raise exception 'Admin adjustment event was not linked to its immutable ledger transaction on insert';
+ end if;
+ select balance_credits into v_balance from public.business_credit_wallets where id=v_wallet_id;
+ if v_balance<>32 then raise exception 'Admin adjustment did not update wallet balance exactly once'; end if;
+
+ v_retry:=public.admin_adjust_credit_wallet(
+   v_wallet_id,7,'Correcção administrativa validada',
+   '50000000-0000-4000-8000-000000000001'
+ );
+ if not coalesce((v_retry->>'already_processed')::boolean,false) then
+   raise exception 'Admin adjustment retry was not idempotent';
+ end if;
+ select balance_credits into v_balance from public.business_credit_wallets where id=v_wallet_id;
+ if v_balance<>32 then raise exception 'Idempotent retry changed wallet balance'; end if;
+
+ begin
+   update public.credit_wallet_adjustment_events set reason='tampered' where id=v_event_id;
+   raise exception 'Admin adjustment event UPDATE was accepted';
+ exception when check_violation then
+   if sqlerrm<>'CREDIT_WALLET_ADJUSTMENT_EVENT_IMMUTABLE' then raise; end if;
+ end;
+end
+$admin_adjustment$;
+
+-- A normal authenticated user cannot call the administrative adjustment RPC.
+select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000099',false);
+do $admin_adjustment_denied$
+declare v_wallet_id uuid;
+begin
+ select id into v_wallet_id from public.business_credit_wallets
+ where business_id='10000000-0000-4000-8000-000000000002';
+ begin
+   perform public.admin_adjust_credit_wallet(
+     v_wallet_id,3,'Tentativa sem privilégio',
+     '50000000-0000-4000-8000-000000000099'
+   );
+   raise exception 'Non-admin user unexpectedly adjusted the credit wallet';
+ exception when insufficient_privilege then
+   if sqlerrm<>'FORBIDDEN' then raise; end if;
+ end;
+end
+$admin_adjustment_denied$;
+reset role;
