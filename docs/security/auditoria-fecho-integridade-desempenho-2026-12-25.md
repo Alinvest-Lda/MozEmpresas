@@ -153,11 +153,12 @@ Esta conclusão não estende a cobertura a RPCs não incluídas nos fixtures, n�
 A recontagem foi feita directamente no projecto Supabase activo, limitada aos schemas de aplicação `public` e `private`:
 
 - 145 funções/procedures SECURITY DEFINER inventariadas: 140 em `public` e 5 em `private`.
-- 85 têm EXECUTE efectivo para `authenticated`.
-- 0 têm EXECUTE efectivo para `anon`.
+- 82 funções em `public` têm EXECUTE efectivo para `authenticated`, coincidindo com as 82 reportadas pelo Security Advisor.
+- Existem ainda 3 funções no schema `private` com EXECUTE efectivo para `authenticated`; não são endpoints RPC expostos pelo schema público.
+- No total, 85 funções/procedures dos dois schemas têm EXECUTE efectivo para `authenticated`; 0 têm EXECUTE efectivo para `anon`.
 - As 85 funções executáveis por `authenticated` têm `search_path` configurado e incluem referência ao contexto de identidade `auth.uid()` ou `auth.jwt()`. Esta verificação é estática e não prova, isoladamente, autorização correcta em cada ramo.
 - Não foi encontrado SQL dinâmico nas funções autenticadas amostradas nesta passagem.
-- A contagem directa actual (85) não coincide com o alerta anterior do Advisor (82). São leituras distintas; fica registada a contagem do catálogo como fotografia directa de 27/12, sem assumir que a divergência representa três novas vulnerabilidades.
+- A contagem do Security Advisor (82) corresponde exactamente às funções expostas em `public`; a contagem total de catálogo (85) inclui as 3 funções internas de `private`.
 - Os schemas `public` e `private` não foram alterados em permissões nesta intervenção.
 
 ### Revisão funcional por amostra
