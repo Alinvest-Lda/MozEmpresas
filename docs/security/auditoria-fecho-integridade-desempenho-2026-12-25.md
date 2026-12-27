@@ -145,3 +145,31 @@ Esta conclusão não estende a cobertura a RPCs não incluídas nos fixtures, n�
 - Revisão funcional RLS/SECURITY DEFINER, testes negativos adicionais de aprovação financeira/contratual e exclusividade, e validação operacional em produção: **continuam pendentes**.
 - Baseline histórica global de 89%: mantida até recálculo integral da checklist; não é elevada automaticamente com base no CI.
 - Sem deploy, sem publicação e sem alteração do bypass permanente de `main`.
+
+
+## Actualização — revisão SECURITY DEFINER (27/12/2026)
+
+### Inventário directo do catálogo PostgreSQL
+A recontagem foi feita directamente no projecto Supabase activo, limitada aos schemas de aplicação `public` e `private`:
+
+- 145 funções/procedures SECURITY DEFINER inventariadas: 140 em `public` e 5 em `private`.
+- 85 têm EXECUTE efectivo para `authenticated`.
+- 0 têm EXECUTE efectivo para `anon`.
+- As 85 funções executáveis por `authenticated` têm `search_path` configurado e incluem referência ao contexto de identidade `auth.uid()` ou `auth.jwt()`. Esta verificação é estática e não prova, isoladamente, autorização correcta em cada ramo.
+- Não foi encontrado SQL dinâmico nas funções autenticadas amostradas nesta passagem.
+- A contagem directa actual (85) não coincide com o alerta anterior do Advisor (82). São leituras distintas; fica registada a contagem do catálogo como fotografia directa de 27/12, sem assumir que a divergência representa três novas vulnerabilidades.
+- Os schemas `public` e `private` não foram alterados em permissões nesta intervenção.
+
+### Revisão funcional por amostra
+Foram lidos os corpos completos de helpers de autorização, operações Partner, métricas empresariais, rede profissional, suporte e decisões de pedidos. Nos casos revistos, os limites observados são baseados em identidade autenticada e contexto próprio: proprietário/membro de empresa, membro da conta Partner, participante de ligação profissional, requerente do pedido ou titular do ticket. As RPCs administrativas consultadas usam verificações de papel/permissão ou delegam em helpers de autorização. A amostra não substitui a revisão funcional integral das 85 funções executáveis.
+
+### Correcção aplicada
+Foi identificado um helper autenticado com `SECURITY DEFINER`, `public.has_platform_permission(text)`, cujo `search_path` estava definido como `public, auth` sem colocar explicitamente `pg_temp` no fim. O corpo já usa referências qualificadas para tabelas e `auth.uid()`, mas o caminho foi normalizado para defesa em profundidade:
+
+- Migração: `20261227100000_harden_platform_permission_search_path.sql`.
+- Configuração aplicada: `search_path=public, auth, pg_temp`.
+- Verificação directa pós-aplicação: configuração confirmada; EXECUTE continua permitido a `authenticated` e negado a `anon`.
+- CI #4621 inclui fixture isolada que aplica a migração e verifica a configuração. A execução estava pendente no momento desta actualização.
+
+### Estado desta frente
+O inventário e a revisão estática inicial foram actualizados, e a única anomalia de `search_path` identificada numa função exposta a `authenticated` foi corrigida e verificada no projecto. Permanecem por concluir a revisão funcional individual das restantes RPCs, a verificação negativa de cada família de autorização e a confirmação CI #4621. Não foram revogados privilégios em massa nem alteradas funções sem evidência de risco.
