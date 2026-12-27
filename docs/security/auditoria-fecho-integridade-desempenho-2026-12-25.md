@@ -174,3 +174,27 @@ Foi identificado um helper autenticado com `SECURITY DEFINER`, `public.has_platf
 
 ### Estado desta frente
 O inventário e a revisão estática inicial foram actualizados, e a única anomalia de `search_path` identificada numa função exposta a `authenticated` foi corrigida e verificada no projecto. Permanecem por concluir a revisão funcional individual das restantes RPCs, a verificação negativa de cada família de autorização e a confirmação CI #4621. Não foram revogados privilégios em massa nem alteradas funções sem evidência de risco.
+
+
+## Actualização — reforço de testes SECURITY DEFINER e governação administrativa (27/12/2026)
+
+### Correcção do teste de migração
+A execução CI #4624 revelou erro de quoting SQL no fixture da função `has_platform_permission`, não uma falha da função aplicada em produção. O fixture foi corrigido para usar delimitadores dollar-quoted válidos. Commit: [7afe0ea](https://github.com/Alinvest-Lda/MozEmpresas/commit/7afe0eaaa07d31f2b197cb2c5e47d5875b2a68f9).
+
+### Cobertura adicional das RPCs de governação
+O teste `scripts/ci/verify-platform-staff-governance.sql` passou a verificar, para as quatro RPCs de governação de pessoal:
+- existência da assinatura;
+- EXECUTE concedido a `authenticated` e negado a `anon`;
+- propriedade `SECURITY DEFINER`;
+- `search_path` explícito e terminado em `pg_temp`.
+
+A fixture mantém os testes E2E existentes de superadministrador, utilizador comum e analista sem privilégios, incluindo tentativas de alteração de funções, onboarding indevido, verificação de ausência de efeitos laterais, auditoria e revogação de sessões. Commits: [76eb324](https://github.com/Alinvest-Lda/MozEmpresas/commit/76eb324fb5a2a287a6c9adb40e8e1eecca524256) e [d2087bc](https://github.com/Alinvest-Lda/MozEmpresas/commit/d2087bc14339516ecefc62c24a2583353ae26132).
+
+### Confirmação directa em produção
+A consulta ao catálogo Supabase confirmou novamente:
+- `has_platform_permission(text)`: `search_path=public, auth, pg_temp`;
+- as quatro RPCs de governação: `search_path=pg_catalog, public, auth, pg_temp`;
+- EXECUTE para `authenticated` e ausência de EXECUTE para `anon` em todas as cinco funções.
+
+### Estado CI e limitações
+A execução CI #4627, associada ao commit mais recente, estava pendente e ainda sem jobs publicados no momento da consulta: [GitHub Actions — execução #4627](https://github.com/Alinvest-Lda/MozEmpresas/actions/runs/52082935091). Não se declara aprovação até conclusão dos jobs. A revisão individual das 85 funções autenticadas continua em aberto; o inventário estático e a amostra não equivalem a cobertura semântica integral.
