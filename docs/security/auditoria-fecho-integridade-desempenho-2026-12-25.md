@@ -198,3 +198,15 @@ A consulta ao catálogo Supabase confirmou novamente:
 
 ### Estado CI e limitações
 A execução CI #4627, associada ao commit mais recente, estava pendente e ainda sem jobs publicados no momento da consulta: [GitHub Actions — execução #4627](https://github.com/Alinvest-Lda/MozEmpresas/actions/runs/52082935091). Não se declara aprovação até conclusão dos jobs. A revisão individual das 85 funções autenticadas continua em aberto; o inventário estático e a amostra não equivalem a cobertura semântica integral.
+
+
+### Actualização de triagem e correcção do CI (27/12/2026)
+
+A execução CI #4628 confirmou que a falha estava no fixture da etapa `migration-hardening`: a definição de teste de `has_platform_permission` ainda continha um delimitador dollar-quoted inválido (`as $ select true $;`). O teste foi corrigido para `as $$ select true $$;` no commit [6d5ee40](https://github.com/Alinvest-Lda/MozEmpresas/commit/6d5ee400cce1b9213520694e17bbd73ed5a7460f). A nova execução CI #4630 foi iniciada; aguarda-se o resultado.
+
+A triagem do catálogo também distinguiu os três SECURITY DEFINER autenticados no schema privado:
+- `private.is_commerce_order_buyer_user(uuid)` tem `search_path=pg_catalog, public, auth, pg_temp`;
+- `private.user_administered_business_ids()` e `private.user_managed_business_ids()` usam `search_path=''`, com referências a tabelas e identidade qualificadas. O caminho vazio é uma configuração deliberadamente restritiva, não uma ausência de hardening.
+- Nenhuma das três funções privadas é executável por `anon`.
+
+Assim, as 82 funções públicas autenticadas têm `search_path` explícito com `pg_temp`; as três privadas também têm configuração explícita, sendo duas com caminho vazio. A análise estática não encontrou referências a `user_metadata` nem SQL dinâmico nas 85 funções. Esta verificação é um filtro de risco, não uma prova de autorização funcional: continua necessária a revisão semântica por família de RPC e dos fluxos negativos correspondentes.
