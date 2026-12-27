@@ -78,6 +78,32 @@ begin
  if not (select relrowsecurity from pg_class where oid='public.platform_staff_audit_log'::regclass) then
    raise exception 'Staff audit log RLS is not enabled';
  end if;
+ -- All privileged staff-governance endpoints must remain SECURITY DEFINER
+ -- with an explicit, fixed search_path ending in pg_temp.
+ if exists (
+   select 1
+   from unnest(array[
+     'public.admin_set_platform_staff_active(uuid,boolean,text)',
+     'public.admin_list_platform_staff_governance()',
+     'public.admin_set_platform_staff_role(uuid,text,text)',
+     'public.admin_add_platform_staff(uuid,text,text)'
+   ]) as signatures(signature)
+   cross join lateral (select to_regprocedure(signatures.signature) as oid) resolved
+   where resolved.oid is null
+      or not (select prosecdef from pg_proc where pg_proc.oid=resolved.oid)
+      or not exists (
+        select 1 from pg_proc p
+        where p.oid=resolved.oid
+          and p.proconfig is not null
+          and exists (
+            select 1 from unnest(p.proconfig) cfg
+            where cfg like 'search_path=%'
+              and cfg like '%pg_temp'
+          )
+      )
+ ) then
+   raise exception 'Staff governance SECURITY DEFINER/search_path configuration is unsafe';
+ end if;
 end
 $grants$;
 
