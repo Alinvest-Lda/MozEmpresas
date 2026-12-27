@@ -86,3 +86,27 @@ A última verificação directa de cobertura de FK no schema público identifico
 As declarações anteriores neste documento de CI pendente/cancelado e de 22 tabelas RLS sem políticas são históricas e ficam substituídas por esta actualização: **CI #4610 aprovado (29/29)** e **17 tabelas** na recontagem actual. Os oito alvos financeiros/auditoria continuam verificados com UPDATE/DELETE/TRUNCATE revogados para `service_role` e triggers activos, conforme a validação directa já registada.
 
 A baseline histórica de fecho global continua em 89% e não foi recalculada. CI verde valida a versão e os testes automatizados, mas não equivale a autorização para publicação nem encerra as verificações operacionais de produção. Não foi feito deploy, não foi alterado o bypass de `main` e o trabalho permanece exclusivamente nessa branch.
+
+
+## Actualização de fecho — 27/12/2026
+
+### CI e governação administrativa
+- A execução CI **#4617** terminou com **29/29 jobs aprovados**, incluindo `platform-staff-governance-e2e`, `credit-ledger-integrity` e `public-fk-index-coverage`.
+- Commit validado: `983cd73f09a816bf8ab37fa355c34885d7716d3b`.
+- O E2E cobre tentativas de um Partnerships Manager executar confirmação de transferência bancária, emissão de factura, registo de transferência e cancelamento de campanha. As quatro operações foram rejeitadas com `FORBIDDEN`; o teste confirma ausência de alterações nos registos financeiros e no trilho de auditoria.
+- O teste de transição de campanha não faz parte deste fixture isolado e não é declarado coberto por esta execução.
+
+### Releitura dos Supabase Advisors e das políticas
+- A leitura actual do Security Advisor continua a reportar 82 funções `SECURITY DEFINER` executáveis por `authenticated`. Isto é um alerta de superfície de execução, não prova isolada de vulnerabilidade: não se deve revogar EXECUTE em massa. Mantém-se necessária revisão funcional por grupos de RPC, identidade, permissões internas e `search_path`.
+- O alerta de protecção contra passwords comprometidas permanece activo e depende da configuração/plano Supabase disponível.
+- O Performance Advisor reporta 37 combinações com múltiplas políticas permissivas. A consulta directa anterior agrupou 14 combinações; são métricas diferentes. A revisão directa das políticas de `financial_documents` e `financial_payments` confirmou sobreposição entre políticas de leitura e políticas de backoffice. Não foram removidas políticas automaticamente: a alteração exige preservar os âmbitos de negócio, Partner e backoffice e repetir os E2E.
+- O Advisor reporta três FKs sem índice, todas em estruturas M-Pesa (duas privadas e uma tabela de testes pública). Permanecem fora da prioridade activa definida pelo utilizador.
+- O Health Advisor não reportou issues na leitura actual.
+- A leitura de grants confirma privilégios SQL de DML para `authenticated` em `financial_documents` e `financial_payments`; a autorização efectiva continua dependente das políticas RLS. Não foi feita alteração de grants ou políticas nesta revisão.
+
+### Estado
+- CI automatizado: **aprovado (29/29)**.
+- Revisão dos alertas RLS/Advisor: **parcialmente concluída; sem alterações destrutivas**.
+- Auditoria funcional individual das 82 RPC SECURITY DEFINER, testes negativos adicionais para aprovação financeira/contratual e exclusividade, e smoke tests de produção: **pendentes**.
+- A baseline histórica de fecho global mantém-se em **89%**, sem recálculo. O CI aprovado não autoriza publicação.
+- Sem deploy, sem alteração do bypass de `main`; trabalho mantido exclusivamente na branch `main`.
