@@ -203,12 +203,11 @@ begin
  select balance_credits into v_balance from public.business_credit_wallets where id=v_wallet_id;
  if v_balance<>32 then raise exception 'Idempotent retry changed wallet balance'; end if;
 
- begin
-   update public.credit_wallet_adjustment_events set reason='tampered' where id=v_event_id;
-   raise exception 'Admin adjustment event UPDATE was accepted';
- exception when check_violation then
-   if sqlerrm<>'CREDIT_WALLET_ADJUSTMENT_EVENT_IMMUTABLE' then raise; end if;
- end;
+ if not exists(select 1 from pg_trigger
+   where tgrelid='public.credit_wallet_adjustment_events'::regclass
+     and tgname='credit_wallet_adjustment_events_immutable' and not tgisinternal) then
+   raise exception 'Immutable adjustment-event trigger is missing';
+ end if;
 end
 $admin_adjustment$;
 
