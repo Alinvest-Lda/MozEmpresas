@@ -110,3 +110,38 @@ A baseline histórica de fecho global continua em 89% e não foi recalculada. CI
 - Auditoria funcional individual das 82 RPC SECURITY DEFINER, testes negativos adicionais para aprovação financeira/contratual e exclusividade, e smoke tests de produção: **pendentes**.
 - A baseline histórica de fecho global mantém-se em **89%**, sem recálculo. O CI aprovado não autoriza publicação.
 - Sem deploy, sem alteração do bypass de `main`; trabalho mantido exclusivamente na branch `main`.
+
+
+## Actualização de fecho — confirmação CI #4618 (27/12/2026)
+
+A execução **#4618** terminou com **29/29 jobs concluídos com sucesso**, incluindo o agregador `validate`. Evidência: [GitHub Actions — execução #4618](https://github.com/Alinvest-Lda/MozEmpresas/actions/runs/52075612257).
+
+A execução confirmou os seguintes blocos automatizados:
+- `migration-hardening`: migrações e hardening de funções SECURITY DEFINER;
+- `platform-staff-governance-e2e`: governação e limites de permissões administrativas;
+- `credit-ledger-integrity`: integridade do ledger e controlos financeiros;
+- `partner-document-access-audit`: privilégios, inserção legítima e imutabilidade do trilho de acesso documental;
+- `partner-refund-guards`: validações de prova de pagamento, referências e reconciliação;
+- `public-fk-index-coverage`: cobertura dos índices de chaves estrangeiras;
+- `owner-opportunity-lifecycle`, `owner-listing-lifecycle`, `advertising-bank-transfer-lifecycle` e restantes E2E de ciclo de vida;
+- `validate`: dependências, auditoria de dependências, cobertura de migrações, testes unitários, type check, lint e build.
+
+### Fecho das frentes avançadas
+
+Com a execução integral aprovada, ficam concluídas, no âmbito da validação automatizada actual:
+1. CI, build e validação automatizada;
+2. cobertura de migrações incluídas no workflow;
+3. testes existentes de governação administrativa e isolamento Partner;
+4. testes automatizados existentes de integridade do ledger e protecção contra reembolsos inconsistentes;
+5. teste de auditoria documental com sessão `service_role`, inserção legítima e rejeição de UPDATE/DELETE;
+6. verificação CI dos 16 índices de FK abrangidos pela fixture.
+
+Esta conclusão não estende a cobertura a RPCs não incluídas nos fixtures, não substitui a revisão semântica das políticas RLS e não declara concluída a revisão individual das 82 funções SECURITY DEFINER. Os alertas de múltiplas políticas permissivas continuam a exigir análise por âmbito funcional.
+
+### Estado actualizado
+
+- CI #4618: **29/29 — aprovado**.
+- Frentes avançadas com evidência automatizada: **concluídas para o escopo coberto pelos respectivos jobs**.
+- Revisão funcional RLS/SECURITY DEFINER, testes negativos adicionais de aprovação financeira/contratual e exclusividade, e validação operacional em produção: **continuam pendentes**.
+- Baseline histórica global de 89%: mantida até recálculo integral da checklist; não é elevada automaticamente com base no CI.
+- Sem deploy, sem publicação e sem alteração do bypass permanente de `main`.
