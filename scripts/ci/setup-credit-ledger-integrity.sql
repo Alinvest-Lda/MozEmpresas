@@ -99,3 +99,6 @@ insert into public.businesses(id) values ('10000000-0000-4000-8000-000000000002'
 insert into public.business_credit_wallets(business_id,balance_credits) values ('10000000-0000-4000-8000-000000000002',25);
 
 grant select on public.business_credit_wallets,public.credit_wallet_adjustment_events,public.credit_transactions to authenticated;
+
+create or replace function public.admin_adjust_credit_wallet(p_wallet_id uuid,p_delta_credits integer,p_reason text,p_idempotency_key uuid)
+returns jsonb language sql security definer set search_path=public,pg_temp as $function$ select '{}'::jsonb $function$;
