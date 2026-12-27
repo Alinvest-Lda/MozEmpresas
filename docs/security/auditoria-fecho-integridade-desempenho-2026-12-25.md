@@ -226,3 +226,15 @@ A correcção não altera grants, não remove triggers de imutabilidade e não p
 A revisão da RPC `admin_update_financial_audit_issue_f329` encontrou dois pontos de validação insuficiente: a ausência de rejeição explícita de `p_status IS NULL` e a possibilidade de atribuir uma ocorrência a um UUID que não correspondesse a membro activo da equipa da plataforma. A função já exigia Super Admin activo e confirmava que a ocorrência fazia parte da auditoria financeira actual.
 
 A migração `20261227123000_validate_financial_audit_assignee.sql` acrescenta validação explícita da chave e do estado, rejeita atribuições para utilizadores sem vínculo activo em `platform_members`, mantém o controlo Super Admin e conserva a verificação de ocorrência na auditoria actual. Foi aplicada ao projecto Supabase. A função mantém EXECUTE para authenticated e não concede EXECUTE a anon.
+
+
+### Revisão de gestão de parceiros e renovação contratual (27/12/2026)
+
+Foram revistas as RPC `admin_update_partner_account`, `admin_update_partner_contact`, `admin_update_partner_contract_renewal_f363` e `admin_update_partner_entitlement_status`, bem como os respectivos triggers de ciclo de vida e auditoria.
+
+- Conta e contacto: exigem `partners.manage`, actor autenticado, motivo de alteração e validação dos campos essenciais; triggers gravam o estado anterior/posterior no registo de auditoria. A conta fechada é terminal. O contacto principal activo é protegido por índice único parcial por conta.
+- Renovação contratual: exige `partners.contracts.manage`, responsável activo da plataforma quando indicado, estado renovável, motivo e data futura para `IN_PROGRESS`; a alteração gera trilho operacional. A revisão identificou falta de rejeição explícita de estado nulo, corrigida na migração `20261227140000_validate_partner_contract_renewal_status.sql`, aplicada ao Supabase.
+- Entitlements: autorização diferenciada para exclusividade e outros direitos; os triggers validam transições, conta activa, datas e conflitos de exclusividade com bloqueio advisory.
+- Grants verificados nas quatro RPC: EXECUTE para `authenticated`, não para `anon`; `search_path` fixo.
+
+A validação estrutural foi feita no catálogo de produção. A execução negativa completa por papel e o teste CI para a nova migração ainda devem ser concluídos; não se considera a família integralmente fechada apenas com a revisão estática.
