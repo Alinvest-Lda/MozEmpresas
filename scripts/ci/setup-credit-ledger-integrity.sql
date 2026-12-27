@@ -84,3 +84,16 @@ insert into public.credit_wallet_adjustment_events(
  10,'fixture event for append-only test',0,10
 );
 
+
+-- Minimal identity and staff fixtures for the administrative wallet adjustment RPC.
+create schema if not exists auth;
+create table auth.users(id uuid primary key,email text not null);
+create or replace function auth.uid() returns uuid language sql stable as $function$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $function$;
+grant usage on schema auth to authenticated;
+grant execute on function auth.uid() to authenticated;
+create table public.platform_members(user_id uuid primary key references auth.users(id),active boolean not null default true,role text not null);
+create table public.businesses(id uuid primary key);
+insert into auth.users(id,email) values ('40000000-0000-4000-8000-000000000001','ci-super-admin@example.invalid');
+insert into public.platform_members(user_id,active,role) values ('40000000-0000-4000-8000-000000000001',true,'super_admin');
+insert into public.businesses(id) values ('10000000-0000-4000-8000-000000000002');
+insert into public.business_credit_wallets(business_id,balance_credits) values ('10000000-0000-4000-8000-000000000002',25);
