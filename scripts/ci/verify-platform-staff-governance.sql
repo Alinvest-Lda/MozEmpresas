@@ -96,9 +96,9 @@ begin
         where p.oid=resolved.oid
           and p.proconfig is not null
           and exists (
-            select 1 from unnest(p.proconfig) cfg
-            where cfg like 'search_path=%'
-              and cfg like '%pg_temp'
+            select 1 from unnest(p.proconfig) as config(setting)
+            where setting like 'search_path=%'
+              and setting like '%pg_temp'
           )
       )
  ) then
