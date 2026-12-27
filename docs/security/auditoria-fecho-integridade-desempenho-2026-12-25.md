@@ -219,3 +219,10 @@ A revisão semântica da RPC `admin_adjust_credit_wallet(uuid,integer,text,uuid)
 A migração `20261227120000_fix_credit_wallet_adjustment_immutable_event_flow.sql` corrige a sequência sem enfraquecer a imutabilidade: gera previamente o ID do evento, insere a transacção do ledger com esse ID como referência, insere o evento já com `transaction_id` preenchido e só então actualiza o saldo da carteira. Todas as operações permanecem na mesma transacção; a chave de idempotência e o bloqueio advisory são mantidos. A migração foi aplicada ao projecto Supabase.
 
 A correcção não altera grants, não remove triggers de imutabilidade e não permite UPDATE/DELETE do evento. A cobertura CI específica de execução da nova migração ainda deve ser acrescentada/confirmada antes de considerar este subfluxo fechado. A revisão semântica das restantes famílias SECURITY DEFINER continua em curso.
+
+
+### Validação de atribuição na auditoria financeira (27/12/2026)
+
+A revisão da RPC `admin_update_financial_audit_issue_f329` encontrou dois pontos de validação insuficiente: a ausência de rejeição explícita de `p_status IS NULL` e a possibilidade de atribuir uma ocorrência a um UUID que não correspondesse a membro activo da equipa da plataforma. A função já exigia Super Admin activo e confirmava que a ocorrência fazia parte da auditoria financeira actual.
+
+A migração `20261227123000_validate_financial_audit_assignee.sql` acrescenta validação explícita da chave e do estado, rejeita atribuições para utilizadores sem vínculo activo em `platform_members`, mantém o controlo Super Admin e conserva a verificação de ocorrência na auditoria actual. Foi aplicada ao projecto Supabase. A função mantém EXECUTE para authenticated e não concede EXECUTE a anon.
