@@ -179,7 +179,7 @@ jobs:
           create function public.has_platform_permission(p_permission text)
           returns boolean language sql security definer
           set search_path = public, auth
-          as $ select true $;
+          as $$ select true $$;
           SQL
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227100000_harden_platform_permission_search_path.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
