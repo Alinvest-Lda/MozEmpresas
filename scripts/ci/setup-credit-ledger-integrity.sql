@@ -97,3 +97,5 @@ insert into auth.users(id,email) values ('40000000-0000-4000-8000-000000000001',
 insert into public.platform_members(user_id,active,role) values ('40000000-0000-4000-8000-000000000001',true,'super_admin');
 insert into public.businesses(id) values ('10000000-0000-4000-8000-000000000002');
 insert into public.business_credit_wallets(business_id,balance_credits) values ('10000000-0000-4000-8000-000000000002',25);
+
+grant select on public.business_credit_wallets,public.credit_wallet_adjustment_events,public.credit_transactions to authenticated;
