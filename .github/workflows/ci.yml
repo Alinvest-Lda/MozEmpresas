@@ -170,6 +170,34 @@ jobs:
           end;
           $verify$;
           SQL
+      - name: Verify authenticated SECURITY DEFINER helper search_path hardening
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          create schema auth;
+          create function public.has_platform_permission(p_permission text)
+          returns boolean language sql security definer
+          set search_path = public, auth
+          as $ select true $;
+          SQL
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227100000_harden_platform_permission_search_path.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          do $verify$
+          begin
+            if not exists (
+              select 1 from pg_proc p
+              join pg_namespace n on n.oid = p.pronamespace
+              where n.nspname = 'public'
+                and p.proname = 'has_platform_permission'
+                and p.proconfig @> array['search_path=public, auth, pg_temp']
+            ) then
+              raise exception 'has_platform_permission search_path was not hardened';
+            end if;
+          end;
+          $verify$;
+          SQL
+
       - name: Verify commerce buyer/seller RLS without recursive policy evaluation
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
