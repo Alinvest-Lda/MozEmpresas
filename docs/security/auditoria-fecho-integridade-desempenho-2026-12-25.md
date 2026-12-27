@@ -238,3 +238,12 @@ Foram revistas as RPC `admin_update_partner_account`, `admin_update_partner_cont
 - Grants verificados nas quatro RPC: EXECUTE para `authenticated`, não para `anon`; `search_path` fixo.
 
 A validação estrutural foi feita no catálogo de produção. A execução negativa completa por papel e o teste CI para a nova migração ainda devem ser concluídos; não se considera a família integralmente fechada apenas com a revisão estática.
+
+
+### Integração das correcções na cobertura CI (27/12/2026)
+
+A cobertura isolada foi ampliada para executar a migração `20261227120000_fix_credit_wallet_adjustment_immutable_event_flow.sql` no job `credit-ledger-integrity`, com fixture de identidade Super Admin e testes de: ligação do evento à transacção no INSERT inicial, actualização única do saldo, repetição idempotente, preservação do trigger append-only e rejeição de utilizador autenticado sem papel administrativo.
+
+A migração `20261227140000_validate_partner_contract_renewal_status.sql` foi acrescentada ao job `platform-staff-governance-e2e`, que já cobre renovação contratual e negação de utilizador comum. O verificador de cobertura de migrações passa a exigir 44 ficheiros revistos, incluindo ambas as migrações recentes.
+
+O CI #4645 está pendente no momento desta actualização. A cobertura foi ligada ao workflow, mas a aprovação final depende da execução verde dos jobs.
