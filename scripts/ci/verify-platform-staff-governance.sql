@@ -748,6 +748,45 @@ $partner_document_cross_account_guard$;
 reset role;
 
 
+-- Assert the intended API boundary for every financial SECURITY DEFINER RPC:
+-- authenticated callers may reach the guarded function; anonymous callers may not.
+do $financial_rpc_grants$
+declare
+ v_signature text;
+ v_oid oid;
+begin
+ foreach v_signature in array array[
+  'public.admin_confirm_partner_bank_transfer(uuid,text)',
+  'public.admin_issue_partner_invoice(uuid,uuid,uuid,uuid,text,numeric)',
+  'public.admin_record_partner_bank_transfer(uuid,numeric,text,text,text,date,text,uuid,uuid,uuid,uuid)',
+  'public.admin_cancel_partner_ad_campaign(uuid,text,text)'
+ ] loop
+  v_oid:=to_regprocedure(v_signature);
+  if v_oid is null then
+   raise exception 'Financial SECURITY DEFINER RPC is missing: %',v_signature;
+  end if;
+  if not has_function_privilege('authenticated',v_oid,'EXECUTE')
+    or has_function_privilege('anon',v_oid,'EXECUTE') then
+   raise exception 'Financial SECURITY DEFINER RPC grants are incorrect: %',v_signature;
+  end if;
+  if not (select prosecdef from pg_proc where oid=v_oid) then
+   raise exception 'Financial administrative RPC lost SECURITY DEFINER: %',v_signature;
+  end if;
+  if not exists(
+   select 1 from pg_proc p
+   where p.oid=v_oid
+     and p.proconfig @> array['search_path=pg_catalog, public, pg_temp']
+  ) and not exists(
+   select 1 from pg_proc p
+   where p.oid=v_oid
+     and p.proconfig @> array['search_path=public, pg_temp']
+  ) then
+   raise exception 'Financial administrative RPC has no approved fixed search_path: %',v_signature;
+  end if;
+ end loop;
+end
+$financial_rpc_grants$;
+
 -- Financial and commercial administrative SECURITY DEFINER RPCs must reject
 -- Partnerships Managers before reading or mutating payment, invoice or campaign
 -- records. This role manages institutional Partner operations, not settlements.
