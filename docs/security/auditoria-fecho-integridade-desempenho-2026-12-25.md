@@ -210,3 +210,12 @@ A triagem do catálogo também distinguiu os três SECURITY DEFINER autenticados
 - Nenhuma das três funções privadas é executável por `anon`.
 
 Assim, as 82 funções públicas autenticadas têm `search_path` explícito com `pg_temp`; as três privadas também têm configuração explícita, sendo duas com caminho vazio. A análise estática não encontrou referências a `user_metadata` nem SQL dinâmico nas 85 funções. Esta verificação é um filtro de risco, não uma prova de autorização funcional: continua necessária a revisão semântica por família de RPC e dos fluxos negativos correspondentes.
+
+
+### Correcção do fluxo imutável de ajustes de carteira (27/12/2026)
+
+A revisão semântica da RPC `admin_adjust_credit_wallet(uuid,integer,text,uuid)` identificou incompatibilidade com o trigger append-only de `credit_wallet_adjustment_events`: a função inseria o evento, criava a transacção do ledger e tentava actualizar o evento para preencher `transaction_id`. O trigger `credit_wallet_adjustment_events_immutable` rejeita qualquer UPDATE, pelo que o fluxo falhava integralmente.
+
+A migração `20261227120000_fix_credit_wallet_adjustment_immutable_event_flow.sql` corrige a sequência sem enfraquecer a imutabilidade: gera previamente o ID do evento, insere a transacção do ledger com esse ID como referência, insere o evento já com `transaction_id` preenchido e só então actualiza o saldo da carteira. Todas as operações permanecem na mesma transacção; a chave de idempotência e o bloqueio advisory são mantidos. A migração foi aplicada ao projecto Supabase.
+
+A correcção não altera grants, não remove triggers de imutabilidade e não permite UPDATE/DELETE do evento. A cobertura CI específica de execução da nova migração ainda deve ser acrescentada/confirmada antes de considerar este subfluxo fechado. A revisão semântica das restantes famílias SECURITY DEFINER continua em curso.
