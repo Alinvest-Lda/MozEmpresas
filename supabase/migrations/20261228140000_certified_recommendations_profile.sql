@@ -244,7 +244,7 @@ as $$
 declare v_actor uuid := auth.uid(); v_version integer; v_recommender uuid;
 begin
   if v_actor is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
-  if p_decision not in ('approve_text','upload_document','decline') then
+  if p_decision is null or p_decision not in ('approve_text','upload_document','decline') then
     raise exception 'INVALID_RECOMMENDATION_DECISION' using errcode='22023';
   end if;
   select recommender_business_id into v_recommender from public.business_recommendations
@@ -265,7 +265,7 @@ begin
     raise exception 'APPROVED_TEXT_REQUIRED' using errcode='22023';
   end if;
   if p_decision='upload_document' and (p_document_path is null or
-      p_document_path !~ ('^recommendations/'||p_recommendation_id::text||'/[A-Za-z0-9._-]+$')) then
+      p_document_path !~ ('^recommendations/'||p_recommendation_id::text||'/[A-Za-z0-9._-]+
     raise exception 'PRIVATE_RECOMMENDATION_DOCUMENT_REQUIRED' using errcode='22023';
   end if;
   if (p_decision='approve_text' and p_document_path is not null)
@@ -344,7 +344,7 @@ begin
       where t.business_id=b.id and t.tag_key='certified' and t.status='active')) then
     raise exception 'CERTIFIED_BUSINESS_REQUIRED' using errcode='42501';
   end if;
-  if p_token_hash !~ '^[0-9a-f]{64}$' or jsonb_typeof(p_snapshot)<>'object'
+  if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}
      or p_snapshot::text ~* '"owner"' or
      (p_expires_at is not null and p_expires_at<=now()) then
     raise exception 'INVALID_CAPABILITY_PROFILE_SNAPSHOT' using errcode='22023';
@@ -409,3 +409,335 @@ comment on table public.business_recommendations is
   'Private third-party corporate recommendations; repeat requests are collection-only after first approval.';
 comment on table public.business_capability_profile_shares is
   'Versioned, revocable share snapshots for certified businesses; excludes owner and private evidence.';
+ or p_snapshot is null or jsonb_typeof(p_snapshot)<>'object'
+     or p_snapshot::text ~* '"owner"' or
+     (p_expires_at is not null and p_expires_at<=now()) then
+    raise exception 'INVALID_CAPABILITY_PROFILE_SNAPSHOT' using errcode='22023';
+  end if;
+  insert into public.business_capability_profile_shares(business_id,token_hash,snapshot,created_by,expires_at)
+    values(p_business_id,p_token_hash,p_snapshot,v_actor,p_expires_at) returning id into v_id;
+  return v_id;
+end;
+$$;
+
+create or replace function public.read_business_capability_profile_share(p_token_hash text)
+returns jsonb
+language sql security definer stable
+set search_path = pg_catalog, public
+as $$
+  select s.snapshot from public.business_capability_profile_shares s
+  join public.businesses b on b.id=s.business_id
+  where s.token_hash=p_token_hash and s.revoked_at is null
+    and (s.expires_at is null or s.expires_at>now())
+    and b.is_public=true and b.archived_at is null
+    and exists (select 1 from public.business_special_tags t
+      where t.business_id=b.id and t.tag_key='certified' and t.status='active')
+  limit 1;
+$$;
+
+create or replace function public.revoke_business_capability_profile_share(p_share_id uuid)
+returns void
+language plpgsql security definer
+set search_path = pg_catalog, public, auth
+as $$
+declare v_actor uuid := auth.uid();
+begin
+  update public.business_capability_profile_shares s set revoked_at=now()
+    where s.id=p_share_id and s.revoked_at is null and exists (
+      select 1 from public.businesses b where b.id=s.business_id and
+        (b.owner_id=v_actor or exists (select 1 from public.business_members bm
+          where bm.business_id=b.id and bm.user_id=v_actor and bm.role in ('owner','admin','operator')))
+    );
+  if not found then raise exception 'PROFILE_SHARE_NOT_FOUND_OR_FORBIDDEN' using errcode='42501'; end if;
+end;
+$$;
+
+revoke all on function public.create_business_recommendation_request(uuid,uuid,text,text,timestamptz,text,text) from public,anon;
+revoke all on function public.accept_business_recommendation_invitation(text,uuid) from public,anon;
+revoke all on function public.respond_to_business_recommendation(uuid,text,text,text) from public,anon;
+revoke all on function public.collect_business_recommendation(uuid) from public,anon;
+revoke all on function public.revoke_business_recommendation(uuid,text) from public,anon;
+revoke all on function public.create_business_capability_profile_share(uuid,text,jsonb,timestamptz) from public,anon;
+revoke all on function public.read_business_capability_profile_share(text) from public,anon;
+revoke all on function public.revoke_business_capability_profile_share(uuid) from public,anon;
+
+grant execute on function public.create_business_recommendation_request(uuid,uuid,text,text,timestamptz,text,text) to authenticated;
+grant execute on function public.accept_business_recommendation_invitation(text,uuid) to authenticated;
+grant execute on function public.respond_to_business_recommendation(uuid,text,text,text) to authenticated;
+grant execute on function public.collect_business_recommendation(uuid) to authenticated;
+grant execute on function public.revoke_business_recommendation(uuid,text) to authenticated;
+grant execute on function public.create_business_capability_profile_share(uuid,text,jsonb,timestamptz) to authenticated;
+grant execute on function public.read_business_capability_profile_share(text) to authenticated;
+grant execute on function public.revoke_business_capability_profile_share(uuid) to authenticated;
+
+comment on table public.business_recommendations is
+  'Private third-party corporate recommendations; repeat requests are collection-only after first approval.';
+comment on table public.business_capability_profile_shares is
+  'Versioned, revocable share snapshots for certified businesses; excludes owner and private evidence.';
+) or
+      not exists (select 1 from storage.objects o where o.bucket_id='business-recommendations' and o.name=p_document_path)) then
+    raise exception 'PRIVATE_RECOMMENDATION_DOCUMENT_REQUIRED' using errcode='22023';
+  end if;
+  if (p_decision='approve_text' and p_document_path is not null)
+    or (p_decision='upload_document' and p_approved_text is not null) then
+    raise exception 'AMBIGUOUS_RECOMMENDATION_CONTENT' using errcode='22023';
+  end if;
+  update public.business_recommendations set
+    status='approved',approved_text=case when p_decision='approve_text' then btrim(p_approved_text) else null end,
+    approved_document_path=case when p_decision='upload_document' then p_document_path else null end,
+    approved_by=v_actor,approved_at=now(),approved_version=approved_version+1,updated_at=now()
+    where id=p_recommendation_id returning approved_version into v_version;
+  insert into public.business_recommendation_events(recommendation_id,event_type,actor_user_id,version)
+    values(p_recommendation_id,case when p_decision='approve_text' then 'approved_text' else 'document_uploaded' end,v_actor,v_version);
+  return v_version;
+end;
+$$;
+
+create or replace function public.collect_business_recommendation(p_recommendation_id uuid)
+returns table (approved_text text, approved_document_path text, approved_version integer)
+language plpgsql security definer
+set search_path = pg_catalog, public, auth
+as $$
+declare v_actor uuid := auth.uid();
+begin
+  if v_actor is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
+  return query update public.business_recommendations r
+    set updated_at=now()
+    where r.id=p_recommendation_id and r.status='approved'
+      and exists (select 1 from public.businesses b where b.id=r.beneficiary_business_id
+        and (b.owner_id=v_actor or exists (select 1 from public.business_members bm
+          where bm.business_id=b.id and bm.user_id=v_actor and bm.role in ('owner','admin','operator'))))
+    returning r.approved_text,r.approved_document_path,r.approved_version;
+  if not found then raise exception 'APPROVED_RECOMMENDATION_NOT_AVAILABLE' using errcode='42501'; end if;
+  insert into public.business_recommendation_events(recommendation_id,event_type,actor_user_id,version)
+    values(p_recommendation_id,'collected',v_actor,(select approved_version from public.business_recommendations where id=p_recommendation_id));
+end;
+$$;
+
+create or replace function public.revoke_business_recommendation(p_recommendation_id uuid, p_reason text)
+returns void
+language plpgsql security definer
+set search_path = pg_catalog, public, auth
+as $$
+declare v_actor uuid := auth.uid();
+begin
+  if v_actor is null or char_length(btrim(coalesce(p_reason,''))) not between 8 and 500 then
+    raise exception 'INVALID_REVOCATION' using errcode='22023';
+  end if;
+  update public.business_recommendations r set status='revoked',updated_at=now()
+    where r.id=p_recommendation_id and r.status='approved'
+      and exists (select 1 from public.businesses b where b.id=r.recommender_business_id
+        and (b.owner_id=v_actor or exists (select 1 from public.business_members bm
+          where bm.business_id=b.id and bm.user_id=v_actor and bm.role in ('owner','admin'))));
+  if not found then raise exception 'RECOMMENDER_REVOCATION_ACCESS_REQUIRED' using errcode='42501'; end if;
+  insert into public.business_recommendation_events(recommendation_id,event_type,actor_user_id,details)
+    values(p_recommendation_id,'revoked',v_actor,jsonb_build_object('reason',btrim(p_reason)));
+end;
+$$;
+
+create or replace function public.create_business_capability_profile_share(
+  p_business_id uuid,
+  p_token_hash text,
+  p_snapshot jsonb,
+  p_expires_at timestamptz
+) returns uuid
+language plpgsql security definer
+set search_path = pg_catalog, public, auth
+as $$
+declare v_actor uuid := auth.uid(); v_id uuid;
+begin
+  if v_actor is null or not exists (select 1 from public.businesses b
+    where b.id=p_business_id and b.archived_at is null and
+      (b.owner_id=v_actor or exists (select 1 from public.business_members bm
+        where bm.business_id=b.id and bm.user_id=v_actor and bm.role in ('owner','admin','operator')))
+    and exists (select 1 from public.business_special_tags t
+      where t.business_id=b.id and t.tag_key='certified' and t.status='active')) then
+    raise exception 'CERTIFIED_BUSINESS_REQUIRED' using errcode='42501';
+  end if;
+  if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}
+     or p_snapshot::text ~* '"owner"' or
+     (p_expires_at is not null and p_expires_at<=now()) then
+    raise exception 'INVALID_CAPABILITY_PROFILE_SNAPSHOT' using errcode='22023';
+  end if;
+  insert into public.business_capability_profile_shares(business_id,token_hash,snapshot,created_by,expires_at)
+    values(p_business_id,p_token_hash,p_snapshot,v_actor,p_expires_at) returning id into v_id;
+  return v_id;
+end;
+$$;
+
+create or replace function public.read_business_capability_profile_share(p_token_hash text)
+returns jsonb
+language sql security definer stable
+set search_path = pg_catalog, public
+as $$
+  select s.snapshot from public.business_capability_profile_shares s
+  join public.businesses b on b.id=s.business_id
+  where s.token_hash=p_token_hash and s.revoked_at is null
+    and (s.expires_at is null or s.expires_at>now())
+    and b.is_public=true and b.archived_at is null
+    and exists (select 1 from public.business_special_tags t
+      where t.business_id=b.id and t.tag_key='certified' and t.status='active')
+  limit 1;
+$$;
+
+create or replace function public.revoke_business_capability_profile_share(p_share_id uuid)
+returns void
+language plpgsql security definer
+set search_path = pg_catalog, public, auth
+as $$
+declare v_actor uuid := auth.uid();
+begin
+  update public.business_capability_profile_shares s set revoked_at=now()
+    where s.id=p_share_id and s.revoked_at is null and exists (
+      select 1 from public.businesses b where b.id=s.business_id and
+        (b.owner_id=v_actor or exists (select 1 from public.business_members bm
+          where bm.business_id=b.id and bm.user_id=v_actor and bm.role in ('owner','admin','operator')))
+    );
+  if not found then raise exception 'PROFILE_SHARE_NOT_FOUND_OR_FORBIDDEN' using errcode='42501'; end if;
+end;
+$$;
+
+revoke all on function public.create_business_recommendation_request(uuid,uuid,text,text,timestamptz,text,text) from public,anon;
+revoke all on function public.accept_business_recommendation_invitation(text,uuid) from public,anon;
+revoke all on function public.respond_to_business_recommendation(uuid,text,text,text) from public,anon;
+revoke all on function public.collect_business_recommendation(uuid) from public,anon;
+revoke all on function public.revoke_business_recommendation(uuid,text) from public,anon;
+revoke all on function public.create_business_capability_profile_share(uuid,text,jsonb,timestamptz) from public,anon;
+revoke all on function public.read_business_capability_profile_share(text) from public,anon;
+revoke all on function public.revoke_business_capability_profile_share(uuid) from public,anon;
+
+grant execute on function public.create_business_recommendation_request(uuid,uuid,text,text,timestamptz,text,text) to authenticated;
+grant execute on function public.accept_business_recommendation_invitation(text,uuid) to authenticated;
+grant execute on function public.respond_to_business_recommendation(uuid,text,text,text) to authenticated;
+grant execute on function public.collect_business_recommendation(uuid) to authenticated;
+grant execute on function public.revoke_business_recommendation(uuid,text) to authenticated;
+grant execute on function public.create_business_capability_profile_share(uuid,text,jsonb,timestamptz) to authenticated;
+grant execute on function public.read_business_capability_profile_share(text) to authenticated;
+grant execute on function public.revoke_business_capability_profile_share(uuid) to authenticated;
+
+comment on table public.business_recommendations is
+  'Private third-party corporate recommendations; repeat requests are collection-only after first approval.';
+comment on table public.business_capability_profile_shares is
+  'Versioned, revocable share snapshots for certified businesses; excludes owner and private evidence.';
+ or p_snapshot is null or jsonb_typeof(p_snapshot)<>'object'
+     or p_snapshot::text ~* '"owner"' or
+     (p_expires_at is not null and p_expires_at<=now()) then
+    raise exception 'INVALID_CAPABILITY_PROFILE_SNAPSHOT' using errcode='22023';
+  end if;
+  insert into public.business_capability_profile_shares(business_id,token_hash,snapshot,created_by,expires_at)
+    values(p_business_id,p_token_hash,p_snapshot,v_actor,p_expires_at) returning id into v_id;
+  return v_id;
+end;
+$$;
+
+create or replace function public.read_business_capability_profile_share(p_token_hash text)
+returns jsonb
+language sql security definer stable
+set search_path = pg_catalog, public
+as $$
+  select s.snapshot from public.business_capability_profile_shares s
+  join public.businesses b on b.id=s.business_id
+  where s.token_hash=p_token_hash and s.revoked_at is null
+    and (s.expires_at is null or s.expires_at>now())
+    and b.is_public=true and b.archived_at is null
+    and exists (select 1 from public.business_special_tags t
+      where t.business_id=b.id and t.tag_key='certified' and t.status='active')
+  limit 1;
+$$;
+
+create or replace function public.revoke_business_capability_profile_share(p_share_id uuid)
+returns void
+language plpgsql security definer
+set search_path = pg_catalog, public, auth
+as $$
+declare v_actor uuid := auth.uid();
+begin
+  update public.business_capability_profile_shares s set revoked_at=now()
+    where s.id=p_share_id and s.revoked_at is null and exists (
+      select 1 from public.businesses b where b.id=s.business_id and
+        (b.owner_id=v_actor or exists (select 1 from public.business_members bm
+          where bm.business_id=b.id and bm.user_id=v_actor and bm.role in ('owner','admin','operator')))
+    );
+  if not found then raise exception 'PROFILE_SHARE_NOT_FOUND_OR_FORBIDDEN' using errcode='42501'; end if;
+end;
+$$;
+
+revoke all on function public.create_business_recommendation_request(uuid,uuid,text,text,timestamptz,text,text) from public,anon;
+revoke all on function public.accept_business_recommendation_invitation(text,uuid) from public,anon;
+revoke all on function public.respond_to_business_recommendation(uuid,text,text,text) from public,anon;
+revoke all on function public.collect_business_recommendation(uuid) from public,anon;
+revoke all on function public.revoke_business_recommendation(uuid,text) from public,anon;
+revoke all on function public.create_business_capability_profile_share(uuid,text,jsonb,timestamptz) from public,anon;
+revoke all on function public.read_business_capability_profile_share(text) from public,anon;
+revoke all on function public.revoke_business_capability_profile_share(uuid) from public,anon;
+
+grant execute on function public.create_business_recommendation_request(uuid,uuid,text,text,timestamptz,text,text) to authenticated;
+grant execute on function public.accept_business_recommendation_invitation(text,uuid) to authenticated;
+grant execute on function public.respond_to_business_recommendation(uuid,text,text,text) to authenticated;
+grant execute on function public.collect_business_recommendation(uuid) to authenticated;
+grant execute on function public.revoke_business_recommendation(uuid,text) to authenticated;
+grant execute on function public.create_business_capability_profile_share(uuid,text,jsonb,timestamptz) to authenticated;
+grant execute on function public.read_business_capability_profile_share(text) to authenticated;
+grant execute on function public.revoke_business_capability_profile_share(uuid) to authenticated;
+
+comment on table public.business_recommendations is
+  'Private third-party corporate recommendations; repeat requests are collection-only after first approval.';
+comment on table public.business_capability_profile_shares is
+  'Versioned, revocable share snapshots for certified businesses; excludes owner and private evidence.';
+
+
+-- Dedicated private bucket for third-party recommendation documents. The
+-- recommendation-specific path is bound to the request and party permissions.
+insert into storage.buckets (id, name, public, allowed_mime_types)
+values ('business-recommendations', 'business-recommendations', false, array['application/pdf'])
+on conflict (id) do update set public=false, allowed_mime_types=excluded.allowed_mime_types;
+
+drop policy if exists business_recommendation_documents_party_read on storage.objects;
+create policy business_recommendation_documents_party_read on storage.objects
+for select to authenticated using (
+  bucket_id='business-recommendations'
+  and split_part(name,'/',1)='recommendations'
+  and split_part(name,'/',2) ~ '^[0-9a-fA-F-]{36}$'
+  and exists (select 1 from public.business_recommendations r
+    where r.id=split_part(name,'/',2)::uuid and (
+      (r.status='pending' and r.recommender_business_id is not null and exists (
+        select 1 from public.businesses b where b.id=r.recommender_business_id and
+          (b.owner_id=(select auth.uid()) or exists (
+            select 1 from public.business_members bm where bm.business_id=b.id
+              and bm.user_id=(select auth.uid()) and bm.role in ('owner','admin')
+          ))
+      ))
+      or (r.status='approved' and exists (
+        select 1 from public.businesses b where b.id in (r.beneficiary_business_id,r.recommender_business_id)
+          and (b.owner_id=(select auth.uid()) or exists (
+            select 1 from public.business_members bm where bm.business_id=b.id
+              and bm.user_id=(select auth.uid()) and bm.role in ('owner','admin','operator')
+          ))
+      ))
+    ))
+);
+
+drop policy if exists business_recommendation_documents_recommender_upload on storage.objects;
+create policy business_recommendation_documents_recommender_upload on storage.objects
+for insert to authenticated with check (
+  bucket_id='business-recommendations'
+  and split_part(name,'/',1)='recommendations'
+  and split_part(name,'/',2) ~ '^[0-9a-fA-F-]{36}$'
+  and exists (select 1 from public.business_recommendations r
+    join public.businesses b on b.id=r.recommender_business_id
+    where r.id=split_part(name,'/',2)::uuid and r.status='pending'
+      and (b.owner_id=(select auth.uid()) or exists (
+        select 1 from public.business_members bm where bm.business_id=b.id
+          and bm.user_id=(select auth.uid()) and bm.role in ('owner','admin')
+      )))
+);
+
+drop policy if exists business_recommendation_documents_no_update on storage.objects;
+create policy business_recommendation_documents_no_update on storage.objects
+for update to authenticated using (false) with check (false);
+
+drop policy if exists business_recommendation_documents_no_delete on storage.objects;
+create policy business_recommendation_documents_no_delete on storage.objects
+for delete to authenticated using (false);
+
+grant execute on function public.read_business_capability_profile_share(text) to anon, authenticated;
