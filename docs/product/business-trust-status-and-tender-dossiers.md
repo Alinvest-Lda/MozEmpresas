@@ -1,7 +1,7 @@
 # Business trust statuses and tender dossier service
 
 **Status:** product contract for implementation; no production schema or payment changes authorised by this document.
-**Scope:** special back-office business tags, public trust indicators, paid verification/certification and per-tender dossier preparation.
+**Scope:** special back-office business tags, public trust indicators, paid verification/certification, per-tender dossier preparation, corporate recommendations and a shareable business capability profile.
 
 ## 1. Business classification
 
@@ -164,3 +164,84 @@ Acceptance requires tests proving:
 - Which existing service catalogue items should represent verification, certification and dossier preparation.
 
 These are back-office configuration/product-policy decisions; implementation must use configurable values and must not fabricate them.
+
+
+## 13. Corporate recommendation letters (certified benefit)
+
+An active `certified` business may request corporate recommendation/abonatory letters from:
+- an existing MozEmpresas business/user that confirms it was a client; or
+- a company not yet on MozEmpresas, invited by the certified business to join and respond to the request.
+
+The request is initiated by the certified business and identifies the intended recommending company/contact, the business relationship being declared and a proposed text or structured facts. The platform must not assert that a client relationship exists merely because an invitation was sent.
+
+### First-request approval
+
+For the first recommendation request between the same recommending business and the certified business:
+1. The recommending party receives a secure request/invitation and authenticates or creates its account.
+2. It confirms whether it recognises the business relationship and may decline without publishing anything.
+3. If it accepts, it either edits and approves the final letter text, or uploads its own final document.
+4. Where the text is approved in the platform, the generated document may use the recommender's corporate identity elements that the recommender controls or has supplied (legal/display name, logo and corporate contacts/letterhead). The recommender must explicitly approve the exact final version before release.
+5. The platform records the approver, organisation, version, approval timestamp and immutable document fingerprint.
+
+The system must never apply a corporate identity, signature, stamp, seal or approval on behalf of a company without that company's explicit authorisation. An uploaded document remains the recommender's own document; the platform does not rewrite it or imply that it has independently verified its claims.
+
+### Subsequent collection
+
+After the first approved/uploaded recommendation exists for that same recommender–beneficiary business relationship, later requests from the certified business are collection requests only:
+- retrieve or issue another copy of the already-approved document/version;
+- do not restart drafting, ask for a new approval, or silently alter its text;
+- do not create a new recommendation or imply a fresh endorsement;
+- record each collection, recipient/purpose where supplied, actor and timestamp.
+
+A new approval cycle is required only if the recommender explicitly replaces/revokes the reference or the certified business requests a materially different statement and the recommender agrees to create a new version. Revocation must prevent future collection and sharing while preserving the audit record and copies already lawfully delivered.
+
+### Security and integrity
+
+- Only an active certified business may initiate these requests.
+- A recommender can approve/upload only for its own organisation and through an authorised corporate representative.
+- Existing-user requests must be addressed to a verified organisation relationship/contact, not an arbitrary account selected by email alone.
+- Invites to non-users must be single-use or securely expiring, bound to the intended organisation/request, and must not expose the proposed letter publicly.
+- A requestor cannot approve on behalf of the recommender, edit an approved version, or download a draft as an approved letter.
+- Private documents remain private; access is limited to the parties and authorised reviewers where required. Every view, download, approval, upload, revocation and collection is auditable.
+- The platform must distinguish a recommendation supplied by a third party from a MozEmpresas verification/certification decision. It is not a guarantee of performance or tender award.
+
+Suggested lifecycle:
+`DRAFT → INVITED/PENDING_RESPONSE → RELATIONSHIP_CONFIRMED → APPROVED_OR_UPLOADED → AVAILABLE_FOR_COLLECTION`
+with `DECLINED`, `EXPIRED`, `REVOKED` and `SUPERSEDED` as appropriate. The first approval is the gate; repeat collection does not re-open that gate.
+
+## 14. Shareable business capability profile (additional certified benefit)
+
+An active `certified` business receives a shareable **Perfil de Capacidade Empresarial**: a controlled public/private presentation page and exportable document that can be sent to prospective clients, suppliers and contracting entities.
+
+The profile may assemble:
+- approved business identity, sector, location and public contacts;
+- active public trust indicators (`verified` and `certified`, plus other permitted public tags);
+- market certifications and scopes that have passed evidence review, with status and dates where disclosure is authorised;
+- products/services and capability statements maintained by the business;
+- recommendation letters that their issuing businesses have explicitly approved for sharing;
+- a clear last-updated timestamp and a link back to the MozEmpresas business profile.
+
+Controls:
+- the certified business chooses which optional sections and recommendation letters are shared and can revoke a share link;
+- only active, approved information is included; drafts, private evidence, reviewer notes, internal IDs, and the `owner` tag are never exposed;
+- each shared profile/document is generated from a versioned snapshot, with an audit record of creation, update, access and revocation;
+- the profile must clearly distinguish MozEmpresas-validated status/evidence from company-supplied claims and third-party recommendations;
+- no automatic claim of legal compliance, tender eligibility, technical qualification or guaranteed award is made;
+- access to the profile does not grant access to source evidence or private recommendation files.
+
+This is a presentation and supplier-readiness benefit, not a tender discovery or bidding module. It reuses the public business profile and approved trust/reference data rather than creating a second directory.
+
+## 15. Acceptance gates for recommendations and capability profiles
+
+Tests must prove:
+- only an active certified business can create a recommendation request;
+- a recommender must authenticate/accept and explicitly confirm the relationship;
+- only an authorised representative of the recommending organisation can approve the exact final text or upload the final document;
+- the requester cannot approve or modify a recommender's document;
+- repeat requests after the first approval only collect the same approved version and do not trigger a second approval;
+- revoked/superseded recommendations cannot be newly collected or shared;
+- external invitations are bound, expiring and single-use;
+- private recommendation documents and drafts never appear in public endpoints;
+- capability profiles include only selected, approved fields and explicitly shared references;
+- revoking a share link blocks future access without deleting audit history;
+- `owner`, private evidence and internal review data never appear in profile exports or public responses.
