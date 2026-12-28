@@ -29,3 +29,19 @@ export async function transferBusinessOwnership(fd:FormData){
 export async function setBusinessVisibility(fd:FormData){const b=String(fd.get("businessId")||""),v=String(fd.get("isPublic")||""),r=String(fd.get("reason")||"");if(!uuid.safeParse(b).success||!["true","false"].includes(v)||!reason.safeParse(r).success)redirect("/dashboard/admin/empresas?result=invalid");await run("admin_set_business_visibility",{p_business_id:b,p_is_public:v==="true",p_reason:r},"visibility-updated");}
 export async function archiveBusiness(fd:FormData){const b=String(fd.get("businessId")||""),r=String(fd.get("reason")||"");if(!uuid.safeParse(b).success||!reason.safeParse(r).success)redirect("/dashboard/admin/empresas?result=invalid");await run("admin_archive_business",{p_business_id:b,p_reason:r},"archived");}
 export async function restoreBusiness(fd:FormData){const b=String(fd.get("businessId")||""),r=String(fd.get("reason")||"");if(!uuid.safeParse(b).success||!reason.safeParse(r).success)redirect("/dashboard/admin/empresas?result=invalid");await run("admin_restore_business",{p_business_id:b,p_reason:r},"restored");}
+
+export async function setBusinessSpecialTag(fd:FormData){
+ const b=String(fd.get("businessId")||"");
+ const tag=String(fd.get("tagKey")||"");
+ const status=String(fd.get("status")||"");
+ const r=String(fd.get("reason")||"");
+ if(!uuid.safeParse(b).success||!["partner","sponsor","owner","verified","certified"].includes(tag)||!["active","suspended","revoked"].includes(status)||!reason.safeParse(r).success) redirect("/dashboard/admin/empresas?result=invalid");
+ const {supabase,authorized,user}=await getSuperAdminContext();
+ if(!authorized||!user) redirect("/login?next=/dashboard/admin/empresas");
+ const {error}=await supabase.rpc("admin_set_business_special_tag",{p_business_id:b,p_tag_key:tag,p_status:status,p_reason:r});
+ if(error){const code=error.message.includes("FORBIDDEN")?"forbidden":error.message.includes("BUSINESS_NOT_FOUND")?"not-found":"operation-failed";redirect("/dashboard/admin/empresas?result="+code);}
+ revalidatePath("/dashboard/admin/empresas");
+ revalidatePath("/empresas");
+ revalidatePath("/dashboard/empresas");
+ redirect("/dashboard/admin/empresas?result=special-tag-updated");
+}
