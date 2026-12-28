@@ -32,6 +32,7 @@ create table storage.objects(
   name text not null
 );
 alter table storage.objects enable row level security;
+alter table public.business_special_tags enable row level security;
 insert into auth.users values
  ('10000000-0000-4000-8000-000000000001'),
  ('10000000-0000-4000-8000-000000000002');
