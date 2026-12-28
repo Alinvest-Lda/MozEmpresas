@@ -124,7 +124,24 @@ begin
     or v->'recommendations'->0->>'issuer' <> 'Empresa Recomendante' then
     raise exception 'Only explicitly shared text recommendations should appear in the profile';
   end if;
-end $$;
+end $;
+reset role;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+set role authenticated;
+select public.revoke_business_recommendation(
+  (select id from recommendation_test_state where key='text_recommendation'),
+  'A empresa emissora retirou a autorização de divulgação.'
+);
+reset role;
+set role anon;
+do $refresh$
+declare v jsonb;
+begin
+  v:=public.read_business_capability_profile_share(repeat('a',64));
+  if v is null or jsonb_array_length(v->'recommendations') <> 0 then
+    raise exception 'Revoked recommendation remained visible through an existing share link';
+  end if;
+end $refresh$;
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 set role authenticated;
@@ -148,7 +165,7 @@ begin
   end if;
   if (select count(*) from public.business_capability_profile_share_events
       where share_id=(select id from recommendation_test_state where key='profile_share')
-        and event_type='accessed') <> 1 then
+        and event_type='accessed') <> 2 then
     raise exception 'Profile share access was not audited exactly once';
   end if;
 end $audit$;
