@@ -955,7 +955,7 @@ insert into public.partner_entitlements(
  );
 
 -- Satisfy the lifecycle trigger's mandatory reason before testing exclusivity conflict.
-select set_config('app.partner_change_reason','CI exclusivity activation conflict test',true);
+select set_config('app.partner_change_reason','CI exclusivity activation conflict test',false);
 
 do $exclusivity_activation_denied$
 begin
