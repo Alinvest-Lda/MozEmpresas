@@ -1,5 +1,6 @@
 -- Run after the migration in the same isolated transaction.
 create temp table recommendation_test_state(key text primary key, id uuid, version integer, token text);
+grant all on recommendation_test_state to authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claim.email','beneficiary@example.test',true);
 set role authenticated;
