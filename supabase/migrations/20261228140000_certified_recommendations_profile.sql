@@ -348,18 +348,37 @@ create function public.read_business_capability_profile_share(p_token_hash text)
 returns jsonb language plpgsql security definer
 set search_path=pg_catalog,public,pg_temp
 as $$
-declare v_snapshot jsonb; v_share_id uuid;
+declare v_snapshot jsonb; v_share_id uuid; v_business_id uuid;
 begin
-  select s.id,s.snapshot into v_share_id,v_snapshot from public.business_capability_profile_shares s
+  select s.id,s.business_id,s.snapshot into v_share_id,v_business_id,v_snapshot
+  from public.business_capability_profile_shares s
   join public.businesses b on b.id=s.business_id
   where s.token_hash=p_token_hash and s.revoked_at is null
     and (s.expires_at is null or s.expires_at>now()) and b.is_public=true and b.archived_at is null
     and exists(select 1 from public.business_special_tags t where t.business_id=b.id
       and t.tag_key='certified' and t.status='active') limit 1;
-  if v_share_id is not null then
-    insert into public.business_capability_profile_share_events(share_id,event_type)
-      values(v_share_id,'accessed');
-  end if;
+  if v_share_id is null then return null; end if;
+
+  -- Trust states and recommendations are refreshed at read time so revocations
+  -- by the issuing business are effective on every previously shared link.
+  v_snapshot := v_snapshot || jsonb_build_object(
+    'trust_statuses',coalesce((
+      select jsonb_agg(t.tag_key order by t.tag_key) from public.business_special_tags t
+      where t.business_id=v_business_id and t.status='active'
+        and t.tag_key in ('partner','sponsor','verified','certified')
+    ),'[]'::jsonb),
+    'recommendations',coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'issuer',rb.name,'issuer_logo_url',rb.logo_url,'text',r.approved_text,'version',r.approved_version
+      ) order by r.created_at desc)
+      from public.business_recommendations r
+      join public.businesses rb on rb.id=r.recommender_business_id
+      where r.beneficiary_business_id=v_business_id and r.status='approved'
+        and r.share_in_capability_profile=true and r.approved_text is not null
+    ),'[]'::jsonb)
+  );
+  insert into public.business_capability_profile_share_events(share_id,event_type)
+    values(v_share_id,'accessed');
   return v_snapshot;
 end;
 $$;
