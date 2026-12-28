@@ -108,9 +108,7 @@ end $private_document$;
 
 insert into recommendation_test_state(key,id,token)
 select 'profile_share',public.create_business_capability_profile_share(
- '20000000-0000-4000-8000-000000000001',repeat('a',64),
- jsonb_build_object('business_name','Empresa Certificada','services',jsonb_build_array('Consultoria')),
- null
+ '20000000-0000-4000-8000-000000000001',repeat('a',64),null
 ),repeat('a',64);
 reset role;
 set role anon;
@@ -121,21 +119,15 @@ begin
   if v is null or v->>'business_name'<>'Empresa Certificada' then
     raise exception 'Anonymous token access did not return the shared snapshot';
   end if;
+  if v::text ~* '"owner"' then raise exception 'Owner metadata leaked into the profile snapshot'; end if;
+  if jsonb_array_length(v->'recommendations') <> 1
+    or v->'recommendations'->0->>'issuer' <> 'Empresa Recomendante' then
+    raise exception 'Only explicitly shared text recommendations should appear in the profile';
+  end if;
 end $$;
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 set role authenticated;
-do $$
-begin
-  begin
-    perform public.create_business_capability_profile_share(
-      '20000000-0000-4000-8000-000000000001',repeat('b',64),
-      jsonb_build_object('owner','must never leak'),null
-    );
-    raise exception 'Owner metadata leak was accepted';
-  exception when sqlstate '22023' then null;
-  end;
-end $$;
 reset role;
 set role anon;
 do $$
