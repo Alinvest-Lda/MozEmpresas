@@ -262,3 +262,8 @@ A migração `20261228090000_f311_validate_service_order_refund_payment_link.sql
 Verificação no catálogo de produção confirmou: EXECUTE para `authenticated`, ausência de EXECUTE para `anon`, guarda de correspondência de pagamento e guarda de colisão de referências. A contagem actual de colisões entre as tabelas de ajustes de publicidade e ordens de publicidade é zero.
 
 A migração F3.11 está aplicada, mas ainda não tem fixture E2E isolada dedicada no CI. O CI #4646 verde é anterior a esta migração e não deve ser interpretado como teste desta alteração. A respectiva cobertura de regressão permanece pendente.
+
+
+## Actualização — reconciliação de conta na liquidação de transferências Partner (28/12/2026)
+
+A revisão da RPC `admin_confirm_partner_bank_transfer` identificou que a validação da ordem confirmava método, estado, ID de pagamento e montante, mas não comparava a organização da ordem (`partner_ad_payment_orders.account_id`) com a organização do pagamento financeiro (`financial_payments.partner_account_id`). Foi preparada uma migração correctiva que rejeita essa divergência antes de confirmar a transferência. O CI passa a verificar a presença desta guarda. A alteração segue em PR independente e não foi aplicada ao Supabase ligado.
