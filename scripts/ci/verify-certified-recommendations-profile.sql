@@ -40,7 +40,7 @@ insert into recommendation_test_state(key,version)
 select 'collection_two',approved_version from public.collect_business_recommendation(
  (select id from recommendation_test_state where key='text_recommendation')
 );
-do $$
+do $block$
 begin
   if (select version from recommendation_test_state where key='collection_one') <>
      (select version from recommendation_test_state where key='collection_two') then
@@ -51,14 +51,14 @@ begin
         and event_type='collected') <> 2 then
     raise exception 'Each repeat collection must be audited';
   end if;
-end $$;
+end $block$;
 insert into recommendation_test_state(key,id,token)
 select 'external_recommendation',public.create_business_recommendation_request(
  '20000000-0000-4000-8000-000000000001',null,'recommender@example.test',repeat('c',64),
  now()+interval '1 day','Fornecimento de bens e serviços à empresa.',
  'Texto preliminar sujeito à validação da empresa recomendante.'
 ),repeat('c',64);
-do $verify$
+do $block$
 begin
   begin
     perform public.respond_to_business_recommendation(
@@ -68,7 +68,7 @@ begin
     raise exception 'Beneficiary approved its own recommendation';
   exception when sqlstate '42501' then null;
   end;
-end $verify$;
+end $block$;
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 select set_config('request.jwt.claim.email','recommender@example.test',true);
@@ -85,26 +85,26 @@ select public.respond_to_business_recommendation(
  'upload_document',null,
  'recommendations/'||(select id::text from recommendation_test_state where key='external_recommendation')||'/final-letter.pdf',false
 );
-do $share_consent$
+do $block$
 begin
   if (select share_in_capability_profile from public.business_recommendations
       where id=(select id from recommendation_test_state where key='external_recommendation')) then
     raise exception 'Uploaded PDF must not be exposed in the text-only profile snapshot';
   end if;
-end $share_consent$;
+end $block$;
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 set role authenticated;
 select approved_document_path from public.collect_business_recommendation(
  (select id from recommendation_test_state where key='external_recommendation')
 );
-do $private_document$
+do $block$
 begin
   if not exists(select 1 from storage.objects where bucket_id='business-recommendations'
     and name='recommendations/'||(select id::text from recommendation_test_state where key='external_recommendation')||'/final-letter.pdf') then
     raise exception 'Approved document is not visible to the beneficiary party';
   end if;
-end $private_document$;
+end $block$;
 
 insert into recommendation_test_state(key,id,token)
 select 'profile_share',public.create_business_capability_profile_share(
@@ -112,7 +112,7 @@ select 'profile_share',public.create_business_capability_profile_share(
 ),repeat('a',64);
 reset role;
 set role anon;
-do $$
+do $block$
 declare v jsonb;
 begin
   v:=public.read_business_capability_profile_share(repeat('a',64));
@@ -124,7 +124,7 @@ begin
     or v->'recommendations'->0->>'issuer' <> 'Empresa Recomendante' then
     raise exception 'Only explicitly shared text recommendations should appear in the profile';
   end if;
-end $verify$;
+end $block$;
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 set role authenticated;
@@ -134,29 +134,29 @@ select public.revoke_business_recommendation(
 );
 reset role;
 set role anon;
-do $refresh$
+do $block$
 declare v jsonb;
 begin
   v:=public.read_business_capability_profile_share(repeat('a',64));
   if v is null or jsonb_array_length(v->'recommendations') <> 0 then
     raise exception 'Revoked recommendation remained visible through an existing share link';
   end if;
-end $refresh$;
+end $block$;
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 set role authenticated;
 reset role;
 set role anon;
-do $$
+do $block$
 begin
   if exists (select 1 from storage.objects where bucket_id='business-recommendations') then
     raise exception 'Anonymous role can read private recommendation documents';
   end if;
-end $$;
+end $block$;
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 set role authenticated;
-do $audit$
+do $block$
 begin
   if (select count(*) from public.business_capability_profile_share_events
       where share_id=(select id from recommendation_test_state where key='profile_share')
@@ -168,25 +168,25 @@ begin
         and event_type='accessed') <> 2 then
     raise exception 'Profile share access was not audited exactly once';
   end if;
-end $audit$;
+end $block$;
 select public.revoke_business_capability_profile_share(
   (select id from recommendation_test_state where key='profile_share'),
   'O titular decidiu retirar a partilha do perfil.'
 );
-do $revoked_audit$
+do $block$
 begin
   if (select count(*) from public.business_capability_profile_share_events
       where share_id=(select id from recommendation_test_state where key='profile_share')
         and event_type='revoked') <> 1 then
     raise exception 'Profile share revocation was not audited';
   end if;
-end $revoked_audit$;
+end $block$;
 reset role;
 set role anon;
-do $$
+do $block$
 begin
   if public.read_business_capability_profile_share(repeat('a',64)) is not null then
     raise exception 'Revoked profile share is still accessible';
   end if;
-end $$;
+end $block$;
 reset role;
