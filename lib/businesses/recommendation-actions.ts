@@ -115,8 +115,14 @@ export async function collectBusinessRecommendation(formData: FormData) {
     p_recommendation_id: recommendationId,
   });
   if (error || !data?.length) return { error: "A recomendação aprovada não está disponível para recolha." };
+  let documentUrl: string | null = null;
+  if (data[0]?.approved_document_path) {
+    const { data: signed } = await supabase.storage.from("business-recommendations")
+      .createSignedUrl(data[0].approved_document_path, 300);
+    documentUrl = signed?.signedUrl ?? null;
+  }
   revalidatePath("/dashboard/empresas");
-  return { success: true as const, recommendation: data[0] };
+  return { success: true as const, recommendation: data[0], documentUrl };
 }
 
 export async function revokeBusinessRecommendation(formData: FormData) {
