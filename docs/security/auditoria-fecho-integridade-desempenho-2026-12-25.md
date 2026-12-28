@@ -262,3 +262,12 @@ A migração `20261228090000_f311_validate_service_order_refund_payment_link.sql
 Verificação no catálogo de produção confirmou: EXECUTE para `authenticated`, ausência de EXECUTE para `anon`, guarda de correspondência de pagamento e guarda de colisão de referências. A contagem actual de colisões entre as tabelas de ajustes de publicidade e ordens de publicidade é zero.
 
 A migração F3.11 está aplicada, mas ainda não tem fixture E2E isolada dedicada no CI. O CI #4646 verde é anterior a esta migração e não deve ser interpretado como teste desta alteração. A respectiva cobertura de regressão permanece pendente.
+
+
+## Actualização — testes semânticos de exclusividade Partner (28/12/2026)
+
+- Foi ampliado o fixture `platform-staff-governance-e2e` para executar o trigger real de exclusividade F3.35.
+- A cobertura verifica conflito entre organizações com normalização de maiúsculas/espaços, sobreposição temporal, bloqueio de activação posterior, intervalos adjacentes não conflituosos, âmbitos distintos, direitos da mesma organização, estados suspensos, datas inválidas e âmbito vazio.
+- A verificação estrutural confirma que o trigger está associado a `partner_entitlements` e conserva o bloqueio transaccional por âmbito (`pg_advisory_xact_lock`).
+- Esta ampliação cobre semântica de conflito e transições no PostgreSQL isolado; não é apresentada como ensaio de concorrência multi-sessão.
+- A alteração segue em PR própria. Não houve merge, aplicação de migrações ao Supabase ligado, deploy ou publicação.
