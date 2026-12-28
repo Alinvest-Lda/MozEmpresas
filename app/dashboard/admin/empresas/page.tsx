@@ -5,7 +5,6 @@ import { Input, Select } from "@/components/ui";
 import styles from "./empresas.module.css";
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
 import { archiveBusiness, restoreBusiness, setBusinessVisibility, transferBusinessOwnership, setBusinessSpecialTag } from "@/lib/admin/business-governance-actions";
-import { redirect } from "next/navigation";
 
 type SearchParams = Promise<{ q?: string; visibilidade?: string; classificacao?: string; result?: string; page?: string }>;
 
@@ -23,12 +22,14 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
   if (!authorized) return null;
 
   let tagBusinessIds: string[] | null = null;
+  let tagFilterFailed = false;
   if (specialTag) {
     const { data: taggedRows, error: tagFilterError } = await supabase
       .from("business_special_tags")
       .select("business_id")
       .eq("tag_key", specialTag);
-    tagBusinessIds = tagFilterError ? [] : [...new Set((taggedRows ?? []).map((row: any) => row.business_id))];
+    tagFilterFailed = Boolean(tagFilterError);
+    tagBusinessIds = tagFilterFailed ? [] : [...new Set((taggedRows ?? []).map((row: any) => row.business_id))];
   }
 
   const [{ data: adminUsers, error: adminUsersError }, { data: auditRows, error: auditError }, { data: specialTagEvents, error: specialTagEventsError }] = await Promise.all([
@@ -95,6 +96,7 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
 
         {adminUsersError ? <div className="notice" role="alert">A consulta de titulares activos falhou. Os nomes e emails de titular apresentados podem estar indisponíveis; os dados de empresa continuam sujeitos ao estado da consulta principal.</div> : null}
         {result && resultMessages[result] ? <div className={styles.notice} role="status">{resultMessages[result]}</div> : null}
+        {tagFilterFailed ? <div className="notice" role="alert">Não foi possível aplicar o filtro de classificações especiais. Verifique as permissões e tente novamente.</div> : null}
 
         <section className={styles.directory} aria-labelledby="business-directory-title">
           <div className={styles.sectionHead}>
