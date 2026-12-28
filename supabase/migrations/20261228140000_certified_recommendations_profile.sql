@@ -285,27 +285,59 @@ end;
 $$;
 
 create function public.create_business_capability_profile_share(
-  p_business_id uuid,p_token_hash text,p_snapshot jsonb,p_expires_at timestamptz
+  p_business_id uuid,p_token_hash text,p_expires_at timestamptz
 ) returns uuid language plpgsql security definer
-set search_path=pg_catalog,public,auth
+set search_path=pg_catalog,public,auth,pg_temp
 as $$
-declare v_actor uuid:=auth.uid(); v_id uuid;
+declare v_actor uuid:=auth.uid(); v_id uuid; v_snapshot jsonb;
 begin
   if v_actor is null or not exists(select 1 from public.businesses b where b.id=p_business_id
-    and b.archived_at is null and (b.owner_id=v_actor or exists(select 1 from public.business_members bm
+    and b.archived_at is null and b.is_public=true
+    and (b.owner_id=v_actor or exists(select 1 from public.business_members bm
       where bm.business_id=b.id and bm.user_id=v_actor and bm.role in ('owner','admin','operator')))
     and exists(select 1 from public.business_special_tags t where t.business_id=b.id
       and t.tag_key='certified' and t.status='active')) then
-    raise exception 'CERTIFIED_BUSINESS_REQUIRED' using errcode='42501';
+    raise exception 'CERTIFIED_PUBLIC_BUSINESS_REQUIRED' using errcode='42501';
   end if;
-  if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' or p_snapshot is null
-    or jsonb_typeof(p_snapshot)<>'object' or p_snapshot::text ~* '"owner"'
-    or (p_snapshot - array['business_name','description','category','location','contacts','services','trust_statuses','certifications','recommendations','updated_at','public_url','logo_url','cover_url']::text[]) <> '{}'::jsonb
+  if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$'
     or (p_expires_at is not null and p_expires_at<=now()) then
+    raise exception 'INVALID_CAPABILITY_PROFILE_SHARE' using errcode='22023';
+  end if;
+
+  select jsonb_build_object(
+    'business_name',b.name,
+    'description',b.description,
+    'category',bc.name,
+    'location',b.location,
+    'contacts',jsonb_build_object('phone',b.phone,'email',b.email,'website',b.website),
+    'trust_statuses',coalesce((
+      select jsonb_agg(t.tag_key order by t.tag_key) from public.business_special_tags t
+      where t.business_id=b.id and t.status='active'
+        and t.tag_key in ('partner','sponsor','verified','certified')
+    ),'[]'::jsonb),
+    'recommendations',coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'issuer',rb.name,'issuer_logo_url',rb.logo_url,'text',r.approved_text,'version',r.approved_version
+      ) order by r.created_at desc)
+      from public.business_recommendations r
+      join public.businesses rb on rb.id=r.recommender_business_id
+      where r.beneficiary_business_id=b.id and r.status='approved'
+        and r.share_in_capability_profile=true and r.approved_text is not null
+    ),'[]'::jsonb),
+    'updated_at',now(),
+    'public_url','/empresas/'||b.slug,
+    'logo_url',b.logo_url,
+    'cover_url',b.cover_url
+  ) into v_snapshot
+  from public.businesses b
+  left join public.business_categories bc on bc.id=b.category_id
+  where b.id=p_business_id;
+
+  if v_snapshot is null or v_snapshot::text ~* '"owner"' then
     raise exception 'INVALID_CAPABILITY_PROFILE_SNAPSHOT' using errcode='22023';
   end if;
   insert into public.business_capability_profile_shares(business_id,token_hash,snapshot,created_by,expires_at)
-    values(p_business_id,p_token_hash,p_snapshot,v_actor,p_expires_at) returning id into v_id;
+    values(p_business_id,p_token_hash,v_snapshot,v_actor,p_expires_at) returning id into v_id;
   insert into public.business_capability_profile_share_events(share_id,event_type,actor_user_id)
     values(v_id,'created',v_actor);
   return v_id;
@@ -353,7 +385,7 @@ revoke all on function public.accept_business_recommendation_invitation(text,uui
 revoke all on function public.respond_to_business_recommendation(uuid,text,text,text,boolean) from public,anon;
 revoke all on function public.collect_business_recommendation(uuid) from public,anon;
 revoke all on function public.revoke_business_recommendation(uuid,text) from public,anon;
-revoke all on function public.create_business_capability_profile_share(uuid,text,jsonb,timestamptz) from public,anon;
+revoke all on function public.create_business_capability_profile_share(uuid,text,timestamptz) from public,anon;
 revoke all on function public.read_business_capability_profile_share(text) from public,anon;
 revoke all on function public.revoke_business_capability_profile_share(uuid) from public,anon;
 grant execute on function public.create_business_recommendation_request(uuid,uuid,text,text,timestamptz,text,text) to authenticated;
