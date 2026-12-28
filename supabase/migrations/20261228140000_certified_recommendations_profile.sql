@@ -60,9 +60,20 @@ create table public.business_capability_profile_shares (
 create index business_capability_profile_shares_business_idx
   on public.business_capability_profile_shares(business_id,created_at desc);
 
+create table public.business_capability_profile_share_events (
+  id uuid primary key default gen_random_uuid(),
+  share_id uuid not null references public.business_capability_profile_shares(id) on delete restrict,
+  event_type text not null check (event_type in ('created','accessed','revoked')),
+  actor_user_id uuid references auth.users(id),
+  occurred_at timestamptz not null default now()
+);
+create index business_capability_profile_share_events_history_idx
+  on public.business_capability_profile_share_events(share_id,occurred_at desc);
+
 alter table public.business_recommendations enable row level security;
 alter table public.business_recommendation_events enable row level security;
 alter table public.business_capability_profile_shares enable row level security;
+alter table public.business_capability_profile_share_events enable row level security;
 
 create policy business_recommendations_party_read on public.business_recommendations
 for select to authenticated using (
@@ -90,11 +101,18 @@ for select to authenticated using (
     (b.owner_id=(select auth.uid()) or exists (select 1 from public.business_members bm
       where bm.business_id=b.id and bm.user_id=(select auth.uid()) and bm.role in ('owner','admin','operator'))))
 );
+create policy business_capability_profile_share_events_manager_read on public.business_capability_profile_share_events
+for select to authenticated using (
+  exists(select 1 from public.business_capability_profile_shares s join public.businesses b on b.id=s.business_id
+    where s.id=share_id and (b.owner_id=(select auth.uid()) or exists(
+      select 1 from public.business_members bm where bm.business_id=b.id and bm.user_id=(select auth.uid())
+        and bm.role in ('owner','admin','operator'))))
+);
 
 revoke all on public.business_recommendations,public.business_recommendation_events,
-  public.business_capability_profile_shares from anon,authenticated;
+  public.business_capability_profile_shares,public.business_capability_profile_share_events from anon,authenticated;
 grant select on public.business_recommendations,public.business_recommendation_events,
-  public.business_capability_profile_shares to authenticated;
+  public.business_capability_profile_shares,public.business_capability_profile_share_events to authenticated;
 
 create function public.create_business_recommendation_request(
   p_beneficiary_business_id uuid,p_recommender_business_id uuid,p_invited_email text,
@@ -284,20 +302,30 @@ begin
   end if;
   insert into public.business_capability_profile_shares(business_id,token_hash,snapshot,created_by,expires_at)
     values(p_business_id,p_token_hash,p_snapshot,v_actor,p_expires_at) returning id into v_id;
+  insert into public.business_capability_profile_share_events(share_id,event_type,actor_user_id)
+    values(v_id,'created',v_actor);
   return v_id;
 end;
 $$;
 
 create function public.read_business_capability_profile_share(p_token_hash text)
-returns jsonb language sql security definer stable
+returns jsonb language plpgsql security definer
 set search_path=pg_catalog,public
 as $$
-  select s.snapshot from public.business_capability_profile_shares s
+declare v_snapshot jsonb; v_share_id uuid;
+begin
+  select s.id,s.snapshot into v_share_id,v_snapshot from public.business_capability_profile_shares s
   join public.businesses b on b.id=s.business_id
   where s.token_hash=p_token_hash and s.revoked_at is null
     and (s.expires_at is null or s.expires_at>now()) and b.is_public=true and b.archived_at is null
     and exists(select 1 from public.business_special_tags t where t.business_id=b.id
       and t.tag_key='certified' and t.status='active') limit 1;
+  if v_share_id is not null then
+    insert into public.business_capability_profile_share_events(share_id,event_type)
+      values(v_share_id,'accessed');
+  end if;
+  return v_snapshot;
+end;
 $$;
 
 create function public.revoke_business_capability_profile_share(p_share_id uuid)
@@ -311,6 +339,8 @@ begin
       where b.id=s.business_id and (b.owner_id=v_actor or exists(select 1 from public.business_members bm
         where bm.business_id=b.id and bm.user_id=v_actor and bm.role in ('owner','admin','operator'))));
   if not found then raise exception 'PROFILE_SHARE_NOT_FOUND_OR_FORBIDDEN' using errcode='42501'; end if;
+  insert into public.business_capability_profile_share_events(share_id,event_type,actor_user_id)
+    values(p_share_id,'revoked',v_actor);
 end;
 $$;
 
