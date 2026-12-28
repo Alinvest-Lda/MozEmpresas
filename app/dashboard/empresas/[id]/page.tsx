@@ -6,7 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { deleteBusinessAction, updateBusiness } from "@/lib/businesses/actions";
 import { BusinessEditForm } from "@/components/business-edit-form";
-import { BusinessRecommendationsManager } from "@/components/business-recommendations-manager";
+import { BusinessRecommendationsManager, type BusinessOption, type BusinessRecommendationRow, type BusinessProfileShareRow } from "@/components/business-recommendations-manager";
 
 export default async function ManageBusinessPage({ params }: { params: Promise<{ id:string }> }) {
   const { id } = await params;
@@ -133,9 +133,9 @@ export default async function ManageBusinessPage({ params }: { params: Promise<{
             {certifiedTag && !business.archived_at && (
               <BusinessRecommendationsManager
                 businessId={business.id}
-                businesses={(availableBusinesses ?? []) as {id:string;name:string}[]}
-                recommendations={(recommendations ?? []) as any}
-                shares={(shares ?? []) as any}
+                businesses={(availableBusinesses ?? []) as BusinessOption[]}
+                recommendations={(recommendations ?? []) as BusinessRecommendationRow[]}
+                shares={(shares ?? []) as BusinessProfileShareRow[]}
               />
             )}
 
