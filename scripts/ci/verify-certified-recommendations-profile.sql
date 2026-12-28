@@ -46,6 +46,46 @@ begin
   end if;
 end $$;
 insert into recommendation_test_state(key,id,token)
+select 'external_recommendation',public.create_business_recommendation_request(
+ '20000000-0000-4000-8000-000000000001',null,'recommender@example.test',repeat('c',64),
+ now()+interval '1 day','Fornecimento de bens e serviços à empresa.',
+ 'Texto preliminar sujeito à validação da empresa recomendante.'
+),repeat('c',64);
+do $
+begin
+  begin
+    perform public.respond_to_business_recommendation(
+      (select id from recommendation_test_state where key='external_recommendation'),
+      'approve_text','Tentativa não autorizada de aprovação pelo beneficiário.',null
+    );
+    raise exception 'Beneficiary approved its own recommendation';
+  exception when sqlstate '42501' then null;
+  end;
+end $;
+reset role;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claim.email','recommender@example.test',true);
+set role authenticated;
+select public.accept_business_recommendation_invitation(
+ repeat('c',64),'20000000-0000-4000-8000-000000000002'
+);
+insert into storage.objects(bucket_id,name) values (
+ 'business-recommendations',
+ 'recommendations/'||(select id::text from recommendation_test_state where key='external_recommendation')||'/final-letter.pdf'
+);
+select public.respond_to_business_recommendation(
+ (select id from recommendation_test_state where key='external_recommendation'),
+ 'upload_document',null,
+ 'recommendations/'||(select id::text from recommendation_test_state where key='external_recommendation')||'/final-letter.pdf'
+);
+reset role;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+set role authenticated;
+select approved_document_path from public.collect_business_recommendation(
+ (select id from recommendation_test_state where key='external_recommendation')
+);
+
+insert into recommendation_test_state(key,id,token)
 select 'profile_share',public.create_business_capability_profile_share(
  '20000000-0000-4000-8000-000000000001',repeat('a',64),
  jsonb_build_object('business_name','Empresa Certificada','services',jsonb_build_array('Consultoria')),
@@ -74,5 +114,28 @@ begin
     raise exception 'Owner metadata leak was accepted';
   exception when sqlstate '22023' then null;
   end;
+end $$;
+reset role;
+set role anon;
+do $$
+begin
+  if exists (select 1 from storage.objects where bucket_id='business-recommendations') then
+    raise exception 'Anonymous role can read private recommendation documents';
+  end if;
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+set role authenticated;
+select public.revoke_business_capability_profile_share(
+  (select id from recommendation_test_state where key='profile_share'),
+  'O titular decidiu retirar a partilha do perfil.'
+);
+reset role;
+set role anon;
+do $$
+begin
+  if public.read_business_capability_profile_share(repeat('a',64)) is not null then
+    raise exception 'Revoked profile share is still accessible';
+  end if;
 end $$;
 reset role;
