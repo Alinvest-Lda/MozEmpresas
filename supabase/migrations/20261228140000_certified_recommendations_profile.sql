@@ -146,9 +146,6 @@ begin
         where t.business_id=b.id and t.tag_key='certified' and t.status='active')) then
     raise exception 'CERTIFIED_BUSINESS_REQUIRED' using errcode='42501';
   end if;
-  if char_length(btrim(coalesce(p_relationship_description,''))) not between 8 and 1000 then
-    raise exception 'INVALID_RELATIONSHIP_DESCRIPTION' using errcode='22023';
-  end if;
   if p_recommender_business_id=p_beneficiary_business_id then
     raise exception 'SELF_RECOMMENDATION_NOT_ALLOWED' using errcode='22023';
   end if;
@@ -163,9 +160,6 @@ begin
   elsif not exists(select 1 from public.businesses b where b.id=p_recommender_business_id and b.archived_at is null) then
     raise exception 'RECOMMENDER_NOT_FOUND' using errcode='P0002';
   end if;
-  if p_proposed_text is not null and char_length(p_proposed_text)>12000 then
-    raise exception 'PROPOSED_TEXT_TOO_LONG' using errcode='22023';
-  end if;
   v_target:=coalesce(p_recommender_business_id::text,lower(btrim(p_invited_email)));
   perform pg_advisory_xact_lock(hashtextextended(p_beneficiary_business_id::text||':'||v_target,0));
   if p_recommender_business_id is not null then
@@ -178,6 +172,12 @@ begin
         and r.recommender_business_id is null and lower(r.invited_email)=lower(btrim(p_invited_email)) limit 1;
   end if;
   if v_id is not null then return v_id; end if;
+  if char_length(btrim(coalesce(p_relationship_description,''))) not between 8 and 1000 then
+    raise exception 'INVALID_RELATIONSHIP_DESCRIPTION' using errcode='22023';
+  end if;
+  if p_proposed_text is not null and char_length(p_proposed_text)>12000 then
+    raise exception 'PROPOSED_TEXT_TOO_LONG' using errcode='22023';
+  end if;
   insert into public.business_recommendations(beneficiary_business_id,recommender_business_id,invited_email,
     invitation_token_hash,invitation_expires_at,relationship_description,proposed_text,created_by)
   values(p_beneficiary_business_id,p_recommender_business_id,lower(nullif(btrim(p_invited_email),'')),
