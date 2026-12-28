@@ -17,6 +17,7 @@ type BusinessRecord = {
 
 type Business = BusinessRecord & {
   portfolio: { image_url: string; title: string | null }[];
+  specialTags: string[];
 };
 
 type Category = {
@@ -100,10 +101,15 @@ export default async function Empresas({
     error = error || Boolean(result.error);
     if (records.length) {
       const ids=records.map((item)=>item.id);
-      const {data:media}=await supabase.from("business_portfolio_media").select("business_id,image_url,title,sort_order").in("business_id",ids).order("sort_order");
+      const [{data:media},{data:tagRows}]=await Promise.all([
+        supabase.from("business_portfolio_media").select("business_id,image_url,title,sort_order").in("business_id",ids).order("sort_order"),
+        supabase.from("business_special_tags").select("business_id,tag_key").in("business_id",ids).eq("status","active").in("tag_key",["partner","sponsor","verified","certified"]),
+      ]);
       const byBusiness=new Map<string,{image_url:string;title:string|null}[]>();
       (media??[]).forEach((item)=>{const list=byBusiness.get(item.business_id)??[]; if(list.length<5) list.push({image_url:item.image_url,title:item.title}); byBusiness.set(item.business_id,list);});
-      data=records.map((item)=>({...item,portfolio:byBusiness.get(item.id)??[]}));
+      const tagsByBusiness=new Map<string,string[]>();
+      (tagRows??[]).forEach((tag)=>tagsByBusiness.set(tag.business_id,[...(tagsByBusiness.get(tag.business_id)??[]),tag.tag_key]));
+      data=records.map((item)=>({...item,portfolio:byBusiness.get(item.id)??[],specialTags:tagsByBusiness.get(item.id)??[]}));
     } else {
       data = [];
     }
@@ -254,6 +260,7 @@ export default async function Empresas({
                         </div>
                         <div className="directory-marketplace-name">
                           <h3>{business.name}</h3>
+                          {business.specialTags.length ? <div className="meta" aria-label="Classificações empresariais">{business.specialTags.map((tag)=><span className="tag" key={tag}>{tag==="partner"?"Partner":tag==="sponsor"?"Sponsor":tag==="verified"?"Verified":"Certified"}</span>)}</div> : null}
                           {business.location && <span>⌖ {business.location}</span>}
                         </div>
                       </div>
