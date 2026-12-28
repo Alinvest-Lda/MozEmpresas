@@ -24,7 +24,7 @@ create table public.credit_transactions(
 );
 create table public.financial_payments(
   id uuid primary key, reference text, method text, business_id uuid,
-  amount_mzn numeric(14,2), currency text, status text
+  amount_mzn numeric(14,2), currency text, status text, provider_transaction_id text
 );
 create table public.platform_service_subscriptions(
   current_order_id uuid, status text, auto_renew boolean, next_renewal_at timestamptz, updated_at timestamptz
