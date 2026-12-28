@@ -40,5 +40,6 @@ insert into public.businesses(id,owner_id) values
 insert into public.business_special_tags values
  ('20000000-0000-4000-8000-000000000001','certified','active');
 grant usage on schema public,auth,storage to anon,authenticated;
+grant select on public.businesses,public.business_members,public.business_special_tags to authenticated;
 grant select,insert,update,delete on storage.objects to anon,authenticated;
 grant select,insert,update,delete on storage.buckets to anon,authenticated;
