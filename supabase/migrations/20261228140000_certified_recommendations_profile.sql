@@ -435,7 +435,7 @@ for select to authenticated using (
       or exists(select 1 from public.businesses b where b.id=r.recommender_business_id
         and (b.owner_id=(select auth.uid()) or exists(select 1 from public.business_members bm
           where bm.business_id=b.id and bm.user_id=(select auth.uid()) and bm.role in ('owner','admin','operator'))))
-    )))
+    ))))
 );
 create policy business_recommendation_documents_recommender_upload on storage.objects
 for insert to authenticated with check (
