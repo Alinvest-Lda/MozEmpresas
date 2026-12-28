@@ -954,6 +954,9 @@ insert into public.partner_entitlements(
   '2030-06-01 00:00:00+02','2031-06-01 00:00:00+02'
  );
 
+-- Satisfy the lifecycle trigger's mandatory reason before testing exclusivity conflict.
+select set_config('app.partner_change_reason','CI exclusivity activation conflict test',true);
+
 do $exclusivity_activation_denied$
 begin
   begin
