@@ -109,6 +109,12 @@ select auth.uid() as actor, r.status, r.recommender_business_id, b.owner_id,
 from public.business_recommendations r
 join public.businesses b on b.id=r.recommender_business_id
 where r.id=(select id from recommendation_test_state where key='external_recommendation');
+do $upload_permission$
+begin
+  if not public.can_upload_business_recommendation_document(
+    'recommendations/'||(select id::text from recommendation_test_state where key='external_recommendation')||'/final-letter.pdf'
+  ) then raise exception 'Recommender upload helper denied the authorised business'; end if;
+end $upload_permission$;
 insert into storage.objects(bucket_id,name) values (
  'business-recommendations',
  'recommendations/'||(select id::text from recommendation_test_state where key='external_recommendation')||'/final-letter.pdf'
