@@ -339,7 +339,7 @@ begin
     ),'[]'::jsonb),
     'recommendations',coalesce((
       select jsonb_agg(jsonb_build_object(
-        'issuer',rb.name,'issuer_logo_url',rb.logo_url,'text',r.approved_text,'version',r.approved_version
+        'issuer',rb.name,'text',r.approved_text,'version',r.approved_version
       ) order by r.created_at desc)
       from public.business_recommendations r
       join public.businesses rb on rb.id=r.recommender_business_id
@@ -391,7 +391,7 @@ begin
     ),'[]'::jsonb),
     'recommendations',coalesce((
       select jsonb_agg(jsonb_build_object(
-        'issuer',rb.name,'issuer_logo_url',rb.logo_url,'text',r.approved_text,'version',r.approved_version
+        'issuer',rb.name,'text',r.approved_text,'version',r.approved_version
       ) order by r.created_at desc)
       from public.business_recommendations r
       join public.businesses rb on rb.id=r.recommender_business_id
