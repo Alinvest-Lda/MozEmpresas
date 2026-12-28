@@ -154,7 +154,7 @@ export function BusinessRecommendationsManager({
             <b>{r.recommender_business_id ? nameOf(r.recommender_business_id) : r.invited_email}</b>
             <span>{r.relationship_description}</span>
             <span>Estado: {r.status === "pending" ? "A aguardar resposta" : r.status === "approved" ? "Aprovada" : r.status === "declined" ? "Recusada" : "Revogada"}</span>
-            {r.status === "approved" && <button className="btn" type="button" disabled={busy} onClick={() => void collect(r.id)}>Recolher versão aprovada</button>}
+            {r.status === "approved" && <><button className="btn" type="button" disabled={busy} onClick={() => void collect(r.id)}>Recolher versão aprovada</button><a className="text-link" href={"/dashboard/recomendacoes/" + r.id}>Abrir carta aprovada com identidade corporativa →</a></>}
             {collected[r.id] && <div className="business-manage-signal"><strong>Versão {collected[r.id].version}</strong>
               {collected[r.id].text && <p>{collected[r.id].text}</p>}
               {collected[r.id].url && <a className="text-link" href={collected[r.id].url} target="_blank" rel="noreferrer">Abrir documento PDF aprovado</a>}
@@ -175,7 +175,7 @@ export function BusinessRecommendationsManager({
               <button className="btn" name="decision" value="upload_document" type="submit" disabled={busy}>Aprovar e carregar PDF</button>
               <button className="btn" name="decision" value="decline" type="submit" disabled={busy}>Recusar pedido</button>
             </form> : <span>Estado: {r.status === "approved" ? "Aprovada" : r.status === "declined" ? "Recusada" : "Revogada"}</span>}
-            {r.status === "approved" && <button className="btn" type="button" disabled={busy} onClick={() => void revokeRecommendation(r.id)}>Revogar recomendação</button>}
+            {r.status === "approved" && <><a className="text-link" href={"/dashboard/recomendacoes/" + r.id}>Ver documento aprovado →</a><button className="btn" type="button" disabled={busy} onClick={() => void revokeRecommendation(r.id)}>Revogar recomendação</button></>}
           </div>) : <span>Ainda não existem pedidos recebidos.</span>}
         </div>
       </div>
