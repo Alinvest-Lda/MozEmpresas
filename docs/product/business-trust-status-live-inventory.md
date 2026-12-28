@@ -127,3 +127,18 @@ The profile page's current trust area shows listing count, portfolio count and r
 Admin business management is currently at `app/dashboard/admin/empresas/page.tsx`, with governance actions in `lib/admin/business-governance-actions.ts`. The existing admin list has filters for name/visibility/archive state, not special tags. A new tag filter and review queue should use the existing Super Admin context and explicit platform permission model, with every grant/revoke/review action audited.
 
 No change to the public trust indicator was made yet: without the status table, RLS/storage contract and review workflow, rendering or granting such a badge would be unsafe.
+
+
+## 10. Branch implementation: special-tag foundation (not deployed)
+
+Migration `20261228090000_business_special_tags_foundation.sql` has now been added to PR branch `feat/business-trust-status-tender-dossiers` (commit `87085d2f9480060bc589c1839133dbc54692bf87`). It has **not** been applied to Supabase or production.
+
+The migration introduces:
+- `business_special_tags`, with the five controlled keys, one row per business/key, active/suspended/revoked status and actor/reason/timestamps;
+- `business_special_tag_events`, recording each grant/status change with actor, previous/new status, reason and timestamp;
+- indexes for tag/status filtering and per-business history;
+- a Super Admin-only `admin_set_business_special_tag` RPC that fails closed, validates the business/tag/status/reason and writes the history event transactionally;
+- RLS that permits public reads only for active `partner`, `sponsor`, `verified` and `certified` tags on public, non-archived businesses; `owner` is excluded by the database predicate;
+- direct client writes are revoked; changes must use the audited RPC.
+
+This is a schema foundation, not the completed feature. No back-office filters/UI, public badges, evidence storage/review, payment gating, service-configuration exemption, dossier workflow or automated security tests have been implemented yet. Migration syntax and runtime RLS behaviour still require CI/local database validation and isolated negative tests before any production application.
