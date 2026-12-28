@@ -883,6 +883,9 @@ begin
      or position('lower(btrim(new.scope))' in v_definition)=0 then
     raise exception 'Exclusivity trigger is missing normalised-scope locking/conflict protection';
   end if;
+  if to_regclass('public.partner_entitlements_active_exclusivity_scope_idx') is null then
+    raise exception 'Partner exclusivity lookup index is missing';
+  end if;
   if not exists (
     select 1 from pg_trigger t
     join pg_class c on c.oid=t.tgrelid
