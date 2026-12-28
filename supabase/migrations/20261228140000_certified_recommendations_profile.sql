@@ -151,7 +151,8 @@ begin
   end if;
   if p_recommender_business_id is null then
     if p_invited_email is null or char_length(p_invited_email)>320
-      or p_invited_email !~ '^[^[:space:]@]+@[^[:space:]@]+ or p_invitation_token_hash !~ '^[0-9a-f]{64}$'
+      or p_invited_email !~ '^[^[:space:]@]+@[^[:space:]@]+$'
+      or p_invitation_token_hash !~ '^[0-9a-f]{64}$'
       or p_invitation_expires_at is null or p_invitation_expires_at<=now() then
       raise exception 'INVALID_EXTERNAL_INVITATION' using errcode='22023';
     end if;
