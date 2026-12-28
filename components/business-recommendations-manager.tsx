@@ -49,10 +49,19 @@ export function BusinessRecommendationsManager({
     setBusy(false);
     if (result?.error) { setNotice(result.error); return; }
     if (result?.success) {
-      if (result.invitationToken) setInviteLink(window.location.origin + "/convites/recomendacao/" + result.invitationToken);
-      setNotice(result.invitationToken
-        ? "Pedido criado. Partilhe a ligação segura com a empresa convidada; o acesso exige autenticação com o email indicado."
-        : "Pedido de recomendação registado junto da empresa seleccionada.");
+      if ("alreadyCollected" in result && result.alreadyCollected) {
+        setCollected((current) => ({ ...current, [result.recommendation.id]: {
+          text: result.recommendation.approved_text,
+          url: result.documentUrl,
+          version: result.recommendation.approved_version,
+        }}));
+        setNotice("Pedido repetido: a versão anteriormente aprovada foi apenas recolhida. Não foi aberta uma nova aprovação.");
+      } else if ("invitationToken" in result && result.invitationToken) {
+        setInviteLink(window.location.origin + "/convites/recomendacao/" + result.invitationToken);
+        setNotice("Pedido criado. Partilhe a ligação segura com a empresa convidada; o acesso exige autenticação com o email indicado.");
+      } else {
+        setNotice("Pedido de recomendação registado junto da empresa seleccionada.");
+      }
       form.reset();
     }
   }
