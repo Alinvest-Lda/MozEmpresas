@@ -25,6 +25,7 @@ jobs:
       - business-governance-notifications
       - partner-payment-proof-storage
       - partner-refund-guards
+      - service-order-refund-link
       - credit-purchase-settlement-e2e
       - credit-ledger-integrity
       - partner-mpesa-lifecycle
@@ -69,7 +70,7 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Dependency audit
         run: npm audit --audit-level=high
-      - name: Assert isolated CI coverage for all 38 reviewed migrations
+      - name: Assert isolated CI coverage for all 45 reviewed migrations
         run: bash scripts/ci/verify-20-migration-release-coverage.sh
       - name: Unit tests
         run: npm test
@@ -601,6 +602,48 @@ jobs:
           docker run --rm -i --network host \
             -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
             postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-refund-guards.sql
+
+
+  service-order-refund-link:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Setup isolated service-order refund schema
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          docker run --rm -i --network host \\
+            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \\
+            postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-service-order-refund-link.sql
+      - name: Apply service-order refund reconciliation migration
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          docker run --rm -i --network host \\
+            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \\
+            postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261228090000_f311_validate_service_order_refund_payment_link.sql
+      - name: Verify refund reconciliation, idempotency and execution grants
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          docker run --rm -i --network host \\
+            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \\
+            postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-service-order-refund-link.sql
 
   credit-purchase-settlement-e2e:
     runs-on: ubuntu-latest
