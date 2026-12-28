@@ -247,3 +247,18 @@ A cobertura isolada foi ampliada para executar a migração `20261227120000_fix_
 A migração `20261227140000_validate_partner_contract_renewal_status.sql` foi acrescentada ao job `platform-staff-governance-e2e`, que já cobre renovação contratual e negação de utilizador comum. O verificador de cobertura de migrações passa a exigir 44 ficheiros revistos, incluindo ambas as migrações recentes.
 
 O CI #4645 está pendente no momento desta actualização. A cobertura foi ligada ao workflow, mas a aprovação final depende da execução verde dos jobs.
+
+
+### Revisão da RPC de cancelamento de serviços e reembolso (28/12/2026)
+
+A análise de `admin_cancel_platform_service_order(uuid,text,text)` identificou ausência de reconciliação integral entre a encomenda e o pagamento M-Pesa associado. A função localizava o pagamento por referência e método, mas não confirmava que pertencia à mesma empresa, tinha o mesmo montante e moeda da encomenda. Também aceitava referência externa de reembolso sem uso para pagamentos por créditos ou cancelamentos ainda pendentes.
+
+A migração `20261228090000_f311_validate_service_order_refund_payment_link.sql` foi aplicada ao Supabase e actualiza a RPC para:
+- exigir correspondência exacta de empresa, montante, moeda e método entre encomenda e pagamento;
+- rejeitar referência externa em reembolso de créditos e em cancelamento de pagamento pendente;
+- rejeitar referências de reembolso já usadas nas tabelas de ajustes de serviços e publicidade ou em encomendas de publicidade;
+- manter o controlo Super Admin, a imutabilidade do ajuste, o bloqueio de repetição por encomenda e o `search_path` fixo.
+
+Verificação no catálogo de produção confirmou: EXECUTE para `authenticated`, ausência de EXECUTE para `anon`, guarda de correspondência de pagamento e guarda de colisão de referências. A contagem actual de colisões entre as tabelas de ajustes de publicidade e ordens de publicidade é zero.
+
+A migração F3.11 está aplicada, mas ainda não tem fixture E2E isolada dedicada no CI. O CI #4646 verde é anterior a esta migração e não deve ser interpretado como teste desta alteração. A respectiva cobertura de regressão permanece pendente.
