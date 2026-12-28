@@ -141,8 +141,8 @@ export function BusinessRecommendationsManager({
         </select>
         <label>Email corporativo da empresa convidada</label>
         <input type="email" name="invitedEmail" placeholder="nome@empresa.co.mz"/>
-        <label>Descrição da relação comercial</label>
-        <textarea name="relationshipDescription" required minLength={8} maxLength={1000} rows={3} placeholder="Descreva os serviços prestados, fornecimentos ou a relação de cliente."/>
+        <label>Descrição da relação comercial (necessária apenas no primeiro pedido)</label>
+        <textarea name="relationshipDescription" minLength={8} maxLength={1000} rows={3} placeholder="Descreva os serviços prestados, fornecimentos ou a relação de cliente."/>
         <label>Texto proposto (opcional)</label>
         <textarea name="proposedText" maxLength={12000} rows={4} placeholder="Rascunho para apreciação. A empresa recomendante pode alterar ou rejeitar integralmente."/>
         <button className="btn primary" type="submit" disabled={busy}>Enviar pedido</button>
