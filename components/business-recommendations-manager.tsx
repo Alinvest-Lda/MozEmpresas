@@ -121,6 +121,11 @@ export function BusinessRecommendationsManager({
   const incoming = recommendations.filter((r) => r.recommender_business_id === businessId);
   const outgoing = recommendations.filter((r) => r.beneficiary_business_id === businessId);
   const nameOf = (id: string | null) => businesses.find((b) => b.id === id)?.name ?? "Empresa convidada";
+  const recommenderOptions = [
+    ...businesses.filter((b) => b.id !== businessId),
+    ...outgoing.filter((r) => r.recommender_business_id && !businesses.some((b) => b.id === r.recommender_business_id))
+      .map((r) => ({ id: r.recommender_business_id as string, name: "Empresa recomendante (pedido anterior)" })),
+  ];
 
   return (
     <section className="business-manage-card" style={{marginTop:20}}>
@@ -137,7 +142,7 @@ export function BusinessRecommendationsManager({
         <label>Empresa que foi sua cliente (já registada)</label>
         <select name="recommenderBusinessId" defaultValue="">
           <option value="">Convidar uma empresa por email</option>
-          {businesses.filter((b) => b.id !== businessId).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+          {recommenderOptions.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
         <label>Email corporativo da empresa convidada</label>
         <input type="email" name="invitedEmail" placeholder="nome@empresa.co.mz"/>
