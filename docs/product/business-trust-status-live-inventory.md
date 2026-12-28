@@ -142,3 +142,16 @@ The migration introduces:
 - direct client writes are revoked; changes must use the audited RPC.
 
 This is a schema foundation, not the completed feature. No back-office filters/UI, public badges, evidence storage/review, payment gating, service-configuration exemption, dossier workflow or automated security tests have been implemented yet. Migration syntax and runtime RLS behaviour still require CI/local database validation and isolated negative tests before any production application.
+
+
+## 11. Back-office and public presentation implementation (branch only)
+
+The current branch now also contains:
+- Super Admin business-directory filter by any of the five special tags (including internal `owner`), independent of the economic-sector filter.
+- Per-business Super Admin forms to set a tag to active, suspended or revoked, with mandatory reason; the server action validates input and calls only `admin_set_business_special_tag`.
+- A back-office event-history table showing the latest 100 special-tag changes, including business ID, actor, old/new status, reason and timestamp.
+- Public directory cards and public business profiles display active `partner`, `sponsor`, `verified` and `certified` badges. Public queries explicitly whitelist those four keys; `owner` is not selected, rendered, indexed or used as a public filter.
+- The administrative filter reports a query failure rather than silently presenting an empty result.
+- The mutation RPC now serializes concurrent changes for the same business/tag pair with a transaction-scoped advisory lock before reading or writing the tag row.
+
+These changes remain unmerged and undeployed. They depend on the new migration being applied in a controlled environment before runtime validation. No evidence storage, document-review lifecycle, paid verification/certification gating or free service-configuration exemption is implemented yet.
