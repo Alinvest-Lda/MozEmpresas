@@ -39,7 +39,7 @@ create table public.financial_payments(
 );
 create table public.business_credit_wallets(id uuid primary key default gen_random_uuid(),business_id uuid,balance_credits integer);
 create table public.partner_ad_campaigns(id uuid primary key default gen_random_uuid(),status text,starts_at timestamptz,ends_at timestamptz);
-create table public.partner_ad_payment_adjustments(id uuid primary key default gen_random_uuid(),order_id uuid,campaign_id uuid,account_id uuid);
+create table public.partner_ad_payment_adjustments(id uuid primary key default gen_random_uuid(),order_id uuid,campaign_id uuid,account_id uuid,adjustment_type text,amount_mzn numeric(14,2),credits integer,external_refund_reference text);
 create table storage.objects(bucket_id text,name text);
 
 create or replace function public.admin_confirm_partner_bank_transfer(p_payment_id uuid,p_note text)
@@ -73,10 +73,10 @@ declare
  v_actor uuid:=auth.uid();
  v_campaign public.partner_ad_campaigns%rowtype;
  v_order public.partner_ad_payment_orders%rowtype;
- v_wallet public.business_credit_wallets%rowtype; v_adjustment uuid; v_reference text:=nullif(trim(coalesce(p_external_refund_reference,'')), '');
+ v_wallet public.business_credit_wallets%rowtype; v_adjustment uuid; v_reference text:=nullif(trim(coalesce(p_external_refund_reference,'')), '');\n v_existing_adjustment public.partner_ad_payment_adjustments%rowtype; v_paid_at timestamptz; v_activation_deadline timestamptz;
 begin
  if v_reference in (v_order.provider_transaction_id,v_order.payment_reference) then raise exception 'INVALID_EXTERNAL_REFUND_REFERENCE'; end if;
- if not found or v_order.status<>'PAID' then raise exception 'CAMPAIGN_NOT_SETTLED'; end if;
+ if not found or v_order.status<>'PAID' then raise exception 'CAMPAIGN_NOT_SETTLED'; end if;\n if exists(select 1 from public.partner_ad_payment_adjustments where campaign_id=p_campaign_id) then\n   raise exception 'CAMPAIGN_ALREADY_REFUNDED';\n end if;
  return '{}'::jsonb;
 end
 $function$;
