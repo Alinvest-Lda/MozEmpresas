@@ -22,6 +22,15 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
   const { supabase, authorized } = await getSuperAdminContext();
   if (!authorized) return null;
 
+  let tagBusinessIds: string[] | null = null;
+  if (specialTag) {
+    const { data: taggedRows, error: tagFilterError } = await supabase
+      .from("business_special_tags")
+      .select("business_id")
+      .eq("tag_key", specialTag);
+    tagBusinessIds = tagFilterError ? [] : [...new Set((taggedRows ?? []).map((row: any) => row.business_id))];
+  }
+
   const [{ data: adminUsers, error: adminUsersError }, { data: auditRows, error: auditError }] = await Promise.all([supabase.rpc("admin_list_platform_users", { p_search:null,p_user_type:null,p_status:"ACTIVE",p_access:null,p_association:null,p_limit:100,p_offset:0 }),supabase.rpc("admin_list_business_audit", { p_business_id:null,p_limit:100 })]);
   const resultMessages:Record<string,string>={ "ownership-transferred":"Titularidade transferida e registada.","visibility-updated":"Visibilidade actualizada e registada.",archived:"Empresa arquivada; histórico preservado.",restored:"Empresa restaurada como privada.",invalid:"Dados inválidos ou justificação insuficiente.",forbidden:"Operação não autorizada.","not-found":"Empresa não encontrada.","owner-inactive":"O novo titular deve ter conta activa.",unchanged:"Não houve alteração.","owner-email-not-found":"Não foi encontrada uma conta activa com esse email.","owner-email-ambiguous":"O email indicado corresponde a mais de uma conta; confirme o endereço completo.","special-tag-updated":"Classificação especial actualizada e registada no histórico.","operation-failed":"Não foi possível concluir a operação." };
   let query = supabase
