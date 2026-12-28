@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+export const metadata = { robots: { index: false, follow: false } };
 
 import { redirect, notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
