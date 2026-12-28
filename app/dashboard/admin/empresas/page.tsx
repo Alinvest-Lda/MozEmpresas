@@ -15,7 +15,8 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
   const visibility = ["publica", "privada", "arquivada"].includes(params?.visibilidade ?? "")
     ? params?.visibilidade ?? ""
     : "";
-  const specialTag = ["partner", "sponsor", "owner", "verified", "certified"].includes(params?.classificacao ?? "") ? params?.classificacao ?? "" : "";\n  const result = params?.result ?? "";
+  const specialTag = ["partner", "sponsor", "owner", "verified", "certified"].includes(params?.classificacao ?? "") ? params?.classificacao ?? "" : "";
+  const result = params?.result ?? "";
   const pageNumber = Math.max(1, Math.min(10000, Number.parseInt(params?.page ?? "1", 10) || 1));
   const pageSize = 30;
   const { supabase, authorized } = await getSuperAdminContext();
@@ -34,7 +35,8 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
   }
   if (visibility === "publica") query = query.eq("is_public", true).is("archived_at", null);
   if (visibility === "privada") query = query.eq("is_public", false).is("archived_at", null);
-  if (visibility === "arquivada") query = query.not("archived_at", "is", null);\n  if (tagBusinessIds !== null) query = query.in("id", tagBusinessIds.length ? tagBusinessIds : ["00000000-0000-0000-0000-000000000000"]);
+  if (visibility === "arquivada") query = query.not("archived_at", "is", null);
+  if (tagBusinessIds !== null) query = query.in("id", tagBusinessIds.length ? tagBusinessIds : ["00000000-0000-0000-0000-000000000000"]);
 
   let currentPage = pageNumber;
   let from = (currentPage - 1) * pageSize;
@@ -46,9 +48,16 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
     from = (currentPage - 1) * pageSize;
     ({ data: businesses, count, error } = await query.range(from, from + pageSize - 1));
   }
+  const businessIds = (businesses ?? []).map((business: any) => business.id);
+  const { data: businessTags, error: businessTagsError } = businessIds.length
+    ? await supabase.from("business_special_tags").select("id,business_id,tag_key,status,reason,updated_at").in("business_id", businessIds)
+    : { data: [], error: null };
+  const tagsByBusiness = new Map<string, any[]>();
+  for (const tag of businessTags ?? []) tagsByBusiness.set(tag.business_id, [...(tagsByBusiness.get(tag.business_id) ?? []), tag]);
   const filterParams = new URLSearchParams();
   if (q) filterParams.set("q", q);
   if (visibility) filterParams.set("visibilidade", visibility);
+  if (specialTag) filterParams.set("classificacao", specialTag);
   const queryString = filterParams.toString();
   const pageHref = (number: number) => "/dashboard/admin/empresas?" + [queryString, "page=" + number].filter(Boolean).join("&");
 
@@ -96,7 +105,14 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
                 <option value="arquivada">Arquivadas</option>
               </Select>
             </label>
-            <label>\n              <span>Classificação especial</span>\n              <Select name="classificacao" defaultValue={specialTag}>\n                <option value="">Todas as classificações</option>\n                <option value="partner">Partner</option><option value="sponsor">Sponsor</option><option value="owner">Owner (interno)</option><option value="verified">Verified</option><option value="certified">Certified</option>\n              </Select>\n            </label>\n            <div className={styles.filterActions}>
+            <label>
+              <span>Classificação especial</span>
+              <Select name="classificacao" defaultValue={specialTag}>
+                <option value="">Todas as classificações</option>
+                <option value="partner">Partner</option><option value="sponsor">Sponsor</option><option value="owner">Owner (interno)</option><option value="verified">Verified</option><option value="certified">Certified</option>
+              </Select>
+            </label>
+            <div className={styles.filterActions}>
               <button className="btn primary" type="submit">Pesquisar</button>
               {q || visibility || specialTag ? <Link className="btn" href="/dashboard/admin/empresas">Limpar filtros</Link> : null}
             </div>
@@ -117,6 +133,7 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
                     <th>Visibilidade</th>
                     <th>Localização e contactos</th>
                     <th>Registo</th>
+                    <th>Classificações especiais</th>
                     <th>Acção</th>
                   </tr></thead>
                   <tbody>
@@ -145,6 +162,24 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
                         </td>
                         <td><span className={styles.date}>{new Date(business.created_at).toLocaleDateString("pt-MZ")}</span></td>
                         <td><div className={styles.operations}>
+                          {(tagsByBusiness.get(business.id) ?? []).map((tag: any) => <span key={tag.id} className={styles.typeLabel}>{tag.tag_key} · {tag.status === "active" ? "Activa" : tag.status === "suspended" ? "Suspensa" : "Revogada"}</span>)}
+                          {!(tagsByBusiness.get(business.id) ?? []).length ? <small>Sem classificações</small> : null}
+                        </div></td>
+                        <td><div className={styles.operations}>
+                          {(["partner", "sponsor", "owner", "verified", "certified"] as const).map((tagKey) => {
+                            const current = (tagsByBusiness.get(business.id) ?? []).find((item: any) => item.tag_key === tagKey);
+                            return <form key={tagKey} action={setBusinessSpecialTag}>
+                              <input type="hidden" name="businessId" value={business.id}/>
+                              <input type="hidden" name="tagKey" value={tagKey}/>
+                              <strong>{tagKey}</strong>
+                              <Select name="status" defaultValue={current?.status ?? "active"}>
+                                <option value="active">Activa</option><option value="suspended">Suspensa</option><option value="revoked">Revogada</option>
+                              </Select>
+                              <input name="reason" minLength={8} maxLength={500} required placeholder="Justificação da alteração" aria-label={"Justificação " + tagKey}/>
+                              <button className="btn" type="submit">Guardar</button>
+                            </form>;
+                          })}
+                        </div>
 <form action={setBusinessVisibility}><input type="hidden" name="businessId" value={business.id}/><Select name="isPublic" defaultValue={business.is_public?"true":"false"}><option value="true">Pública</option><option value="false">Privada</option></Select><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação da visibilidade"/><button className="btn primary" type="submit" disabled={archived}>Guardar visibilidade</button></form>
 <form action={transferBusinessOwnership}><input type="hidden" name="businessId" value={business.id}/><input name="newOwnerEmail" type="email" autoComplete="email" maxLength={254} required placeholder="Email da nova conta titular" aria-label="Email da nova conta titular"/><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação da transferência" aria-label="Justificação da transferência"/><button className="btn" type="submit" disabled={archived}>Transferir titularidade</button></form>
 {archived?<form action={restoreBusiness}><input type="hidden" name="businessId" value={business.id}/><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação da restauração"/><button className="btn" type="submit">Restaurar empresa</button></form>:<form action={archiveBusiness}><input type="hidden" name="businessId" value={business.id}/><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação do arquivo"/><button className="btn" type="submit">Arquivar empresa</button></form>}
