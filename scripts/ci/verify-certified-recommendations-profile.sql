@@ -114,6 +114,14 @@ begin
   if not public.can_upload_business_recommendation_document(
     'recommendations/'||(select id::text from recommendation_test_state where key='external_recommendation')||'/final-letter.pdf'
   ) then raise exception 'Recommender upload helper denied the authorised business'; end if;
+  begin
+    perform public.respond_to_business_recommendation(
+      (select id from recommendation_test_state where key='external_recommendation'),
+      'approve_text',repeat('A',12001),null,false
+    );
+    raise exception 'Overlong approved recommendation text was accepted';
+  exception when sqlstate '22023' then null;
+  end;
 end $upload_permission$;
 insert into storage.objects(bucket_id,name) values (
  'business-recommendations',
