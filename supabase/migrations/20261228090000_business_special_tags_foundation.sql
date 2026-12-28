@@ -114,6 +114,8 @@ begin
     raise exception 'BUSINESS_NOT_FOUND' using errcode = 'P0002';
   end if;
 
+  perform pg_advisory_xact_lock(hashtextextended(p_business_id::text || ':' || p_tag_key, 0));
+
   select t.id, t.status into v_tag_id, v_previous
   from public.business_special_tags t
   where t.business_id = p_business_id and t.tag_key = p_tag_key
