@@ -120,7 +120,7 @@ create function public.create_business_recommendation_request(
   p_invitation_token_hash text,p_invitation_expires_at timestamptz,
   p_relationship_description text,p_proposed_text text
 ) returns uuid language plpgsql security definer
-set search_path=pg_catalog,public,auth
+set search_path=pg_catalog,public,auth,pg_temp
 as $$
 declare v_actor uuid:=auth.uid(); v_id uuid;
 begin
@@ -169,7 +169,7 @@ $$;
 
 create function public.accept_business_recommendation_invitation(p_token_hash text,p_recommender_business_id uuid)
 returns uuid language plpgsql security definer
-set search_path=pg_catalog,public,auth
+set search_path=pg_catalog,public,auth,pg_temp
 as $$
 declare v_actor uuid:=auth.uid(); v_id uuid; v_email text:=lower(coalesce(auth.jwt()->>'email',''));
 begin
@@ -197,7 +197,7 @@ create function public.respond_to_business_recommendation(
   p_recommendation_id uuid,p_decision text,p_approved_text text,p_document_path text,
   p_share_in_capability_profile boolean default false
 ) returns integer language plpgsql security definer
-set search_path=pg_catalog,public,auth
+set search_path=pg_catalog,public,auth,pg_temp
 as $$
 declare v_actor uuid:=auth.uid(); v_recommender uuid; v_version integer;
 begin
@@ -246,7 +246,7 @@ $$;
 create function public.collect_business_recommendation(p_recommendation_id uuid)
 returns table(approved_text text,approved_document_path text,approved_version integer)
 language plpgsql security definer
-set search_path=pg_catalog,public,auth
+set search_path=pg_catalog,public,auth,pg_temp
 as $$
 declare v_actor uuid:=auth.uid(); v_version integer;
 begin
@@ -266,7 +266,7 @@ $$;
 
 create function public.revoke_business_recommendation(p_recommendation_id uuid,p_reason text)
 returns void language plpgsql security definer
-set search_path=pg_catalog,public,auth
+set search_path=pg_catalog,public,auth,pg_temp
 as $$
 declare v_actor uuid:=auth.uid();
 begin
@@ -346,7 +346,7 @@ $$;
 
 create function public.read_business_capability_profile_share(p_token_hash text)
 returns jsonb language plpgsql security definer
-set search_path=pg_catalog,public
+set search_path=pg_catalog,public,pg_temp
 as $$
 declare v_snapshot jsonb; v_share_id uuid;
 begin
@@ -366,7 +366,7 @@ $$;
 
 create function public.revoke_business_capability_profile_share(p_share_id uuid)
 returns void language plpgsql security definer
-set search_path=pg_catalog,public,auth
+set search_path=pg_catalog,public,auth,pg_temp
 as $$
 declare v_actor uuid:=auth.uid();
 begin
