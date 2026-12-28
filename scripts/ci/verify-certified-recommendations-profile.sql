@@ -76,8 +76,15 @@ insert into storage.objects(bucket_id,name) values (
 select public.respond_to_business_recommendation(
  (select id from recommendation_test_state where key='external_recommendation'),
  'upload_document',null,
- 'recommendations/'||(select id::text from recommendation_test_state where key='external_recommendation')||'/final-letter.pdf'
+ 'recommendations/'||(select id::text from recommendation_test_state where key='external_recommendation')||'/final-letter.pdf',true
 );
+do $share_consent$
+begin
+  if not (select share_in_capability_profile from public.business_recommendations
+      where id=(select id from recommendation_test_state where key='external_recommendation')) then
+    raise exception 'Recommender profile-sharing consent was not recorded';
+  end if;
+end $share_consent$;
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 set role authenticated;
@@ -143,6 +150,14 @@ select public.revoke_business_capability_profile_share(
   (select id from recommendation_test_state where key='profile_share'),
   'O titular decidiu retirar a partilha do perfil.'
 );
+do $revoked_audit$
+begin
+  if (select count(*) from public.business_capability_profile_share_events
+      where share_id=(select id from recommendation_test_state where key='profile_share')
+        and event_type='revoked') <> 1 then
+    raise exception 'Profile share revocation was not audited';
+  end if;
+end $revoked_audit$;
 reset role;
 set role anon;
 do $$
