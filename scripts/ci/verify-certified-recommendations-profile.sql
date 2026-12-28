@@ -20,7 +20,7 @@ select public.respond_to_business_recommendation(
  (select id from recommendation_test_state where key='text_recommendation'),
  'approve_text',
  'Confirmamos que a empresa prestou serviços com qualidade, profissionalismo e cumprimento dos prazos acordados.',
- null
+ null,true
 );
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
@@ -76,13 +76,13 @@ insert into storage.objects(bucket_id,name) values (
 select public.respond_to_business_recommendation(
  (select id from recommendation_test_state where key='external_recommendation'),
  'upload_document',null,
- 'recommendations/'||(select id::text from recommendation_test_state where key='external_recommendation')||'/final-letter.pdf',true
+ 'recommendations/'||(select id::text from recommendation_test_state where key='external_recommendation')||'/final-letter.pdf',false
 );
 do $share_consent$
 begin
-  if not (select share_in_capability_profile from public.business_recommendations
+  if (select share_in_capability_profile from public.business_recommendations
       where id=(select id from recommendation_test_state where key='external_recommendation')) then
-    raise exception 'Recommender profile-sharing consent was not recorded';
+    raise exception 'Uploaded PDF must not be exposed in the text-only profile snapshot';
   end if;
 end $share_consent$;
 reset role;
