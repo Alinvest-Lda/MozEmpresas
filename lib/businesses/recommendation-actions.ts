@@ -18,8 +18,6 @@ export async function createBusinessRecommendationRequest(formData: FormData) {
   const proposedText = String(formData.get("proposedText") || "").trim() || null;
 
   if (!UUID.test(beneficiaryBusinessId) || (recommenderBusinessId && !UUID.test(recommenderBusinessId))
-    || relationshipDescription.length < 8 || relationshipDescription.length > 1000
-    || (proposedText && proposedText.length > 12000)
     || (recommenderBusinessId && invitedEmail) || (!recommenderBusinessId && !invitedEmail)) {
     return { error: "Verifique a empresa, o destinatário e a descrição da relação comercial." };
   }
@@ -49,6 +47,11 @@ export async function createBusinessRecommendationRequest(formData: FormData) {
     }
     revalidatePath("/dashboard/empresas/" + beneficiaryBusinessId);
     return { success: true as const, alreadyCollected: true as const, recommendation: collected[0], documentUrl };
+  }
+
+  if (relationshipDescription.length < 8 || relationshipDescription.length > 1000
+    || (proposedText && proposedText.length > 12000)) {
+    return { error: "Na primeira solicitação, indique uma descrição válida da relação comercial e respeite o limite do texto proposto." };
   }
 
   let invitationToken: string | null = null;
