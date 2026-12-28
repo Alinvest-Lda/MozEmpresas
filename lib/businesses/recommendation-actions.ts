@@ -27,6 +27,30 @@ export async function createBusinessRecommendationRequest(formData: FormData) {
     return { error: "Não tem autorização para solicitar recomendações em nome desta empresa." };
   }
 
+  const existingQuery = recommenderBusinessId
+    ? supabase.from("business_recommendations").select("id,status").eq("beneficiary_business_id", beneficiaryBusinessId).eq("recommender_business_id", recommenderBusinessId).maybeSingle()
+    : supabase.from("business_recommendations").select("id,status").eq("beneficiary_business_id", beneficiaryBusinessId).is("recommender_business_id", null).ilike("invited_email", invitedEmail ?? "").maybeSingle();
+  const { data: existing } = await existingQuery;
+  if (existing) {
+    if (existing.status !== "approved" || !recommenderBusinessId) {
+      return { error: existing.status === "pending"
+        ? "Já existe um pedido pendente para esta empresa. Aguarde a resposta ou utilize o convite já emitido."
+        : "Este pedido já foi concluído ou revogado. Não é possível reiniciar a aprovação; pedidos posteriores são apenas de recolha." };
+    }
+    const { data: collected, error: collectError } = await supabase.rpc("collect_business_recommendation", {
+      p_recommendation_id: existing.id,
+    });
+    if (collectError || !collected?.length) return { error: "A versão aprovada não está disponível para recolha." };
+    let documentUrl: string | null = null;
+    if (collected[0].approved_document_path) {
+      const { data: signed } = await supabase.storage.from("business-recommendations")
+        .createSignedUrl(collected[0].approved_document_path, 300);
+      documentUrl = signed?.signedUrl ?? null;
+    }
+    revalidatePath("/dashboard/empresas/" + beneficiaryBusinessId);
+    return { success: true as const, alreadyCollected: true as const, recommendation: collected[0], documentUrl };
+  }
+
   let invitationToken: string | null = null;
   let invitationTokenHash: string | null = null;
   let invitationExpiresAt: string | null = null;
