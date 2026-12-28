@@ -13,7 +13,6 @@ type BusinessRecord = {
   logo_url: string | null;
   cover_url: string | null;
   category_id: string | null;
-  owner_id: string | null;
 };
 
 type Business = BusinessRecord & {
@@ -59,7 +58,7 @@ export default async function Empresas({
 
     let query = supabase
       .from("businesses")
-      .select("id,name,slug,description,location,logo_url,cover_url,category_id,owner_id", { count: "exact" })
+      .select("id,name,slug,description,location,logo_url,cover_url,category_id", { count: "exact" })
       .eq("is_public", true)
       .is("archived_at", null)
       .order("name")
