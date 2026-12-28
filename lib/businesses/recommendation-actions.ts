@@ -141,65 +141,26 @@ export async function createBusinessCapabilityProfileShare(formData: FormData) {
   if (!UUID.test(businessId) || !(await canManageBusiness(supabase, user.id, businessId))) {
     return { error: "Não tem autorização para partilhar o perfil desta empresa." };
   }
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-  if (!siteUrl) return { error: "O endereço público da plataforma ainda não está configurado." };
 
-  const { data: business, error: businessError } = await supabase
-    .from("businesses")
-    .select("id,name,slug,description,location,phone,email,website,logo_url,cover_url,category_id,is_public,archived_at")
-    .eq("id", businessId)
-    .maybeSingle();
-  if (businessError || !business || !business.is_public || business.archived_at) {
-    return { error: "A empresa precisa de ter um perfil público activo." };
+  const ttlValue = process.env.BUSINESS_CAPABILITY_PROFILE_TTL_HOURS;
+  let expiresAt: string | null = null;
+  if (ttlValue) {
+    const ttlHours = Number(ttlValue);
+    if (!Number.isSafeInteger(ttlHours) || ttlHours < 1) {
+      return { error: "A validade das ligações de perfil está mal configurada." };
+    }
+    expiresAt = new Date(Date.now() + ttlHours * 60 * 60 * 1000).toISOString();
   }
-
-  const [{ data: category }, { data: tags }, { data: recommendations }] = await Promise.all([
-    business.category_id
-      ? supabase.from("business_categories").select("name").eq("id", business.category_id).maybeSingle()
-      : Promise.resolve({ data: null }),
-    supabase.from("business_special_tags").select("tag_key").eq("business_id", businessId)
-      .eq("status", "active").in("tag_key", ["partner", "sponsor", "verified", "certified"]),
-    supabase.from("business_recommendations")
-      .select("approved_text,approved_version,recommender_business_id")
-      .eq("beneficiary_business_id", businessId).eq("status", "approved")
-      .eq("share_in_capability_profile", true).not("approved_text", "is", null),
-  ]);
-
-  const recommenderIds = [...new Set((recommendations ?? []).map((item) => item.recommender_business_id).filter(Boolean))];
-  const { data: recommenderBusinesses } = recommenderIds.length
-    ? await supabase.from("businesses").select("id,name,logo_url").in("id", recommenderIds)
-    : { data: [] as { id: string; name: string; logo_url: string | null }[] };
-  const recommenderById = new Map((recommenderBusinesses ?? []).map((item) => [item.id, item]));
-  const recommendationItems = (recommendations ?? []).map((item) => ({
-    issuer: recommenderById.get(item.recommender_business_id)?.name ?? "Empresa recomendante",
-    issuer_logo_url: recommenderById.get(item.recommender_business_id)?.logo_url ?? null,
-    text: item.approved_text,
-    version: item.approved_version,
-  }));
-  const snapshot = {
-    business_name: business.name,
-    description: business.description,
-    category: category?.name ?? null,
-    location: business.location,
-    contacts: { phone: business.phone, email: business.email, website: business.website },
-    trust_statuses: (tags ?? []).map((item) => item.tag_key),
-    recommendations: recommendationItems,
-    updated_at: new Date().toISOString(),
-    public_url: new URL("/empresas/" + business.slug, siteUrl).toString(),
-    logo_url: business.logo_url,
-    cover_url: business.cover_url,
-  };
 
   const token = randomBytes(32).toString("hex");
   const { data: shareId, error } = await supabase.rpc("create_business_capability_profile_share", {
     p_business_id: businessId,
     p_token_hash: tokenHash(token),
-    p_snapshot: snapshot,
-    p_expires_at: null,
+    p_expires_at: expiresAt,
   });
   if (error || !shareId) return { error: "Não foi possível criar o perfil partilhável." };
   revalidatePath("/dashboard/empresas/" + businessId);
-  return { success: true as const, shareId, shareUrl: new URL("/perfil-capacidade/" + token, siteUrl).toString() };
+  return { success: true as const, shareId, shareUrl: "/perfil-capacidade/" + token };
 }
 
 export async function revokeBusinessCapabilityProfileShare(formData: FormData) {
