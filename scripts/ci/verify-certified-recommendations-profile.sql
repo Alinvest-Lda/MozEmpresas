@@ -32,6 +32,24 @@ end $text_consent$;
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 set role authenticated;
+insert into recommendation_test_state(key,id)
+select 'repeat_request',public.create_business_recommendation_request(
+ '20000000-0000-4000-8000-000000000001',
+ '20000000-0000-4000-8000-000000000002',
+ null,null,null,'',null
+);
+do $repeat_request$
+begin
+  if (select id from recommendation_test_state where key='repeat_request') <>
+     (select id from recommendation_test_state where key='text_recommendation') then
+    raise exception 'Repeat request created a second recommendation instead of reusing the approved one';
+  end if;
+  if (select count(*) from public.business_recommendation_events
+      where recommendation_id=(select id from recommendation_test_state where key='text_recommendation')
+        and event_type='requested') <> 1 then
+    raise exception 'Repeat request must not create a second approval workflow';
+  end if;
+end $repeat_request$;
 insert into recommendation_test_state(key,version)
 select 'collection_one',approved_version from public.collect_business_recommendation(
  (select id from recommendation_test_state where key='text_recommendation')
