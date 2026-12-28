@@ -12,6 +12,7 @@ create table public.business_recommendations (
   proposed_text text,
   approved_text text,
   approved_document_path text,
+  share_in_capability_profile boolean not null default false,
   status text not null default 'pending' check (status in ('pending','approved','revoked','declined')),
   approved_by uuid references auth.users(id),
   approved_at timestamptz,
@@ -193,7 +194,8 @@ end;
 $$;
 
 create function public.respond_to_business_recommendation(
-  p_recommendation_id uuid,p_decision text,p_approved_text text,p_document_path text
+  p_recommendation_id uuid,p_decision text,p_approved_text text,p_document_path text,
+  p_share_in_capability_profile boolean default false
 ) returns integer language plpgsql security definer
 set search_path=pg_catalog,public,auth
 as $$
@@ -232,6 +234,7 @@ begin
   update public.business_recommendations set status='approved',
     approved_text=case when p_decision='approve_text' then btrim(p_approved_text) else null end,
     approved_document_path=case when p_decision='upload_document' then p_document_path else null end,
+    share_in_capability_profile=coalesce(p_share_in_capability_profile,false),
     approved_by=v_actor,approved_at=now(),approved_version=approved_version+1,updated_at=now()
   where id=p_recommendation_id returning approved_version into v_version;
   insert into public.business_recommendation_events(recommendation_id,event_type,actor_user_id,version)
@@ -297,6 +300,7 @@ begin
   end if;
   if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' or p_snapshot is null
     or jsonb_typeof(p_snapshot)<>'object' or p_snapshot::text ~* '"owner"'
+    or (p_snapshot - array['business_name','description','category','location','contacts','services','trust_statuses','certifications','recommendations','updated_at','public_url','logo_url','cover_url']::text[]) <> '{}'::jsonb
     or (p_expires_at is not null and p_expires_at<=now()) then
     raise exception 'INVALID_CAPABILITY_PROFILE_SNAPSHOT' using errcode='22023';
   end if;
@@ -346,7 +350,7 @@ $$;
 
 revoke all on function public.create_business_recommendation_request(uuid,uuid,text,text,timestamptz,text,text) from public,anon;
 revoke all on function public.accept_business_recommendation_invitation(text,uuid) from public,anon;
-revoke all on function public.respond_to_business_recommendation(uuid,text,text,text) from public,anon;
+revoke all on function public.respond_to_business_recommendation(uuid,text,text,text,boolean) from public,anon;
 revoke all on function public.collect_business_recommendation(uuid) from public,anon;
 revoke all on function public.revoke_business_recommendation(uuid,text) from public,anon;
 revoke all on function public.create_business_capability_profile_share(uuid,text,jsonb,timestamptz) from public,anon;
