@@ -1,0 +1,121 @@
+"use server";
+
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { requireNormalAccount } from "@/lib/auth/access";
+import { canManageBusiness } from "@/lib/businesses/permissions";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const tokenHash = (value: string) => createHash("sha256").update(value).digest("hex");
+
+export async function createBusinessRecommendationRequest(formData: FormData) {
+  const { supabase, user } = await requireNormalAccount();
+  const beneficiaryBusinessId = String(formData.get("beneficiaryBusinessId") || "").trim();
+  const recommenderBusinessId = String(formData.get("recommenderBusinessId") || "").trim() || null;
+  const invitedEmail = String(formData.get("invitedEmail") || "").trim().toLowerCase() || null;
+  const relationshipDescription = String(formData.get("relationshipDescription") || "").trim();
+  const proposedText = String(formData.get("proposedText") || "").trim() || null;
+
+  if (!UUID.test(beneficiaryBusinessId) || (recommenderBusinessId && !UUID.test(recommenderBusinessId))
+    || relationshipDescription.length < 8 || relationshipDescription.length > 1000
+    || (proposedText && proposedText.length > 12000)
+    || (recommenderBusinessId && invitedEmail) || (!recommenderBusinessId && !invitedEmail)) {
+    return { error: "Verifique a empresa, o destinatário e a descrição da relação comercial." };
+  }
+  if (!(await canManageBusiness(supabase, user.id, beneficiaryBusinessId))) {
+    return { error: "Não tem autorização para solicitar recomendações em nome desta empresa." };
+  }
+
+  let invitationToken: string | null = null;
+  let invitationTokenHash: string | null = null;
+  let invitationExpiresAt: string | null = null;
+  if (!recommenderBusinessId) {
+    const ttlHours = Number(process.env.BUSINESS_RECOMMENDATION_INVITE_TTL_HOURS);
+    if (!Number.isInteger(ttlHours) || ttlHours < 1 || ttlHours > 720) {
+      return { error: "O prazo das convites ainda não está configurado pela plataforma." };
+    }
+    invitationToken = randomBytes(32).toString("hex");
+    invitationTokenHash = tokenHash(invitationToken);
+    invitationExpiresAt = new Date(Date.now() + ttlHours * 60 * 60 * 1000).toISOString();
+  }
+
+  const { data: recommendationId, error } = await supabase.rpc("create_business_recommendation_request", {
+    p_beneficiary_business_id: beneficiaryBusinessId,
+    p_recommender_business_id: recommenderBusinessId,
+    p_invited_email: invitedEmail,
+    p_invitation_token_hash: invitationTokenHash,
+    p_invitation_expires_at: invitationExpiresAt,
+    p_relationship_description: relationshipDescription,
+    p_proposed_text: proposedText,
+  });
+  if (error || !recommendationId) return { error: "Não foi possível registar o pedido de recomendação." };
+
+  revalidatePath("/dashboard/empresas/" + beneficiaryBusinessId);
+  return { success: true as const, recommendationId, invitationToken };
+}
+
+export async function acceptBusinessRecommendationInvitation(formData: FormData) {
+  const { supabase } = await requireNormalAccount();
+  const token = String(formData.get("token") || "").trim();
+  const recommenderBusinessId = String(formData.get("recommenderBusinessId") || "").trim();
+  if (!/^[0-9a-f]{64}$/i.test(token) || !UUID.test(recommenderBusinessId)) {
+    return { error: "Convite ou empresa inválida." };
+  }
+  const { data, error } = await supabase.rpc("accept_business_recommendation_invitation", {
+    p_token_hash: tokenHash(token),
+    p_recommender_business_id: recommenderBusinessId,
+  });
+  if (error || !data) return { error: "O convite não está válido, expirou ou não corresponde à sua conta." };
+  revalidatePath("/dashboard/empresas");
+  return { success: true as const, recommendationId: data };
+}
+
+export async function respondToBusinessRecommendation(formData: FormData) {
+  const { supabase } = await requireNormalAccount();
+  const recommendationId = String(formData.get("recommendationId") || "").trim();
+  const decision = String(formData.get("decision") || "").trim();
+  const approvedText = String(formData.get("approvedText") || "").trim() || null;
+  const shareInProfile = formData.get("shareInCapabilityProfile") === "on";
+  if (!UUID.test(recommendationId) || !["approve_text", "decline"].includes(decision)) {
+    return { error: "Decisão inválida. O carregamento de documentos deve ser efectuado através do fluxo privado de upload." };
+  }
+  const { error } = await supabase.rpc("respond_to_business_recommendation", {
+    p_recommendation_id: recommendationId,
+    p_decision: decision,
+    p_approved_text: decision === "approve_text" ? approvedText : null,
+    p_document_path: null,
+    p_share_in_capability_profile: decision === "approve_text" && shareInProfile,
+  });
+  if (error) return { error: "Não foi possível registar a decisão da empresa recomendante." };
+  revalidatePath("/dashboard/empresas");
+  return { success: true as const };
+}
+
+export async function collectBusinessRecommendation(formData: FormData) {
+  const { supabase } = await requireNormalAccount();
+  const recommendationId = String(formData.get("recommendationId") || "").trim();
+  if (!UUID.test(recommendationId)) return { error: "Recomendação inválida." };
+  const { data, error } = await supabase.rpc("collect_business_recommendation", {
+    p_recommendation_id: recommendationId,
+  });
+  if (error || !data?.length) return { error: "A recomendação aprovada não está disponível para recolha." };
+  revalidatePath("/dashboard/empresas");
+  return { success: true as const, recommendation: data[0] };
+}
+
+export async function revokeBusinessRecommendation(formData: FormData) {
+  const { supabase } = await requireNormalAccount();
+  const recommendationId = String(formData.get("recommendationId") || "").trim();
+  const reason = String(formData.get("reason") || "").trim();
+  if (!UUID.test(recommendationId) || reason.length < 8 || reason.length > 500) {
+    return { error: "Indique uma justificação válida para a revogação." };
+  }
+  const { error } = await supabase.rpc("revoke_business_recommendation", {
+    p_recommendation_id: recommendationId,
+    p_reason: reason,
+  });
+  if (error) return { error: "Não foi possível revogar a recomendação." };
+  revalidatePath("/dashboard/empresas");
+  return { success: true as const };
+}
