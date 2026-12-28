@@ -32,7 +32,7 @@ export async function createBusinessRecommendationRequest(formData: FormData) {
   let invitationExpiresAt: string | null = null;
   if (!recommenderBusinessId) {
     const ttlHours = Number(process.env.BUSINESS_RECOMMENDATION_INVITE_TTL_HOURS);
-    if (!Number.isInteger(ttlHours) || ttlHours < 1 || ttlHours > 720) {
+    if (!Number.isSafeInteger(ttlHours) || ttlHours < 1) {
       return { error: "O prazo das convites ainda não está configurado pela plataforma." };
     }
     invitationToken = randomBytes(32).toString("hex");
