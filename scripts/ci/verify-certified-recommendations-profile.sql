@@ -124,7 +124,7 @@ begin
     or v->'recommendations'->0->>'issuer' <> 'Empresa Recomendante' then
     raise exception 'Only explicitly shared text recommendations should appear in the profile';
   end if;
-end $;
+end $verify$;
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 set role authenticated;
