@@ -412,7 +412,7 @@ grant execute on function public.accept_business_recommendation_invitation(text,
 grant execute on function public.respond_to_business_recommendation(uuid,text,text,text) to authenticated;
 grant execute on function public.collect_business_recommendation(uuid) to authenticated;
 grant execute on function public.revoke_business_recommendation(uuid,text) to authenticated;
-grant execute on function public.create_business_capability_profile_share(uuid,text,jsonb,timestamptz) to authenticated;
+grant execute on function public.create_business_capability_profile_share(uuid,text,timestamptz) to authenticated;
 grant execute on function public.read_business_capability_profile_share(text) to anon,authenticated;
 grant execute on function public.revoke_business_capability_profile_share(uuid) to authenticated;
 
