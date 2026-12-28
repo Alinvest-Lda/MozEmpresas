@@ -442,31 +442,68 @@ insert into storage.buckets(id,name,public,allowed_mime_types)
 values('business-recommendations','business-recommendations',false,array['application/pdf'])
 on conflict(id) do update set public=false,allowed_mime_types=excluded.allowed_mime_types;
 
+create function public.can_read_business_recommendation_document(p_object_name text)
+returns boolean language plpgsql stable security definer
+set search_path=pg_catalog,public,auth,pg_temp
+as $$
+declare v_actor uuid:=auth.uid(); v_recommendation_id uuid;
+begin
+  if v_actor is null or p_object_name is null
+    or split_part(p_object_name,'/',1)<>'recommendations'
+    or split_part(p_object_name,'/',2) !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' then
+    return false;
+  end if;
+  v_recommendation_id:=split_part(p_object_name,'/',2)::uuid;
+  return exists(select 1 from public.business_recommendations r
+    where r.id=v_recommendation_id and (
+      (r.status='pending' and exists(select 1 from public.businesses b where b.id=r.recommender_business_id
+        and (b.owner_id=v_actor or exists(select 1 from public.business_members bm
+          where bm.business_id=b.id and bm.user_id=v_actor and bm.role in ('owner','admin')))))
+      or (r.status='approved' and (
+        exists(select 1 from public.businesses b where b.id=r.beneficiary_business_id
+          and (b.owner_id=v_actor or exists(select 1 from public.business_members bm
+            where bm.business_id=b.id and bm.user_id=v_actor and bm.role in ('owner','admin','operator'))))
+        or exists(select 1 from public.businesses b where b.id=r.recommender_business_id
+          and (b.owner_id=v_actor or exists(select 1 from public.business_members bm
+            where bm.business_id=b.id and bm.user_id=v_actor and bm.role in ('owner','admin','operator'))))
+      ))
+    ));
+end;
+$$;
+
+create function public.can_upload_business_recommendation_document(p_object_name text)
+returns boolean language plpgsql stable security definer
+set search_path=pg_catalog,public,auth,pg_temp
+as $$
+declare v_actor uuid:=auth.uid(); v_recommendation_id uuid;
+begin
+  if v_actor is null or p_object_name is null
+    or split_part(p_object_name,'/',1)<>'recommendations'
+    or split_part(p_object_name,'/',2) !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' then
+    return false;
+  end if;
+  v_recommendation_id:=split_part(p_object_name,'/',2)::uuid;
+  return exists(select 1 from public.business_recommendations r
+    join public.businesses b on b.id=r.recommender_business_id
+    where r.id=v_recommendation_id and r.status='pending'
+      and (b.owner_id=v_actor or exists(select 1 from public.business_members bm
+        where bm.business_id=b.id and bm.user_id=v_actor and bm.role in ('owner','admin'))));
+end;
+$$;
+revoke all on function public.can_read_business_recommendation_document(text) from public,anon;
+revoke all on function public.can_upload_business_recommendation_document(text) from public,anon;
+grant execute on function public.can_read_business_recommendation_document(text) to authenticated;
+grant execute on function public.can_upload_business_recommendation_document(text) to authenticated;
+
 create policy business_recommendation_documents_party_read on storage.objects
 for select to authenticated using (
-  bucket_id='business-recommendations' and split_part(name,'/',1)='recommendations'
-  and exists(select 1 from public.business_recommendations r where r.id::text=split_part(name,'/',2)
-    and ((r.status='pending' and r.recommender_business_id is not null and exists(
-      select 1 from public.businesses b where b.id=r.recommender_business_id
-        and (b.owner_id=(select auth.uid()) or exists(select 1 from public.business_members bm
-          where bm.business_id=b.id and bm.user_id=(select auth.uid()) and bm.role in ('owner','admin')))))
-    or (r.status='approved' and (
-      exists(select 1 from public.businesses b where b.id=r.beneficiary_business_id
-        and (b.owner_id=(select auth.uid()) or exists(select 1 from public.business_members bm
-          where bm.business_id=b.id and bm.user_id=(select auth.uid()) and bm.role in ('owner','admin','operator'))))
-      or exists(select 1 from public.businesses b where b.id=r.recommender_business_id
-        and (b.owner_id=(select auth.uid()) or exists(select 1 from public.business_members bm
-          where bm.business_id=b.id and bm.user_id=(select auth.uid()) and bm.role in ('owner','admin','operator'))))
-    ))))
+  bucket_id='business-recommendations' and public.can_read_business_recommendation_document(name)
 );
 create policy business_recommendation_documents_recommender_upload on storage.objects
 for insert to authenticated with check (
-  bucket_id='business-recommendations' and split_part(name,'/',1)='recommendations'
-  and exists(select 1 from public.business_recommendations r join public.businesses b
-    on b.id=r.recommender_business_id where r.id::text=split_part(name,'/',2) and r.status='pending'
-    and (b.owner_id=(select auth.uid()) or exists(select 1 from public.business_members bm
-      where bm.business_id=b.id and bm.user_id=(select auth.uid()) and bm.role in ('owner','admin'))))
+  bucket_id='business-recommendations' and public.can_upload_business_recommendation_document(name)
 );
+
 create policy business_recommendation_documents_no_update on storage.objects
 for update to authenticated using(false) with check(false);
 create policy business_recommendation_documents_no_delete on storage.objects
