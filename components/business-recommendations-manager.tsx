@@ -10,7 +10,9 @@ import {
   revokeBusinessRecommendation,
 } from "@/lib/businesses/recommendation-actions";
 
-type BusinessOption = { id: string; name: string };
+export type BusinessRecommendationRow = { id:string; beneficiary_business_id:string; recommender_business_id:string|null; invited_email:string|null; relationship_description:string; proposed_text:string|null; approved_text:string|null; approved_document_path:string|null; share_in_capability_profile:boolean; status:string; approved_version:number; created_at:string };
+export type BusinessProfileShareRow = { id:string; created_at:string; expires_at:string|null; revoked_at:string|null };
+export type BusinessOption = { id: string; name: string };
 type Recommendation = {
   id: string;
   beneficiary_business_id: string;
