@@ -258,7 +258,7 @@ begin
           and bm.user_id=v_actor and bm.role in ('owner','admin','operator'))))
     returning r.approved_text,r.approved_document_path,r.approved_version;
   if not found then raise exception 'APPROVED_RECOMMENDATION_NOT_AVAILABLE' using errcode='42501'; end if;
-  select approved_version into v_version from public.business_recommendations where id=p_recommendation_id;
+  select r.approved_version into v_version from public.business_recommendations r where r.id=p_recommendation_id;
   insert into public.business_recommendation_events(recommendation_id,event_type,actor_user_id,version)
     values(p_recommendation_id,'collected',v_actor,v_version);
 end;
