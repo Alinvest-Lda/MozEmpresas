@@ -83,3 +83,30 @@ These are schema gaps based on the inspected live catalogue, not proof that no p
 - Whether the current verification service has an existing front-end description or manual workflow that can be reused.
 
 No DDL, RLS, storage policy, payment, production data or deployment was changed during this inspection.
+
+
+## 7. Payment RPC and storage-policy inspection
+
+The live definitions of `purchase_platform_service_with_credits` and `create_mpesa_platform_service_order` were inspected:
+
+- Both require an authenticated caller whose `p_user_id` matches `auth.uid()`.
+- Both validate business ownership or an `owner/admin/operator` business membership.
+- Both require a positive configured service price; the credit RPC also rejects missing wallet/insufficient balance and atomically debits credits, inserts a service order, ledger consumption and paid financial document.
+- The M-Pesa RPC creates a pending service order and pending financial payment, with business/idempotency locking. A retry returns the existing order/payment rather than initiating a duplicate.
+- The existing cancellation RPC checks exact payment/order business, amount, currency and method linkage and records refund/cancellation adjustments.
+
+**Consequence:** free service-configuration exemptions cannot be achieved by setting catalogue price to zero or bypassing the client checkout only. The purchase RPCs themselves reject zero-price orders and are intentionally transactional. Implement a separate audited free-configuration entitlement/request path, or extend the existing service-request flow with an explicit free classification; do not weaken paid checkout or fabricate a zero-value financial transaction.
+
+The existing public business RLS policy permits public reads for non-archived businesses where `is_public=true`. A new public trust projection must therefore explicitly exclude `owner` and private evidence. RLS on `businesses` alone cannot safely protect a tag if the tag table is made publicly selectable without a separate projection/policy.
+
+Storage policy observations:
+- `partner-documents` is private, but its read/upload policies are scoped to internal Partner permissions (`partners.view`, `partners.manage`) or Super Admin. It is not a general business evidence bucket.
+- `payment-proofs` is private and scoped to the uploading user's folder, with orphan-only deletion. It is intended for payment proofs, not legal/company evidence.
+- No Storage object policies were returned for the `partner-payment-proofs` bucket in the inspected policy set; do not infer that it is suitable for company evidence.
+- A dedicated private evidence bucket with owner/business membership upload rules and narrowly authorised reviewer access is the safer design candidate. Its exact policies need isolated tests before any migration is proposed.
+
+The inspected `financial_payments` policies allow a business owner or authorised business members to read the business's payments; internal commercial permission controls back-office management. New verification/dossier payments should continue to use the existing payment and reconciliation records rather than a new table of ad-hoc payment state.
+
+## 8. Remaining repository inspection
+
+The server action for service purchase is confirmed at `lib/services/checkout-actions.ts`; the operational request action is `lib/services/actions.ts`. A complete call-site audit of public business pages/search and the admin permission map is still required before implementing a public tag projection or adding review actions. Do not claim `owner` leakage has been ruled out until all public projections, metadata, search results and server payloads have been checked.
