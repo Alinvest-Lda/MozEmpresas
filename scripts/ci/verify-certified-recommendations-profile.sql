@@ -1,8 +1,8 @@
 -- Run after the migration in the same isolated transaction.
 create temp table recommendation_test_state(key text primary key, id uuid, version integer, token text);
 grant all on recommendation_test_state to authenticated;
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
-select set_config('request.jwt.claim.email','beneficiary@example.test',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claim.email','beneficiary@example.test',false);
 set role authenticated;
 insert into recommendation_test_state(key,id)
 select 'text_recommendation',public.create_business_recommendation_request(
@@ -13,8 +13,8 @@ select 'text_recommendation',public.create_business_recommendation_request(
  'A empresa prestou serviços com qualidade e dentro dos prazos acordados.'
 );
 reset role;
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
-select set_config('request.jwt.claim.email','recommender@example.test',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claim.email','recommender@example.test',false);
 set role authenticated;
 select public.respond_to_business_recommendation(
  (select id from recommendation_test_state where key='text_recommendation'),
@@ -30,7 +30,7 @@ begin
   end if;
 end $text_consent$;
 reset role;
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 set role authenticated;
 insert into recommendation_test_state(key,version)
 select 'collection_one',approved_version from public.collect_business_recommendation(
@@ -70,8 +70,8 @@ begin
   end;
 end $block$;
 reset role;
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
-select set_config('request.jwt.claim.email','recommender@example.test',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claim.email','recommender@example.test',false);
 set role authenticated;
 select public.accept_business_recommendation_invitation(
  repeat('c',64),'20000000-0000-4000-8000-000000000003'
@@ -93,7 +93,7 @@ begin
   end if;
 end $block$;
 reset role;
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 set role authenticated;
 select approved_document_path from public.collect_business_recommendation(
  (select id from recommendation_test_state where key='external_recommendation')
@@ -126,7 +126,7 @@ begin
   end if;
 end $block$;
 reset role;
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
 set role authenticated;
 select public.revoke_business_recommendation(
   (select id from recommendation_test_state where key='text_recommendation'),
@@ -143,7 +143,7 @@ begin
   end if;
 end $block$;
 reset role;
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 set role authenticated;
 reset role;
 set role anon;
@@ -154,7 +154,7 @@ begin
   end if;
 end $block$;
 reset role;
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 set role authenticated;
 do $block$
 begin
