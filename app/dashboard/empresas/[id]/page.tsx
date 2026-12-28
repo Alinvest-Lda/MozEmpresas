@@ -36,7 +36,7 @@ export default async function ManageBusinessPage({ params }: { params: Promise<{
       .order("created_at", { ascending: false }).limit(20),
     supabase.from("businesses").select("id,name").eq("is_public", true).is("archived_at", null)
       .neq("id", id).order("name").limit(250),
-    supabase.from("business_special_tags").select("id")
+    supabase.from("business_special_tags").select("business_id")
       .eq("business_id", id).eq("tag_key", "certified").eq("status", "active").maybeSingle(),
   ]);
 
