@@ -56,7 +56,7 @@ begin
   begin
     perform public.respond_to_business_recommendation(
       (select id from recommendation_test_state where key='external_recommendation'),
-      'approve_text','Tentativa não autorizada de aprovação pelo beneficiário.',null
+      'approve_text','Tentativa não autorizada de aprovação pelo beneficiário.',null,false
     );
     raise exception 'Beneficiary approved its own recommendation';
   exception when sqlstate '42501' then null;
@@ -71,7 +71,7 @@ select public.accept_business_recommendation_invitation(
 );
 insert into storage.objects(bucket_id,name) values (
  'business-recommendations',
- 'recommendations/'||(select id::text from recommendation_test_state where key='external_recommendation')||'/final-letter.pdf'
+ 'recommendations/'||(select id::text from recommendation_test_state where key='external_recommendation')||'/final-letter.pdf',false
 );
 select public.respond_to_business_recommendation(
  (select id from recommendation_test_state where key='external_recommendation'),
@@ -126,6 +126,19 @@ end $$;
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 set role authenticated;
+do $audit$
+begin
+  if (select count(*) from public.business_capability_profile_share_events
+      where share_id=(select id from recommendation_test_state where key='profile_share')
+        and event_type='created') <> 1 then
+    raise exception 'Profile share creation was not audited';
+  end if;
+  if (select count(*) from public.business_capability_profile_share_events
+      where share_id=(select id from recommendation_test_state where key='profile_share')
+        and event_type='accessed') <> 1 then
+    raise exception 'Profile share access was not audited exactly once';
+  end if;
+end $audit$;
 select public.revoke_business_capability_profile_share(
   (select id from recommendation_test_state where key='profile_share'),
   'O titular decidiu retirar a partilha do perfil.'
