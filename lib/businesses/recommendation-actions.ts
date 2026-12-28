@@ -27,7 +27,7 @@ export async function createBusinessRecommendationRequest(formData: FormData) {
 
   const existingQuery = recommenderBusinessId
     ? supabase.from("business_recommendations").select("id,status").eq("beneficiary_business_id", beneficiaryBusinessId).eq("recommender_business_id", recommenderBusinessId).maybeSingle()
-    : supabase.from("business_recommendations").select("id,status").eq("beneficiary_business_id", beneficiaryBusinessId).is("recommender_business_id", null).ilike("invited_email", invitedEmail ?? "").maybeSingle();
+    : supabase.from("business_recommendations").select("id,status").eq("beneficiary_business_id", beneficiaryBusinessId).is("recommender_business_id", null).eq("invited_email", invitedEmail ?? "").maybeSingle();
   const { data: existing } = await existingQuery;
   if (existing) {
     if (existing.status !== "approved" || !recommenderBusinessId) {
