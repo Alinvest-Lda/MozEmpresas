@@ -601,7 +601,7 @@ insert into public.partner_entitlements(id,account_id,entitlement_type,status,sc
 values(
  '60000000-0000-4000-8000-000000000003',
  '60000000-0000-4000-8000-000000000002',
- 'EXCLUSIVITY','SUSPENDED','sector-x'
+ 'EXCLUSIVITY','SUSPENDED','scope-ci-f335-unique'
 );
 
 set role authenticated;
@@ -901,7 +901,7 @@ insert into public.partner_entitlements(
 ) values (
   '61000000-0000-4000-8000-000000000001',
   '60000000-0000-4000-8000-000000000001',
-  'EXCLUSIVITY','ACTIVE','Sector-X',
+  'EXCLUSIVITY','ACTIVE','Scope-CI-F335-Unique',
   '2030-01-01 00:00:00+02','2030-12-31 23:59:59+02'
 );
 
@@ -913,7 +913,7 @@ begin
     ) values (
       '61000000-0000-4000-8000-000000000002',
       '60000000-0000-4000-8000-000000000002',
-      'EXCLUSIVITY','ACTIVE',' sector-x ',
+      'EXCLUSIVITY','ACTIVE',' scope-ci-f335-unique ',
       '2030-06-01 00:00:00+02','2031-06-01 00:00:00+02'
     );
     raise exception 'Overlapping exclusivity scope unexpectedly succeeded';
@@ -929,25 +929,25 @@ insert into public.partner_entitlements(
  (
   '61000000-0000-4000-8000-000000000003',
   '60000000-0000-4000-8000-000000000002',
-  'EXCLUSIVITY','ACTIVE','sector-x',
+  'EXCLUSIVITY','ACTIVE','scope-ci-f335-unique',
   '2031-01-01 00:00:00+02','2031-12-31 23:59:59+02'
  ),
  (
   '61000000-0000-4000-8000-000000000004',
   '60000000-0000-4000-8000-000000000002',
-  'EXCLUSIVITY','ACTIVE','sector-y',
+  'EXCLUSIVITY','ACTIVE','scope-ci-f335-other',
   '2030-06-01 00:00:00+02','2031-06-01 00:00:00+02'
  ),
  (
   '61000000-0000-4000-8000-000000000005',
   '60000000-0000-4000-8000-000000000001',
-  'EXCLUSIVITY','ACTIVE','sector-x',
+  'EXCLUSIVITY','ACTIVE','scope-ci-f335-unique',
   '2030-06-01 00:00:00+02','2031-06-01 00:00:00+02'
  ),
  (
   '61000000-0000-4000-8000-000000000006',
   '60000000-0000-4000-8000-000000000002',
-  'EXCLUSIVITY','SUSPENDED','sector-x',
+  'EXCLUSIVITY','SUSPENDED','scope-ci-f335-unique',
   '2030-06-01 00:00:00+02','2031-06-01 00:00:00+02'
  );
 
