@@ -103,6 +103,12 @@ set role authenticated;
 select public.accept_business_recommendation_invitation(
  repeat('c',64),'20000000-0000-4000-8000-000000000003'
 );
+select auth.uid() as actor, r.status, r.recommender_business_id, b.owner_id,
+  r.id::text=split_part('recommendations/'||r.id::text||'/final-letter.pdf','/',2) as path_matches,
+  b.owner_id=auth.uid() as is_owner
+from public.business_recommendations r
+join public.businesses b on b.id=r.recommender_business_id
+where r.id=(select id from recommendation_test_state where key='external_recommendation');
 insert into storage.objects(bucket_id,name) values (
  'business-recommendations',
  'recommendations/'||(select id::text from recommendation_test_state where key='external_recommendation')||'/final-letter.pdf'
