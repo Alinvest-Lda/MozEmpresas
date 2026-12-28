@@ -110,3 +110,20 @@ The inspected `financial_payments` policies allow a business owner or authorised
 ## 8. Remaining repository inspection
 
 The server action for service purchase is confirmed at `lib/services/checkout-actions.ts`; the operational request action is `lib/services/actions.ts`. A complete call-site audit of public business pages/search and the admin permission map is still required before implementing a public tag projection or adding review actions. Do not claim `owner` leakage has been ruled out until all public projections, metadata, search results and server payloads have been checked.
+
+
+## 9. Public directory and profile code paths inspected
+
+The public directory and business profile are implemented in:
+- `app/empresas/page.tsx`
+- `app/empresas/[slug]/page.tsx`
+
+The directory currently queries `businesses` with an explicit field list and filters `is_public=true`, `archived_at IS NULL`, sector and location. The profile page also uses explicit field lists for business data and metadata. Neither page currently queries a special-tag table, because no such table was found in the inspected schema.
+
+The directory list query was also returning `owner_id`, although the page did not use it for rendering. This PR removes that unnecessary personal identifier from the public listing query/type as a narrow privacy improvement. It does not change the existing public RLS policy or the business owner relationship used internally.
+
+The profile page's current trust area shows listing count, portfolio count and review rating; it does not yet display verification badges. When the new tag model is implemented, both directory cards and profile pages must load only the four public-display tags. The back-office-only `owner` tag must not be selected into either public payload.
+
+Admin business management is currently at `app/dashboard/admin/empresas/page.tsx`, with governance actions in `lib/admin/business-governance-actions.ts`. The existing admin list has filters for name/visibility/archive state, not special tags. A new tag filter and review queue should use the existing Super Admin context and explicit platform permission model, with every grant/revoke/review action audited.
+
+No change to the public trust indicator was made yet: without the status table, RLS/storage contract and review workflow, rendering or granting such a badge would be unsafe.
