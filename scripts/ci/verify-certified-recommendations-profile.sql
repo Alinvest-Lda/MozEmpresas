@@ -67,7 +67,7 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002'
 select set_config('request.jwt.claim.email','recommender@example.test',true);
 set role authenticated;
 select public.accept_business_recommendation_invitation(
- repeat('c',64),'20000000-0000-4000-8000-000000000002'
+ repeat('c',64),'20000000-0000-4000-8000-000000000003'
 );
 insert into storage.objects(bucket_id,name) values (
  'business-recommendations',
