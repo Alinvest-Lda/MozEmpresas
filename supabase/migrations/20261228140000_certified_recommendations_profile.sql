@@ -409,7 +409,7 @@ revoke all on function public.read_business_capability_profile_share(text) from 
 revoke all on function public.revoke_business_capability_profile_share(uuid) from public,anon;
 grant execute on function public.create_business_recommendation_request(uuid,uuid,text,text,timestamptz,text,text) to authenticated;
 grant execute on function public.accept_business_recommendation_invitation(text,uuid) to authenticated;
-grant execute on function public.respond_to_business_recommendation(uuid,text,text,text) to authenticated;
+grant execute on function public.respond_to_business_recommendation(uuid,text,text,text,boolean) to authenticated;
 grant execute on function public.collect_business_recommendation(uuid) to authenticated;
 grant execute on function public.revoke_business_recommendation(uuid,text) to authenticated;
 grant execute on function public.create_business_capability_profile_share(uuid,text,timestamptz) to authenticated;
