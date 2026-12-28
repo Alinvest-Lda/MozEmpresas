@@ -245,3 +245,22 @@ Tests must prove:
 - capability profiles include only selected, approved fields and explicitly shared references;
 - revoking a share link blocks future access without deleting audit history;
 - `owner`, private evidence and internal review data never appear in profile exports or public responses.
+
+
+## 16. Technical foundation delivered in PR #27
+
+The first backend foundation is represented by migration
+`20261228140000_certified_recommendations_profile.sql`:
+
+- Private recommendation records bind the beneficiary and recommender businesses; external invitations are bound to the invited email and a hashed, expiring token.
+- The invited business must authenticate, prove control of its organisation and accept the invitation before it can approve or upload.
+- Only an authorised owner/admin of the recommending business may approve the final text, upload the final PDF or decline. The beneficiary cannot approve its own recommendation.
+- Approval is versioned. The unique business-pair constraint prevents creating a second request for an already-known recommender; the beneficiary uses the collection RPC to obtain the same approved version again.
+- The dedicated private `business-recommendations` bucket allows upload only by the recommending organisation while pending; both parties can read after approval. Client-side update/delete is denied.
+- Recommendation and collection events are retained in an audit table.
+- Capability-profile snapshots are restricted to an explicit top-level field allowlist, reject the `owner` key, require an active `certified` tag and public/non-archived business state for link access, and use hashed bearer tokens with revocation/optional expiry.
+- Profile-share creation, access and revocation are audited.
+
+The migration and isolated PostgreSQL setup/verification scripts are added, and CI now contains a dedicated E2E job for approval, repeat collection, external invitation acceptance, private document access, share access, owner exclusion and revocation.
+
+**Not yet delivered:** application UI/server actions, invitation delivery, secure token generation/URL presentation, corporate letterhead PDF rendering, profile snapshot builder and dashboard/public pages. The migration has not been applied to any database. The CI job has not yet run; PR #27 targets the PR #26 feature branch, while the current workflow is configured to run pull requests targeting `main`. Keep this work in draft until the feature branch is integrated and the E2E job is observed green.
