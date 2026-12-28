@@ -77,15 +77,30 @@ export async function respondToBusinessRecommendation(formData: FormData) {
   const decision = String(formData.get("decision") || "").trim();
   const approvedText = String(formData.get("approvedText") || "").trim() || null;
   const shareInProfile = formData.get("shareInCapabilityProfile") === "on";
-  if (!UUID.test(recommendationId) || !["approve_text", "decline"].includes(decision)) {
-    return { error: "Decisão inválida. O carregamento de documentos deve ser efectuado através do fluxo privado de upload." };
+  if (!UUID.test(recommendationId) || !["approve_text", "upload_document", "decline"].includes(decision)) {
+    return { error: "Decisão ou recomendação inválida." };
   }
+
+  let documentPath: string | null = null;
+  if (decision === "upload_document") {
+    const document = formData.get("document");
+    if (typeof File === "undefined" || !(document instanceof File) || document.size === 0
+      || document.type !== "application/pdf") {
+      return { error: "Carregue o documento final em formato PDF." };
+    }
+    documentPath = "recommendations/" + recommendationId + "/" + randomUUID() + ".pdf";
+    const { error: uploadError } = await supabase.storage
+      .from("business-recommendations")
+      .upload(documentPath, document, { contentType: "application/pdf", upsert: false });
+    if (uploadError) return { error: "Não foi possível carregar o documento privado." };
+  }
+
   const { error } = await supabase.rpc("respond_to_business_recommendation", {
     p_recommendation_id: recommendationId,
     p_decision: decision,
     p_approved_text: decision === "approve_text" ? approvedText : null,
-    p_document_path: null,
-    p_share_in_capability_profile: decision === "approve_text" && shareInProfile,
+    p_document_path: documentPath,
+    p_share_in_capability_profile: decision !== "decline" && shareInProfile,
   });
   if (error) return { error: "Não foi possível registar a decisão da empresa recomendante." };
   revalidatePath("/dashboard/empresas");
