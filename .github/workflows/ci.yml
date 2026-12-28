@@ -627,22 +627,22 @@ jobs:
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: |
-          docker run --rm -i --network host \\
-            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \\
+          docker run --rm -i --network host \
+            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
             postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-service-order-refund-link.sql
       - name: Apply service-order refund reconciliation migration
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: |
-          docker run --rm -i --network host \\
-            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \\
+          docker run --rm -i --network host \
+            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
             postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261228090000_f311_validate_service_order_refund_payment_link.sql
       - name: Verify refund reconciliation, idempotency and execution grants
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: |
-          docker run --rm -i --network host \\
-            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \\
+          docker run --rm -i --network host \
+            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
             postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-service-order-refund-link.sql
 
   credit-purchase-settlement-e2e:
