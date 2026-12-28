@@ -100,7 +100,7 @@ export async function respondToBusinessRecommendation(formData: FormData) {
     p_decision: decision,
     p_approved_text: decision === "approve_text" ? approvedText : null,
     p_document_path: documentPath,
-    p_share_in_capability_profile: decision !== "decline" && shareInProfile,
+    p_share_in_capability_profile: decision === "approve_text" && shareInProfile,
   });
   if (error) return { error: "Não foi possível registar a decisão da empresa recomendante." };
   revalidatePath("/dashboard/empresas");
