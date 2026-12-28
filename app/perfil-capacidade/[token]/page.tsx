@@ -68,6 +68,7 @@ export default async function SharedCapabilityProfile({ params }: { params: Prom
             <div className="business-manage-signals">
               {recommendations.map((item, index) => (
                 <blockquote className="business-manage-signal" key={index}>
+                  <strong>{typeof (item as { issuer?: unknown }).issuer === "string" ? (item as { issuer: string }).issuer : "Empresa recomendante"}</strong>
                   <p>{item.text}</p>
                   <span>Versão aprovada: {item.version}</span>
                 </blockquote>
