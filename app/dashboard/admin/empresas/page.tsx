@@ -4,10 +4,10 @@ import Link from "next/link";
 import { Input, Select } from "@/components/ui";
 import styles from "./empresas.module.css";
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
-import { archiveBusiness, restoreBusiness, setBusinessVisibility, transferBusinessOwnership } from "@/lib/admin/business-governance-actions";
+import { archiveBusiness, restoreBusiness, setBusinessVisibility, transferBusinessOwnership, setBusinessSpecialTag } from "@/lib/admin/business-governance-actions";
 import { redirect } from "next/navigation";
 
-type SearchParams = Promise<{ q?: string; visibilidade?: string; result?: string; page?: string }>;
+type SearchParams = Promise<{ q?: string; visibilidade?: string; classificacao?: string; result?: string; page?: string }>;
 
 export default async function AdminBusinessesPage({ searchParams }: { searchParams?: SearchParams }) {
   const params = await searchParams;
@@ -15,14 +15,14 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
   const visibility = ["publica", "privada", "arquivada"].includes(params?.visibilidade ?? "")
     ? params?.visibilidade ?? ""
     : "";
-  const result = params?.result ?? "";
+  const specialTag = ["partner", "sponsor", "owner", "verified", "certified"].includes(params?.classificacao ?? "") ? params?.classificacao ?? "" : "";\n  const result = params?.result ?? "";
   const pageNumber = Math.max(1, Math.min(10000, Number.parseInt(params?.page ?? "1", 10) || 1));
   const pageSize = 30;
   const { supabase, authorized } = await getSuperAdminContext();
   if (!authorized) return null;
 
   const [{ data: adminUsers, error: adminUsersError }, { data: auditRows, error: auditError }] = await Promise.all([supabase.rpc("admin_list_platform_users", { p_search:null,p_user_type:null,p_status:"ACTIVE",p_access:null,p_association:null,p_limit:100,p_offset:0 }),supabase.rpc("admin_list_business_audit", { p_business_id:null,p_limit:100 })]);
-  const resultMessages:Record<string,string>={ "ownership-transferred":"Titularidade transferida e registada.","visibility-updated":"Visibilidade actualizada e registada.",archived:"Empresa arquivada; histórico preservado.",restored:"Empresa restaurada como privada.",invalid:"Dados inválidos ou justificação insuficiente.",forbidden:"Operação não autorizada.","not-found":"Empresa não encontrada.","owner-inactive":"O novo titular deve ter conta activa.",unchanged:"Não houve alteração.","owner-email-not-found":"Não foi encontrada uma conta activa com esse email.","owner-email-ambiguous":"O email indicado corresponde a mais de uma conta; confirme o endereço completo.","operation-failed":"Não foi possível concluir a operação." };
+  const resultMessages:Record<string,string>={ "ownership-transferred":"Titularidade transferida e registada.","visibility-updated":"Visibilidade actualizada e registada.",archived:"Empresa arquivada; histórico preservado.",restored:"Empresa restaurada como privada.",invalid:"Dados inválidos ou justificação insuficiente.",forbidden:"Operação não autorizada.","not-found":"Empresa não encontrada.","owner-inactive":"O novo titular deve ter conta activa.",unchanged:"Não houve alteração.","owner-email-not-found":"Não foi encontrada uma conta activa com esse email.","owner-email-ambiguous":"O email indicado corresponde a mais de uma conta; confirme o endereço completo.","special-tag-updated":"Classificação especial actualizada e registada no histórico.","operation-failed":"Não foi possível concluir a operação." };
   let query = supabase
     .from("businesses")
     .select("id,name,slug,location,phone,email,is_public,created_at,archived_at,owner_id,business_categories(name)", { count: "exact" })
@@ -34,7 +34,7 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
   }
   if (visibility === "publica") query = query.eq("is_public", true).is("archived_at", null);
   if (visibility === "privada") query = query.eq("is_public", false).is("archived_at", null);
-  if (visibility === "arquivada") query = query.not("archived_at", "is", null);
+  if (visibility === "arquivada") query = query.not("archived_at", "is", null);\n  if (tagBusinessIds !== null) query = query.in("id", tagBusinessIds.length ? tagBusinessIds : ["00000000-0000-0000-0000-000000000000"]);
 
   let currentPage = pageNumber;
   let from = (currentPage - 1) * pageSize;
@@ -96,9 +96,9 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
                 <option value="arquivada">Arquivadas</option>
               </Select>
             </label>
-            <div className={styles.filterActions}>
+            <label>\n              <span>Classificação especial</span>\n              <Select name="classificacao" defaultValue={specialTag}>\n                <option value="">Todas as classificações</option>\n                <option value="partner">Partner</option><option value="sponsor">Sponsor</option><option value="owner">Owner (interno)</option><option value="verified">Verified</option><option value="certified">Certified</option>\n              </Select>\n            </label>\n            <div className={styles.filterActions}>
               <button className="btn primary" type="submit">Pesquisar</button>
-              {q || visibility ? <Link className="btn" href="/dashboard/admin/empresas">Limpar filtros</Link> : null}
+              {q || visibility || specialTag ? <Link className="btn" href="/dashboard/admin/empresas">Limpar filtros</Link> : null}
             </div>
           </form>
 
