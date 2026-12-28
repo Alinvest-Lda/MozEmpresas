@@ -165,7 +165,14 @@ export async function createBusinessCapabilityProfileShare(formData: FormData) {
       .eq("share_in_capability_profile", true).not("approved_text", "is", null),
   ]);
 
+  const recommenderIds = [...new Set((recommendations ?? []).map((item) => item.recommender_business_id).filter(Boolean))];
+  const { data: recommenderBusinesses } = recommenderIds.length
+    ? await supabase.from("businesses").select("id,name,logo_url").in("id", recommenderIds)
+    : { data: [] as { id: string; name: string; logo_url: string | null }[] };
+  const recommenderById = new Map((recommenderBusinesses ?? []).map((item) => [item.id, item]));
   const recommendationItems = (recommendations ?? []).map((item) => ({
+    issuer: recommenderById.get(item.recommender_business_id)?.name ?? "Empresa recomendante",
+    issuer_logo_url: recommenderById.get(item.recommender_business_id)?.logo_url ?? null,
     text: item.approved_text,
     version: item.approved_version,
   }));
