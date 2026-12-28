@@ -601,7 +601,7 @@ insert into public.partner_entitlements(id,account_id,entitlement_type,status,sc
 values(
  '60000000-0000-4000-8000-000000000003',
  '60000000-0000-4000-8000-000000000002',
- 'EXCLUSIVITY','SUSPENDED','scope-ci-f335-unique'
+ 'EXCLUSIVITY','SUSPENDED','sector-x'
 );
 
 set role authenticated;
