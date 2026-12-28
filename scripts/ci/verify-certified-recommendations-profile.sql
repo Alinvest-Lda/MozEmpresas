@@ -22,6 +22,13 @@ select public.respond_to_business_recommendation(
  'Confirmamos que a empresa prestou serviços com qualidade, profissionalismo e cumprimento dos prazos acordados.',
  null,true
 );
+do $text_consent$
+begin
+  if not (select share_in_capability_profile from public.business_recommendations
+      where id=(select id from recommendation_test_state where key='text_recommendation')) then
+    raise exception 'Explicit text recommendation sharing consent was not stored';
+  end if;
+end $text_consent$;
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 set role authenticated;
