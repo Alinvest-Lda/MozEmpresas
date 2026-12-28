@@ -47,7 +47,7 @@ export default async function SharedCapabilityProfile({ params }: { params: Prom
             <span>Actividade principal</span>
             <strong>{asText(snapshot.category) || "Não indicada"}</strong>
             <span>{asText(snapshot.location)}</span>
-            {publicUrl.startsWith("http") && <Link className="text-link" href={publicUrl}>Abrir perfil no directório →</Link>}
+            {(publicUrl.startsWith("http") || publicUrl.startsWith("/")) && <Link className="text-link" href={publicUrl}>Abrir perfil no directório →</Link>}
           </aside>
         </section>
 
