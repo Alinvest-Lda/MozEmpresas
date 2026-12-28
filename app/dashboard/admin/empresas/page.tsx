@@ -31,7 +31,11 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
     tagBusinessIds = tagFilterError ? [] : [...new Set((taggedRows ?? []).map((row: any) => row.business_id))];
   }
 
-  const [{ data: adminUsers, error: adminUsersError }, { data: auditRows, error: auditError }] = await Promise.all([supabase.rpc("admin_list_platform_users", { p_search:null,p_user_type:null,p_status:"ACTIVE",p_access:null,p_association:null,p_limit:100,p_offset:0 }),supabase.rpc("admin_list_business_audit", { p_business_id:null,p_limit:100 })]);
+  const [{ data: adminUsers, error: adminUsersError }, { data: auditRows, error: auditError }, { data: specialTagEvents, error: specialTagEventsError }] = await Promise.all([
+    supabase.rpc("admin_list_platform_users", { p_search:null,p_user_type:null,p_status:"ACTIVE",p_access:null,p_association:null,p_limit:100,p_offset:0 }),
+    supabase.rpc("admin_list_business_audit", { p_business_id:null,p_limit:100 }),
+    supabase.from("business_special_tag_events").select("id,business_id,tag_key,previous_status,new_status,reason,actor_user_id,occurred_at").order("occurred_at", { ascending: false }).limit(100),
+  ]);
   const resultMessages:Record<string,string>={ "ownership-transferred":"Titularidade transferida e registada.","visibility-updated":"Visibilidade actualizada e registada.",archived:"Empresa arquivada; histórico preservado.",restored:"Empresa restaurada como privada.",invalid:"Dados inválidos ou justificação insuficiente.",forbidden:"Operação não autorizada.","not-found":"Empresa não encontrada.","owner-inactive":"O novo titular deve ter conta activa.",unchanged:"Não houve alteração.","owner-email-not-found":"Não foi encontrada uma conta activa com esse email.","owner-email-ambiguous":"O email indicado corresponde a mais de uma conta; confirme o endereço completo.","special-tag-updated":"Classificação especial actualizada e registada no histórico.","operation-failed":"Não foi possível concluir a operação." };
   let query = supabase
     .from("businesses")
@@ -58,7 +62,7 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
     ({ data: businesses, count, error } = await query.range(from, from + pageSize - 1));
   }
   const businessIds = (businesses ?? []).map((business: any) => business.id);
-  const { data: businessTags, error: businessTagsError } = businessIds.length
+  const { data: businessTags } = businessIds.length
     ? await supabase.from("business_special_tags").select("id,business_id,tag_key,status,reason,updated_at").in("business_id", businessIds)
     : { data: [], error: null };
   const tagsByBusiness = new Map<string, any[]>();
@@ -207,6 +211,10 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
               </nav>
             </>
           ) : <div className={styles.emptyState}><strong>{q || visibility ? "Nenhuma empresa corresponde aos filtros." : "Ainda não existem empresas para apresentar."}</strong><span>Experimente alterar ou limpar os filtros de pesquisa.</span></div>}
+        </section>
+        <section className={styles.directory} aria-labelledby="special-tag-audit-title">
+          <div className={styles.sectionHead}><div><h2 id="special-tag-audit-title">Histórico das classificações especiais</h2><p>Últimas 100 alterações, com classificação, estado anterior e novo, responsável e justificação.</p></div></div>
+          {specialTagEventsError ? <div className="notice" role="alert">Não foi possível carregar o histórico das classificações especiais.</div> : specialTagEvents?.length ? <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Data</th><th>Empresa (ID)</th><th>Classificação</th><th>Alteração</th><th>Responsável</th><th>Justificação</th></tr></thead><tbody>{specialTagEvents.map((event:any)=><tr key={event.id}><td>{new Date(event.occurred_at).toLocaleString("pt-MZ")}</td><td title={event.business_id}>{event.business_id}</td><td>{event.tag_key}</td><td>{event.previous_status ?? "—"} → {event.new_status}</td><td>{event.actor_user_id}</td><td>{event.reason}</td></tr>)}</tbody></table></div> : <div className={styles.emptyState}><strong>Sem alterações de classificações registadas.</strong><span>As próximas operações administrativas serão apresentadas aqui.</span></div>}
         </section>
         <section className={styles.directory} aria-labelledby="business-audit-title">
 <div className={styles.sectionHead}><div><h2 id="business-audit-title">Histórico de governação empresarial</h2><p>Transferências, visibilidade, arquivos e restaurações.</p></div></div>
