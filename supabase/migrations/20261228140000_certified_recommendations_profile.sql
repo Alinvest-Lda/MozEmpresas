@@ -71,6 +71,17 @@ create table public.business_capability_profile_share_events (
 create index business_capability_profile_share_events_history_idx
   on public.business_capability_profile_share_events(share_id,occurred_at desc);
 
+-- Business managers may inspect their own trust tags (including for gated features);
+-- the public policy from the trust-status foundation remains separately restricted.
+drop policy if exists business_special_tags_business_manager_read on public.business_special_tags;
+create policy business_special_tags_business_manager_read on public.business_special_tags
+for select to authenticated using (
+  exists (select 1 from public.businesses b where b.id=business_id and
+    (b.owner_id=(select auth.uid()) or exists (select 1 from public.business_members bm
+      where bm.business_id=b.id and bm.user_id=(select auth.uid())
+        and bm.role in ('owner','admin','operator'))))
+);
+
 alter table public.business_recommendations enable row level security;
 alter table public.business_recommendation_events enable row level security;
 alter table public.business_capability_profile_shares enable row level security;
