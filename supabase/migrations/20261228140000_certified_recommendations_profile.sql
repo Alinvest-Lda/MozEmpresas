@@ -31,6 +31,9 @@ create table public.business_recommendations (
 create unique index business_recommendations_pair_unique
   on public.business_recommendations(beneficiary_business_id,recommender_business_id)
   where recommender_business_id is not null;
+create unique index business_recommendations_invited_email_unique
+  on public.business_recommendations(beneficiary_business_id,lower(invited_email))
+  where recommender_business_id is null;
 create index business_recommendations_beneficiary_status_idx
   on public.business_recommendations(beneficiary_business_id,status,created_at desc);
 create unique index business_recommendations_invite_hash_unique
@@ -133,7 +136,7 @@ create function public.create_business_recommendation_request(
 ) returns uuid language plpgsql security definer
 set search_path=pg_catalog,public,auth,pg_temp
 as $$
-declare v_actor uuid:=auth.uid(); v_id uuid;
+declare v_actor uuid:=auth.uid(); v_id uuid; v_target text;
 begin
   if v_actor is null or not exists(select 1 from public.businesses b
     where b.id=p_beneficiary_business_id and b.archived_at is null
@@ -163,10 +166,18 @@ begin
   if p_proposed_text is not null and char_length(p_proposed_text)>12000 then
     raise exception 'PROPOSED_TEXT_TOO_LONG' using errcode='22023';
   end if;
-  if p_recommender_business_id is not null and exists(select 1 from public.business_recommendations r
-    where r.beneficiary_business_id=p_beneficiary_business_id and r.recommender_business_id=p_recommender_business_id) then
-    raise exception 'RECOMMENDATION_ALREADY_EXISTS_COLLECT_ONLY' using errcode='23505';
+  v_target:=coalesce(p_recommender_business_id::text,lower(btrim(p_invited_email)));
+  perform pg_advisory_xact_lock(hashtextextended(p_beneficiary_business_id::text||':'||v_target,0));
+  if p_recommender_business_id is not null then
+    select r.id into v_id from public.business_recommendations r
+      where r.beneficiary_business_id=p_beneficiary_business_id
+        and r.recommender_business_id=p_recommender_business_id limit 1;
+  else
+    select r.id into v_id from public.business_recommendations r
+      where r.beneficiary_business_id=p_beneficiary_business_id
+        and r.recommender_business_id is null and lower(r.invited_email)=lower(btrim(p_invited_email)) limit 1;
   end if;
+  if v_id is not null then return v_id; end if;
   insert into public.business_recommendations(beneficiary_business_id,recommender_business_id,invited_email,
     invitation_token_hash,invitation_expires_at,relationship_description,proposed_text,created_by)
   values(p_beneficiary_business_id,p_recommender_business_id,lower(nullif(btrim(p_invited_email),'')),
