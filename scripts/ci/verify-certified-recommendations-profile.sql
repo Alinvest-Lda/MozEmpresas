@@ -91,6 +91,13 @@ set role authenticated;
 select approved_document_path from public.collect_business_recommendation(
  (select id from recommendation_test_state where key='external_recommendation')
 );
+do $private_document$
+begin
+  if not exists(select 1 from storage.objects where bucket_id='business-recommendations'
+    and name='recommendations/'||(select id::text from recommendation_test_state where key='external_recommendation')||'/final-letter.pdf') then
+    raise exception 'Approved document is not visible to the beneficiary party';
+  end if;
+end $private_document$;
 
 insert into recommendation_test_state(key,id,token)
 select 'profile_share',public.create_business_capability_profile_share(
