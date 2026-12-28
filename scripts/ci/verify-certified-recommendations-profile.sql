@@ -4,6 +4,15 @@ grant all on recommendation_test_state to authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 select set_config('request.jwt.claim.email','beneficiary@example.test',false);
 set role authenticated;
+do $trust_read$
+begin
+  if (select count(*) from public.business_special_tags where business_id='20000000-0000-4000-8000-000000000001' and tag_key='certified' and status='active') <> 1 then
+    raise exception 'Certified business owner cannot read its own trust tag';
+  end if;
+  if (select count(*) from public.business_special_tags where business_id='20000000-0000-4000-8000-000000000002') <> 0 then
+    raise exception 'Business manager can read another business trust tags';
+  end if;
+end $trust_read$;
 insert into recommendation_test_state(key,id)
 select 'text_recommendation',public.create_business_recommendation_request(
  '20000000-0000-4000-8000-000000000001',
