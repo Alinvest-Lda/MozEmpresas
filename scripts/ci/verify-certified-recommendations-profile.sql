@@ -71,7 +71,7 @@ select public.accept_business_recommendation_invitation(
 );
 insert into storage.objects(bucket_id,name) values (
  'business-recommendations',
- 'recommendations/'||(select id::text from recommendation_test_state where key='external_recommendation')||'/final-letter.pdf',false
+ 'recommendations/'||(select id::text from recommendation_test_state where key='external_recommendation')||'/final-letter.pdf'
 );
 select public.respond_to_business_recommendation(
  (select id from recommendation_test_state where key='external_recommendation'),
