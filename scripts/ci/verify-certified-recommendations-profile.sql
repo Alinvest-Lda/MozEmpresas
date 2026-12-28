@@ -209,8 +209,7 @@ begin
   end if;
 end $block$;
 select public.revoke_business_capability_profile_share(
-  (select id from recommendation_test_state where key='profile_share'),
-  'O titular decidiu retirar a partilha do perfil.'
+  (select id from recommendation_test_state where key='profile_share')
 );
 do $block$
 begin
