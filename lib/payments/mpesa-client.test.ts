@@ -96,7 +96,7 @@ describe("M-Pesa Open API client", () => {
 
     const result = await createMpesaClient(config).queryTransactionStatus({
       thirdPartyReference: "MEORDER0001",
-      queryReference: "conversation-1",
+      queryReference: "transaction-1",
       serviceProviderCode: "902809",
     });
 
@@ -104,7 +104,7 @@ describe("M-Pesa Open API client", () => {
     const [url, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
     expect(String(url)).toContain(":18353/ipg/v1x/queryTransactionStatus/");
     expect(String(url)).toContain("input_ThirdPartyReference=MEORDER0001");
-    expect(String(url)).toContain("input_QueryReference=conversation-1");
+    expect(String(url)).toContain("input_QueryReference=transaction-1");
     expect(String(url)).toContain("input_ServiceProviderCode=902809");
     expect(init.method).toBe("GET");
   });
