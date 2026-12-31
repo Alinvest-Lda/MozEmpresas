@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const actions = readFileSync("lib/services/checkout-actions.ts", "utf8");
+const client = readFileSync("lib/payments/mpesa-client.ts", "utf8");
 const migration = readFileSync("supabase/migrations/20261231192000_mpesa_service_sync_settlement_and_retry.sql", "utf8");
 const finance = readFileSync("app/dashboard/financeiro/page.tsx", "utf8");
 
@@ -10,8 +11,10 @@ describe("Platform-service M-Pesa E2E contract", () => {
     expect(actions).toContain("mpesa_transaction_reference: transactionReference");
     expect(actions).toContain("mpesa_third_party_reference: thirdPartyReference");
     expect(actions).toContain("mpesa_requested_at: new Date().toISOString()");
-    expect(actions).toContain("input_TransactionReference: input.transactionReference");
-    expect(actions).toContain("input_ThirdPartyReference: input.thirdPartyReference");
+    expect(actions).toContain("transactionReference: input.transactionReference");
+    expect(actions).toContain("thirdPartyReference: input.thirdPartyReference");
+    expect(client).toContain("input_TransactionReference: input.transactionReference");
+    expect(client).toContain("input_ThirdPartyReference: input.thirdPartyReference");
   });
 
   it("settles synchronous INS-0 only with a real provider TransactionID", () => {
@@ -36,8 +39,10 @@ describe("Platform-service M-Pesa E2E contract", () => {
 
   it("queries status by TransactionID only, never by ConversationID or ThirdPartyReference fallback", () => {
     expect(actions).toContain("const queryReference = visiblePayment.provider_transaction_id || callbackTransactionId;");
-    expect(actions).not.toContain("|| visiblePayment.mpesa_conversation_id");
-    expect(actions).not.toContain("|| visiblePayment.mpesa_third_party_reference;");
+    // Comparing the stored ConversationID with the response is a safety check, not a fallback.
+    const assignments = actions.match(/\bqueryReference\s*[=:][^=;,]*/g) ?? [];
+    expect(assignments.length).toBeGreaterThan(0);
+    for (const assignment of assignments) expect(assignment).not.toMatch(/conversation_id|third_party_reference/i);
   });
 
   it("fails only explicit terminal provider codes and protects paid orders", () => {

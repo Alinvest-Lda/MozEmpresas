@@ -28,6 +28,8 @@ const typeLabels: Record<string, string> = {
   SYSTEM: "Sistema",
   SAVED_SEARCH_MATCH: "Pesquisa guardada",
   PARTNER_OPERATIONS: "Operações institucionais",
+  BUSINESS_TRUST: "Verificação e dossiers",
+  BUSINESS_RECOMMENDATION: "Cartas de recomendação",
   PROFESSIONAL_CONNECTION_REQUEST: "Rede profissional",
   PROFESSIONAL_CONNECTION_ACCEPTED: "Rede profissional",
 };
@@ -77,6 +79,9 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   for (const item of rawNotifications) {
     if (item.resource_type === "OPPORTUNITY_RECEIVED_APPLICATION" && item.resource_id) resourceLinks.set("OPPORTUNITY_RECEIVED_APPLICATION:" + item.resource_id, "/dashboard/oportunidades/" + item.resource_id + "/candidaturas");
     if (item.resource_type === "OPPORTUNITY_APPLICATION" && item.resource_id) resourceLinks.set("OPPORTUNITY_APPLICATION:" + item.resource_id, "/dashboard/candidaturas");
+    if (item.resource_type === "BUSINESS_TRUST_REQUEST" && item.resource_id) resourceLinks.set("BUSINESS_TRUST_REQUEST:" + item.resource_id, "/dashboard/confianca/" + item.resource_id);
+    if (item.resource_type === "BUSINESS_TRUST_REVIEW" && item.resource_id) resourceLinks.set("BUSINESS_TRUST_REVIEW:" + item.resource_id, "/dashboard/admin/confianca/" + item.resource_id);
+    if (item.resource_type === "BUSINESS_RECOMMENDATION" && item.resource_id) resourceLinks.set("BUSINESS_RECOMMENDATION:" + item.resource_id, "/dashboard/confianca/recomendacoes?empresa=" + item.resource_id);
     if (item.resource_type === "CONTACT_MESSAGE" && item.resource_id) resourceLinks.set("CONTACT_MESSAGE:" + item.resource_id, "/dashboard/admin/contactos?mensagem=" + item.resource_id);
   }
 

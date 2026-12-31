@@ -116,6 +116,13 @@ export default async function ManageBusinessPage({ params }: { params: Promise<{
             </div>
             <BusinessEditForm action={updateBusiness} business={business} categories={categories ?? []} portfolio={portfolio ?? []} />
 
+            {!business.archived_at && (
+              <div className="business-manage-card-head" style={{marginTop:20}}>
+                <div><span className="dashboard-kicker">Confiança empresarial</span><h2>Verificação, dossiers e recomendações</h2><p>Peça a verificação ou certificação, prepare dossiers de concurso e gira cartas de recomendação.</p></div>
+                <div className="business-card-actions"><Link className="btn" href={"/dashboard/confianca?empresa=" + business.id}>Verificação e dossiers</Link><Link className="btn" href={"/dashboard/confianca/recomendacoes?empresa=" + business.id}>Cartas de recomendação</Link></div>
+              </div>
+            )}
+
             {business.owner_id === user.id && !business.archived_at && (
               <ConfirmForm action={deleteBusinessAction} className="business-danger-zone" message="Arquivar esta empresa? O perfil deixará de aparecer publicamente, mas o histórico comercial e financeiro será preservado.">
                 <div><span className="dashboard-kicker">Zona de risco</span><h3>Arquivar empresa</h3><p>Remove a empresa da apresentação pública sem apagar o histórico comercial, financeiro e operacional associado.</p></div>

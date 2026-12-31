@@ -20,6 +20,11 @@ begin
    or position('fp.provider_transaction_id=v_reference' in v_cancel)=0 then
    raise exception 'B6.5 financial reference collision guard missing';
  end if;
+ if position('already_refunded' in v_cancel)=0
+   or position('v_existing_adjustment.adjustment_type' in v_cancel)=0
+   or position('v_existing_adjustment.external_refund_reference' in v_cancel)=0 then
+   raise exception 'F405 stable repeated-refund result missing';
+ end if;
  if position('v_payment.status<>''CONFIRMED''' in v_cancel)=0
    or position('v_payment.method is distinct from v_order.payment_method' in v_cancel)=0
    or position('v_payment.partner_account_id is distinct from v_order.account_id' in v_cancel)=0
@@ -36,6 +41,10 @@ begin
    or not has_function_privilege('authenticated','public.admin_issue_partner_ad_payment(uuid,text,numeric)','EXECUTE')
    or not has_function_privilege('authenticated','public.admin_cancel_partner_ad_campaign(uuid,text,text)','EXECUTE') then
    raise exception 'Partner payment admin RPC lost authenticated execution';
+ end if;
+
+ if position('v_order.account_id is distinct from v_payment.partner_account_id' in v_confirm)=0 then
+   raise exception 'Partner bank-transfer settlement does not bind payment to the order account';
  end if;
 end
 $verify$;

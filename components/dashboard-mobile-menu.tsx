@@ -54,6 +54,7 @@ export function DashboardMobileMenu({ platformAccess, canViewPlatformDashboard =
                 ["/dashboard/admin", "Visão geral da plataforma"],
                 ["/dashboard/admin/usuarios", "Utilizadores e acessos"],
                 ["/dashboard/admin/empresas", "Empresas"],
+                ["/dashboard/admin/confianca", "Verificação e dossiers"],
                 ["/dashboard/admin/oportunidades", "Oportunidades"],
                 ["/dashboard/admin/publicidade", "Publicidade e campanhas"],
                 ["/dashboard/admin/suporte", "Central de suporte"],

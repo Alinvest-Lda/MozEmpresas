@@ -113,7 +113,7 @@ export function PlatformServiceRequestForm({
 
       {price != null && paymentMethod === "MPESA" ? <label>
         <span>Número M-Pesa para efectuar o pagamento</span>
-        <input name="customerMsisdn" inputMode="numeric" autoComplete="tel" maxLength={12} defaultValue={savedMsisdn} placeholder="258841234567" required pattern="2588[2-9][0-9]{7}" title="Use o formato 258XXXXXXXXX" />
+        <input name="customerMsisdn" inputMode="numeric" autoComplete="tel" maxLength={12} defaultValue={savedMsisdn} placeholder="258841234567" required pattern="2588[45][0-9]{7}" title="Use o formato 258XXXXXXXXX" />
         <small>O pedido de pagamento será enviado para este número. Pode alterar o número guardado na sua conta.</small>
       </label> : null}
 
