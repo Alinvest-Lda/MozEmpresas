@@ -2,10 +2,10 @@
 	admin off
 	auto_https off
 }
-# The services close idle connections; reusing one at that moment loses the request.
-(short_connections) {
+# Reusing a connection that a service is closing loses the request, so none is reused.
+(single_use_connections) {
 	transport http {
-		keepalive 2s
+		keepalive off
 	}
 }
 http://127.0.0.1:55421 {
@@ -18,22 +18,23 @@ http://127.0.0.1:55421 {
 	request_header @keyOnly Authorization "Bearer {http.request.header.apikey}"
 	handle_path /auth/v1/* {
 		reverse_proxy 127.0.0.1:55499 {
-			import short_connections
+			import single_use_connections
 		}
 	}
 	handle_path /rest/v1/* {
 		reverse_proxy 127.0.0.1:55430 {
-			import short_connections
+			import single_use_connections
 		}
 	}
 	handle_path /storage/v1/* {
 		reverse_proxy 127.0.0.1:55450 {
-			import short_connections
+			import single_use_connections
 		}
 	}
 	# Same origin as the API, so the production content policy applies unchanged.
 	handle {
 		reverse_proxy 127.0.0.1:3100 {
+			import single_use_connections
 			header_up x-vercel-forwarded-for 127.0.0.1
 		}
 	}

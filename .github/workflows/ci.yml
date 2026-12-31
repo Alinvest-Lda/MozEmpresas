@@ -1483,6 +1483,11 @@ jobs:
           npm run build
       - name: Visitor, company, buyer, seller and internal role journeys
         run: npm run test:e2e
+      - name: Show what the failed pages contained
+        if: failure()
+        run: |
+          find test-results -name error-context.md -exec cat {} + || true
+          docker logs mozempresas-e2e-gateway 2>&1 | grep '"level":"error"' | cut -c1-300 || true
 
   production-release-rehearsal:
     runs-on: ubuntu-latest
