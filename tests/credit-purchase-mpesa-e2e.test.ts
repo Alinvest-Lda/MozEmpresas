@@ -47,6 +47,8 @@ describe("B6.12 M-Pesa credit purchase end-to-end lifecycle", () => {
     expect(edge).toContain("queryReference");
     expect(edge).toContain("pending_transaction_id_unavailable");
     expect(page).toContain("Consultar estado M-Pesa");
+    expect(page).not.toContain("{request.mpesa_gateway_response_desc}");
+    expect(edge).not.toContain("response_description: responseDescription");
   });
 
   it("settles synchronous INS-0 with the exact C2B TransactionID and reconciles uncertain outcomes by query", () => {
