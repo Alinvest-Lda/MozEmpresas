@@ -271,3 +271,11 @@ A migração F3.11 está aplicada, mas ainda não tem fixture E2E isolada dedica
 - A cobertura de migrações CI foi actualizada de 44 para 45 ficheiros, e o novo job `service-order-refund-link` foi incluído como dependência obrigatória do agregador `validate`.
 - Os testes nesta PR são verificações estáticas da definição e grants da RPC sobre PostgreSQL isolado; não são apresentados como teste dinâmico completo de todos os ramos transaccionais.
 - Nenhuma migração foi aplicada ao Supabase ligado, nenhum merge foi efectuado e não houve deploy/publicação. A PR permanece sujeita ao CI e revisão antes de qualquer integração.
+
+## Actualização — testes semânticos de exclusividade Partner (28/12/2026)
+
+- Foi ampliado o fixture `platform-staff-governance-e2e` para executar o trigger real de exclusividade F3.35.
+- A cobertura verifica conflito entre organizações com normalização de maiúsculas/espaços, sobreposição temporal, bloqueio de activação posterior, intervalos adjacentes não conflituosos, âmbitos distintos, direitos da mesma organização, estados suspensos, datas inválidas e âmbito vazio.
+- A verificação estrutural confirma que o trigger está associado a `partner_entitlements` e conserva o bloqueio transaccional por âmbito (`pg_advisory_xact_lock`).
+- Esta ampliação cobre semântica de conflito e transições no PostgreSQL isolado; não é apresentada como ensaio de concorrência multi-sessão.
+- A alteração segue em PR própria. Não houve merge, aplicação de migrações ao Supabase ligado, deploy ou publicação.

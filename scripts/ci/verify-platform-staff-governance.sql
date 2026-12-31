@@ -872,3 +872,148 @@ begin
 end
 $partnership_manager_financial_denials$;
 reset role;
+
+-- F3.35: exercise exclusivity scope/date semantics through the actual trigger.
+do $exclusivity_semantics$
+declare
+  v_definition text := pg_get_functiondef('public.guard_partner_entitlement_exclusivity()'::regprocedure);
+begin
+  if position('pg_advisory_xact_lock' in v_definition)=0
+     or position('PARTNER_EXCLUSIVITY_SCOPE_CONFLICT' in v_definition)=0
+     or position('lower(btrim(new.scope))' in v_definition)=0 then
+    raise exception 'Exclusivity trigger is missing normalised-scope locking/conflict protection';
+  end if;
+  if to_regclass('public.partner_entitlements_active_exclusivity_scope_idx') is null then
+    raise exception 'Partner exclusivity lookup index is missing';
+  end if;
+  if not exists (
+    select 1 from pg_trigger t
+    join pg_class c on c.oid=t.tgrelid
+    join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname='partner_entitlements'
+      and t.tgname='partner_entitlements_exclusivity_guard'
+      and not t.tgisinternal
+  ) then
+    raise exception 'Partner entitlement exclusivity trigger is not attached';
+  end if;
+end
+$exclusivity_semantics$;
+
+insert into public.partner_entitlements(
+  id,account_id,entitlement_type,status,scope,starts_at,ends_at
+) values (
+  '61000000-0000-4000-8000-000000000001',
+  '60000000-0000-4000-8000-000000000001',
+  'EXCLUSIVITY','ACTIVE','Scope-CI-F335-Unique',
+  '2030-01-01 00:00:00+02','2030-12-31 23:59:59+02'
+);
+
+do $exclusivity_overlap_denied$
+begin
+  begin
+    insert into public.partner_entitlements(
+      id,account_id,entitlement_type,status,scope,starts_at,ends_at
+    ) values (
+      '61000000-0000-4000-8000-000000000002',
+      '60000000-0000-4000-8000-000000000002',
+      'EXCLUSIVITY','ACTIVE',' scope-ci-f335-unique ',
+      '2030-06-01 00:00:00+02','2031-06-01 00:00:00+02'
+    );
+    raise exception 'Overlapping exclusivity scope unexpectedly succeeded';
+  exception when raise_exception then
+    if sqlerrm <> 'PARTNER_EXCLUSIVITY_SCOPE_CONFLICT' then raise; end if;
+  end;
+end
+$exclusivity_overlap_denied$;
+
+insert into public.partner_entitlements(
+  id,account_id,entitlement_type,status,scope,starts_at,ends_at
+) values
+ (
+  '61000000-0000-4000-8000-000000000003',
+  '60000000-0000-4000-8000-000000000001',
+  'EXCLUSIVITY','ACTIVE','scope-ci-f335-unique',
+  '2031-01-01 00:00:00+02','2031-12-31 23:59:59+02'
+ ),
+ (
+  '61000000-0000-4000-8000-000000000004',
+  '60000000-0000-4000-8000-000000000002',
+  'EXCLUSIVITY','ACTIVE','scope-ci-f335-other',
+  '2030-06-01 00:00:00+02','2031-06-01 00:00:00+02'
+ ),
+ (
+  '61000000-0000-4000-8000-000000000005',
+  '60000000-0000-4000-8000-000000000001',
+  'EXCLUSIVITY','ACTIVE','scope-ci-f335-unique',
+  '2030-06-01 00:00:00+02','2031-06-01 00:00:00+02'
+ ),
+ (
+  '61000000-0000-4000-8000-000000000006',
+  '60000000-0000-4000-8000-000000000002',
+  'EXCLUSIVITY','SUSPENDED','scope-ci-f335-unique',
+  '2030-06-01 00:00:00+02','2031-06-01 00:00:00+02'
+ );
+
+-- Satisfy the lifecycle trigger's mandatory reason before testing exclusivity conflict.
+select set_config('app.partner_change_reason','CI exclusivity activation conflict test',false);
+
+do $exclusivity_activation_denied$
+begin
+  begin
+    update public.partner_entitlements
+       set status='ACTIVE'
+     where id='61000000-0000-4000-8000-000000000006';
+    raise exception 'Conflicting exclusivity activation unexpectedly succeeded';
+  exception when raise_exception then
+    if sqlerrm <> 'PARTNER_EXCLUSIVITY_SCOPE_CONFLICT' then raise; end if;
+  end;
+end
+$exclusivity_activation_denied$;
+
+do $exclusivity_invalid_input$
+begin
+  begin
+    insert into public.partner_entitlements(
+      account_id,entitlement_type,status,scope,starts_at,ends_at
+    ) values (
+      '60000000-0000-4000-8000-000000000002',
+      'EXCLUSIVITY','ACTIVE','invalid-dates',
+      '2032-02-01 00:00:00+02','2032-01-01 00:00:00+02'
+    );
+    raise exception 'Invalid exclusivity interval unexpectedly succeeded';
+  exception when raise_exception then
+    if sqlerrm <> 'PARTNER_ENTITLEMENT_INVALID_DATES' then raise; end if;
+  end;
+
+  begin
+    insert into public.partner_entitlements(
+      account_id,entitlement_type,status,scope
+    ) values (
+      '60000000-0000-4000-8000-000000000002',
+      'EXCLUSIVITY','ACTIVE','   '
+    );
+    raise exception 'Blank exclusivity scope unexpectedly succeeded';
+  exception when raise_exception then
+    if sqlerrm <> 'PARTNER_EXCLUSIVITY_SCOPE_REQUIRED' then raise; end if;
+  end;
+end
+$exclusivity_invalid_input$;
+
+do $exclusivity_persistence$
+begin
+  if (select count(*) from public.partner_entitlements
+      where id in (
+        '61000000-0000-4000-8000-000000000001',
+        '61000000-0000-4000-8000-000000000003',
+        '61000000-0000-4000-8000-000000000004',
+        '61000000-0000-4000-8000-000000000005',
+        '61000000-0000-4000-8000-000000000006'
+      )) <> 5 then
+    raise exception 'Permitted exclusivity boundary cases were not persisted';
+  end if;
+  if exists(select 1 from public.partner_entitlements
+    where id='61000000-0000-4000-8000-000000000006' and status<>'SUSPENDED') then
+    raise exception 'Rejected exclusivity activation left a status mutation';
+  end if;
+end
+$exclusivity_persistence$;
