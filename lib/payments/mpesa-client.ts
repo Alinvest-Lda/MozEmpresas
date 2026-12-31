@@ -172,7 +172,7 @@ async function send<T>(
     ? parsed.output_ResponseDesc
     : undefined;
 
-  if (!response.ok) {
+  if (!response.ok && !responseCode) {
     throw new MpesaApiError(
       responseDescription || "M-Pesa rejected the request.",
       response.status,
