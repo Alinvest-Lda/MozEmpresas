@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import type { AccountType } from "@/lib/auth/access";
 
 const publicLinks = [
   ["/empresas", "Empresas"],
@@ -21,43 +20,23 @@ const appLinks = [
   ["/dashboard/servicos", "Serviços"],
 ] as const;
 
-const partnerLinks = [
-  ["/parceiro", "Área de parceiro"],
-  ["/parceiro/oportunidades", "Publicações"],
-  ["/parceiro/publicidade", "Publicidade"],
-  ["/parceiro/inteligencia", "Inteligência"],
-] as const;
-
-export function Header({ initialSignedIn = false, initialAccountType = null }: { initialSignedIn?: boolean; initialAccountType?: AccountType | null }) {
+export function Header({ initialSignedIn = false }: { initialSignedIn?: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [signedIn, setSignedIn] = useState(initialSignedIn);
-  const [accountType, setAccountType] = useState<AccountType | null>(initialAccountType);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let subscription: { unsubscribe: () => void } | null = null;
     let active = true;
-    const syncSession = async (session: { user: { id: string } } | null) => {
-      if (!active) return;
-      if (!session) { setSignedIn(false); setAccountType(null); return; }
-      setSignedIn(true);
-      try {
-        const supabase = createClient();
-        const { data: partnerResult } = await supabase.rpc("is_partner_account");
-        if (active) setAccountType(partnerResult === true ? "parceiro" : "empresa");
-      } catch {
-        if (active) setAccountType(initialAccountType === "parceiro" ? "parceiro" : "empresa");
-      }
-    };
     try {
       const supabase = createClient();
-      supabase.auth.getSession().then(({ data }) => syncSession(data.session)).catch(() => { if (active) { setSignedIn(false); setAccountType(null); } });
-      const result = supabase.auth.onAuthStateChange((_event, session) => { void syncSession(session); });
+      supabase.auth.getSession().then(({ data }) => { if (active) setSignedIn(Boolean(data.session)); }).catch(() => { if (active) setSignedIn(false); });
+      const result = supabase.auth.onAuthStateChange((_event, session) => { if (active) setSignedIn(Boolean(session)); });
       subscription = result.data.subscription;
-    } catch { setSignedIn(false); setAccountType(null); }
+    } catch { setSignedIn(false); }
     return () => { active = false; subscription?.unsubscribe(); };
-  }, [initialAccountType]);
+  }, []);
 
   useEffect(() => { setOpen(false); }, [pathname]);
 
@@ -68,11 +47,11 @@ export function Header({ initialSignedIn = false, initialAccountType = null }: {
     return () => document.removeEventListener("pointerdown", handleOutside);
   }, [open]);
 
-  const insideApp = pathname === "/dashboard" || pathname.startsWith("/dashboard/") || pathname === "/parceiro" || pathname.startsWith("/parceiro/");
-  const links = signedIn ? (accountType === "parceiro" ? partnerLinks : appLinks) : publicLinks;
+  const insideApp = pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+  const links = signedIn ? appLinks : publicLinks;
   const searchActive = pathname === "/pesquisa";
-  const panelHref = accountType === "parceiro" ? "/parceiro" : "/dashboard";
-  const panelLabel = accountType === "parceiro" ? "Aceder à área de parceiro" : "Aceder ao painel";
+  const panelHref = "/dashboard";
+  const panelLabel = "Aceder ao painel";
 
   return (
     <header className={insideApp && signedIn ? "topbar topbar-app" : "topbar"}>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { ImageUploadField } from "@/components/image-upload-field";
 import type { BusinessState } from "@/lib/businesses/actions";
 
 type Category = { id: string; name: string; slug: string };
@@ -23,7 +24,7 @@ export function BusinessEditForm({ action, business, categories, portfolio=[] }:
       <div className="field"><label htmlFor="edit-email">Email empresarial</label><input id="edit-email" name="email" type="email" defaultValue={business.email || ""} /></div>
       <div className="field"><label htmlFor="edit-website">Website</label><input id="edit-website" name="website" type="url" defaultValue={business.website || ""} /></div>
     </div>
-    <div className="business-form-grid"><div className="field"><label htmlFor="edit-logo">URL do logótipo</label><input id="edit-logo" name="logoUrl" type="url" defaultValue={business.logo_url || ""} placeholder="https://..." /></div><div className="field"><label htmlFor="edit-cover">URL da capa</label><input id="edit-cover" name="coverUrl" type="url" defaultValue={business.cover_url || ""} placeholder="https://..." /></div></div>
+    <div className="business-form-grid"><ImageUploadField name="logoUrl" label="Logótipo" defaultValue={business.logo_url || ""} /><ImageUploadField name="coverUrl" label="Imagem de capa" defaultValue={business.cover_url || ""} /></div>
     <div className="field"><label htmlFor="edit-description">Apresentação da empresa</label><textarea id="edit-description" name="description" rows={6} maxLength={5000} defaultValue={business.description || ""} placeholder="Explique o que a empresa faz, para quem trabalha e o que disponibiliza." /></div>
     <section className="business-portfolio-editor">
       <div>
@@ -34,7 +35,7 @@ export function BusinessEditForm({ action, business, categories, portfolio=[] }:
       <div className="portfolio-url-grid">
         {[0,1,2,3,4].map((index) => {
           const item=portfolio[index];
-          return <label className="portfolio-url-field" key={index}><span>Imagem {index+1}</span><input name={"portfolioImage"+index} type="url" defaultValue={item?.image_url||""} placeholder="https://..." /><input name={"portfolioTitle"+index} defaultValue={item?.title||""} placeholder="Título opcional" /></label>;
+          return <div className="portfolio-url-field" key={index}><ImageUploadField name={"portfolioImage"+index} label={"Imagem "+(index+1)} defaultValue={item?.image_url||""} /><input name={"portfolioTitle"+index} defaultValue={item?.title||""} maxLength={160} placeholder="Título opcional" aria-label={"Título da imagem "+(index+1)} /></div>;
         })}
       </div>
     </section>

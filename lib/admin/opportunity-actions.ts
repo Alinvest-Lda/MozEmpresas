@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getSuperAdminContext } from "@/lib/auth/super-admin";
+import { getPlatformPermissionContext } from "@/lib/auth/platform-permissions";
 
 const opportunityStatuses = ["DRAFT", "PUBLISHED", "CLOSED", "ARCHIVED"] as const;
 
@@ -15,7 +15,7 @@ export async function moderateOpportunity(formData: FormData) {
     redirect("/dashboard/admin/oportunidades?result=error");
   }
 
-  const { supabase, authorized } = await getSuperAdminContext();
+  const { supabase, authorized } = await getPlatformPermissionContext("opportunities.manage");
   if (!authorized) redirect("/login?next=/dashboard/admin/oportunidades");
 
   const reason = String(formData.get("reason") || "").trim();
@@ -28,7 +28,6 @@ export async function moderateOpportunity(formData: FormData) {
   if (error) redirect("/dashboard/admin/oportunidades?result=error");
   revalidatePath("/dashboard/admin");
   revalidatePath("/dashboard/admin/oportunidades");
-  revalidatePath("/parceiro/oportunidades");
   revalidatePath("/oportunidades");
   redirect("/dashboard/admin/oportunidades?result=success");
 }

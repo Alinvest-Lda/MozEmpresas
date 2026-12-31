@@ -1,3 +1,4 @@
+import operations from "@/components/operations.module.css";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -74,7 +75,7 @@ export default async function BusinessDetail({ params }: { params: Promise<{ slu
     .limit(6);
 
   const { data: portfolio } = await supabase.from("business_portfolio_media").select("id,image_url,title,sort_order").eq("business_id",business.id).order("sort_order").limit(5);
-  const { data: reviews } = await supabase.from("reviews").select("rating,body,created_at").eq("resource_type","BUSINESS").eq("resource_id",business.id).order("created_at",{ascending:false}).limit(6);
+  const { data: reviews } = await supabase.from("reviews").select("rating,body,created_at").eq("resource_type","BUSINESS").eq("resource_id",business.id).is("hidden_at",null).order("created_at",{ascending:false}).limit(1000);
   const safePortfolio = (portfolio ?? []).filter(item => safeHref(item.image_url));
   const ratingCount=reviews?.length??0;
   const ratingAverage=ratingCount ? ((reviews??[]).reduce((sum,item)=>sum+item.rating,0)/ratingCount).toFixed(1) : null;
@@ -114,7 +115,7 @@ export default async function BusinessDetail({ params }: { params: Promise<{ slu
             <div className="business-profile-trust">
               <span><strong>{listings?.length ?? 0}</strong> ofertas publicadas</span>
               <span><strong>{portfolio?.length ?? 0}</strong> imagens de portfólio</span>
-              {ratingAverage && <span><strong>{ratingAverage}/5</strong> avaliação{ratingCount===1?"":"ões"}</span>}
+              {ratingAverage && <span><strong>{ratingAverage}/5</strong> {ratingCount===1?"1 avaliação":ratingCount+" avaliações"}</span>}
             </div>
             <div className="meta" style={{ marginTop: 18 }}>
               {category && <span className="tag">{category}</span>}
@@ -184,6 +185,10 @@ export default async function BusinessDetail({ params }: { params: Promise<{ slu
             </div>
           )}
         </section>
+        {ratingCount ? <section className="detail-section">
+          <div className="section-head"><div><span className="eyebrow">Compradores</span><h2>Avaliações</h2></div></div>
+          <div className={operations.list}>{(reviews ?? []).filter((review) => review.body).slice(0, 10).map((review) => <article className={operations.item} key={review.created_at}><div className={operations.itemHead}><strong>{review.rating} em 5</strong><small>{new Date(review.created_at).toLocaleDateString("pt-MZ")}</small></div><p className={operations.text}>{review.body}</p></article>)}</div>
+        </section> : null}
         <section className="business-profile-next">
           <div><span className="eyebrow">Continue a descoberta</span><h2>Compare, contacte e encontre outras opções.</h2><p>O perfil é o ponto de entrada. O Marketplace permite explorar ofertas, enquanto o Directório ajuda a descobrir outras empresas e parceiros.</p></div>
           <div className="business-profile-next-actions"><Link href="/marketplace" className="btn primary">Explorar ofertas</Link><Link href="/empresas" className="btn">Ver directório</Link></div>

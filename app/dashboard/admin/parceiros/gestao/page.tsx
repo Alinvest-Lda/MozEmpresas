@@ -1,3 +1,4 @@
+import { AttachmentInput } from "@/components/attachment-input";
 import { createPlatformAdminReadClient } from "@/lib/admin/platform-admin-read";
 import { hasCurrentPlatformPermission } from "@/lib/auth/platform-permissions";
 import { redirect } from "next/navigation";
@@ -22,7 +23,7 @@ const messages: Record<string,string> = {
   "entitlement-save":"Não foi possível registar o benefício. Verifique os dados e tente novamente.", "partner-update":"Não foi possível actualizar a entidade. Verifique o estado e a justificação.", "contact-update":"Não foi possível actualizar o contacto. Verifique os dados e a justificação.",
   contact:"Indique nome e pelo menos um meio de contacto.", "contact-save":"Não foi possível registar o contacto.",
   report:"Revise o relatório, destinatários e ficheiro/link de entrega.", "report-save":"Não foi possível registar a entrega do relatório.",
-  document:"Indique entidade, título, tipo, associação e ficheiro válido (máximo 10 MB).", "document-type":"O conteúdo do ficheiro não corresponde ao formato declarado.", "document-upload":"Não foi possível carregar o ficheiro privado.", "document-register":"O ficheiro foi carregado, mas não foi possível registar a sua versão.", "document-open":"Não foi possível gerar um acesso temporário ao documento.", "email-report":"O relatório deve estar preparado, ter destinatários e usar o canal Email.", "email-report-file":"O relatório não tem um ficheiro registado ou link seguro válido.", "email-config":"Configure RESEND_API_KEY e RESEND_FROM_EMAIL no ambiente de produção antes de activar o envio.", "email-send":"O fornecedor de email não confirmou o envio. A tentativa foi registada como falhada.", "email-audit":"O fornecedor aceitou o email, mas a confirmação não foi gravada. Verifique o histórico antes de repetir.",
+  document:"Indique entidade, título, tipo, associação e ficheiro válido (máximo 4 MB).", "document-type":"O conteúdo do ficheiro não corresponde ao formato declarado.", "document-upload":"Não foi possível carregar o ficheiro privado.", "document-register":"O ficheiro foi carregado, mas não foi possível registar a sua versão.", "document-open":"Não foi possível gerar um acesso temporário ao documento.", "email-report":"O relatório deve estar preparado, ter destinatários e usar o canal Email.", "email-report-file":"O relatório não tem um ficheiro registado ou link seguro válido.", "email-config":"Configure RESEND_API_KEY e RESEND_FROM_EMAIL no ambiente de produção antes de activar o envio.", "email-send":"O fornecedor de email não confirmou o envio. A tentativa foi registada como falhada.", "email-audit":"O fornecedor aceitou o email, mas a confirmação não foi gravada. Verifique o histórico antes de repetir.",
   partner:"Revise os dados da entidade parceira.", "partner-save":"Não foi possível criar a entidade. Verifique os dados e permissões.",
   contract:"Revise os dados do contrato.", "contract-save":"Não foi possível registar o contrato. Verifique o código e a entidade.",
   engagement:"Revise os dados do serviço.", "engagement-save":"Não foi possível criar a ordem de execução.",
@@ -159,7 +160,7 @@ export default async function InstitutionalPartnersPage({searchParams}:{searchPa
           <label>Tipo de documento<select name="document_type"><option value="SIGNED_CONTRACT">Contrato assinado</option><option value="REPORT">Relatório</option><option value="SUPPORTING">Documento de suporte</option><option value="OTHER">Outro</option></select></label>
         </div>
         <label>Designação<input name="title" required minLength={2} maxLength={180} placeholder="Ex.: Contrato assinado / Relatório mensal"/></label>
-        <label>Ficheiro<input name="file" type="file" required accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/jpeg,image/png,image/webp"/></label>
+        <label>Ficheiro<AttachmentInput name="file" required accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/jpeg,image/png,image/webp"/></label>
         <label>Notas internas<textarea name="notes" rows={2} maxLength={1000}/></label>
         <button type="submit">Carregar e registar versão</button>
       </form>

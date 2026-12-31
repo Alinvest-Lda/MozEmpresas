@@ -3,28 +3,14 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { Input, Select } from "@/components/ui";
 import styles from "./oportunidades.module.css";
-import { getSuperAdminContext } from "@/lib/auth/super-admin";
+import { redirect } from "next/navigation";
+import { getPlatformPermissionContext, hasCurrentPlatformPermission } from "@/lib/auth/platform-permissions";
+import { allOpportunityTypeLabels as typeLabels } from "@/lib/opportunities/types";
 import { moderateOpportunity } from "@/lib/admin/opportunity-actions";
 import { opportunityTransitions } from "@/lib/opportunities/state-machine";
 
 type SearchParams = Promise<{ q?: string; tipo?: string; estado?: string; prazo?: string; page?: string; result?: string }>;
 
-const typeLabels: Record<string, string> = {
-  FUNDING: "Financiamento",
-  PROGRAM: "Desenvolvimento empresarial",
-  YOUTH_INITIATIVE: "Iniciativa juvenil",
-  TRAINING: "Formação e capacitação",
-  ENTREPRENEUR_SUPPORT: "Apoio a empreendedores",
-  EXPORT_INTERNATIONAL: "Exportação e internacionalização",
-  AWARD_SCHOLARSHIP: "Bolsa / Prémio",
-  PARTNERSHIP: "Parceria / Cooperação",
-  EXPRESSION_OF_INTEREST: "Manifestação de interesse",
-  INNOVATION_TECH: "Inovação e tecnologia",
-  CALL: "Chamada anterior",
-  EVENT: "Evento anterior",
-  BUSINESS: "Negócio anterior",
-  OTHER: "Outro",
-};
 const statusLabels: Record<string, string> = {
   DRAFT: "Rascunho",
   PUBLISHED: "Publicada",
@@ -54,8 +40,9 @@ export default async function AdminOpportunitiesPage({ searchParams }: { searchP
   const now = new Date();
   const nowIso = now.toISOString();
   const soonIso = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
-  const { supabase, authorized } = await getSuperAdminContext();
-  if (!authorized) return null;
+  const { supabase, authorized } = await getPlatformPermissionContext("opportunities.view");
+  if (!authorized) redirect("/dashboard/admin");
+  const canManage = await hasCurrentPlatformPermission("opportunities.manage");
 
   const [allCount, publishedCount, draftCount, closedCount, archivedCount, expiredCount, upcomingCount, noDeadlineCount] = await Promise.all([
     supabase.from("opportunities").select("id", { count: "exact", head: true }),
@@ -181,7 +168,7 @@ export default async function AdminOpportunitiesPage({ searchParams }: { searchP
                     <td><strong className={styles.typeLabel}>{typeLabels[item.type] || item.type}</strong><small className={styles.organization}>{item.organization || "Organização não indicada"}</small><small className={styles.origin}>{item.partner_account_id ? "Conta de parceiro" : "Conta de utilizador"}</small></td>
                     <td><span className={styles.deadline}>{item.closes_at ? dateLabel(item.closes_at) : "Sem prazo"}</span>{expired ? <small className={styles.deadlineExpired}>Prazo ultrapassado</small> : closingSoon ? <small className={styles.deadlineSoon}>Encerra em breve</small> : null}{item.opens_at ? <small className={styles.opensAt}>Abre: {dateLabel(item.opens_at)}</small> : null}</td>
                     <td><span className={`${styles.status} ${styles[statusClass[item.status] || "draft"]}`}>{statusLabels[item.status] || item.status}</span><small className={styles.updated}>Actualizada {dateLabel(item.updated_at)}</small></td>
-                    <td><form action={moderateOpportunity} className={styles.actionForm}><input type="hidden" name="opportunityId" value={item.id}/><label className={styles.srOnly} htmlFor={`status-${item.id}`}>Novo estado para {item.title}</label><Select id={`status-${item.id}`} name="status" defaultValue={item.status}><option value={item.status} disabled>Estado actual · {statusLabels[item.status] || item.status}</option>{allowedNextStatuses.map((nextStatus) => <option value={nextStatus} key={nextStatus}>{statusLabels[nextStatus] || nextStatus}</option>)}</Select><Input name="reason" required minLength={8} maxLength={500} placeholder="Justificação (mín. 8 caracteres)" /><button className="btn primary" type="submit">Guardar</button></form></td>
+                    <td>{!canManage ? <span>Só consulta</span> : <form action={moderateOpportunity} className={styles.actionForm}><input type="hidden" name="opportunityId" value={item.id}/><label className={styles.srOnly} htmlFor={`status-${item.id}`}>Novo estado para {item.title}</label><Select id={`status-${item.id}`} name="status" defaultValue={item.status}><option value={item.status} disabled>Estado actual · {statusLabels[item.status] || item.status}</option>{allowedNextStatuses.map((nextStatus) => <option value={nextStatus} key={nextStatus}>{statusLabels[nextStatus] || nextStatus}</option>)}</Select><Input name="reason" required minLength={8} maxLength={500} placeholder="Justificação (mín. 8 caracteres)" /><button className="btn primary" type="submit">Guardar</button></form>}</td>
                   </tr>;
                 })}</tbody>
               </table>

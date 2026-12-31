@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireNormalAccount } from "@/lib/auth/access";
 import { savePublicationAttachments } from "@/lib/publications/attachments";
 import { isValidOpportunityId, parseMaputoDate } from "@/lib/opportunities/validation";
+import { canSaveOpportunityType, isPublishableOpportunityType } from "@/lib/opportunities/types";
 
 const text = (v: FormDataEntryValue | null) => typeof v === "string" ? v.trim() : "";
 
@@ -67,7 +68,6 @@ export async function createOpportunity(formData: FormData) {
   const opensAt = text(formData.get("opens_at")) || null;
   const closesAt = text(formData.get("closes_at")) || null;
 
-  const allowedTypes = ["CALL", "TENDER", "FUNDING", "PARTNERSHIP", "TRAINING", "EVENT", "BUSINESS", "OTHER"];
   const opensDate = parseMaputoDate(opensAt);
   const closesDate = parseMaputoDate(closesAt);
   const opensTime = opensDate?.getTime() ?? null;
@@ -75,7 +75,7 @@ export async function createOpportunity(formData: FormData) {
   if (
     title.length < 4 || title.length > 180 ||
     description.length < 10 || description.length > 10000 ||
-    !allowedTypes.includes(type) ||
+    !isPublishableOpportunityType(type) ||
     (organization && organization.length > 180) ||
     (location && location.length > 180) ||
     (requirements && requirements.length > 5000) ||
@@ -137,12 +137,10 @@ export async function updateOpportunity(formData: FormData) {
   const requirements = text(formData.get("requirements")) || null;
   const opensDate = parseMaputoDate(text(formData.get("opens_at")) || null);
   const closesDate = parseMaputoDate(text(formData.get("closes_at")) || null);
-  const allowedTypes = ["CALL", "TENDER", "FUNDING", "PARTNERSHIP", "TRAINING", "EVENT", "BUSINESS", "OTHER"];
 
   if (!isValidOpportunityId(opportunityId)
     || title.length < 4 || title.length > 180
     || description.length < 10 || description.length > 10000
-    || !allowedTypes.includes(type)
     || (organization && organization.length > 180)
     || (location && location.length > 180)
     || (requirements && requirements.length > 5000)
@@ -154,13 +152,14 @@ export async function updateOpportunity(formData: FormData) {
 
   const { data: existing, error: lookupError } = await supabase
     .from("opportunities")
-    .select("id,slug,status")
+    .select("id,slug,status,type")
     .eq("id", opportunityId)
     .eq("owner_id", userId)
     .is("partner_account_id", null)
     .neq("status", "ARCHIVED")
     .maybeSingle();
   if (lookupError || !existing) redirect("/dashboard/oportunidades?status=forbidden");
+  if (!canSaveOpportunityType(type, existing.type)) redirect("/dashboard/oportunidades?edit=error");
 
   const { data: updated, error } = await supabase.from("opportunities").update({
     title, type, description, organization, location, requirements,
@@ -248,4 +247,35 @@ export async function updateOpportunityStatus(formData: FormData) {
   revalidatePath("/dashboard/oportunidades");
   revalidatePath("/oportunidades");
   redirect("/dashboard/oportunidades?status=updated");
+}
+
+export async function decideApplication(formData: FormData) {
+  const { supabase } = await user();
+  const opportunityId = text(formData.get("opportunity_id"));
+  const applicationId = text(formData.get("application_id"));
+  const status = text(formData.get("status")).toUpperCase();
+  const note = text(formData.get("note"));
+  if (!isValidOpportunityId(opportunityId)) redirect("/dashboard/oportunidades");
+  const page = "/dashboard/oportunidades/" + opportunityId + "/candidaturas";
+  if (!isValidOpportunityId(applicationId) || note.length > 1000) redirect(page + "?result=error");
+  const { error } = await supabase.rpc("decide_opportunity_application", {
+    p_application_id: applicationId, p_new_status: status, p_note: note || null,
+  });
+  if (error) {
+    const code = error.message.includes("REJECTION_NOTE_REQUIRED") ? "note"
+      : /TRANSITION|UNCHANGED/.test(error.message) ? "stale" : "error";
+    redirect(page + "?result=" + code);
+  }
+  revalidatePath(page);
+  redirect(page + "?result=success");
+}
+
+export async function withdrawApplication(formData: FormData) {
+  const { supabase } = await user();
+  const applicationId = text(formData.get("application_id"));
+  if (!isValidOpportunityId(applicationId)) redirect("/dashboard/candidaturas?result=error");
+  const { error } = await supabase.rpc("withdraw_opportunity_application", { p_application_id: applicationId });
+  if (error) redirect("/dashboard/candidaturas?result=" + (/TRANSITION|UNCHANGED/.test(error.message) ? "stale" : "error"));
+  revalidatePath("/dashboard/candidaturas");
+  redirect("/dashboard/candidaturas?result=withdrawn");
 }

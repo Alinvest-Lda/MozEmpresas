@@ -1,12 +1,13 @@
 export const dynamic = "force-dynamic";
 
 import { moderateListing } from "@/lib/admin/actions";
-import { getSuperAdminContext } from "@/lib/auth/super-admin";
+import { getPlatformPermissionContext, hasCurrentPlatformPermission } from "@/lib/auth/platform-permissions";
 import { redirect } from "next/navigation";
 import { Button, Field, Input, Select } from "@/components/ui";
 
 type SearchParams = Promise<{ q?: string; status?: string; page?: string; result?: string }>;
 
+const listingStatusLabels: Record<string, string> = { DRAFT: "Rascunho", PUBLISHED: "Publicada", PAUSED: "Pausada", SOLD_OUT: "Esgotada", ARCHIVED: "Arquivada" };
 const listingStatuses = ["DRAFT", "PUBLISHED", "PAUSED", "SOLD_OUT", "ARCHIVED"] as const;
 
 export default async function AdminOffersPage({ searchParams }: { searchParams?: SearchParams }) {
@@ -16,8 +17,9 @@ export default async function AdminOffersPage({ searchParams }: { searchParams?:
   const requestedPage = Number.parseInt(params?.page ?? "1", 10);
   const page = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const pageSize = 50;
-  const { supabase, authorized } = await getSuperAdminContext();
-  if (!authorized) return null;
+  const { supabase, authorized } = await getPlatformPermissionContext("listings.view");
+  if (!authorized) redirect("/dashboard/admin");
+  const canManage = await hasCurrentPlatformPermission("listings.manage");
 
   let listingsQuery = supabase
     .from("listings")
@@ -43,7 +45,7 @@ export default async function AdminOffersPage({ searchParams }: { searchParams?:
   return <main className="dashboard-main admin-workspace"><div className="dashboard-content">
     <section className="dashboard-section">
       <div className="dashboard-section-head">
-        <div><span className="dashboard-kicker">Super Admin · Marketplace</span><h1>Gestão de ofertas</h1><p>Pesquise e modere o inventário completo. A listagem é paginada e não depende das ofertas mais recentes.</p></div>
+        <div><span className="dashboard-kicker">Moderação · Marketplace</span><h1>Gestão de ofertas</h1><p>Pesquise e modere o inventário completo. A listagem é paginada e não depende das ofertas mais recentes.</p></div>
         <a className="btn" href="/dashboard/admin">Voltar ao painel</a>
       </div>
       {result ? <div className="notice" role={result === "error" ? "alert" : "status"}>{result === "success" ? "Estado da oferta actualizado." : "Não foi possível actualizar a oferta. Verifique os dados e as permissões."}</div> : null}
@@ -52,7 +54,7 @@ export default async function AdminOffersPage({ searchParams }: { searchParams?:
           <Input id="offers-query" name="q" value={query} maxLength={100} placeholder="Ex.: material de escritório" />
         </Field>
         <Field label="Estado" htmlFor="offers-status">
-          <Select id="offers-status" name="status" defaultValue={status}><option value="">Todos os estados</option>{listingStatuses.map((value)=><option value={value} key={value}>{value}</option>)}</Select>
+          <Select id="offers-status" name="status" defaultValue={status}><option value="">Todos os estados</option>{listingStatuses.map((value)=><option value={value} key={value}>{listingStatusLabels[value]}</option>)}</Select>
         </Field>
         <Button variant="primary" type="submit">Filtrar</Button>
         <a className="ui-button ui-button-secondary" href="/dashboard/admin/ofertas">Limpar filtros</a>
@@ -65,17 +67,17 @@ export default async function AdminOffersPage({ searchParams }: { searchParams?:
           return <article className="admin-request-card" key={listing.id}>
             <div className="admin-request-head">
               <div><span className="dashboard-kicker">{listing.type === "PRODUCT" ? "Produto" : listing.type === "SERVICE" ? "Serviço" : listing.type} · {business?.name || "Sem empresa associada"}</span><h3>{listing.title}</h3><small>Registada em {new Date(listing.created_at).toLocaleString("pt-MZ")}</small></div>
-              <span className="tag">{listing.status}</span>
+              <span className="tag">{listingStatusLabels[listing.status] ?? listing.status}</span>
             </div>
-            <form action={async (formData) => { "use server"; const outcome = await moderateListing(formData); redirect(`/dashboard/admin/ofertas?result=${"error" in outcome ? "error" : "success"}&q=${encodeURIComponent(query)}&status=${encodeURIComponent(status)}&page=${safePage}`); }} className="admin-request-form admin-offer-moderation">
+            {canManage ? <form action={async (formData) => { "use server"; const outcome = await moderateListing(formData); redirect(`/dashboard/admin/ofertas?result=${"error" in outcome ? "error" : "success"}&q=${encodeURIComponent(query)}&status=${encodeURIComponent(status)}&page=${safePage}`); }} className="admin-request-form admin-offer-moderation">
               <input type="hidden" name="listingId" value={listing.id} />
               <Field label="Estado da oferta" htmlFor={`offer-status-${listing.id}`}>
-                <Select id={`offer-status-${listing.id}`} name="status" defaultValue={listing.status}>{listingStatuses.map((value)=><option value={value} key={value}>{value}</option>)}</Select>
+                <Select id={`offer-status-${listing.id}`} name="status" defaultValue={listing.status}>{listingStatuses.map((value)=><option value={value} key={value}>{listingStatusLabels[value]}</option>)}</Select>
               </Field>
               <Field label="Justificação obrigatória (mín. 8 caracteres)" htmlFor={`offer-reason-${listing.id}`}><Input id={`offer-reason-${listing.id}`} name="reason" required minLength={8} maxLength={500} placeholder="Motivo da decisão de moderação" /></Field>
               <Button variant="primary" type="submit">Actualizar estado</Button>
-            </form>
-            <details className="admin-request-history"><summary>Histórico de moderação · {(eventsByListing.get(listing.id) ?? []).length} evento(s)</summary><div>{(eventsByListing.get(listing.id) ?? []).map((event) => <p key={event.id}><strong>{event.old_status} → {event.new_status}</strong> · {new Date(event.created_at).toLocaleString("pt-MZ")}<br />Motivo: {event.action_reason || "Registo anterior sem justificação disponível."}</p>)}</div></details>
+            </form> : null}
+            <details className="admin-request-history"><summary>Histórico de moderação · {(eventsByListing.get(listing.id) ?? []).length} evento(s)</summary><div>{(eventsByListing.get(listing.id) ?? []).map((event) => <p key={event.id}><strong>{listingStatusLabels[event.old_status] ?? event.old_status} → {listingStatusLabels[event.new_status] ?? event.new_status}</strong> · {new Date(event.created_at).toLocaleString("pt-MZ")}<br />Motivo: {event.action_reason || "Registo anterior sem justificação disponível."}</p>)}</div></details>
           </article>;
         }) : !error ? <div className="admin-request-empty"><strong>Nenhuma oferta corresponde aos filtros.</strong><span>Altere o termo de pesquisa ou seleccione outro estado.</span></div> : null}
       </div>

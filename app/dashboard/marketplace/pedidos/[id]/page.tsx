@@ -3,6 +3,8 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { submitBusinessReview } from "@/lib/reviews/actions";
+import operations from "@/components/operations.module.css";
 import { canManageBusiness, getManagedBusinessIds } from "@/lib/businesses/permissions";
 
 const orderStatusLabels: Record<string, string> = {
@@ -42,8 +44,9 @@ function dateLabel(value: string) {
   });
 }
 
-export default async function OrderTrackingPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function OrderTrackingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ avaliacao?: string }> }) {
   const { id } = await params;
+  const reviewResult = searchParams ? (await searchParams).avaliacao : undefined;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/dashboard/marketplace");
@@ -75,6 +78,12 @@ export default async function OrderTrackingPage({ params }: { params: Promise<{ 
     ? await supabase.from("businesses").select("id,name").in("id", sellerIds)
     : { data: [], error: null };
   const sellerNames = new Map((sellers ?? []).map((seller) => [seller.id, seller.name]));
+  const canReview = order.status === "COMPLETED" && order.buyer_user_id === user.id;
+  const reviews = canReview ? await Promise.all((sellers ?? []).filter((seller) => !managedBusinessIds.includes(seller.id)).map(async (seller) => {
+    const { data } = await supabase.rpc("get_my_business_review", { p_business_id: seller.id });
+    const own = (data ?? [])[0] as { rating: number; body: string | null } | undefined;
+    return { ...seller, own };
+  })) : [];
   const dataUnavailable = Boolean(itemsError || eventsError || sellersError);
 
   return (
@@ -129,6 +138,21 @@ export default async function OrderTrackingPage({ params }: { params: Promise<{ 
             </article>
           </div>
         </section>
+
+        {reviewResult ? <p className={reviewResult === "registada" ? "account-success" : "form-error"} role={reviewResult === "registada" ? "status" : "alert"}>{reviewResult === "registada" ? "Avaliação registada. Obrigado." : reviewResult === "indisponivel" ? "Só pode avaliar depois de o vendedor concluir o pedido." : "Não foi possível registar a avaliação. Tente novamente."}</p> : null}
+        {reviews.map((seller) => <section className="business-form-card" style={{ marginTop: 18 }} key={seller.id} aria-label={"Avaliar " + seller.name}>
+          <div className="business-form-heading" style={{ marginTop: 0 }}>
+            <span className="dashboard-kicker">Avaliação</span>
+            <h2>{seller.own ? "A sua avaliação de " : "Avaliar "}{seller.name}</h2>
+            <p>A classificação e o comentário ficam visíveis no perfil público da empresa, sem o seu nome.</p>
+          </div>
+          <form action={submitBusinessReview} className={operations.form}>
+            <input type="hidden" name="order_id" value={order.id} /><input type="hidden" name="business_id" value={seller.id} />
+            <label>Classificação<select name="rating" required defaultValue={seller.own?.rating ?? ""}><option value="" disabled>Escolher</option>{[5, 4, 3, 2, 1].map((value) => <option key={value} value={value}>{value} em 5</option>)}</select></label>
+            <label className={operations.wide}>Comentário (opcional)<textarea name="body" maxLength={2000} defaultValue={seller.own?.body ?? ""} /></label>
+            <div className={operations.actions}><button className="btn primary" type="submit">{seller.own ? "Actualizar avaliação" : "Publicar avaliação"}</button></div>
+          </form>
+        </section>)}
 
         <section className="business-form-card" style={{ marginTop: 18 }}>
           <div className="business-form-heading" style={{ marginTop: 0 }}>

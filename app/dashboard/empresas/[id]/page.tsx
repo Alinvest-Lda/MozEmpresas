@@ -5,6 +5,7 @@ import type { CSSProperties } from "react";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { deleteBusinessAction, updateBusiness } from "@/lib/businesses/actions";
+import { ConfirmForm } from "@/components/confirm-form";
 import { BusinessEditForm } from "@/components/business-edit-form";
 
 export default async function ManageBusinessPage({ params }: { params: Promise<{ id:string }> }) {
@@ -116,10 +117,10 @@ export default async function ManageBusinessPage({ params }: { params: Promise<{
             <BusinessEditForm action={updateBusiness} business={business} categories={categories ?? []} portfolio={portfolio ?? []} />
 
             {business.owner_id === user.id && !business.archived_at && (
-              <form action={deleteBusinessAction} className="business-danger-zone" onSubmit={(event) => { if (!window.confirm("Arquivar esta empresa? O perfil deixará de aparecer publicamente, mas o histórico comercial e financeiro será preservado.")) event.preventDefault(); }}>
+              <ConfirmForm action={deleteBusinessAction} className="business-danger-zone" message="Arquivar esta empresa? O perfil deixará de aparecer publicamente, mas o histórico comercial e financeiro será preservado.">
                 <div><span className="dashboard-kicker">Zona de risco</span><h3>Arquivar empresa</h3><p>Remove a empresa da apresentação pública sem apagar o histórico comercial, financeiro e operacional associado.</p></div>
                 <button className="btn" type="submit">Arquivar empresa</button>
-              </form>
+              </ConfirmForm>
             )}
           </section>
 

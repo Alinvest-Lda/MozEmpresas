@@ -43,6 +43,7 @@ jobs:
       - rls-initplan-optimization
       - partner-document-access-audit
       - platform-staff-governance-e2e
+      - staff-operations-user-journeys-e2e
       - edge-function-typecheck
     if: always()
     runs-on: ubuntu-latest
@@ -69,7 +70,7 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Dependency audit
         run: npm audit --audit-level=high
-      - name: Assert isolated CI coverage for all 38 reviewed migrations
+      - name: Assert isolated CI coverage for all 47 reviewed migrations
         run: bash scripts/ci/verify-20-migration-release-coverage.sh
       - name: Unit tests
         run: npm test
@@ -1348,6 +1349,43 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261225100000_partner_account_backoffice_read_policy.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261122122455_f326l_complete_backoffice_advertising_bank_settlement.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-platform-staff-governance.sql
+
+  staff-operations-user-journeys-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Apply the staff operations and user journey migrations and verify them end to end
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-staff-operations-and-user-journeys.sql
+          # Guards in the live schema only trust routines owned by postgres.
+          export PGOPTIONS="-c role=postgres"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261224040000_platform_admin_rbac_roles_and_permissions.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261224083000_harden_legacy_platform_role_permissions.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227100000_harden_platform_permission_search_path.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261124104500_f356_business_governance_transfer_archive_audit.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261124085754_f337_support_and_application_operational_event_history.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261126103000_f369_atomic_opportunity_submission.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261231090000_platform_staff_operations_rbac.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261231091000_opportunity_applications_and_contact_inbox.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261231092000_catalogue_repository_reviews_and_business_media.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-staff-operations-and-user-journeys.sql
 
   edge-function-typecheck:
     runs-on: ubuntu-latest

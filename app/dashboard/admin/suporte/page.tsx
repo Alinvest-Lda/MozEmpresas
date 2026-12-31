@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { redirect } from "next/navigation";
 import { Input, Select } from "@/components/ui";
-import { getSuperAdminContext } from "@/lib/auth/super-admin";
+import { getPlatformPermissionContext, PLATFORM_ROLE_PERMISSIONS } from "@/lib/auth/platform-permissions";
 import { getSupportTicketTransitions } from "@/lib/support/state-machine";
 import { formatElapsedHours, getSupportFirstResponseMetrics } from "@/lib/support/sla";
 import { assignSupportTicket, replySupportAsStaff, updateSupportTicketPriority, updateSupportTicketStatus } from "@/lib/support/admin-actions";
@@ -27,8 +27,8 @@ export default async function AdminSupport({ searchParams }: { searchParams?: Se
   const requestedPage = Number.parseInt(p.page ?? "1", 10);
   const currentPage = Number.isFinite(requestedPage) ? Math.max(1, Math.min(10000, requestedPage)) : 1;
   const from = (currentPage - 1) * pageSize;
-  const { supabase, authorized, user } = await getSuperAdminContext();
-  if (!authorized || !user) return null;
+  const { supabase, authorized, user } = await getPlatformPermissionContext("support.manage");
+  if (!authorized || !user) redirect("/dashboard/admin");
 
   const businessSearch = (p.business ?? "").trim().slice(0, 120);
   const isBusinessId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(businessSearch);
@@ -65,20 +65,22 @@ export default async function AdminSupport({ searchParams }: { searchParams?: Se
   const pageHref = (n: number) => { const params = new URLSearchParams(pageParams); params.set("page", String(n)); return "/dashboard/admin/suporte?" + params.toString(); };
   const businessIds = [...new Set(rows.map(t => t.business_id).filter((id): id is string => Boolean(id)))];
   const userIds = [...new Set(rows.map(t => t.user_id))];
-  const [{ data: businesses, error: businessesError }, { data: profiles, error: profilesError }] = await Promise.all([
+  const [{ data: businesses, error: businessesError }, { data: requesters, error: profilesError }] = await Promise.all([
     businessIds.length ? supabase.from("businesses").select("id,name").in("id", businessIds) : Promise.resolve({ data: [], error: null }),
-    userIds.length ? supabase.from("profiles").select("id,full_name").in("id", userIds) : Promise.resolve({ data: [], error: null }),
+    userIds.length ? supabase.rpc("admin_resolve_user_identities", { p_user_ids: userIds }) : Promise.resolve({ data: [], error: null }),
   ]);
   const ids = rows.map(t => t.id);
   const [{ data: events, error: eventsError }, { data: staffRows, error: staffError }] = await Promise.all([
     ids.length ? supabase.from("support_ticket_events").select("id,ticket_id,event_type,old_status,new_status,old_priority,new_priority,old_assigned_to,new_assigned_to,action_reason,created_at").in("ticket_id", ids).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
     supabase.rpc("admin_list_platform_staff"),
   ]);
-  const staffIds = [...new Set((staffRows ?? []).filter((x:any) => x.role === "super_admin" && x.active === true).map((x:any) => x.user_id))];
-  const { data: staffProfiles, error: staffProfilesError } = staffIds.length ? await supabase.from("profiles").select("id,full_name").in("id", staffIds) : { data: [], error: null };
-  const staff = staffProfiles ?? [];
+  const staff = ((staffRows ?? []) as { user_id: string; full_name: string | null; role: string; active: boolean }[]).map((member) => ({
+    id: member.user_id,
+    full_name: member.full_name,
+    assignable: member.active && (PLATFORM_ROLE_PERMISSIONS[member.role] ?? []).includes("support.manage"),
+  }));
   const { data: messages, error: messagesError } = ids.length ? await supabase.from("support_messages").select("id,ticket_id,sender_role,body,created_at").in("ticket_id", ids).order("created_at", { ascending: true }) : { data: [], error: null };
-  const supportDataError = Boolean(error || businessesError || profilesError || eventsError || staffError || staffProfilesError || messagesError);
+  const supportDataError = Boolean(error || businessesError || profilesError || eventsError || staffError || messagesError);
   const openCount = rows.filter(t => t.status === "OPEN").length;
   const activeCount = rows.filter(t => t.status === "IN_PROGRESS").length;
   const waitingCount = rows.filter(t => t.status === "WAITING_USER").length;
@@ -94,7 +96,7 @@ export default async function AdminSupport({ searchParams }: { searchParams?: Se
     <main className={`dashboard-main admin-workspace ${styles.page}`}>
       <div className={`dashboard-content ${styles.content}`}>
         <header className={styles.hero}>
-          <div className={styles.heroCopy}><span className={styles.eyebrow}>Administração global</span><h1>Central de suporte</h1><p>Organize os pedidos de assistência, acompanhe o histórico de conversas e responda aos utilizadores num único espaço.</p></div>
+          <div className={styles.heroCopy}><span className={styles.eyebrow}>Operação interna</span><h1>Central de suporte</h1><p>Organize os pedidos de assistência, acompanhe o histórico de conversas e responda aos utilizadores num único espaço.</p></div>
           <div className={styles.heroSummary}><span>Registos carregados</span><strong>{error ? "—" : totalTickets}</strong><small>{error ? "Total indisponível" : `${pageSize} registos por página`}</small></div>
           <span className={styles.heroMark} aria-hidden="true">?</span>
         </header>
@@ -128,7 +130,7 @@ export default async function AdminSupport({ searchParams }: { searchParams?: Se
           {error ? <div className={styles.empty} role="alert"><strong>Não foi possível carregar a fila.</strong><p>Verifique a ligação à base de dados e tente novamente.</p></div> :
           rows.length ? <div className={styles.ticketList}>{rows.map(t => {
             const business = businessOptions.find(x => x.id === t.business_id)?.name || "Sem empresa associada";
-            const profile = (profiles ?? []).find(x => x.id === t.user_id)?.full_name || "Utilizador";
+            const profile = (requesters ?? []).find((x: any) => x.user_id === t.user_id)?.full_name || (requesters ?? []).find((x: any) => x.user_id === t.user_id)?.email || "Utilizador";
             const thread = (messages ?? []).filter(m => m.ticket_id === t.id);
             const statusKey = String(t.status ?? "");
             const priorityKey = String(t.priority ?? "NORMAL").toUpperCase();
@@ -140,7 +142,7 @@ export default async function AdminSupport({ searchParams }: { searchParams?: Se
                 <div className={styles.badges}><span className={`${styles.status} ${styles["status" + statusKey] || ""}`}>{statusLabels[statusKey] || statusKey || "Sem estado"}</span><span className={`${styles.priority} ${["HIGH", "URGENT"].includes(priorityKey) ? styles.priorityHigh : ""}`}>{priorityLabels[priorityKey] || priorityKey}</span></div>
               </div>
               <details className={styles.conversation} open={thread.length > 0}><summary>{thread.length} {thread.length === 1 ? "mensagem" : "mensagens"} no histórico <span>Ver conversa</span></summary><div className={styles.thread}>{thread.length ? thread.map(m => { const isUser = m.sender_role === "USER"; return <div className={`${styles.message} ${isUser ? styles.messageUser : styles.messageStaff}`} key={m.id}><div className={styles.messageMeta}><strong>{isUser ? "Utilizador" : "Backoffice"}</strong><time>{new Date(m.created_at).toLocaleString("pt-MZ", { dateStyle: "medium", timeStyle: "short" })}</time></div><p>{m.body}</p></div>; }) : <p className={styles.noMessages}>Ainda não existem mensagens neste atendimento.</p>}</div></details>
-              {staffError || staffProfilesError ? <p className={styles.notice} role="alert">A lista de responsáveis não está disponível. A atribuição e a remoção de responsáveis foram desactivadas para evitar alterações com informação incompleta.</p> : <form action={assignSupportTicket} className={styles.moderationForm}><input type="hidden" name="ticket_id" value={t.id} /><label><span>Responsável interno</span><Select name="assigned_to" defaultValue={t.assigned_to || ""}><option value="">Sem responsável atribuído</option>{staff.map(person => <option key={person.id} value={person.id}>{person.full_name || person.id.slice(0,8)}</option>)}</Select></label><label><span>Motivo da alteração (mín. 8 caracteres)</span><Input name="reason" required minLength={8} maxLength={500} placeholder="Justifique a atribuição ou remoção" /></label><button className="btn secondary" type="submit">Guardar responsável</button></form>}
+              {staffError ? <p className={styles.notice} role="alert">A lista de responsáveis não está disponível. A atribuição e a remoção de responsáveis foram desactivadas para evitar alterações com informação incompleta.</p> : <form action={assignSupportTicket} className={styles.moderationForm}><input type="hidden" name="ticket_id" value={t.id} /><label><span>Responsável interno</span><Select name="assigned_to" defaultValue={t.assigned_to || ""}><option value="">Sem responsável atribuído</option>{staff.filter(person => person.assignable || person.id === t.assigned_to).map(person => <option key={person.id} value={person.id}>{person.full_name || person.id.slice(0,8)}</option>)}</Select></label><label><span>Motivo da alteração (mín. 8 caracteres)</span><Input name="reason" required minLength={8} maxLength={500} placeholder="Justifique a atribuição ou remoção" /></label><button className="btn secondary" type="submit">Guardar responsável</button></form>}
               <form action={updateSupportTicketPriority} className={styles.moderationForm}>
                 <input type="hidden" name="ticket_id" value={t.id} />
                 <label><span>Prioridade</span><Select name="priority" defaultValue={priorityKey}>

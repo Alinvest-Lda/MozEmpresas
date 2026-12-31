@@ -8,10 +8,10 @@ type DashboardNavLink = readonly [href: string, label: string];
 type DashboardNavGroup = { label: string; links: DashboardNavLink[] };
 
 export const dashboardNavGroups: DashboardNavGroup[] = [
-  { label: "Operação", links: [["/dashboard","Visão geral"],["/pesquisa","Pesquisa transversal"],["/dashboard/marketplace","Comprar e vender"],["/dashboard/oportunidades","Oportunidades"],["/dashboard/rede","Rede e relações"],["/dashboard/guardados","Guardados"]] },
+  { label: "Operação", links: [["/dashboard","Visão geral"],["/pesquisa","Pesquisa transversal"],["/dashboard/marketplace","Comprar e vender"],["/dashboard/oportunidades","Oportunidades"],["/dashboard/candidaturas","As minhas candidaturas"],["/dashboard/recomendacoes","Recomendações"],["/dashboard/rede","Rede e relações"],["/dashboard/contactos","Contactos empresariais"],["/dashboard/guardados","Guardados"]] },
   { label: "Presença", links: [["/dashboard/empresas","Presença da empresa"],["/empresas","Directório"],["/dashboard/publicidade","Publicidade"]] },
   { label: "Gestão", links: [["/dashboard/acessos","Acessos e equipa"],["/dashboard/servicos","Serviços MozEmpresas"],["/dashboard/monetizacao","Monetização"],["/dashboard/monetizacao/creditos","Créditos"],["/dashboard/financeiro","Gestão financeira"]] },
-  { label: "Conta", links: [["/dashboard/conta","A minha conta"],["/dashboard/notificacoes","Notificações"]] },
+  { label: "Conta", links: [["/dashboard/conta","A minha conta"],["/dashboard/notificacoes","Notificações"],["/dashboard/suporte","Suporte"],["/repositorio","Repositório"]] },
 ];
 
 const allDashboardNavLinks: DashboardNavLink[] = [];
@@ -39,6 +39,8 @@ export function DashboardSidebarNav({ platformAccess, canViewPlatformDashboard =
       ["/dashboard/admin/oportunidades", "Oportunidades"],
       ["/dashboard/admin/publicidade", "Publicidade e campanhas"],
       ["/dashboard/admin/suporte", "Central de suporte"],
+      ["/dashboard/admin/contactos", "Mensagens de contacto"],
+      ["/dashboard/admin/catalogo", "Catálogo e preços"],
       ["/dashboard/admin/monetizacao", "Monetização"],
       ["/dashboard/admin/configuracoes/mpesa", "Configuração M-Pesa"],
       ["/dashboard/admin/parceiros", "Gestão de parceiros"],
@@ -73,7 +75,7 @@ export function DashboardSidebarNav({ platformAccess, canViewPlatformDashboard =
       {platformAccess && platformAccess !== "super_admin" && (canViewPlatformDashboard || canViewPartners || canManageCommercial) && (
         <div className="dashboard-nav-group">
           <span>Plataforma</span>
-          {canViewPlatformDashboard ? <Link className={"dashboard-nav-link" + (pathname === "/dashboard/admin" ? " active" : "")} href="/dashboard/admin" aria-current={pathname === "/dashboard/admin" ? "page" : undefined}><i className="nav-dot" />Administração · {platformAccess}</Link> : null}
+          {canViewPlatformDashboard ? <Link className={"dashboard-nav-link" + (pathname === "/dashboard/admin" ? " active" : "")} href="/dashboard/admin" aria-current={pathname === "/dashboard/admin" ? "page" : undefined}><i className="nav-dot" />Operação interna</Link> : null}
           {canViewPartners ? <Link className={"dashboard-nav-link" + (pathname.startsWith("/dashboard/admin/parceiros") ? " active" : "")} href="/dashboard/admin/parceiros" aria-current={pathname.startsWith("/dashboard/admin/parceiros") ? "page" : undefined}><i className="nav-dot" />Gestão de parceiros</Link> : null}
           {canManagePartners ? <Link className={"dashboard-nav-link" + (pathname.startsWith("/dashboard/admin/parceiros/controlo") ? " active" : "")} href="/dashboard/admin/parceiros/controlo"><i className="nav-dot" />Controlo e continuidade</Link> : null}
           {canManageCommercial ? <Link className={"dashboard-nav-link" + (pathname.startsWith("/dashboard/admin/parceiros/reconciliacao") ? " active" : "")} href="/dashboard/admin/parceiros/reconciliacao"><i className="nav-dot" />Conciliação de parceiros</Link> : null}

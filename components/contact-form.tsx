@@ -10,7 +10,8 @@ export function ContactForm() {
     event.preventDefault();
     setState("sending");
     setError("");
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const payload = Object.fromEntries(form.entries());
     try {
       const response = await fetch("/api/contactos", {
@@ -22,7 +23,7 @@ export function ContactForm() {
         const result = await response.json().catch(() => null);
         throw new Error(result?.error || "Não foi possível enviar a mensagem.");
       }
-      event.currentTarget.reset();
+      formElement.reset();
       setState("success");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível enviar a mensagem.");
@@ -45,7 +46,7 @@ export function ContactForm() {
         <label className="form-full"><span>Mensagem *</span><textarea name="message" required rows={6} placeholder="Escreva a sua mensagem..." /></label>
       </div>
       <div className="contact-form-footer">
-        <span>Ao enviar, a sua mensagem fica registada para tratamento pela equipa.</span>
+        <span>Ao enviar, a sua mensagem fica registada para tratamento pela equipa, nos termos da <a href="/privacidade">Política de Privacidade</a>.</span>
         <button className="btn primary" type="submit" disabled={state === "sending"}>{state === "sending" ? "A enviar..." : "Enviar mensagem"} <b>→</b></button>
       </div>
       {state === "success" && <p className="form-note" role="status">Mensagem enviada com sucesso. A equipa do MozEmpresas recebeu o seu pedido.</p>}

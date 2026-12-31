@@ -3,9 +3,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
+import { getPlatformPermissionContext } from "@/lib/auth/platform-permissions";
 const uuid=z.string().uuid(), reason=z.string().trim().min(8).max(500);
 async function run(rpc:string,args:Record<string,unknown>,result:string){
- const {supabase,authorized,user}=await getSuperAdminContext();
+ const {supabase,authorized,user}=await getPlatformPermissionContext("businesses.manage");
  if(!authorized||!user)redirect("/login?next=/dashboard/admin/empresas");
  const {error}=await supabase.rpc(rpc,args);
  if(error){const m=error.message;const code=m.includes("FORBIDDEN")?"forbidden":m.includes("BUSINESS_NOT_FOUND")?"not-found":m.includes("NEW_OWNER_NOT_ACTIVE")?"owner-inactive":m.includes("BUSINESS_ALREADY_ARCHIVED")?"already-archived":m.includes("BUSINESS_NOT_ARCHIVED")?"not-archived":m.includes("BUSINESS_ARCHIVED")?"archived":m.includes("UNCHANGED")?"unchanged":"operation-failed";redirect("/dashboard/admin/empresas?result="+code);}

@@ -9,7 +9,7 @@ const SIGNED_URL_TTL_SECONDS = 60 * 60;
  */
 export async function createSignedStorageUrlMap(
   supabase: SupabaseClient,
-  bucket: "listing-media" | "publication-media",
+  bucket: "listing-media" | "publication-media" | "repository-files",
   paths: readonly string[],
 ): Promise<Map<string, string>> {
   const uniquePaths = [...new Set(paths.filter((path) => typeof path === "string" && path.trim().length > 0))];

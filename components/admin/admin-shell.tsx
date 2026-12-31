@@ -3,17 +3,22 @@ import {useState,type ReactNode} from "react";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {signOut} from "@/lib/auth/actions";
+import type {PlatformPermission} from "@/lib/auth/platform-permissions";
 
-const groups=[
-  {label:"Hoje",links:[{label:"Visão geral",href:"/dashboard/admin",mark:"V"}]},
-  {label:"Moderação",links:[{label:"Empresas",href:"/dashboard/admin/empresas",mark:"E"},{label:"Ofertas",href:"/dashboard/admin/ofertas",mark:"O"},{label:"Oportunidades",href:"/dashboard/admin/oportunidades",mark:"P"}]},
-  {label:"Pedidos",links:[{label:"Publicidade",href:"/dashboard/admin/publicidade",mark:"A"},{label:"Créditos",href:"/dashboard/admin/monetizacao/creditos",mark:"C"},{label:"Atendimentos",href:"/dashboard/admin/suporte",mark:"S"}]},
-  {label:"Comércio",links:[{label:"Monetização",href:"/dashboard/admin/monetizacao",mark:"M"}]},
-  {label:"Pessoas",links:[{label:"Utilizadores",href:"/dashboard/admin/usuarios",mark:"U"},{label:"Acessos de parceiros",href:"/dashboard/admin/parceiros",mark:"R"},{label:"Gestão institucional",href:"/dashboard/admin/parceiros/gestao",mark:"G"},{label:"Controlo de parceiros",href:"/dashboard/admin/parceiros/controlo",mark:"C"},{label:"Conciliação de parceiros",href:"/dashboard/admin/parceiros/reconciliacao",mark:"F"}]},
-  {label:"Sistema",links:[{label:"API M-Pesa",href:"/dashboard/admin/configuracoes/mpesa",mark:"P"},{label:"Notificações",href:"/dashboard/admin/notificacoes",mark:"N"},{label:"Falhas de notificações",href:"/dashboard/admin/notificacoes-falhadas",mark:"F"},{label:"Armazenamento",href:"/dashboard/admin/armazenamento",mark:"A"},{label:"Biblioteca visual",href:"/dashboard/admin/design-system",mark:"D"}]},
+type NavLink={label:string;href:string;mark:string;permission?:PlatformPermission};
+// A link without a permission is reserved for the Super Admin.
+const groups:{label:string;links:NavLink[]}[]=[
+  {label:"Hoje",links:[{label:"Visão geral",href:"/dashboard/admin",mark:"V",permission:"platform.dashboard.view"}]},
+  {label:"Moderação",links:[{label:"Empresas",href:"/dashboard/admin/empresas",mark:"E",permission:"businesses.view"},{label:"Ofertas",href:"/dashboard/admin/ofertas",mark:"O",permission:"listings.view"},{label:"Oportunidades",href:"/dashboard/admin/oportunidades",mark:"P",permission:"opportunities.view"},{label:"Avaliações",href:"/dashboard/admin/avaliacoes",mark:"A",permission:"content.manage"}]},
+  {label:"Pedidos",links:[{label:"Atendimentos",href:"/dashboard/admin/suporte",mark:"S",permission:"support.manage"},{label:"Mensagens de contacto",href:"/dashboard/admin/contactos",mark:"M",permission:"support.manage"},{label:"Publicidade",href:"/dashboard/admin/publicidade",mark:"A"},{label:"Créditos",href:"/dashboard/admin/monetizacao/creditos",mark:"C"}]},
+  {label:"Conteúdo",links:[{label:"Repositório",href:"/dashboard/admin/repositorio",mark:"R",permission:"content.manage"},{label:"Categorias",href:"/dashboard/admin/categorias",mark:"C",permission:"businesses.manage"}]},
+  {label:"Comércio",links:[{label:"Catálogo e preços",href:"/dashboard/admin/catalogo",mark:"T",permission:"commercial.manage"},{label:"Monetização",href:"/dashboard/admin/monetizacao",mark:"M"}]},
+  {label:"Parceiros",links:[{label:"Gestão institucional",href:"/dashboard/admin/parceiros/gestao",mark:"G",permission:"partners.view"},{label:"Controlo de parceiros",href:"/dashboard/admin/parceiros/controlo",mark:"C",permission:"partners.manage"},{label:"Conciliação de parceiros",href:"/dashboard/admin/parceiros/reconciliacao",mark:"F",permission:"commercial.manage"}]},
+  {label:"Sistema",links:[{label:"Utilizadores",href:"/dashboard/admin/usuarios",mark:"U"},{label:"API M-Pesa",href:"/dashboard/admin/configuracoes/mpesa",mark:"P"},{label:"Notificações",href:"/dashboard/admin/notificacoes",mark:"N"},{label:"Falhas de notificações",href:"/dashboard/admin/notificacoes-falhadas",mark:"F"},{label:"Armazenamento",href:"/dashboard/admin/armazenamento",mark:"A"},{label:"Biblioteca visual",href:"/dashboard/admin/design-system",mark:"D"}]},
 ];
 
-export function AdminShell({children}:{children:ReactNode}){
+export function AdminShell({children,isSuperAdmin,permissions}:{children:ReactNode;isSuperAdmin:boolean;permissions:readonly PlatformPermission[]}){
+  const visibleGroups=groups.map(group=>({...group,links:group.links.filter(link=>isSuperAdmin||(link.permission&&permissions.includes(link.permission)))})).filter(group=>group.links.length>0);
   const pathname=usePathname();
   const [mobileOpen,setMobileOpen]=useState(false);
   const activeHref=groups.flatMap(group=>group.links)
@@ -24,13 +29,13 @@ export function AdminShell({children}:{children:ReactNode}){
     <a className="admin-skip-link" href="#admin-main-content">Saltar para o conteúdo</a>
     <header className="admin-topbar">
       <button className="admin-menu-button" type="button" aria-label={mobileOpen?"Fechar navegação":"Abrir navegação"} aria-expanded={mobileOpen} aria-controls="admin-navigation" onClick={()=>setMobileOpen(value=>!value)}>{mobileOpen?"×":"☰"}</button>
-      <Link href="/dashboard/admin" className="admin-brand"><span>M</span><span>MozEmpresas<small>Administração global</small></span></Link>
-      <div className="admin-topbar-right"><span className="admin-environment"><i/>Produção</span><Link href="/dashboard/conta">Conta</Link></div>
+      <Link href="/dashboard/admin" className="admin-brand"><span>M</span><span>MozEmpresas<small>{isSuperAdmin?"Administração global":"Operação interna"}</small></span></Link>
+      <div className="admin-topbar-right"><span className="admin-environment"><i/>Produção</span>{isSuperAdmin?null:<Link href="/dashboard">Área pessoal</Link>}<Link href="/dashboard/conta">Conta</Link></div>
     </header>
     <div className="admin-frame">
       <aside id="admin-navigation" className={`admin-sidebar ${mobileOpen?"admin-sidebar-open":""}`}>
         <nav aria-label="Navegação da administração">
-          {groups.map(group=><section className="admin-nav-group" key={group.label}>
+          {visibleGroups.map(group=><section className="admin-nav-group" key={group.label}>
             <h2>{group.label}</h2>
             {group.links.map(link=>{
               const active=activeHref===link.href;

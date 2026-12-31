@@ -1,20 +1,12 @@
 export const dynamic = "force-dynamic";
 
+import { AttachmentInput } from "@/components/attachment-input";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { opportunityTypeLabel, opportunityTypeLabels } from "@/lib/opportunities/types";
 import { completeDraftOpportunity, createOpportunity, updateOpportunity, updateOpportunityStatus } from "@/lib/opportunities/actions";
 
-const typeLabels: Record<string, string> = {
-  CALL: "Concurso / chamada",
-  TENDER: "Concurso público",
-  FUNDING: "Financiamento",
-  PARTNERSHIP: "Parceria",
-  TRAINING: "Formação",
-  EVENT: "Evento",
-  BUSINESS: "Oportunidade de negócio",
-  OTHER: "Outra oportunidade",
-};
 const dateTimeLocal = (value: string | null) => value ? new Date(value).toLocaleString("sv-SE", { timeZone: "Africa/Maputo", hour12: false }).replace(" ", "T").slice(0, 16) : "";
 
 const statusLabels: Record<string, string> = {
@@ -58,6 +50,11 @@ export default async function MyOpportunities({
   const { data: lifecycleEvents, error: lifecycleEventsError } = opportunityIds.length
     ? await supabase.from("opportunity_events").select("id,opportunity_id,event_type,old_status,new_status,action_reason,created_at").in("opportunity_id", opportunityIds).order("created_at", { ascending: false })
     : { data: [], error: null };
+  const { data: applicationRows } = opportunityIds.length
+    ? await supabase.from("opportunity_applications").select("opportunity_id").in("opportunity_id", opportunityIds).neq("status", "WITHDRAWN").limit(1000)
+    : { data: [] };
+  const applicationCounts = new Map<string, number>();
+  for (const row of applicationRows ?? []) applicationCounts.set(row.opportunity_id, (applicationCounts.get(row.opportunity_id) ?? 0) + 1);
   const pageHref = (page: number) => "/dashboard/oportunidades?page=" + page;
   const eventsByOpportunity = new Map<string, any[]>();
   for (const event of lifecycleEvents ?? []) {
@@ -88,7 +85,7 @@ export default async function MyOpportunities({
           <div className="dashboard-welcome">
             <span className="dashboard-kicker">Operação · Oportunidades</span>
             <h1>Oportunidades</h1>
-            <p>Publique chamadas, parcerias, eventos e oportunidades de negócio. Acompanhe o estado das publicações numa única área.</p>
+            <p>Publique oportunidades, analise as candidaturas recebidas e responda a cada candidato.</p>
           </div>
         </header>
 
@@ -103,15 +100,15 @@ export default async function MyOpportunities({
             </div>
           </div>
           <form action={createOpportunity} className="business-form-grid opportunity-form">
-            <label>Título<input name="title" required minLength={4} maxLength={180} placeholder="Ex.: Fornecimento de material de escritório" /></label>
-            <label>Tipo<select name="type" required defaultValue="CALL">{Object.entries(typeLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            <label>Título<input name="title" required minLength={4} maxLength={180} placeholder="Ex.: Programa de apoio a novas empresas" /></label>
+            <label>Tipo<select name="type" required defaultValue=""><option value="" disabled>Escolha o tipo</option>{Object.entries(opportunityTypeLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             <label>Organização / entidade<input name="organization" maxLength={180} defaultValue={profile?.full_name || ""} placeholder="Nome da entidade responsável" /></label>
             <label>Localização<input name="location" maxLength={180} placeholder="Província, cidade ou remoto" /></label>
             <label>Data de abertura<input type="datetime-local" name="opens_at" /></label>
             <label>Data de encerramento<input type="datetime-local" name="closes_at" /></label>
             <label className="form-full">Descrição<textarea name="description" required minLength={10} maxLength={10000} rows={5} placeholder="Explique o objectivo, o âmbito e o que está a ser solicitado." /></label>
             <label className="form-full">Requisitos / instruções<input name="requirements" maxLength={5000} placeholder="Documentos, critérios ou passos para participar" /></label>
-            <label className="form-full">Documentos de apoio<input type="file" name="attachments" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp" /><small>Opcional. Até 10 ficheiros, com limite de 10 MB por ficheiro.</small></label>
+            <label className="form-full">Documentos de apoio<AttachmentInput name="attachments" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp" /><small>Opcional. Até 10 ficheiros, num total de 4 MB por envio.</small></label>
             <div className="form-full"><button className="btn primary" type="submit">Publicar oportunidade</button></div>
           </form>
         </section>
@@ -119,6 +116,7 @@ export default async function MyOpportunities({
         <section className="dashboard-section">
           <div className="dashboard-section-head">
             <div><span className="dashboard-kicker">As suas publicações</span><h2>Histórico de oportunidades</h2><p>Altere o estado quando a oportunidade deixar de aceitar respostas ou já não estiver activa.</p></div>
+            <Link href="/dashboard/candidaturas" className="text-link">As minhas candidaturas →</Link>
             <Link href="/oportunidades" className="text-link">Ver oportunidades públicas →</Link>
           </div>
           {opportunitiesError ? <p className="notice" role="alert">Não foi possível carregar o histórico das suas oportunidades. Tente novamente; os registos não foram apresentados como vazios.</p> : opportunities?.length ? (
@@ -126,16 +124,17 @@ export default async function MyOpportunities({
               {opportunities.map((item) => (
                 <article className="opportunity-list-item" key={item.id}>
                   <div>
-                    <span className="dashboard-kicker">{typeLabels[item.type] || item.type} · {statusLabels[item.status] || item.status}</span>
+                    <span className="dashboard-kicker">{opportunityTypeLabel(item.type)} · {statusLabels[item.status] || item.status}</span>
                     <strong>{item.title}</strong>
                     <small>{item.organization || "Entidade não indicada"}{item.location ? " · " + item.location : ""}</small>
                     <small>{item.closes_at ? "Encerra em " + new Date(item.closes_at).toLocaleString("pt-MZ") : "Sem data de encerramento"}</small>
                     <details className="opportunity-history"><summary>Histórico ({(eventsByOpportunity.get(item.id) ?? []).length})</summary><ol>{(eventsByOpportunity.get(item.id) ?? []).map((event) => <li key={event.id}><strong>{event.event_type === "CREATED" ? "Publicação criada" : event.event_type === "BASELINE" ? "Histórico inicial" : "Estado actualizado"}</strong><span>{event.old_status ? (statusLabels[event.old_status] || event.old_status) + " → " : ""}{statusLabels[event.new_status] || event.new_status}</span><small>{new Date(event.created_at).toLocaleString("pt-MZ")}</small>{event.action_reason ? <small>Justificação: {event.action_reason}</small> : null}</li>)}</ol></details>
                   </div>
                   <div className="opportunity-list-actions">
-                    {item.status !== "ARCHIVED" && <Link href={"/oportunidades/" + item.slug} className="text-link">Ver publicação →</Link>}
-                    {item.status !== "ARCHIVED" && <details className="opportunity-history"><summary>Editar oportunidade</summary><form action={updateOpportunity} className="business-form" encType="multipart/form-data"><input type="hidden" name="opportunity_id" value={item.id} /><label>Título<input name="title" defaultValue={item.title} required minLength={4} maxLength={180} /></label><label>Tipo<select name="type" defaultValue={item.type}>{Object.entries(typeLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label><label>Organização<input name="organization" defaultValue={item.organization || ""} maxLength={180} /></label><label>Localização<input name="location" defaultValue={item.location || ""} maxLength={180} /></label><label>Abertura<input type="datetime-local" name="opens_at" defaultValue={dateTimeLocal(item.opens_at)} /></label><label>Encerramento<input type="datetime-local" name="closes_at" defaultValue={dateTimeLocal(item.closes_at)} /></label><label>Descrição<textarea name="description" rows={5} defaultValue={item.description} required minLength={10} maxLength={10000} /></label><label>Requisitos / instruções<textarea name="requirements" rows={3} defaultValue={item.requirements || ""} maxLength={5000} /></label><label>Novos anexos<input type="file" name="attachments" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp" /></label><button className="btn secondary" type="submit">Guardar alterações</button></form></details>}
-                    {item.status === "DRAFT" && <form action={completeDraftOpportunity} encType="multipart/form-data"><input type="hidden" name="opportunity_id" value={item.id} /><label className="field-label">Anexar documentos pendentes<input type="file" name="attachments" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp" /></label><button className="btn primary" type="submit">Concluir e publicar</button></form>}
+                    {item.status !== "DRAFT" && <Link href={"/dashboard/oportunidades/" + item.id + "/candidaturas"} className="text-link">Candidaturas recebidas{applicationCounts.get(item.id) ? " (" + applicationCounts.get(item.id) + ")" : ""} →</Link>}
+                    {item.status === "PUBLISHED" && <Link href={"/oportunidades/" + item.slug} className="text-link">Ver publicação →</Link>}
+                    {item.status !== "ARCHIVED" && <details className="opportunity-history"><summary>Editar oportunidade</summary><form action={updateOpportunity} className="business-form" encType="multipart/form-data"><input type="hidden" name="opportunity_id" value={item.id} /><label>Título<input name="title" defaultValue={item.title} required minLength={4} maxLength={180} /></label><label>Tipo<select name="type" defaultValue={item.type}>{Object.hasOwn(opportunityTypeLabels, item.type) ? null : <option value={item.type}>{opportunityTypeLabel(item.type)}</option>}{Object.entries(opportunityTypeLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label><label>Organização<input name="organization" defaultValue={item.organization || ""} maxLength={180} /></label><label>Localização<input name="location" defaultValue={item.location || ""} maxLength={180} /></label><label>Abertura<input type="datetime-local" name="opens_at" defaultValue={dateTimeLocal(item.opens_at)} /></label><label>Encerramento<input type="datetime-local" name="closes_at" defaultValue={dateTimeLocal(item.closes_at)} /></label><label>Descrição<textarea name="description" rows={5} defaultValue={item.description} required minLength={10} maxLength={10000} /></label><label>Requisitos / instruções<textarea name="requirements" rows={3} defaultValue={item.requirements || ""} maxLength={5000} /></label><label>Novos anexos<AttachmentInput name="attachments" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp" /></label><button className="btn secondary" type="submit">Guardar alterações</button></form></details>}
+                    {item.status === "DRAFT" && <form action={completeDraftOpportunity} encType="multipart/form-data"><input type="hidden" name="opportunity_id" value={item.id} /><label className="field-label">Anexar documentos pendentes<AttachmentInput name="attachments" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp" /></label><button className="btn primary" type="submit">Concluir e publicar</button></form>}
                     {item.status === "PUBLISHED" && <form action={updateOpportunityStatus}><input type="hidden" name="opportunity_id" value={item.id} /><input type="hidden" name="status" value="CLOSED" /><button className="btn secondary" type="submit">Encerrar</button></form>}
                     {item.status === "CLOSED" && <form action={updateOpportunityStatus}><input type="hidden" name="opportunity_id" value={item.id} /><input type="hidden" name="status" value="PUBLISHED" /><button className="btn secondary" type="submit">Reabrir</button></form>}
                     {item.status !== "ARCHIVED" && <form action={updateOpportunityStatus}><input type="hidden" name="opportunity_id" value={item.id} /><input type="hidden" name="status" value="ARCHIVED" /><button className="text-link" type="submit">Arquivar</button></form>}
