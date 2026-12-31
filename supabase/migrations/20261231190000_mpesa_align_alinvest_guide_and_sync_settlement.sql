@@ -198,3 +198,28 @@ grant execute on function public.begin_mpesa_credit_purchase(uuid,text,text) to 
 revoke all on function public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text) from public,anon,authenticated;
 revoke all on function public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text,text) from public,anon,authenticated;
 grant execute on function public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text,text) to service_role;
+
+-- Align the Super Admin configuration validator and stored test-contact constraint.
+alter table private.mpesa_gateway_config
+  drop constraint if exists mpesa_gateway_test_msisdn_check;
+alter table private.mpesa_gateway_config
+  add constraint mpesa_gateway_test_msisdn_check
+  check (sandbox_test_msisdn is null or sandbox_test_msisdn ~ '^2588[45][0-9]{7}$');
+
+do $$
+declare
+  v_proc regprocedure;
+  v_definition text;
+begin
+  v_proc := to_regprocedure('public.admin_save_mpesa_gateway_config(jsonb,text,text,text)');
+  if v_proc is null then
+    v_proc := to_regprocedure('public.admin_save_mpesa_gateway_config(jsonb,text,text)');
+  end if;
+  if v_proc is not null then
+    select pg_get_functiondef(v_proc) into v_definition;
+    v_definition := replace(v_definition, '^2588[2-9][0-9]{7}$', '^2588[45][0-9]{7}$');
+    v_definition := replace(v_definition, 'v_url !~ ''^https?://[^/]+$''', 'v_url !~ ''^https://[^/]+$''');
+    execute v_definition;
+  end if;
+end
+$$;
