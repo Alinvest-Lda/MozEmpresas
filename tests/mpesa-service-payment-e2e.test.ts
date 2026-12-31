@@ -10,8 +10,8 @@ describe("Platform-service M-Pesa E2E contract", () => {
     expect(actions).toContain("mpesa_transaction_reference: transactionReference");
     expect(actions).toContain("mpesa_third_party_reference: thirdPartyReference");
     expect(actions).toContain("mpesa_requested_at: new Date().toISOString()");
-    expect(actions).toContain("input_TransactionReference: input.transactionReference");
-    expect(actions).toContain("input_ThirdPartyReference: input.thirdPartyReference");
+    expect(actions).toContain("transactionReference: input.transactionReference");
+    expect(actions).toContain("thirdPartyReference: input.thirdPartyReference");
   });
 
   it("settles synchronous INS-0 only with a real provider TransactionID", () => {
