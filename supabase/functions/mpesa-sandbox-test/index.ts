@@ -102,7 +102,7 @@ async function providerRequest<T>(cfg: Awaited<ReturnType<typeof loadConfig>>, p
   const raw = await response.text();
   let data: Record<string, unknown>;
   try { data = raw ? JSON.parse(raw) : {}; } catch { throw new Error("M-Pesa returned a non-JSON response (HTTP " + response.status + ")."); }
-  if (!response.ok) throw new Error("M-Pesa HTTP " + response.status + ": " + String(data.output_ResponseDesc ?? "request rejected"));
+  if (!response.ok && typeof data.output_ResponseCode !== "string") throw new Error("M-Pesa HTTP " + response.status + ": request rejected");
   return data as T;
 }
 
