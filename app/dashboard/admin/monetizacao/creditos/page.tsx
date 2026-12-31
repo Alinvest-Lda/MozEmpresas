@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { redirect } from "next/navigation";
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
 import { randomUUID } from "node:crypto";
 import styles from "./creditos.module.css";
@@ -12,7 +13,7 @@ const statusLabel: Record<string, string> = { REQUESTED: "Por validar", PAYMENT_
 export default async function AdminCreditsPage({ searchParams }: { searchParams: Promise<{ decision?: string; adjustment?: string; from?: string; to?: string }> }) {
   const params = await searchParams;
   const { supabase, authorized } = await getSuperAdminContext();
-  if (!authorized) return null;
+  if (!authorized) redirect("/dashboard/admin");
 
   const todayMaputo = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Maputo" }).format(new Date());
   const defaultReportFrom = todayMaputo.slice(0, 7) + "-01";

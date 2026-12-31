@@ -10,6 +10,9 @@ work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
 [[ "$(psql -Atc "select count(*) from pg_class where relnamespace='public'::regnamespace")" == 0 ]] || {
   echo "Refusing to run: the target database is not empty." >&2; exit 1; }
 
+# The browser tests provide the real Auth and Storage schemas beforehand.
+psql -q -v ON_ERROR_STOP=1 -f "$fixtures/platform-roles.sql"
+[[ -n "${PLATFORM_SCHEMAS_READY:-}" ]] || psql -q -v ON_ERROR_STOP=1 -f "$fixtures/platform-auth-storage.sql"
 psql -q -v ON_ERROR_STOP=1 -f "$fixtures/platform-stub.sql" >/dev/null
 psql -q -v ON_ERROR_STOP=1 -c "create schema if not exists private" -c "alter database \"$PGDATABASE\" set search_path=public,extensions"
 
@@ -18,7 +21,10 @@ sed -E 's/NO FORCE FORCE/FORCE/; s/ FORCE FORCE / FORCE /' database/baseline/202
 grep -vE '^ALTER TABLE .* ADD CONSTRAINT' "$work/all.sql" > "$work/1.sql"
 grep -E '^ALTER TABLE .* ADD CONSTRAINT' "$work/all.sql" | grep -E 'UNIQUE|PRIMARY KEY' > "$work/2.sql"
 grep -E '^ALTER TABLE .* ADD CONSTRAINT' "$work/all.sql" | grep -vE 'UNIQUE|PRIMARY KEY' > "$work/3.sql"
-for part in 1 2 3 1; do psql -q -f "$work/$part.sql" >/dev/null 2>&1 || true; done
+psql -q -v ON_ERROR_STOP=1 -c "set check_function_bodies=off" -f "$fixtures/missing-sources/00000000000001_private_user_managed_business_ids.sql"
+for part in 1 2 3 1; do psql -q -f "$work/$part.sql" >/dev/null 2>"$work/snapshot.err" || true; done
+# Everything exists by the last pass; any other error is an object silently lost.
+if grep ERROR "$work/snapshot.err" | grep -v 'already exists'; then echo "The snapshot was not fully rebuilt." >&2; exit 1; fi
 psql -q -v ON_ERROR_STOP=1 -f "$fixtures/missing-sources/00000000000000_private_partner_access_grants.sql"
 psql -q -v ON_ERROR_STOP=1 <<'SQL'
 create schema if not exists supabase_migrations;

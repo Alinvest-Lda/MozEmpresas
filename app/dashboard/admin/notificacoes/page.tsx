@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { redirect } from "next/navigation";
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
 import { createAdminClient } from "@/lib/security/rate-limit";
 
@@ -16,7 +17,7 @@ function dateLabel(value: string) {
 
 export default async function AdminNotificationsPage() {
   const { authorized } = await getSuperAdminContext();
-  if (!authorized) return null;
+  if (!authorized) redirect("/dashboard/admin");
 
   const client = createAdminClient();
   if (!client) {

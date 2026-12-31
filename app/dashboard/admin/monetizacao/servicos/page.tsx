@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
 import styles from "../creditos/creditos.module.css";
@@ -40,7 +41,7 @@ export default async function AdminServiceReconciliationPage({
 }) {
   const params = await searchParams;
   const { supabase, authorized } = await getSuperAdminContext();
-  if (!authorized) return null;
+  if (!authorized) redirect("/dashboard/admin");
 
   const { data, error } = await supabase.rpc("admin_service_payment_reconciliation", { p_limit: 500 });
   const rows = (Array.isArray(data) ? data : []) as ServicePaymentRow[];

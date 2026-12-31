@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { redirect } from "next/navigation";
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
 import { createSuperAdminReadClient } from "@/lib/admin/super-admin-read";
 import styles from "./monetizacao.module.css";
@@ -12,7 +13,7 @@ const formatDate = (value: string | null) => value ? new Date(value).toLocaleDat
 
 export default async function AdminMonetizationPage() {
   const { supabase, authorized } = await getSuperAdminContext();
-  if (!authorized) return null;
+  if (!authorized) redirect("/dashboard/admin");
   const adminRead = createSuperAdminReadClient(authorized);
 
   const [

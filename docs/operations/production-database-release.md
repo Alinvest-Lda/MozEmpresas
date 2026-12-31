@@ -6,9 +6,11 @@ Substitui o pacote de 20 migrações descrito em `b6-b8t05-integrated-release-ru
 
 ## O que será aplicado
 
-- A lista exacta está em `scripts/release/manifest.tsv`: 70 migrações a aplicar e 57 a não aplicar, cada uma destas com o motivo. Uma migração nova que não esteja classificada faz falhar o CI.
+- A lista exacta está em `scripts/release/manifest.tsv`: 72 migrações a aplicar e 57 a não aplicar, cada uma destas com o motivo. Uma migração nova que não esteja classificada faz falhar o CI.
 - As migrações anteriores a 25/10/2026 não são repetidas: voltariam a pôr regras antigas sobre as actuais.
 - `20261231200000_advertising_refund_and_inventory_forward.sql` entrega de forma segura o que quatro migrações de Novembro não conseguem entregar em produção: cancelamento de campanhas com prova de estorno, capacidade ocupada por campanhas pausadas, posição gravada nas compras com créditos, activação de campanhas de parceiros já aprovadas e pagas, e recusa de posições que o portal não apresenta.
+- `20261231210000_request_role_from_current_claims.sql` corrige as funções que recusavam o próprio servidor por lerem a sessão num formato que a API já não envia. Sem ela, a configuração M-Pesa não pode ser lida.
+- `20261231220000_retire_partner_portal_flag_from_functions.sql` retira de duas funções a leitura de `partner_accounts.portal_enabled`, coluna eliminada por `20261224070000`. Sem ela, nenhuma pessoa com sessão conseguiria ler oportunidades depois da actualização.
 - As três Edge Functions de pagamento são publicadas do mesmo commit, porque a assinatura de uma RPC que elas usam muda.
 
 Nunca usar `supabase db push` sobre a pasta completa do repositório, nem `migration repair`, nem editar `supabase_migrations.schema_migrations`.
@@ -57,3 +59,7 @@ Reverter só a aplicação para a versão anterior não chega: a base de dados n
 ## O que o ensaio prova e o que não prova
 
 O job `production-release-rehearsal` do CI reconstrói produção a partir da fotografia de 25/10/2026 e das migrações registadas até 24/12/2026. Sete migrações posteriores à fotografia existem apenas em produção; as quatro de que o ensaio depende têm substitutos em `scripts/release/rehearsal/missing-sources/`. A auditoria é que confirma o esquema real, incluindo as três funções de contratos, compromissos e relatórios de parceiros cujo código não está no repositório. O ensaio também não reproduz limites de permissões próprios da plataforma, volume de dados ou bloqueios por utilização simultânea.
+
+## Testes em browser
+
+`e2e/stack.sh start` cria em contentores locais uma base de dados com o esquema que a produção terá depois do pacote, mais Auth, API e Storage. `npm run build` (com as variáveis de `e2e/.env`) e `npm run test:e2e` percorrem as jornadas de visitante, empresa, comprador, vendedor e de cada cargo interno. O CI executa o mesmo no job `browser-journeys`. Nenhum destes passos contacta a produção.

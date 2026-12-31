@@ -1,0 +1,40 @@
+{
+	admin off
+	auto_https off
+}
+# The services close idle connections; reusing one at that moment loses the request.
+(short_connections) {
+	transport http {
+		keepalive 2s
+	}
+}
+http://127.0.0.1:55421 {
+	bind 127.0.0.1
+	# The hosted gateway turns the public key into the anonymous role.
+	@keyOnly {
+		header apikey *
+		not header Authorization *
+	}
+	request_header @keyOnly Authorization "Bearer {http.request.header.apikey}"
+	handle_path /auth/v1/* {
+		reverse_proxy 127.0.0.1:55499 {
+			import short_connections
+		}
+	}
+	handle_path /rest/v1/* {
+		reverse_proxy 127.0.0.1:55430 {
+			import short_connections
+		}
+	}
+	handle_path /storage/v1/* {
+		reverse_proxy 127.0.0.1:55450 {
+			import short_connections
+		}
+	}
+	# Same origin as the API, so the production content policy applies unchanged.
+	handle {
+		reverse_proxy 127.0.0.1:3100 {
+			header_up x-vercel-forwarded-for 127.0.0.1
+		}
+	}
+}

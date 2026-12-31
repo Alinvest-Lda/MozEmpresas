@@ -32,6 +32,6 @@ import { redirect } from "next/navigation";
 export async function requireSuperAdmin(nextPath = "/dashboard/admin/parceiros") {
   const { user, authorized } = await getSuperAdminContext();
   if (!user) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
-  if (!authorized) redirect("/dashboard");
+  if (!authorized) redirect("/dashboard/admin");
   return user;
 }

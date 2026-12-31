@@ -29,7 +29,8 @@ begin
     end;
   end loop;
   perform public.admin_save_mpesa_gateway_config(v_base,null,E'-----BEGIN PUBLIC KEY-----\n'||v_key||E'\n-----END PUBLIC KEY-----','Rotação da chave pública');
-  perform set_config('request.jwt.claim.role','service_role',true);
+  -- As the API sends it: one JSON value, without the retired per-claim settings.
+  perform set_config('request.jwt.claim.sub','',true),set_config('request.jwt.claims','{"role":"service_role","sub":"c0000000-0000-4000-8000-000000000001"}',true);
   v:=public.get_mpesa_gateway_runtime_config();
   if v->>'public_key'<>v_key or v->>'sandbox_test_msisdn'<>'258841234567' then raise exception 'TEST: PEM key was not normalised'; end if;
   perform public.admin_save_mpesa_gateway_config(v_production,repeat('p',32),v_key,'Passagem a produção');

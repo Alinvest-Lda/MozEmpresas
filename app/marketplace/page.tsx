@@ -52,14 +52,11 @@ export default async function Marketplace({
   const selectedCategory = categories.find(([value]) => value === category);
 
   let listings: Listing[] = [];
-  let signedIn = false;
   let error = false;
   let totalListings = 0;
 
   try {
     const supabase = await createClient();
-    const { data: claimsData } = await supabase.auth.getClaims();
-    signedIn = Boolean(claimsData?.claims?.sub);
     {
       let query = supabase
         .from("listings")
@@ -129,7 +126,6 @@ export default async function Marketplace({
   } catch {
     error = true;
   }
-  if (signedIn) redirect("/dashboard/marketplace");
 
   const hasFilters = Boolean(q || location || category || (type && type !== "all"));
   const totalPages = Math.max(1, Math.ceil(totalListings / pageSize));

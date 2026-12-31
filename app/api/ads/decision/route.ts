@@ -60,7 +60,8 @@ export const POST = withApiObservability("api.ads_decision", async (request: Req
     });
     return rateLimitResponse(true);
   }
-  if(userError) {
+  // A visitor without a session is the normal case, not a failure.
+  if(userError && userError.name!=="AuthSessionMissingError") {
     logger.error("api.ads_decision_auth_lookup_failed", { request_id: apiContext.requestId, route: apiContext.route, method: request.method, operation: "auth_get_user", error_name: userError.name || "AuthError", error_code: userError.code || "unknown" });
     return NextResponse.json({error:"Não foi possível validar a sessão."},{status:500});
   }

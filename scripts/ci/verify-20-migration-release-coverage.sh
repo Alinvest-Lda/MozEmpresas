@@ -59,6 +59,8 @@ migrations=(
   20261231100000_business_trust_requests_and_dossiers.sql
   20261231110000_certified_recommendations_profile.sql
   20261231200000_advertising_refund_and_inventory_forward.sql
+  20261231210000_request_role_from_current_claims.sql
+  20261231220000_retire_partner_portal_flag_from_functions.sql
 )
 
 for migration in "${migrations[@]}"; do
@@ -70,8 +72,8 @@ for migration in "${migrations[@]}"; do
   }
 done
 
-if [[ "${#migrations[@]}" -ne 54 ]]; then
-  echo "Expected exactly 54 reviewed migration files" >&2
+if [[ "${#migrations[@]}" -ne 56 ]]; then
+  echo "Expected exactly 56 reviewed migration files" >&2
   exit 1
 fi
 
@@ -87,4 +89,4 @@ while IFS= read -r file; do
   seen_versions[$version]="$file"
 done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)
 
-echo "PASS: all 54 reviewed migration files exist, have isolated CI coverage, and all migration versions are unique."
+echo "PASS: all 56 reviewed migration files exist, have isolated CI coverage, and all migration versions are unique."

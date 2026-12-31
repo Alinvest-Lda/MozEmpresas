@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { safeHref } from "@/lib/security/safe-href";
 import { createSuperAdminReadClient } from "@/lib/admin/super-admin-read";
@@ -20,7 +21,7 @@ type Campaign = {
 };
 type AdvertisingRequest = {
   id: string; company_name: string; contact_name: string; email: string; phone: string | null;
-  placement: string | null; package_name: string | null; status: string | null;
+  surface: string | null; slot: string | null; package_name: string | null; status: string | null;
   starts_at: string | null; ends_at: string | null; created_at: string | null; bank_transfer_expires_at?: string | null;
   payment_method?: string | null; payment_reference?: string | null; paid_amount_mzn?: number | null; paid_at?: string | null;
 };
@@ -75,7 +76,7 @@ export default async function AdminAdvertisingPage({ searchParams }: { searchPar
   const now = new Date();
   const nowIso = now.toISOString();
   const { supabase, authorized } = await getSuperAdminContext();
-  if (!authorized) return <main className={`dashboard-main admin-workspace ${styles.page}`}><div className={`dashboard-content ${styles.content}`}><div className="notice">Acesso reservado ao Super Admin.</div></div></main>;
+  if (!authorized) redirect("/dashboard/admin");
   const adminRead = createSuperAdminReadClient(authorized);
 
   const queueNow=new Date();
@@ -113,8 +114,8 @@ export default async function AdminAdvertisingPage({ searchParams }: { searchPar
     partnerAccountFilters.length?["account_id.in.("+partnerAccountFilters.join(",")+")"]:[]
   ).range(pageStart,pageStart+99);
   const requestQueueQuery=applyQueueFilters(
-    adminRead.from("advertising_requests").select("id,company_name,contact_name,email,phone,placement,package_name,status,starts_at,ends_at,created_at,bank_transfer_expires_at,payment_method,payment_reference,paid_amount_mzn,paid_at",{count:"exact"}).order("created_at",{ascending:false}),
-    ["company_name","contact_name","email","phone","package_name","placement"]
+    adminRead.from("advertising_requests").select("id,company_name,contact_name,email,phone,surface,slot,package_name,status,starts_at,ends_at,created_at,bank_transfer_expires_at,payment_method,payment_reference,paid_amount_mzn,paid_at",{count:"exact"}).order("created_at",{ascending:false}),
+    ["company_name","contact_name","email","phone","package_name","surface","slot"]
   ).range(pageStart,pageStart+99);
 
   const [
@@ -298,7 +299,7 @@ export default async function AdminAdvertisingPage({ searchParams }: { searchPar
           {c.table === "business" ? <details className={styles.history}><summary>Histórico de decisões · {(eventsByAdvertisingEntity.get(c.id) ?? []).length}</summary>{(eventsByAdvertisingEntity.get(c.id) ?? []).map((event:any)=><p key={event.id}>{event.old_status} → {event.new_status} · {fmtDate(event.created_at)}<br/>Justificação: {event.action_reason}</p>)}</details> : <details className={styles.history}><summary>Histórico de decisões · {(eventsByCampaign.get(c.id) ?? []).length}</summary>{(eventsByCampaign.get(c.id) ?? []).map((event:any)=><p key={event.id}>{event.old_status || "—"} → {event.new_status} · {fmtDate(event.created_at)}<br/>Justificação: {event.action_reason || "Registo anterior sem justificação capturada."}</p>)}</details>}
         </article>)}
         {filteredRequests.map((r) => <article className={styles.campaignCard} key={"request-" + r.id}>
-          <div className={styles.campaignTop}><div className={styles.campaignMain}><span className={styles.campaignKicker}>Pedido de publicidade · {r.placement || "Posição não indicada"}</span><h3>{r.company_name}</h3><p>{r.contact_name} · {r.email}{r.phone ? " · " + r.phone : ""}</p></div><span className={styles.status}>{label(r.status)}</span></div>
+          <div className={styles.campaignTop}><div className={styles.campaignMain}><span className={styles.campaignKicker}>Pedido de publicidade · {[r.surface, r.slot].filter(Boolean).join(" · ") || "Posição não indicada"}</span><h3>{r.company_name}</h3><p>{r.contact_name} · {r.email}{r.phone ? " · " + r.phone : ""}</p></div><span className={styles.status}>{label(r.status)}</span></div>
           <div className={styles.campaignMeta}><span><small>Pacote</small><strong>{r.package_name || "Não indicado"}</strong></span><span><small>Início solicitado</small><strong>{fmtDate(r.starts_at)}</strong></span><span><small>Fim solicitado</small><strong>{fmtDate(r.ends_at)}</strong></span><span><small>Recebido</small><strong>{fmtDate(r.created_at)}</strong></span>{r.paid_at?<span><small>Liquidação registada</small><strong>{fmtDate(r.paid_at)} · {fmtNumber(r.paid_amount_mzn)} MZN</strong></span>:null}{r.status==="AWAITING_PAYMENT"&&r.bank_transfer_expires_at?<span><small>Prazo transferência bancária</small><strong>{new Date(r.bank_transfer_expires_at).toLocaleString("pt-MZ")}{new Date(r.bank_transfer_expires_at).getTime()<=now.getTime()?" · Expirado":""}</strong></span>:null}</div>
           {r.payment_reference?<p className={styles.destination}>Pagamento: {r.payment_method||"—"} · Referência {r.payment_reference}</p>:null}
           <form action={updateAdvertisingRequest} className={styles.moderationForm}>

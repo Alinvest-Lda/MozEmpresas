@@ -37,7 +37,7 @@ export default async function InstitutionalPartnersPage({searchParams}:{searchPa
   const canViewPartners=await hasCurrentPlatformPermission("partners.view");
   const canManagePartners=await hasCurrentPlatformPermission("partners.manage");
   const canManageCommercial=await hasCurrentPlatformPermission("commercial.manage");
-  if(!canViewPartners) redirect("/dashboard");
+  if(!canViewPartners) redirect("/dashboard/admin");
   const supabase=await createPlatformAdminReadClient(canManagePartners ? "partners.manage" : "partners.view");
   const adminRead=supabase;
   const canManagePlatformUsers=await hasCurrentPlatformPermission("platform.users.view");

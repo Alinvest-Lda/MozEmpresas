@@ -62,11 +62,35 @@ def object_keys(body: str):
     return sorted(keys)
 
 
-tables, calls = set(), {}
+def select_columns(table: str, body: str):
+    """(relation, column) pairs of a PostgREST select, embedded resources included."""
+    depth, part, parts = 0, "", []
+    for c in body + ",":
+        if c == "," and not depth:
+            parts.append(part.strip())
+            part = ""
+            continue
+        depth += (c == "(") - (c == ")")
+        part += c
+    for item in filter(None, parts):
+        embedded = re.match(r"(?:\w+:)?(\w+)(?:!\w+)*\((.*)\)$", item, re.S)
+        if embedded:
+            # The name may be a foreign key column instead of a relation; then only the parent is checked.
+            yield from ((relation, column, True) for relation, column, _ in select_columns(embedded.group(1), embedded.group(2)))
+            continue
+        column = re.match(r"(?:\w+:)?(\w+)", item)
+        if column and column.group(1) != "count":
+            yield table, column.group(1), False
+
+
+tables, calls, columns = set(), {}, {}
 for path in SOURCES:
     text = re.sub(r"(?m)(?<![:\"'`])//[^\n]*", "", path.read_text(encoding="utf-8"))
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     tables |= {m.group(1) for m in re.finditer(r"(?<!storage)(?<!Array)(?<!Buffer)\s*\.from\(\s*[\"'`]([a-z_0-9]+)[\"'`]\s*\)", text)}
+    for match in re.finditer(r"(?<!storage)\.from\(\s*\"([a-z_0-9]+)\"\s*\)\s*\.select\(\s*\"([^\"]+)\"", text):
+        for relation, column, embedded in select_columns(match.group(1), match.group(2)):
+            columns.setdefault((relation, column, embedded), str(path.relative_to(ROOT)))
     for match in re.finditer(r"\.rpc\(\s*[\"'`](\w+)[\"'`]\s*(,?)\s*", text):
         keys = [] if not match.group(2) else None
         if match.group(2) and text[match.end():match.end() + 1] == "{":
@@ -74,13 +98,19 @@ for path in SOURCES:
         calls.setdefault((match.group(1), json.dumps(keys)), str(path.relative_to(ROOT)))
 
 rows = [{"fn": fn, "args": json.loads(keys), "src": src} for (fn, keys), src in sorted(calls.items())]
-payload = json.dumps({"tables": sorted(tables), "calls": rows})
+payload = json.dumps({"tables": sorted(tables), "calls": rows,
+                      "columns": [{"rel": r, "col": c, "embedded": e, "src": s} for (r, c, e), s in sorted(columns.items())]})
 print(f"""\\set ON_ERROR_STOP on
 do $contract$
 declare v jsonb:=$json${payload}$json$; v_missing text;
 begin
   select string_agg(problem,E'\\n' order by problem) into v_missing from (
     select 'table '||t as problem from jsonb_array_elements_text(v->'tables') t where to_regclass('public.'||t) is null
+    union all
+    select 'column '||(c->>'rel')||'.'||(c->>'col')||' ('||(c->>'src')||')'
+    from jsonb_array_elements(v->'columns') c
+    where (to_regclass('public.'||(c->>'rel')) is not null or not (c->>'embedded')::boolean)
+      and not exists(select 1 from pg_attribute a where a.attrelid=to_regclass('public.'||(c->>'rel')) and a.attname=c->>'col' and not a.attisdropped)
     union all
     select 'rpc '||(c->>'fn')||' '||coalesce(c->>'args','')||' ('||(c->>'src')||')'
     from jsonb_array_elements(v->'calls') c
@@ -93,5 +123,5 @@ begin
           and not exists(select 1 from unnest(a.names[1:p.pronargs-p.pronargdefaults]) r where not (c->'args') ? r))))
   ) z;
   if v_missing is not null then raise exception E'APP_DATABASE_CONTRACT_BROKEN\\n%',v_missing; end if;
-  raise notice 'APP_DATABASE_CONTRACT_OK: {len(tables)} tables, {len(rows)} call shapes';
+  raise notice 'APP_DATABASE_CONTRACT_OK: {len(tables)} tables, {len(columns)} columns, {len(rows)} call shapes';
 end $contract$;""")

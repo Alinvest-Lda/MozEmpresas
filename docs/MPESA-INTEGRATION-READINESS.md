@@ -157,6 +157,7 @@ Esta secção prevalece sobre as anteriores.
 
 - **Onde se configura:** apenas em Administração → API M-Pesa. As variáveis `MPESA_*` do alojamento não são lidas por nenhum código e podem ser retiradas.
 - **Migração 20261231190000:** falhava se já existisse uma configuração guardada, porque o registo de alterações exige justificação. Agora regista-a.
+- **Leitura da configuração pelo servidor:** as funções internas liam o papel da sessão num formato retirado da API e recusavam o próprio servidor. A migração 20261231210000 corrige-o; confirmado com a API real em ambiente local.
 - **Regras de gravação:** os endereços passam a ser só `https://api.sandbox.vm.co.mz` e `https://api.vm.co.mz`; o número de teste só pode ser 84/85; mudar de ambiente exige a API Key e a Public Key desse ambiente.
 - **Public Key em PEM:** era guardada de uma forma que a cifra não conseguia ler. É agora normalizada ao guardar, e as já guardadas são lidas correctamente.
 - **Sandbox no site público:** o Sandbox não movimenta dinheiro. Por isso, enquanto estiver configurado, só o número de teste autorizado pode pagar serviços ou créditos, e só com os testes activados. Sem configuração, a opção M-Pesa não é apresentada.
