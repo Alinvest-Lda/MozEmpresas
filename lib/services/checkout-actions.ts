@@ -237,6 +237,66 @@ export async function purchasePlatformService(formData: FormData) {
   return { success: true, orderId, pending: outcome !== "settled" };
 }
 
+
+export async function retryMpesaServicePayment(formData: FormData): Promise<void> {
+  const s = await createClient();
+  const { data: { user } } = await s.auth.getUser();
+  if (!user) redirect("/login");
+  const paymentId = text(formData.get("paymentId"));
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(paymentId)) {
+    redirect("/dashboard/financeiro");
+  }
+  const { data: payment } = await s.from("financial_payments")
+    .select("id,business_id,reference,status,amount_mzn,currency,provider_transaction_id,mpesa_third_party_reference,mpesa_transaction_reference,mpesa_customer_msisdn,mpesa_response_code")
+    .eq("id", paymentId).eq("method", "MPESA").maybeSingle();
+  if (!payment || !payment.business_id || payment.status !== "PENDING"
+      || payment.provider_transaction_id
+      || !["OUTCOME_UNKNOWN","INS-9","INS-10"].includes(payment.mpesa_response_code ?? "")
+      || !payment.mpesa_third_party_reference || !payment.mpesa_customer_msisdn
+      || !(await canManageBusiness(s, user.id, payment.business_id))) {
+    redirect("/dashboard/financeiro");
+  }
+
+  let privileged: ReturnType<typeof createServiceRoleClient>;
+  let config: MpesaConfig;
+  try {
+    privileged = createServiceRoleClient();
+    config = await loadMpesaConfig(privileged);
+  } catch {
+    redirect("/dashboard/financeiro");
+  }
+  const transactionReference = payment.mpesa_transaction_reference
+    || "SVC" + payment.reference.replace(/^SERVICE:/, "").replace(/-/g, "").slice(-17);
+  if (!/^[A-Za-z0-9]{1,20}$/.test(transactionReference)
+      || !/^[A-Za-z0-9]{1,20}$/.test(payment.mpesa_third_party_reference)) {
+    redirect("/dashboard/financeiro");
+  }
+
+  const { data: claimed, error: claimError } = await privileged.from("financial_payments")
+    .update({
+      mpesa_transaction_reference: transactionReference,
+      mpesa_response_code: "REQUESTING",
+      mpesa_requested_at: new Date().toISOString(),
+    })
+    .eq("id", paymentId).eq("status", "PENDING")
+    .in("mpesa_response_code", ["OUTCOME_UNKNOWN","INS-9","INS-10"])
+    .is("provider_transaction_id", null)
+    .select("id").maybeSingle();
+  if (claimError || !claimed) redirect("/dashboard/financeiro");
+
+  await submitMpesaServiceCharge({
+    privileged, config, paymentId,
+    paymentReference: payment.reference,
+    thirdPartyReference: payment.mpesa_third_party_reference,
+    transactionReference,
+    customerMsisdn: payment.mpesa_customer_msisdn,
+    amount: Number(payment.amount_mzn),
+  });
+  revalidatePath("/dashboard/servicos");
+  revalidatePath("/dashboard/financeiro");
+  redirect("/dashboard/financeiro");
+}
+
 export async function reconcileMpesaServicePayment(formData: FormData) {
   const s = await createClient();
   const { data: { user } } = await s.auth.getUser();
@@ -281,10 +341,11 @@ export async function reconcileMpesaServicePayment(formData: FormData) {
   });
   const callbackTransactionId = callback && typeof callback.provider_transaction_id === "string"
     ? callback.provider_transaction_id : null;
-  const queryReference = visiblePayment.provider_transaction_id
-    || callbackTransactionId
-    || visiblePayment.mpesa_conversation_id
-    || visiblePayment.mpesa_third_party_reference;
+  const queryReference = visiblePayment.provider_transaction_id || callbackTransactionId;
+  if (!queryReference) {
+    revalidatePath("/dashboard/financeiro");
+    redirect("/dashboard/financeiro");
+  }
 
   let response: Awaited<ReturnType<ReturnType<typeof createMpesaClient>["queryTransactionStatus"]>> | null = null;
   try {
@@ -316,7 +377,7 @@ export async function reconcileMpesaServicePayment(formData: FormData) {
         p_conversation_id: response.output_ConversationID,
         p_transaction_status: transactionStatus,
         p_response_code: response.output_ResponseCode || "UNKNOWN",
-        p_response_desc: response.output_ResponseDesc || "Consulta de estado recebida sem descrição do fornecedor.",
+        p_response_desc: String(response.output_ResponseDesc || "Consulta de estado recebida sem descrição do fornecedor.").slice(0, 500),
         p_checked_at: new Date().toISOString(),
       });
 
