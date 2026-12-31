@@ -38,7 +38,7 @@ describe("Platform-service M-Pesa E2E contract", () => {
 
   it("queries status by TransactionID only, never by ConversationID or ThirdPartyReference fallback", () => {
     expect(actions).toContain("const queryReference = visiblePayment.provider_transaction_id || callbackTransactionId;");
-    expect(actions).not.toContain("|| visiblePayment.mpesa_conversation_id");
+    expect(actions).not.toMatch(/const queryReference =[^;]*mpesa_conversation_id/s);
     expect(actions).not.toContain("|| visiblePayment.mpesa_third_party_reference;");
   });
 
