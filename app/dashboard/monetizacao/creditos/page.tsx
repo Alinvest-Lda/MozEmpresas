@@ -40,7 +40,7 @@ function dateTime(value: string) {
 function getFlash(params: { success?: string; error?: string }) {
   const successMessages: Record<string, string> = {
     purchase: "Pedido de compra registado. O saldo só será actualizado depois da confirmação do pagamento.",
-    "mpesa-pending": "Pedido M-Pesa submetido. Consulte o estado até a transacção ser confirmada.",
+    "mpesa-pending": "Pedido M-Pesa submetido. Uma confirmação C2B válida credita os créditos; se o resultado for incerto, consulte o estado antes de qualquer nova tentativa.",
     "mpesa-settled": "Pagamento confirmado. Os créditos foram lançados na carteira e no ledger.",
   };
   if (params.success && successMessages[params.success]) {
@@ -224,7 +224,7 @@ export default async function CreditosPage({
                 {request.payment_method === "MPESA" && request.status === "PAYMENT_PENDING" && (request.mpesa_attempt_state || "NOT_STARTED") === "NOT_STARTED" ? (
                   <form action={initiateCreditPurchaseMpesa} className="credit-mpesa-action">
                     <input type="hidden" name="request_id" value={request.id} />
-                    <label>Número M-Pesa <input name="mpesa_msisdn" type="tel" inputMode="numeric" pattern="2588[2-9][0-9]{7}" placeholder="2588XXXXXXXX" defaultValue={request.mpesa_msisdn || ""} required /></label>
+                    <label>Número M-Pesa <input name="mpesa_msisdn" type="tel" inputMode="numeric" pattern="2588[45][0-9]{7}" placeholder="25884XXXXXXXX ou 25885XXXXXXXX" defaultValue={request.mpesa_msisdn || ""} required /></label>
                     <button className="btn secondary" type="submit">Iniciar cobrança M-Pesa</button>
                   </form>
                 ) : null}
