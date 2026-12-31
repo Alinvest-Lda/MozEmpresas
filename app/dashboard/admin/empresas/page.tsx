@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { Fragment } from "react";
 import Link from "next/link";
 import { Input, Select } from "@/components/ui";
 import styles from "./empresas.module.css";
@@ -154,13 +155,12 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
                     <th>Titular</th>
                     <th>Visibilidade</th>
                     <th>Localização e contactos</th>
-                    <th>Acção</th>
                   </tr></thead>
                   <tbody>
                     {businesses.map((business) => {
                       const category = Array.isArray(business.business_categories) ? business.business_categories[0] : business.business_categories;
                       const archived = Boolean(business.archived_at);
-                      return <tr key={business.id}>
+                      return <Fragment key={business.id}><tr>
                         <td>
                           <div className={styles.businessCell}>
                             <span className={styles.businessMark}>{(business.name?.trim() || "?").slice(0, 1).toLocaleUpperCase("pt-MZ")}</span>
@@ -181,13 +181,13 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
                             {business.email && business.phone ? <small>{business.phone}</small> : null}
                           </div>
                         </td>
-                        <td>{canManage ? <details className="fold"><summary>Gerir</summary><div className={styles.operations}>
+                      </tr>
+                      <tr className="record-actions"><td colSpan={6}>{canManage ? <details className="fold"><summary>Gerir {business.name || "empresa"}</summary><div className={styles.operations}>
 <form action={setBusinessVisibility}><input type="hidden" name="businessId" value={business.id}/><Select name="isPublic" defaultValue={business.is_public?"true":"false"}><option value="true">Pública</option><option value="false">Privada</option></Select><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação da visibilidade"/><button className="btn primary" type="submit" disabled={archived}>Guardar visibilidade</button></form>
 {isSuperAdmin && !archived ? <form action={setBusinessSpecialTag}><input type="hidden" name="businessId" value={business.id}/><Select name="tagKey" aria-label="Classificação">{tagKeys.map((key) => <option key={key} value={key}>{adminTagLabels[key]}</option>)}</Select><Select name="status" aria-label="Estado da classificação">{Object.entries(tagStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação da classificação" aria-label="Justificação da classificação"/><button className="btn" type="submit">Guardar classificação</button></form> : null}
 {isSuperAdmin ? <form action={transferBusinessOwnership}><input type="hidden" name="businessId" value={business.id}/><input name="newOwnerEmail" type="email" autoComplete="email" maxLength={254} required placeholder="Email da nova conta titular" aria-label="Email da nova conta titular"/><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação da transferência" aria-label="Justificação da transferência"/><button className="btn" type="submit" disabled={archived}>Transferir titularidade</button></form> : null}
 {archived?<form action={restoreBusiness}><input type="hidden" name="businessId" value={business.id}/><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação da restauração"/><button className="btn" type="submit">Restaurar empresa</button></form>:<form action={archiveBusiness}><input type="hidden" name="businessId" value={business.id}/><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação do arquivo"/><button className="btn" type="submit">Arquivar empresa</button></form>}
-</div></details> : <span>Só consulta</span>}</td>
-                      </tr>;
+</div></details> : <span>Só consulta</span>}</td></tr></Fragment>;
                     })}
                   </tbody>
                 </table>

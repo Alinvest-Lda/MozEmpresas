@@ -31,14 +31,11 @@ export default async function ManageBusinessPage({ params }: { params: Promise<{
     business.description,
     business.category_id,
     business.location,
-    business.phone,
-    business.email,
-    business.website,
+    business.phone || business.email || business.website,
     business.logo_url,
     business.cover_url,
-    portfolio?.length ? "portfolio" : null,
   ].filter(Boolean).length;
-  const completenessPercent = Math.round((completeness / 10) * 100);
+  const completenessPercent = Math.round((completeness / 7) * 100);
   const missing: string[] = [];
   if (!business.description) missing.push("Descrição");
   if (!business.category_id) missing.push("Categoria");
@@ -124,7 +121,7 @@ export default async function ManageBusinessPage({ params }: { params: Promise<{
               <div><span className="dashboard-kicker">Leitura rápida</span><h2>Prontidão do perfil</h2><p>O que já está preparado para representar a empresa.</p></div>
             </div>
             <div className="business-manage-readiness">
-              <div className="business-manage-readiness-meta"><span>Completude estimada</span><strong>{completenessPercent}%</strong></div>
+              <div className="business-manage-readiness-meta"><span>Completude do perfil</span><strong>{completenessPercent}%</strong></div>
               <div className="business-manage-readiness-bar" style={{"--readiness":`${completenessPercent}%`} as CSSProperties}><span /></div>
             </div>
             <div className="business-manage-signals">
@@ -138,7 +135,7 @@ export default async function ManageBusinessPage({ params }: { params: Promise<{
               </div>
             )}
             <div className="business-manage-actions">
-              <Link href="/dashboard/empresas"><span>← Voltar às empresas</span><b>→</b></Link>
+              <Link href="/dashboard/empresas"><span>Voltar às empresas</span><b>←</b></Link>
               <Link href="/dashboard/marketplace?tab=vender"><span>Apresentar produtos e serviços</span><b>→</b></Link>
               {business.is_public && <Link href={"/empresas/" + business.slug}><span>Ver como o mercado vê</span><b>→</b></Link>}
             </div>

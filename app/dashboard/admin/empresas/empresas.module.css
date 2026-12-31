@@ -15,7 +15,7 @@
 .sectionHead{padding:21px 22px 16px}
 .sectionHead h2{margin:0 0 6px;color:var(--palette-1c3b37)}
 .sectionHead p{font-size:14px;line-height:1.55;margin:0;color:var(--palette-758683)}
-.filters{display:grid;grid-template-columns:minmax(220px,1.5fr) minmax(180px,1fr);gap:12px;align-items:end;padding:16px 22px 20px;background:var(--palette-f8fbfa);border-top:1px solid var(--palette-edf2f0);border-bottom:1px solid var(--palette-e7efeb)}
+.filters{display:grid;grid-template-columns:minmax(220px,1.5fr) repeat(2,minmax(170px,1fr));gap:12px;align-items:end;padding:16px 22px 20px;background:var(--palette-f8fbfa);border-top:1px solid var(--palette-edf2f0);border-bottom:1px solid var(--palette-e7efeb)}
 .filters label{display:grid;gap:6px;min-width:0}
 .filters label>span{font-size:12px;font-weight:700;color:var(--palette-526c66)}
 .filters input,.filters select,.visibilityForm select{width:100%;min-width:0}
@@ -34,7 +34,7 @@
 .businessInfo{display:grid;gap:4px;min-width:0}
 .businessInfo strong{font-size:12px;color:var(--palette-23423d);font-weight:700;overflow-wrap:anywhere}
 .businessInfo small{color:var(--palette-9aa8a4);font-size:12px}
-.typeLabel{color:var(--palette-526d66);font-size:12px;font-weight:700}
+.typeLabel{overflow-wrap:normal;color:var(--palette-526d66);font-size:12px;font-weight:700}
 .status{display:inline-flex;flex-shrink:0;align-items:center;width:fit-content;padding:4px 10px;border-radius:999px;background:var(--color-neutral-100);color:var(--color-neutral-700);font-size:12px;font-weight:650;line-height:1.35;white-space:nowrap}
 .statusActive{background:var(--color-green-100);color:var(--color-green-success)}
 .statusNeutral{background:var(--color-neutral-100);color:var(--color-neutral-700)}
@@ -57,6 +57,6 @@
 .pagination :global(.btn){white-space:nowrap}
 @media(max-width:640px){.pagination{padding:13px 16px;align-items:flex-start;flex-direction:column}.pagination>div{width:100%;justify-content:space-between}}
 
-.operations{display:grid;gap:9px;min-width:245px}.operations form{display:grid;gap:6px}.operations input,.operations select{width:100%;min-width:0}.operations button{justify-self:start}
+.operations{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));align-items:start;gap:16px}.operations form{display:grid;gap:8px}.operations input,.operations select{width:100%;min-width:0}.operations button{justify-self:start}
 
 .directory+.directory{margin-top:18px}

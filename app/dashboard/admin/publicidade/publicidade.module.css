@@ -65,3 +65,5 @@
 .campaignHistory ol{display:grid;gap:5px;margin:8px 0;padding-left:18px}
 .campaignHistory li{display:grid;gap:2px}
 .campaignHistory li small{color:var(--muted,#687572)}
+
+.history{margin-top:12px;font-size:12px}.history p{margin:8px 0;font-size:12px}

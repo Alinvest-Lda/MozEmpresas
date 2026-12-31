@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { codeLabel } from "@/lib/ui/labels";
 import { AttachmentInput } from "@/components/attachment-input";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -364,7 +365,7 @@ export default async function MarketplaceWorkspace({
               <div className="commerce-panel-head"><div><span className="commerce-eyebrow">Actividade de compra</span><h2>Os seus interesses</h2><p>Acompanhe e defina rapidamente o que a sua empresa procura.</p></div></div>
               <section className="buyer-interest-box">
                 <div className="commerce-panel-head"><div><span className="commerce-eyebrow">Preferências de compra</span><h2>O que procura?</h2><p>Escolha interesses da empresa para que ofertas patrocinadas relevantes apareçam primeiro.</p></div></div>
-                <form action={saveBuyerInterest} className="commerce-form-grid">
+                <form action={saveBuyerInterest} className="commerce-form-grid stacked">
                   <label>Empresa<select name="business_id" required><option value="">Seleccione a empresa</option>{businesses.map((b) => <option value={b.id} key={b.id}>{b.name}</option>)}</select></label>
                   <label>Categoria<select name="category_id"><option value="">Qualquer categoria</option>{(buyerCategories ?? []).map((cat) => <option value={cat.id} key={cat.id}>{cat.name}</option>)}</select></label>
                   <label>Tipo<select name="listing_type"><option value="">Produto ou serviço</option><option value="PRODUCT">Produto</option><option value="SERVICE">Serviço</option></select></label>
@@ -401,7 +402,7 @@ export default async function MarketplaceWorkspace({
 
             <div className="commerce-panel">
               <div className="commerce-panel-head"><div><span className="commerce-eyebrow">A sua montra</span><h2>Ofertas publicadas</h2><p>Gerencie visualmente o que está disponível.</p></div></div>
-              {myListingsError ? <p className="notice" role="alert">Não foi possível carregar as ofertas da sua empresa. O histórico não foi apresentado como vazio.</p> : listings.length ? <div className="commerce-list">{listings.map((item) => <div className="commerce-list-row" key={item.id}><div className="commerce-list-main"><strong>{item.title}</strong><span>{businessNames.get(item.business_id || "") || "Empresa"} · {item.type === "PRODUCT" ? "Produto" : "Serviço"} · {item.status || "PUBLISHED"}</span></div><strong>{item.price != null ? item.price.toLocaleString("pt-MZ") + " MZN" : "Sob consulta"}</strong><div style={{display:"flex",gap:10,alignItems:"center"}}><Link href={"/marketplace/" + item.id} className="commerce-link">Abrir →</Link><Link href={"/dashboard/marketplace/" + item.id} className="commerce-link">Gerir →</Link></div></div>)}</div> : <div className="commerce-empty"><strong>A sua montra está vazia.</strong><p>Publique a primeira oferta para começar a aparecer no marketplace.</p></div>}
+              {myListingsError ? <p className="notice" role="alert">Não foi possível carregar as ofertas da sua empresa. O histórico não foi apresentado como vazio.</p> : listings.length ? <div className="commerce-list">{listings.map((item) => <div className="commerce-list-row" key={item.id}><div className="commerce-list-main"><strong>{item.title}</strong><span>{businessNames.get(item.business_id || "") || "Empresa"} · {item.type === "PRODUCT" ? "Produto" : "Serviço"} · {{ DRAFT: "Rascunho", PUBLISHED: "Publicada", PAUSED: "Pausada", SOLD_OUT: "Esgotada", ARCHIVED: "Arquivada" }[item.status || "PUBLISHED"] ?? codeLabel(item.status)}</span></div><strong>{item.price != null ? item.price.toLocaleString("pt-MZ") + " MZN" : "Sob consulta"}</strong><div style={{display:"flex",gap:10,alignItems:"center"}}><Link href={"/marketplace/" + item.id} className="commerce-link">Abrir →</Link><Link href={"/dashboard/marketplace/" + item.id} className="commerce-link">Gerir →</Link></div></div>)}</div> : <div className="commerce-empty"><strong>A sua montra está vazia.</strong><p>Publique a primeira oferta para começar a aparecer no marketplace.</p></div>}
               {!myListingsError && myListingsCount > listingPageSize ? <nav className="admin-request-form" aria-label="Paginação das ofertas da empresa"><span className="muted">Página {listingPage} de {listingPageCount} · {myListingsCount.toLocaleString("pt-MZ")} ofertas</span>{listingPage > 1 ? <Link className="btn" href={listingsPageHref(listingPage - 1)}>Anterior</Link> : null}{listingPage < listingPageCount ? <Link className="btn" href={listingsPageHref(listingPage + 1)}>Seguinte</Link> : null}</nav> : null}
             </div>
           </section>

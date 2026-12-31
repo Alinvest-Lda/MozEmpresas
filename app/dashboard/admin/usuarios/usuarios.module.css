@@ -31,7 +31,7 @@
 .userInfo strong{font-size:12px;color:var(--palette-23423d);font-weight:700}
 .userInfo small{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--palette-9aa8a4);font-size:12px}
 .userInfo em{font-style:normal;font-size:12px;color:var(--palette-b66b3d)}
-.typeLabel{color:var(--palette-526d66);font-size:12px;font-weight:700}
+.typeLabel{overflow-wrap:normal;color:var(--palette-526d66);font-size:12px;font-weight:700}
 .status{display:inline-flex;flex-shrink:0;align-items:center;width:fit-content;padding:4px 10px;border-radius:999px;background:var(--color-neutral-100);color:var(--color-neutral-700);font-size:12px;font-weight:650;line-height:1.35;white-space:nowrap}
 .statusActive{background:var(--color-green-100);color:var(--color-green-success)}
 .statusNeutral{background:var(--color-neutral-100);color:var(--color-neutral-700)}
@@ -56,7 +56,7 @@
 .pagination :global(.btn){white-space:nowrap}
 @media(max-width:640px){.pagination{padding:13px 16px;align-items:flex-start;flex-direction:column}.pagination>div{width:100%;justify-content:space-between}}
 
-.operations{display:grid;gap:8px;min-width:245px}.operations form{display:grid;gap:6px}.operations input,.operations select{width:100%;min-width:0}.operations button{justify-self:start}
+.operations{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));align-items:start;gap:16px}.operations form{display:grid;gap:8px}.operations input,.operations select{width:100%;min-width:0}.operations button{justify-self:start}
 
 
 

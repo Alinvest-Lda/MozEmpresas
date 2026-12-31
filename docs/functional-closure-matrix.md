@@ -16,8 +16,8 @@ Esta secção prevalece sobre as tabelas mais antigas deste documento. Base: `ma
 | Verificação, certificação, dossiers e cartas | Concluído | Verificação provada | ALINVEST definir preços, documentos e validade |
 | Créditos, carteira e serviços pagos | Concluído | Compra com créditos provada | Definir pacotes e preços; confirmar uma compra real de baixo valor |
 | Pagamento móvel | Concluído | Só testes automáticos | Credenciais de produção e código de prestador; ensaio real |
-| Publicidade | Concluído | Só testes automáticos e SQL | Definir formatos e preços; campanha real de ensaio |
-| Parceiros (gestão interna) | Concluído | Acesso por cargo provado | Dados reais; ensaio do ciclo contrato, factura e relatório |
+| Publicidade | Concluído | Ensaiado na réplica: compra com créditos, exibição pública, pagamento confirmado e estorno | Definir formatos e preços; campanha real de ensaio |
+| Parceiros (gestão interna) | Concluído | Ensaiado na réplica, por cargo: contrato, execução, factura, transferência com comprovativo, campanha no ar, relatório e renovação | Aplicar a base de dados em produção; dados reais |
 | Administração por cargo | Concluído | Provado para todos os cargos | Passagem a produção |
 | Suporte e mensagens de contacto | Concluído | Provado | Conta de email configurada para respostas directas |
 | Termos e privacidade | Texto preliminar | — | Aprovação da ALINVEST |

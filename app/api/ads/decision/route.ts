@@ -15,7 +15,8 @@ const schema=z.object({
 });
 
 export const POST = withApiObservability("api.ads_decision", async (request: Request, apiContext) => {
- const rate = await enforceRateLimit(request, { scope: "ads-decision", limit: 30, windowSeconds: 60 });
+ // One page asks for up to four positions, and offices and mobile networks share an address.
+ const rate = await enforceRateLimit(request, { scope: "ads-decision", limit: 300, windowSeconds: 60 });
  if (!rate.allowed) {
    if (rate.unavailable) logger.error("api.ads_decision_rate_limit_unavailable", {
      request_id: apiContext.requestId, route: apiContext.route, method: request.method,
@@ -82,7 +83,7 @@ export const POST = withApiObservability("api.ads_decision", async (request: Req
     const sql = getPostgresClient();
     if (sql) {
       const rows=await sql.unsafe(
-        "select public.record_ad_delivery_event_f370($1,$2,$3,$4,$5,$6,'IMPRESSION',$7::jsonb) as recorded",
+        "select public.record_ad_delivery_event_f370($1,$2,$3,$4,$5,$6,'IMPRESSION',$7::text::jsonb) as recorded",
         [payload.visitorKey, user?.id ?? null, ad.campaign_source, ad.campaign_id, payload.surface, payload.slot, JSON.stringify(context)],
       ) as {recorded:boolean}[];
       if(!rows.length || typeof rows[0]?.recorded!=="boolean") return NextResponse.json({error:"Não foi possível confirmar o registo da impressão."},{status:500});

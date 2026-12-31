@@ -248,7 +248,7 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
           <div className={styles.statusSummary}>{["RECEIVED","PROCESSED","IGNORED","REJECTED","RETRY"].filter((status) => (callbackStatusCounts[status] || 0) > 0).map((status) => <span key={status}>{status}<strong>{callbackStatusCounts[status]}</strong></span>)}</div>
           {callbackRows.length ? <div className={styles.list}>{callbackRows.map((event) => <article className={styles.row} key={event.id}>
             <div className={styles.primary}><strong>{event.payment_reference} · {money(event.amount_mzn)}</strong><span>{event.provider_transaction_id} · {event.callback_status}</span><small>{dateTime(event.last_received_at)} · {event.delivery_count} entrega(s){event.processed_at ? " · Processado " + dateTime(event.processed_at) : ""}</small>{event.processing_error_code ? <small>Ocorrência: {event.processing_error_code}</small> : null}</div>
-            <span className={styles.status + " " + (["REJECTED","RETRY"].includes(event.processing_status) ? styles.pending : event.processing_status === "PROCESSED" ? styles.approved : styles.neutral)}>{event.processing_status}</span>
+            <span className={styles.status + " " + (["REJECTED","RETRY"].includes(event.processing_status) ? styles.pending : event.processing_status === "PROCESSED" ? styles.approved : styles.neutral)}>{codeLabel(event.processing_status)}</span>
           </article>)}</div> : <div className={styles.empty}><strong>Sem callbacks registados.</strong><p>Os eventos autenticados recebidos do gateway serão apresentados aqui.</p></div>}
           <p className={styles.readOnlyNote}>São guardados apenas metadados necessários à auditoria. O corpo original, assinatura e segredo do callback não são persistidos. Eventos REJECTED e RETRY exigem análise operacional.</p>
         </section>
@@ -264,7 +264,7 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
               <small>{dateTime(event.last_received_at)} · Conversa {event.original_conversation_id}{event.reconciled_at ? " · Reconciliado " + dateTime(event.reconciled_at) : ""}</small>
               {event.result_description ? <small>{event.result_description}</small> : null}
             </div>
-            <span className={styles.status + " " + (event.processing_status === "RECONCILED" ? styles.approved : styles.neutral)}>{event.processing_status}</span>
+            <span className={styles.status + " " + (event.processing_status === "RECONCILED" ? styles.approved : styles.neutral)}>{codeLabel(event.processing_status)}</span>
           </article>)}</div> : <div className={styles.empty}><strong>Sem notificações C2B registadas.</strong><p>Quando o gateway entregar uma notificação correlacionada, os metadados serão apresentados aqui.</p></div>}
           <p className={styles.readOnlyNote}>As notificações são tratadas como dados não autenticados. Só uma consulta de estado autenticada, com referência exacta e estado Completed, pode activar a operação transaccional de creditação.</p>
         </section>

@@ -106,7 +106,7 @@ export default async function AdminMonetizationPage() {
             <div className={styles.metrics}>
               <article><span>Carteiras</span><strong>{finance.wallets?.wallet_count ?? "—"}</strong><small>{finance.wallets?.wallet_balance == null ? "—" : Number(finance.wallets.wallet_balance).toLocaleString("pt-MZ")} créditos disponíveis</small></article>
               <article><span>Divergências de saldo</span><strong>{finance.reconciliation?.wallet_balance_mismatches ?? "—"}</strong><small>Carteira versus ledger</small></article>
-              <article><span>Pagamentos/documentos</span><strong>{finance.reconciliation?.payment_document_mismatches ?? "—"}</strong><small>Estados incompatíveis</small></article>
+              <article><span>Pagamentos e documentos</span><strong>{finance.reconciliation?.payment_document_mismatches ?? "—"}</strong><small>Estados incompatíveis</small></article>
               <article><span>Compras sem movimento</span><strong>{finance.reconciliation?.paid_credit_purchases_missing_ledger ?? "—"}</strong><small>Compras pagas sem lançamento</small></article>
               <article><span>Serviços por rever</span><strong>{finance.reconciliation?.service_payment_issues ?? "—"}</strong><small>{finance.reconciliation?.service_orders_checked == null ? "—" : Number(finance.reconciliation.service_orders_checked).toLocaleString("pt-MZ")} ordens verificadas integralmente</small></article>
               <article><span>Callbacks por rever</span><strong>{finance.reconciliation?.callbacks_needing_review ?? "—"}</strong><small>Eventos rejeitados ou em retry</small></article>
@@ -144,7 +144,7 @@ export default async function AdminMonetizationPage() {
         <section className={styles.panel} aria-labelledby="inventory-title">
           <div className={styles.panelHead}><div><span className={styles.kicker}>Inventário comercial</span><h2 id="inventory-title">Catálogo de espaços publicitários</h2><p>Produtos separados por experiência empresarial e de parceiros.</p></div><span className={styles.counter}>{products.length} formatos</span></div>
           {products.length ? <div className={styles.productList}>{products.map(product => <article className={styles.product} key={product.experience + product.id}>
-            <div className={styles.productMain}><div className={styles.productTags}><span>{product.experience}</span><span>{product.surface || "Área empresarial"}</span></div><h3>{product.name}</h3><p>{product.description || "Sem descrição."}</p><small>{product.code} · {product.placement || "Sem placement"} · {product.slot || "Slot não definido"}</small></div>
+            <div className={styles.productMain}><div className={styles.productTags}><span>{product.experience}</span><span>{codeLabel(product.surface || "Área empresarial")}</span></div><h3>{product.name}</h3><p>{product.description || "Sem descrição."}</p><small>{product.code} · {product.placement ? codeLabel(product.placement) : "Sem espaço definido"} · {product.slot ? codeLabel(product.slot) : "Sem posição definida"}</small></div>
             <div className={styles.productDetails}><strong>{product.price}</strong><span>{product.duration ? `${product.duration} dias` : "Duração personalizada"}</span><span>Capacidade: {product.capacity ?? "Não definida"}</span><span className={`${styles.state} ${product.active ? styles.stateActive : styles.stateInactive}`}>{product.active ? "Activo" : "Inactivo"}</span></div>
           </article>)}</div> : <div className={styles.empty}><strong>Nenhum formato publicitário registado.</strong><p>{businessProductsError || partnerProductsError ? "Não foi possível carregar o inventário." : "O catálogo de produtos está vazio."}</p></div>}
         </section>
@@ -155,7 +155,7 @@ export default async function AdminMonetizationPage() {
             const business = Array.isArray(p.businesses) ? p.businesses[0] : p.businesses;
             const statusKey = String(p.status ?? "").toUpperCase();
             return <article className={styles.promotion} key={p.id}>
-              <div className={styles.promotionMain}><span className={styles.placement}>{p.placement || "Placement não definido"}</span><h3>{p.title}</h3><p>{business?.name || "Empresa não identificada"}</p><small>{formatDate(p.starts_at)} — {formatDate(p.ends_at)}</small></div>
+              <div className={styles.promotionMain}><span className={styles.placement}>{p.placement ? codeLabel(p.placement) : "Espaço não definido"}</span><h3>{p.title}</h3><p>{business?.name || "Empresa não identificada"}</p><small>{formatDate(p.starts_at)} — {formatDate(p.ends_at)}</small></div>
               <div className={styles.promotionAside}><span className={`${styles.state} ${["ACTIVE", "RUNNING", "APPROVED"].includes(statusKey) ? styles.stateActive : ["EXPIRED", "CANCELLED", "INACTIVE"].includes(statusKey) ? styles.stateInactive : styles.statePending}`}>{statusLabels[statusKey] || statusKey || "Sem estado"}</span><strong>{formatMoney(p.budget, p.currency || "MZN")}</strong><small>Orçamento registado</small></div>
             </article>;
           })}</div> : <div className={styles.empty}><strong>Nenhuma promoção registada.</strong><p>{promotionsError ? "Não foi possível carregar as promoções." : "Quando existirem campanhas empresariais, serão listadas aqui."}</p></div>}

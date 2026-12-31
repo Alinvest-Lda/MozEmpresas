@@ -8,10 +8,11 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { CAMPAIGN_START_GRACE_MS } from "@/lib/advertising/purchase-validation";
+import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { requirePlatformPermission, type PlatformPermission } from "@/lib/auth/platform-permissions";
 import { createPlatformAdminReadClient } from "@/lib/admin/platform-admin-read";
 
-type AdminSupabase = Awaited<ReturnType<typeof createClient>>;
 const uuid = z.string().uuid();
 const money = z.coerce.number().finite().nonnegative().max(100000000000);
 
@@ -47,12 +48,17 @@ function validLocalDateTime(value: string) {
 }
 
 
+// Row policies hide some of these records from commercial staff, although the action's
+// own permission was already checked. The confirmation therefore reads as the platform.
+const partnerRead = () => createPlatformAdminReadClient("partners.view");
+
 type PartnerLinkIds = { contractId?: string; engagementId?: string; campaignId?: string; documentId?: string };
-async function partnerAccountIsActive(supabase: AdminSupabase, accountId: string) {
+async function partnerAccountIsActive(accountId: string) {
+  const supabase=await partnerRead();
   const {data,error}=await supabase.from("partner_accounts").select("status").eq("id",accountId).maybeSingle();
   return !error && data?.status==="ACTIVE";
 }
-async function partnerParentBelongsToAccount(supabase: AdminSupabase, accountId: string, parentType: string, parentId: string) {
+async function partnerParentBelongsToAccount(accountId: string, parentType: string, parentId: string) {
   const tables: Record<string,string> = {
     CONTRACT: "partner_contracts",
     ENGAGEMENT: "partner_service_engagements",
@@ -61,10 +67,12 @@ async function partnerParentBelongsToAccount(supabase: AdminSupabase, accountId:
   };
   const table=tables[parentType];
   if(!table) return false;
+  const supabase=await partnerRead();
   const {data,error}=await supabase.from(table).select("account_id").eq("id",parentId).maybeSingle();
   return !error && data?.account_id===accountId;
 }
-async function partnerLinksValid(supabase: AdminSupabase, accountId: string, links: PartnerLinkIds) {
+async function partnerLinksValid(accountId: string, links: PartnerLinkIds) {
+  const supabase=await partnerRead();
   if (links.contractId) {
     const {data,error}=await supabase.from("partner_contracts").select("account_id").eq("id",links.contractId).maybeSingle();
     if(error || data?.account_id!==accountId) return false;
@@ -83,7 +91,7 @@ async function partnerLinksValid(supabase: AdminSupabase, accountId: string, lin
   }
   return true;
 }
-async function isActivePlatformMember(_supabase: AdminSupabase, userId?: string) {
+async function isActivePlatformMember(userId?: string) {
   if (!userId) return true;
   const adminRead = await createPlatformAdminReadClient("partners.manage");
   const { data, error } = await adminRead
@@ -145,7 +153,7 @@ export async function createPartnerContract(formData: FormData) {
     (parsed.data.starts_on && parsed.data.ends_on && parsed.data.ends_on < parsed.data.starts_on))
     redirect("/dashboard/admin/parceiros/gestao?error=contract");
   const { supabase,user } = await adminContext("partners.contracts.manage");
-  if(!(await partnerAccountIsActive(supabase,parsed.data.account_id))) redirect("/dashboard/admin/parceiros/gestao?error=contract");
+  if(!(await partnerAccountIsActive(parsed.data.account_id))) redirect("/dashboard/admin/parceiros/gestao?error=contract");
   const { error } = await supabase.from("partner_contracts").insert({
     ...parsed.data, starts_on:parsed.data.starts_on || null, ends_on:parsed.data.ends_on || null,
     payment_terms:parsed.data.payment_terms || null, created_by:user!.id,
@@ -176,15 +184,15 @@ export async function createPartnerEngagement(formData: FormData) {
     (parsed.data.agreed_amount_mzn && (!Number.isFinite(amountValue) || amountValue! < 0 || amountValue! > 100000000000)) ||
     (parsed.data.due_at && !validLocalDateTime(parsed.data.due_at))) redirect("/dashboard/admin/parceiros/gestao?error=engagement");
   const { supabase,user } = await adminContext();
-  if(!(await partnerAccountIsActive(supabase,parsed.data.account_id))) redirect("/dashboard/admin/parceiros/gestao?error=engagement");
-  if(parsed.data.contract_id && !(await partnerLinksValid(supabase,parsed.data.account_id,{contractId:parsed.data.contract_id}))) redirect("/dashboard/admin/parceiros/gestao?error=engagement");
-  if(!(await isActivePlatformMember(supabase,parsed.data.assigned_commercial_user_id)) || !(await isActivePlatformMember(supabase,parsed.data.assigned_operations_user_id))) redirect("/dashboard/admin/parceiros/gestao?error=engagement");
+  if(!(await partnerAccountIsActive(parsed.data.account_id))) redirect("/dashboard/admin/parceiros/gestao?error=engagement");
+  if(parsed.data.contract_id && !(await partnerLinksValid(parsed.data.account_id,{contractId:parsed.data.contract_id}))) redirect("/dashboard/admin/parceiros/gestao?error=engagement");
+  if(!(await isActivePlatformMember(parsed.data.assigned_commercial_user_id)) || !(await isActivePlatformMember(parsed.data.assigned_operations_user_id))) redirect("/dashboard/admin/parceiros/gestao?error=engagement");
   const { error } = await supabase.from("partner_service_engagements").insert({
     account_id:parsed.data.account_id, contract_id:parsed.data.contract_id || null,
     service_type:parsed.data.service_type, request_source:parsed.data.request_source,
     title:parsed.data.title, description:parsed.data.description || null,
     agreed_amount_mzn:amountValue,
-    due_at:parsed.data.due_at || null, created_by:user!.id,
+    due_at:maputoDateTimeToIso(parsed.data.due_at || undefined), created_by:user!.id,
     assigned_commercial_user_id:parsed.data.assigned_commercial_user_id || null,
     assigned_operations_user_id:parsed.data.assigned_operations_user_id || null,
   });
@@ -202,8 +210,8 @@ export async function issuePartnerInvoice(formData: FormData) {
   if (!parsed.success || (parsed.data.contract_id && !uuid.safeParse(parsed.data.contract_id).success) ||
       (parsed.data.engagement_id && !uuid.safeParse(parsed.data.engagement_id).success) || (parsed.data.campaign_id && !uuid.safeParse(parsed.data.campaign_id).success)) redirect("/dashboard/admin/parceiros/gestao?error=invoice");
   const {supabase}=await adminContext("commercial.manage");
-  if(!(await partnerAccountIsActive(supabase,parsed.data.account_id))) redirect("/dashboard/admin/parceiros/gestao?error=invoice");
-  if(!(await partnerLinksValid(supabase,parsed.data.account_id,{contractId:parsed.data.contract_id,engagementId:parsed.data.engagement_id,campaignId:parsed.data.campaign_id}))) redirect("/dashboard/admin/parceiros/gestao?error=invoice");
+  if(!(await partnerAccountIsActive(parsed.data.account_id))) redirect("/dashboard/admin/parceiros/gestao?error=invoice");
+  if(!(await partnerLinksValid(parsed.data.account_id,{contractId:parsed.data.contract_id,engagementId:parsed.data.engagement_id,campaignId:parsed.data.campaign_id}))) redirect("/dashboard/admin/parceiros/gestao?error=invoice");
   const {error}=await supabase.rpc("admin_issue_partner_invoice",{
     p_account_id:parsed.data.account_id,p_contract_id:parsed.data.contract_id||null,
     p_engagement_id:parsed.data.engagement_id||null,p_campaign_id:parsed.data.campaign_id||null,
@@ -228,8 +236,8 @@ export async function recordPartnerBankTransfer(formData: FormData) {
   if(!parsed.success || [parsed.data.contract_id,parsed.data.engagement_id,parsed.data.campaign_id,parsed.data.document_id].some(x=>x && !uuid.safeParse(x).success))
     redirect("/dashboard/admin/parceiros/gestao?error=transfer");
   const {supabase}=await adminContext("commercial.manage");
-  if(!(await partnerAccountIsActive(supabase,parsed.data.account_id))) redirect("/dashboard/admin/parceiros/gestao?error=transfer");
-  if(!(await partnerLinksValid(supabase,parsed.data.account_id,{contractId:parsed.data.contract_id,engagementId:parsed.data.engagement_id,campaignId:parsed.data.campaign_id,documentId:parsed.data.document_id}))) redirect("/dashboard/admin/parceiros/gestao?error=transfer");
+  if(!(await partnerAccountIsActive(parsed.data.account_id))) redirect("/dashboard/admin/parceiros/gestao?error=transfer");
+  if(!(await partnerLinksValid(parsed.data.account_id,{contractId:parsed.data.contract_id,engagementId:parsed.data.engagement_id,campaignId:parsed.data.campaign_id,documentId:parsed.data.document_id}))) redirect("/dashboard/admin/parceiros/gestao?error=transfer");
   const {error}=await supabase.rpc("admin_record_partner_bank_transfer",{
     p_account_id:parsed.data.account_id,p_amount_mzn:parsed.data.amount_mzn,p_reference:parsed.data.reference,
     p_bank_name:parsed.data.bank_name||null,p_payer_name:parsed.data.payer_name||null,
@@ -247,12 +255,30 @@ export async function recordPartnerBankTransfer(formData: FormData) {
 export async function verifyPartnerBankTransfer(formData: FormData) {
   const paymentId=value(formData,"payment_id");
   if(!uuid.safeParse(paymentId).success) redirect("/dashboard/admin/parceiros/gestao?error=payment-id");
-  const {supabase}=await adminContext("commercial.manage");
+  const {supabase,user}=await adminContext("commercial.manage");
+  // A campaign transfer is only confirmed with its proof stored on the platform.
+  const proof=formData.get("proof");
+  if(proof instanceof File && proof.size>0) {
+    const extension=["application/pdf","image/jpeg","image/png"].includes(proof.type)?documentExtension(proof.type):null;
+    const bytes=new Uint8Array(await proof.arrayBuffer());
+    if(!extension || proof.size>4*1024*1024 || !validDocumentSignature(bytes,proof.type)) redirect("/dashboard/admin/parceiros/gestao?error=proof-type");
+    const path=`${user!.id}/${paymentId}/${randomUUID()}.${extension}`;
+    const bucket=createServiceRoleClient().storage.from("partner-payment-proofs");
+    const {error:uploadError}=await bucket.upload(path,bytes,{contentType:proof.type,upsert:false});
+    if(uploadError) redirect("/dashboard/admin/parceiros/gestao?error=proof");
+    const {error:attachError}=await supabase.rpc("admin_attach_partner_payment_proof",{p_payment_id:paymentId,p_proof_path:path});
+    if(attachError) {
+      await bucket.remove([path]);
+      redirect("/dashboard/admin/parceiros/gestao?error=proof");
+    }
+  }
   const {error}=await supabase.rpc("admin_confirm_partner_bank_transfer",{
     p_payment_id:paymentId,p_notes:value(formData,"verification_notes") || null,
   });
   if(error?.message.includes("FINANCIAL_DOCUMENT_OVERPAID")) redirect("/dashboard/admin/parceiros/gestao?error=verify-overpayment");
   if(error?.message.includes("FINANCIAL_DOCUMENT_NOT_PAYABLE")) redirect("/dashboard/admin/parceiros/gestao?error=verify-not-payable");
+  if(error?.message.includes("BANK_TRANSFER_PROOF_REQUIRED")) redirect("/dashboard/admin/parceiros/gestao?error=proof-required");
+  if(error?.message.includes("BANK_TRANSFER_CONFIRMATION_EXPIRED")) redirect("/dashboard/admin/parceiros/gestao?error=verify-expired");
   if(error) redirect("/dashboard/admin/parceiros/gestao?error=verify");
   revalidatePath("/dashboard/admin/parceiros/gestao");
   redirect("/dashboard/admin/parceiros/gestao?saved=verified");
@@ -289,14 +315,14 @@ export async function createPartnerReportDelivery(formData: FormData) {
    (parsed.data.period_start&&!validCalendarDate(parsed.data.period_start)) || (parsed.data.period_end&&!validCalendarDate(parsed.data.period_end)) ||
    (parsed.data.period_start&&parsed.data.period_end&&parsed.data.period_end<parsed.data.period_start)) redirect("/dashboard/admin/parceiros/gestao?error=report");
  const {supabase,user}=await adminContext("partners.reports.manage");
- if(!(await partnerAccountIsActive(supabase,parsed.data.account_id))) redirect("/dashboard/admin/parceiros/gestao?error=report");
- if(!(await partnerLinksValid(supabase,parsed.data.account_id,{contractId:parsed.data.contract_id,engagementId:parsed.data.engagement_id,campaignId:parsed.data.campaign_id}))) redirect("/dashboard/admin/parceiros/gestao?error=report");
+ if(!(await partnerAccountIsActive(parsed.data.account_id))) redirect("/dashboard/admin/parceiros/gestao?error=report");
+ if(!(await partnerLinksValid(parsed.data.account_id,{contractId:parsed.data.contract_id,engagementId:parsed.data.engagement_id,campaignId:parsed.data.campaign_id}))) redirect("/dashboard/admin/parceiros/gestao?error=report");
  if(parsed.data.storage_path) {
   const {data:attached,error:attachedError}=await supabase.from("partner_documents").select("id,document_type").eq("account_id",parsed.data.account_id).eq("storage_path",parsed.data.storage_path).maybeSingle();
   if(attachedError || !attached || !["REPORT","SUPPORTING","OTHER"].includes(attached.document_type)) redirect("/dashboard/admin/parceiros/gestao?error=report");
  }
  if(parsed.data.external_url && !/^https:\/\//i.test(parsed.data.external_url)) redirect("/dashboard/admin/parceiros/gestao?error=report");
- const recipients=(parsed.data.recipient_emails||"").split(/[;,\\n]/).map(x=>x.trim()).filter(Boolean);
+ const recipients=(parsed.data.recipient_emails||"").split(/[;,\n]/).map(x=>x.trim()).filter(Boolean);
  if(recipients.some(x=>!z.string().email().safeParse(x).success)) redirect("/dashboard/admin/parceiros/gestao?error=report");
  const {error}=await supabase.from("partner_report_deliveries").insert({account_id:parsed.data.account_id,contract_id:parsed.data.contract_id||null,engagement_id:parsed.data.engagement_id||null,campaign_id:parsed.data.campaign_id||null,title:parsed.data.title,report_type:parsed.data.report_type,period_start:parsed.data.period_start||null,period_end:parsed.data.period_end||null,storage_path:parsed.data.storage_path||null,external_url:parsed.data.external_url||null,recipient_emails:recipients,delivery_channel:parsed.data.delivery_channel,status:"DRAFT",created_by:user!.id});
  if(error) redirect("/dashboard/admin/parceiros/gestao?error=report-save");
@@ -316,14 +342,18 @@ export async function createBackofficePartnerCampaign(formData: FormData) {
     (parsed.data.starts_at&&!validLocalDateTime(parsed.data.starts_at)) ||
     (parsed.data.ends_at&&!validLocalDateTime(parsed.data.ends_at)) ||
     (parsed.data.starts_at&&parsed.data.ends_at&&parsed.data.ends_at<=parsed.data.starts_at)) redirect("/dashboard/admin/parceiros/gestao?error=campaign");
+  // The minute on screen has already begun: a start chosen as "now" begins in a few seconds.
+  const chosenStart=maputoDateTimeToIso(parsed.data.starts_at);
+  const sinceStart=chosenStart?Date.now()-new Date(chosenStart).getTime():0;
+  const startsAt=sinceStart>0&&sinceStart<=CAMPAIGN_START_GRACE_MS?new Date(Date.now()+5_000).toISOString():chosenStart;
   const {supabase}=await adminContext("partners.campaigns.manage");
-  if(!(await partnerAccountIsActive(supabase,parsed.data.account_id))) redirect("/dashboard/admin/parceiros/gestao?error=campaign");
-  if(parsed.data.contract_id && !(await partnerLinksValid(supabase,parsed.data.account_id,{contractId:parsed.data.contract_id}))) redirect("/dashboard/admin/parceiros/gestao?error=campaign");
-  if(!(await isActivePlatformMember(supabase,parsed.data.assigned_operations_user_id))) redirect("/dashboard/admin/parceiros/gestao?error=campaign");
+  if(!(await partnerAccountIsActive(parsed.data.account_id))) redirect("/dashboard/admin/parceiros/gestao?error=campaign");
+  if(parsed.data.contract_id && !(await partnerLinksValid(parsed.data.account_id,{contractId:parsed.data.contract_id}))) redirect("/dashboard/admin/parceiros/gestao?error=campaign");
+  if(!(await isActivePlatformMember(parsed.data.assigned_operations_user_id))) redirect("/dashboard/admin/parceiros/gestao?error=campaign");
   const {error}=await supabase.rpc("admin_create_partner_ad_campaign_bank_transfer",{
     p_account_id:parsed.data.account_id,p_product_id:parsed.data.product_id,p_contract_id:parsed.data.contract_id||null,
     p_title:parsed.data.title,p_objective:parsed.data.objective||null,
-    p_starts_at:parsed.data.starts_at||null,p_ends_at:parsed.data.ends_at||null,
+    p_starts_at:startsAt,p_ends_at:maputoDateTimeToIso(parsed.data.ends_at),
     p_price_mzn:parsed.data.price_mzn,p_assigned_operations_user_id:parsed.data.assigned_operations_user_id||null,
   });
   if(error?.message.includes("FIXED_PRODUCT_PRICE_CANNOT_BE_OVERRIDDEN")) redirect("/dashboard/admin/parceiros/gestao?error=campaign-price");
@@ -338,9 +368,9 @@ export async function createBackofficePartnerCampaign(formData: FormData) {
 
 export async function updatePartnerEngagementStatus(formData: FormData) {
  const id=value(formData,"engagement_id"),status=value(formData,"status"),commercial=value(formData,"assigned_commercial_user_id"),operations=value(formData,"assigned_operations_user_id"),due=value(formData,"due_at"),reason=value(formData,"reason");
- if(!uuid.safeParse(id).success || (commercial&&!uuid.safeParse(commercial).success) || (operations&&!uuid.safeParse(operations).success) || (due&&!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/.test(due)) || reason.length<8 || reason.length>500) redirect("/dashboard/admin/parceiros/gestao?error=engagement-status");
+ if(!uuid.safeParse(id).success || (commercial&&!uuid.safeParse(commercial).success) || (operations&&!uuid.safeParse(operations).success) || (due&&!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(due)) || reason.length<8 || reason.length>500) redirect("/dashboard/admin/parceiros/gestao?error=engagement-status");
  const {supabase}=await adminContext();
- const {error}=await supabase.rpc("admin_update_partner_engagement",{p_engagement_id:id,p_status:status,p_commercial_user_id:commercial||null,p_operations_user_id:operations||null,p_due_at:due?new Date(due).toISOString():null,p_reason:reason});
+ const {error}=await supabase.rpc("admin_update_partner_engagement",{p_engagement_id:id,p_status:status,p_commercial_user_id:commercial||null,p_operations_user_id:operations||null,p_due_at:maputoDateTimeToIso(due||undefined),p_reason:reason});
  if(error) redirect("/dashboard/admin/parceiros/gestao?error=engagement-status");
  revalidatePath("/dashboard/admin/parceiros/gestao");redirect("/dashboard/admin/parceiros/gestao?saved=engagement-status");
 }
@@ -373,7 +403,7 @@ export async function createPartnerEntitlement(formData: FormData) {
     redirect("/dashboard/admin/parceiros/gestao?error=entitlement");
   }
   const {supabase,user}=await adminContext(parsed.data.entitlement_type === "EXCLUSIVITY" ? "partners.exclusivity.approve" : "partners.exclusivity.manage");
-  if(!(await partnerAccountIsActive(supabase,parsed.data.account_id))) redirect("/dashboard/admin/parceiros/gestao?error=entitlement");
+  if(!(await partnerAccountIsActive(parsed.data.account_id))) redirect("/dashboard/admin/parceiros/gestao?error=entitlement");
   const {error}=await supabase.from("partner_entitlements").insert({
     account_id:parsed.data.account_id,
     entitlement_type:parsed.data.entitlement_type,
@@ -456,8 +486,8 @@ const partnerDocumentMimeTypes = new Set([
   "image/png",
   "image/webp",
 ]);
-export async function createPartnerRelationshipAction(formData:FormData){const parsed=z.object({account_id:uuid,title:z.string().min(3).max(180),details:z.string().min(8).max(2000),priority:z.enum(["CRITICAL","HIGH","MEDIUM","LOW"]),owner_user_id:z.string().optional(),due_at:z.string().optional()}).safeParse({account_id:value(formData,"account_id"),title:value(formData,"title"),details:value(formData,"details"),priority:value(formData,"priority"),owner_user_id:value(formData,"owner_user_id")||undefined,due_at:value(formData,"due_at")||undefined});if(!parsed.success||(parsed.data.owner_user_id&&!uuid.safeParse(parsed.data.owner_user_id).success)||(parsed.data.due_at&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(parsed.data.due_at)))redirect("/dashboard/admin/parceiros/controlo?error=action");const {supabase,user}=await adminContext();if(parsed.data.owner_user_id&&!(await isActivePlatformMember(supabase,parsed.data.owner_user_id)))redirect("/dashboard/admin/parceiros/controlo?error=action");const {error}=await supabase.from("partner_relationship_action_plans").insert({...parsed.data,owner_user_id:parsed.data.owner_user_id||null,due_at:parsed.data.due_at||null,created_by:user!.id,updated_by:user!.id});if(error)redirect("/dashboard/admin/parceiros/controlo?error=action-save");revalidatePath("/dashboard/admin/parceiros/controlo");redirect("/dashboard/admin/parceiros/controlo?saved=action");}
-export async function updatePartnerRelationshipAction(formData:FormData){const parsed=z.object({action_id:uuid,status:z.enum(["OPEN","IN_PROGRESS","WAITING","RESOLVED","CANCELLED"]),owner_user_id:z.string().optional(),due_at:z.string().optional(),decision:z.string().optional(),resolution_note:z.string().optional()}).safeParse({action_id:value(formData,"action_id"),status:value(formData,"status"),owner_user_id:value(formData,"owner_user_id")||undefined,due_at:value(formData,"due_at")||undefined,decision:value(formData,"decision")||undefined,resolution_note:value(formData,"resolution_note")||undefined});const ds=["RECOVER","RENEW","RENEGOTIATE","CONTINUE","TERMINATE","OTHER"];if(!parsed.success||(parsed.data.owner_user_id&&!uuid.safeParse(parsed.data.owner_user_id).success)||(parsed.data.due_at&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(parsed.data.due_at))||(parsed.data.decision&&!ds.includes(parsed.data.decision))||(["RESOLVED","CANCELLED"].includes(parsed.data.status)&&(!parsed.data.decision||!parsed.data.resolution_note||parsed.data.resolution_note.length<8))||(parsed.data.resolution_note&&parsed.data.resolution_note.length>2000))redirect("/dashboard/admin/parceiros/controlo?error=action");const {supabase,user}=await adminContext();if(parsed.data.owner_user_id&&!(await isActivePlatformMember(supabase,parsed.data.owner_user_id)))redirect("/dashboard/admin/parceiros/controlo?error=action");const {error}=await supabase.from("partner_relationship_action_plans").update({status:parsed.data.status,owner_user_id:parsed.data.owner_user_id||null,due_at:parsed.data.due_at||null,decision:parsed.data.decision||null,resolution_note:parsed.data.resolution_note||null,resolved_at:["RESOLVED","CANCELLED"].includes(parsed.data.status)?new Date().toISOString():null,updated_by:user!.id,updated_at:new Date().toISOString()}).eq("id",parsed.data.action_id);if(error)redirect("/dashboard/admin/parceiros/controlo?error=action-save");revalidatePath("/dashboard/admin/parceiros/controlo");redirect("/dashboard/admin/parceiros/controlo?saved=action-update");}
+export async function createPartnerRelationshipAction(formData:FormData){const parsed=z.object({account_id:uuid,title:z.string().min(3).max(180),details:z.string().min(8).max(2000),priority:z.enum(["CRITICAL","HIGH","MEDIUM","LOW"]),owner_user_id:z.string().optional(),due_at:z.string().optional()}).safeParse({account_id:value(formData,"account_id"),title:value(formData,"title"),details:value(formData,"details"),priority:value(formData,"priority"),owner_user_id:value(formData,"owner_user_id")||undefined,due_at:value(formData,"due_at")||undefined});if(!parsed.success||(parsed.data.owner_user_id&&!uuid.safeParse(parsed.data.owner_user_id).success)||(parsed.data.due_at&&!/^\d{4}-\d{2}-\d{2}$/.test(parsed.data.due_at)))redirect("/dashboard/admin/parceiros/controlo?error=action");const {supabase,user}=await adminContext();if(parsed.data.owner_user_id&&!(await isActivePlatformMember(parsed.data.owner_user_id)))redirect("/dashboard/admin/parceiros/controlo?error=action");const {error}=await supabase.from("partner_relationship_action_plans").insert({...parsed.data,owner_user_id:parsed.data.owner_user_id||null,due_at:parsed.data.due_at||null,created_by:user!.id,updated_by:user!.id});if(error)redirect("/dashboard/admin/parceiros/controlo?error=action-save");revalidatePath("/dashboard/admin/parceiros/controlo");redirect("/dashboard/admin/parceiros/controlo?saved=action");}
+export async function updatePartnerRelationshipAction(formData:FormData){const parsed=z.object({action_id:uuid,status:z.enum(["OPEN","IN_PROGRESS","WAITING","RESOLVED","CANCELLED"]),owner_user_id:z.string().optional(),due_at:z.string().optional(),decision:z.string().optional(),resolution_note:z.string().optional()}).safeParse({action_id:value(formData,"action_id"),status:value(formData,"status"),owner_user_id:value(formData,"owner_user_id")||undefined,due_at:value(formData,"due_at")||undefined,decision:value(formData,"decision")||undefined,resolution_note:value(formData,"resolution_note")||undefined});const ds=["RECOVER","RENEW","RENEGOTIATE","CONTINUE","TERMINATE","OTHER"];if(!parsed.success||(parsed.data.owner_user_id&&!uuid.safeParse(parsed.data.owner_user_id).success)||(parsed.data.due_at&&!/^\d{4}-\d{2}-\d{2}$/.test(parsed.data.due_at))||(parsed.data.decision&&!ds.includes(parsed.data.decision))||(["RESOLVED","CANCELLED"].includes(parsed.data.status)&&(!parsed.data.decision||!parsed.data.resolution_note||parsed.data.resolution_note.length<8))||(parsed.data.resolution_note&&parsed.data.resolution_note.length>2000))redirect("/dashboard/admin/parceiros/controlo?error=action");const {supabase,user}=await adminContext();if(parsed.data.owner_user_id&&!(await isActivePlatformMember(parsed.data.owner_user_id)))redirect("/dashboard/admin/parceiros/controlo?error=action");const {error}=await supabase.from("partner_relationship_action_plans").update({status:parsed.data.status,owner_user_id:parsed.data.owner_user_id||null,due_at:parsed.data.due_at||null,decision:parsed.data.decision||null,resolution_note:parsed.data.resolution_note||null,resolved_at:["RESOLVED","CANCELLED"].includes(parsed.data.status)?new Date().toISOString():null,updated_by:user!.id,updated_at:new Date().toISOString()}).eq("id",parsed.data.action_id);if(error)redirect("/dashboard/admin/parceiros/controlo?error=action-save");revalidatePath("/dashboard/admin/parceiros/controlo");redirect("/dashboard/admin/parceiros/controlo?saved=action-update");}
 
 function documentExtension(mime: string) {
   return ({
@@ -499,8 +529,8 @@ export async function createPartnerDocument(formData: FormData) {
   }
   if(documentType==="SIGNED_CONTRACT" && parentType!=="CONTRACT") redirect("/dashboard/admin/parceiros/gestao?error=document");
   const {supabase}=await adminContext();
-  if(!(await partnerAccountIsActive(supabase,accountId))) redirect("/dashboard/admin/parceiros/gestao?error=document");
-  if(parentId && !(await partnerParentBelongsToAccount(supabase,accountId,parentType,parentId)))
+  if(!(await partnerAccountIsActive(accountId))) redirect("/dashboard/admin/parceiros/gestao?error=document");
+  if(parentId && !(await partnerParentBelongsToAccount(accountId,parentType,parentId)))
     redirect("/dashboard/admin/parceiros/gestao?error=document");
   const extension=documentExtension(file.type);
   if(!extension) redirect("/dashboard/admin/parceiros/gestao?error=document");
@@ -594,7 +624,7 @@ export async function updatePartnerContractRenewal(formData: FormData) {
   const notes=value(formData,"renewal_notes");
   if(!uuid.safeParse(contractId).success ||
     !["NOT_REVIEWED","REVIEW_REQUIRED","IN_PROGRESS","RENEWED","NON_RENEWAL"].includes(status) ||
-    (owner&&!uuid.safeParse(owner).success) || (due&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(due)) ||
+    (owner&&!uuid.safeParse(owner).success) || (due&&!/^\d{4}-\d{2}-\d{2}$/.test(due)) ||
     notes.length<8 || notes.length>500) redirect("/dashboard/admin/parceiros/controlo?error=renewal");
   const {supabase}=await adminContext("partners.contracts.manage");
   const {error}=await supabase.rpc("admin_update_partner_contract_renewal_f363",{
