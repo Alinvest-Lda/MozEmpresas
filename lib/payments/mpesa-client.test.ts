@@ -48,7 +48,7 @@ describe("M-Pesa Open API client", () => {
   });
 
   it("accepts PEM public keys and follows the fixed ALINVEST Origin", () => {
-    const pem = `-----BEGIN PUBLIC KEY-----\\n${publicKey.toString("base64")}\\n-----END PUBLIC KEY-----`;
+    const pem = `-----BEGIN PUBLIC KEY-----\n${publicKey.toString("base64")}\n-----END PUBLIC KEY-----`;
     expect(createMpesaBearerToken(config.apiKey, pem)).toBeTruthy();
   });
 
