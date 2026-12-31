@@ -48,7 +48,7 @@ describe("B6.12 M-Pesa credit purchase end-to-end lifecycle", () => {
     expect(page).toContain("Consultar estado M-Pesa");
   });
 
-  it("settles only after authenticated provider status, exact reference and transaction ID", () => {
+  it("settles synchronous INS-0 with the exact C2B TransactionID and reconciles uncertain outcomes by query", () => {
     expect(edge).toContain("returnedReference !== request.payment_reference");
     expect(edge).toContain("returnedConversationId !== expectedConversationId");
     expect(edge).toContain('const callbackConversationId = String(callback?.original_conversation_id ?? "");');
@@ -61,6 +61,8 @@ describe("B6.12 M-Pesa credit purchase end-to-end lifecycle", () => {
     expect(migration).toContain("public.confirm_mpesa_credit_purchase(");
     expect(migration).toContain("p_provider_transaction_id text");
     expect(migration).toContain("v_result := public.confirm_mpesa_credit_purchase(");
+    expect(edge).toContain("finished?.settled === true");
+    expect(migration).toContain("UNKNOWN");
     expect(migration).toContain("CREDIT_PURCHASE_REFERENCE_MISMATCH");
     expect(migration).toContain("r.payment_reference=e.third_party_reference");
   });
