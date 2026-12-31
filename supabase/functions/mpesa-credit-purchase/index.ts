@@ -217,7 +217,7 @@ async function initiate(requestId: string, msisdn: string, userId: string) {
     }
     return json({ result: "gateway_rejected_request", attempt_state: "REJECTED",
       payment_reference: paymentReference, response_code: responseCode,
-      response_description: responseDescription }, 422);
+    }, 422);
   } catch (error) {
     await admin.rpc("finish_mpesa_credit_purchase_initiation", {
       p_request_id: requestId,
