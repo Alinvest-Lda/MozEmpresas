@@ -82,7 +82,7 @@ begin
     raise exception 'CREDIT_PURCHASE_REFERENCE_INVALID';
   end if;
 
-  if v_request.mpesa_attempt_state <> 'NOT_STARTED' then
+  if v_request.mpesa_attempt_state not in ('NOT_STARTED','UNKNOWN') then
     return jsonb_build_object(
       'started',false,'already_started',true,
       'attempt_state',v_request.mpesa_attempt_state,
