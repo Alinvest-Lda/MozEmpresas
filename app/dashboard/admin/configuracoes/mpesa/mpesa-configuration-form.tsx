@@ -16,7 +16,7 @@ const initial: Config = {
   configured:false, environment:"sandbox", api_base_url:"https://api.sandbox.vm.co.mz",
   c2b_port:18352,status_port:18353,c2b_path:"/ipg/v1x/c2bPayment/singleStage/",
   status_path:"/ipg/v1x/queryTransactionStatus/",origin:"*",
-  service_provider_code:"902809",response_url:null,timeout_ms:60000,sandbox_test_enabled:false,
+  service_provider_code:"171717",response_url:null,timeout_ms:60000,sandbox_test_enabled:false,
   sandbox_test_msisdn:null,sandbox_test_amount:500,has_api_key:false,has_public_key:false,
 };
 const messages: Record<string,string> = {
@@ -72,7 +72,7 @@ export default function MpesaConfigurationForm() {
     {error ? <p className={styles.error} role="alert">{error}</p> : null}
     {notice ? <p className={styles.success} role="status">{notice}</p> : null}
     <form className={styles.form} onSubmit={save}>
-      <section className={styles.section}><h2>1. Ambiente e gateway</h2><p>O código 902809 está confirmado para a ALINVEST. A configuração inicial fica em Sandbox; só seleccione Produção depois de obter os parâmetros oficiais desse ambiente.</p>
+      <section className={styles.section}><h2>1. Ambiente e gateway</h2><p>O Service Provider Code de Sandbox segue o guia Vodacom (171717). Em Produção, introduza o código próprio atribuído à conta.</p>
         <label>Ambiente<select value={config.environment} onChange={e=>update("environment",e.target.value as Config["environment"])}><option value="sandbox">Sandbox</option><option value="production">Produção</option></select></label>
         <label>URL base do gateway<input required value={config.api_base_url} onChange={e=>update("api_base_url",e.target.value)} placeholder="http://api.sandbox.vm.co.mz"/></label>
         <div className={styles.grid}><label>Porta C2B<input type="number" min="1" max="65535" required value={config.c2b_port} onChange={e=>update("c2b_port",Number(e.target.value))}/></label><label>Porta Query Status<input type="number" min="1" max="65535" required value={config.status_port} onChange={e=>update("status_port",Number(e.target.value))}/></label></div>
