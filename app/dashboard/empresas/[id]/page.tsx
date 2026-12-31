@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { deleteBusinessAction, updateBusiness } from "@/lib/businesses/actions";
 import { ConfirmForm } from "@/components/confirm-form";
 import { BusinessEditForm } from "@/components/business-edit-form";
+import { BusinessRecommendationsManager, type BusinessOption, type BusinessRecommendationRow, type BusinessProfileShareRow } from "@/components/business-recommendations-manager";
 
 export default async function ManageBusinessPage({ params }: { params: Promise<{ id:string }> }) {
   const { id } = await params;
@@ -25,6 +26,20 @@ export default async function ManageBusinessPage({ params }: { params: Promise<{
     (await supabase.from("business_members").select("role").eq("business_id", id).eq("user_id", user.id).in("role", ["owner","admin","operator"]).maybeSingle()).data
   );
   if (!canManage) notFound();
+
+  const [{ data: recommendations }, { data: shares }, { data: availableBusinesses }, { data: certifiedTag }] = await Promise.all([
+    supabase.from("business_recommendations")
+      .select("id,beneficiary_business_id,recommender_business_id,invited_email,relationship_description,proposed_text,approved_text,approved_document_path,share_in_capability_profile,status,approved_version,created_at")
+      .or("beneficiary_business_id.eq." + id + ",recommender_business_id.eq." + id)
+      .order("created_at", { ascending: false }).limit(100),
+    supabase.from("business_capability_profile_shares")
+      .select("id,created_at,expires_at,revoked_at").eq("business_id", id)
+      .order("created_at", { ascending: false }).limit(20),
+    supabase.from("businesses").select("id,name").eq("is_public", true).is("archived_at", null)
+      .neq("id", id).order("name").limit(250),
+    supabase.from("business_special_tags").select("business_id")
+      .eq("business_id", id).eq("tag_key", "certified").eq("status", "active").maybeSingle(),
+  ]);
 
   const completeness = [
     business.name,
@@ -115,6 +130,15 @@ export default async function ManageBusinessPage({ params }: { params: Promise<{
               <div><span className="dashboard-kicker">Informação pública</span><h2>Dados da empresa</h2><p>Actualize os dados que outras empresas verão quando encontrarem o seu perfil.</p></div>
             </div>
             <BusinessEditForm action={updateBusiness} business={business} categories={categories ?? []} portfolio={portfolio ?? []} />
+
+            {certifiedTag && !business.archived_at && (
+              <BusinessRecommendationsManager
+                businessId={business.id}
+                businesses={(availableBusinesses ?? []) as BusinessOption[]}
+                recommendations={(recommendations ?? []) as BusinessRecommendationRow[]}
+                shares={(shares ?? []) as BusinessProfileShareRow[]}
+              />
+            )}
 
             {business.owner_id === user.id && !business.archived_at && (
               <ConfirmForm action={deleteBusinessAction} className="business-danger-zone" message="Arquivar esta empresa? O perfil deixará de aparecer publicamente, mas o histórico comercial e financeiro será preservado.">

@@ -10,7 +10,7 @@ concurrency:
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feat/**']
   pull_request:
     branches: [main]
 
@@ -46,6 +46,7 @@ jobs:
       - platform-staff-governance-e2e
       - staff-operations-user-journeys-e2e
       - edge-function-typecheck
+      - certified-recommendations-profile
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -1455,3 +1456,36 @@ jobs:
             denoland/deno:2.2.12 \
             deno test --no-lock --node-modules-dir=auto --allow-env --allow-net \
               supabase/functions/tests/mpesa-auth-http.deno.ts
+
+
+  certified-recommendations-profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Build isolated recommendation and capability profile schema
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-certified-recommendations-profile.sql
+      - name: Apply private recommendation and capability profile migration
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261228140000_certified_recommendations_profile.sql
+      - name: Verify approval, collection-only repeat requests, share token and owner exclusion
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-certified-recommendations-profile.sql
