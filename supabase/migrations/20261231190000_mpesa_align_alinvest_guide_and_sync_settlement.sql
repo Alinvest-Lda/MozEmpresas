@@ -4,7 +4,8 @@
 alter table private.mpesa_gateway_config
   alter column api_base_url set default 'https://api.sandbox.vm.co.mz',
   alter column origin set default '*',
-  alter column timeout_ms set default 60000;
+  alter column timeout_ms set default 60000,
+  alter column service_provider_code set default '171717';
 
 update private.mpesa_gateway_config
 set api_base_url = case
@@ -14,6 +15,7 @@ set api_base_url = case
     end,
     origin = '*',
     timeout_ms = 60000,
+    service_provider_code = case when environment = 'sandbox' then '171717' else service_provider_code end,
     updated_at = now()
 where singleton = true;
 
@@ -27,6 +29,7 @@ begin
   v_definition := replace(v_definition, 'http://api.sandbox.vm.co.mz', 'https://api.sandbox.vm.co.mz');
   v_definition := replace(v_definition, 'developer.mpesa.vm.co.mz', '*');
   v_definition := replace(v_definition, '''timeout_ms'',15000', '''timeout_ms'',60000');
+  v_definition := replace(v_definition, '''service_provider_code'',''902809''', '''service_provider_code'',''171717''');
   execute v_definition;
 end
 $$;
