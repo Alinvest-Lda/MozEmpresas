@@ -221,11 +221,11 @@ export default async function CreditosPage({
                 <small>{money(request.amount_mzn)} · {request.payment_method || "Pagamento"} · {dateTime(request.created_at)}</small>
                 {request.payment_reference && request.payment_method === "BANK_TRANSFER" ? <div className="credit-payment-reference"><strong>Referência do pedido: {request.payment_reference}</strong><span>Associe esta referência ao comprovativo da transferência.</span></div> : null}
                 {request.payment_reference && request.payment_method === "MPESA" ? <div className="credit-payment-reference"><strong>Referência C2B: {request.payment_reference}</strong><span>Use esta referência apenas para identificar a cobrança iniciada pelo sistema. Não efectue uma transferência manual com base nesta referência.</span></div> : null}
-                {request.payment_method === "MPESA" && request.status === "PAYMENT_PENDING" && (request.mpesa_attempt_state || "NOT_STARTED") === "NOT_STARTED" ? (
+                {request.payment_method === "MPESA" && request.status === "PAYMENT_PENDING" && ["NOT_STARTED","UNKNOWN"].includes(request.mpesa_attempt_state || "NOT_STARTED") ? (
                   <form action={initiateCreditPurchaseMpesa} className="credit-mpesa-action">
                     <input type="hidden" name="request_id" value={request.id} />
                     <label>Número M-Pesa <input name="mpesa_msisdn" type="tel" inputMode="numeric" pattern="2588[45][0-9]{7}" placeholder="25884XXXXXXXX ou 25885XXXXXXXX" defaultValue={request.mpesa_msisdn || ""} required /></label>
-                    <button className="btn secondary" type="submit">Iniciar cobrança M-Pesa</button>
+                    <button className="btn secondary" type="submit">{request.mpesa_attempt_state === "UNKNOWN" ? "Repetir pedido com a mesma referência" : "Iniciar cobrança M-Pesa"}</button>
                   </form>
                 ) : null}
                 {request.payment_method === "MPESA" && request.status === "PAYMENT_PENDING" && ["ACCEPTED","UNKNOWN","REQUESTING"].includes(request.mpesa_attempt_state || "") ? (
