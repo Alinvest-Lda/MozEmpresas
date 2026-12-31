@@ -20,6 +20,11 @@ begin
    or position('fp.provider_transaction_id=v_reference' in v_cancel)=0 then
    raise exception 'B6.5 financial reference collision guard missing';
  end if;
+ if position('already_refunded' in v_cancel)=0
+   or position('v_existing_adjustment.adjustment_type' in v_cancel)=0
+   or position('v_existing_adjustment.external_refund_reference' in v_cancel)=0 then
+   raise exception 'F405 stable repeated-refund result missing';
+ end if;
  if position('v_payment.status<>''CONFIRMED''' in v_cancel)=0
    or position('v_payment.method is distinct from v_order.payment_method' in v_cancel)=0
    or position('v_payment.partner_account_id is distinct from v_order.account_id' in v_cancel)=0

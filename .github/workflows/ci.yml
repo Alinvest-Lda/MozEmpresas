@@ -597,6 +597,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221140000_b6_guard_partner_refund_reference_collision.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221150000_b6_reconcile_payment_before_partner_refund.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261228100000_f326_partner_bank_transfer_account_match.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261228110000_f405_partner_campaign_refund_idempotent_result.sql
       - name: Verify rewritten RPC definitions and execution grants
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
