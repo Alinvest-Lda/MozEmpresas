@@ -122,7 +122,7 @@ async function providerRequest(cfg: GatewayConfig, path: string, port: string, m
   } catch {
     throw new Error("MPESA_INVALID_RESPONSE");
   }
-  if (!response.ok) throw new Error("MPESA_PROVIDER_HTTP_" + response.status);
+  if (!response.ok && typeof result.output_ResponseCode !== "string") throw new Error("MPESA_PROVIDER_HTTP_" + response.status);
   return result;
 }
 
