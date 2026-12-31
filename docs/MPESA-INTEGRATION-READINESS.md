@@ -136,6 +136,7 @@ O callback de compras de créditos conserva notificações elegíveis mesmo que 
 Esta secção prevalece sobre as decisões anteriores deste documento que indiquem Origin `developer.mpesa.vm.co.mz`, Sandbox HTTP, timeout de 15 segundos, MSISDN genérico 82–89 ou liquidação exclusivamente por consulta.
 
 - Hosts: `https://api.sandbox.vm.co.mz` e `https://api.vm.co.mz`; HTTPS é obrigatório nos dois ambientes.
+- Service Provider Code de Sandbox: `171717`; em Produção deve ser introduzido o código próprio atribuído à conta.
 - C2B Single Stage: POST na porta 18352, caminho `/ipg/v1x/c2bPayment/singleStage/`.
 - Query Transaction Status: GET na porta 18353, caminho `/ipg/v1x/queryTransactionStatus/`.
 - Cabeçalho Origin fixo: `*`.
