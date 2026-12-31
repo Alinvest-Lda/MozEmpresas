@@ -26,7 +26,7 @@ export async function requestCreditPurchase(formData: FormData) {
   const notes = String(formData.get("notes") || "").trim();
   if (!UUID.test(businessId) || !UUID.test(packageId) ||
       !["MPESA", "BANK_TRANSFER"].includes(paymentMethod) || notes.length > 2000 ||
-      (paymentMethod === "MPESA" && !/^2588[2-9][0-9]{7}$/.test(mpesaMsisdn))) {
+      (paymentMethod === "MPESA" && !/^2588[45][0-9]{7}$/.test(mpesaMsisdn))) {
     redirect("/dashboard/monetizacao/creditos?error=purchase");
   }
   if (!(await canManageBusiness(supabase, user.id, businessId))) {
@@ -135,7 +135,7 @@ export async function initiateCreditPurchaseMpesa(formData: FormData) {
   if (!context.user) redirect("/login?next=/dashboard/monetizacao/creditos");
   const requestId = String(formData.get("request_id") || "").trim();
   const msisdn = String(formData.get("mpesa_msisdn") || "").trim();
-  if (!UUID.test(requestId) || !/^2588[2-9][0-9]{7}$/.test(msisdn)) {
+  if (!UUID.test(requestId) || !/^2588[45][0-9]{7}$/.test(msisdn)) {
     redirect("/dashboard/monetizacao/creditos?error=mpesa-initiation");
   }
   const { data: request, error } = await context.supabase
