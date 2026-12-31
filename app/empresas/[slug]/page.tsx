@@ -62,6 +62,8 @@ export default async function BusinessDetail({ params }: { params: Promise<{ slu
 
   if (!rawBusiness) notFound();
   const business = rawBusiness as unknown as BusinessRecord;
+  const { data: publicTrustTags } = await supabase.from("business_special_tags").select("tag_key").eq("business_id", business.id).eq("status", "active").in("tag_key", ["partner", "sponsor", "verified", "certified"]);
+  const publicTagLabels = (publicTrustTags ?? []).map((item) => item.tag_key);
   const safeWebsite = safeHref(business.website);
   const safeCover = safeHref(business.cover_url);
   const safeLogo = safeHref(business.logo_url);
@@ -107,6 +109,7 @@ export default async function BusinessDetail({ params }: { params: Promise<{ slu
               <div>
                 <span className="eyebrow">{category || "Empresa"}</span>
                 <h1>{business.name}</h1>
+                {publicTagLabels.length ? <div className="meta" aria-label="Classificações empresariais">{publicTagLabels.map((tag) => <span className="tag" key={tag}>{tag === "partner" ? "Partner" : tag === "sponsor" ? "Sponsor" : tag === "verified" ? "Verified" : "Certified"}</span>)}</div> : null}
                 <p className="muted">{business.location || "Moçambique"}</p>
                 <FavoriteButton entityType="business" entityId={business.id} title={business.name} href={"/empresas/" + business.slug} />
               </div>
