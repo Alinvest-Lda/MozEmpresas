@@ -13,10 +13,10 @@ type Config = {
 };
 type AuditEntry = { id:number|string; actor_user_id:string|null; operation:string; before_config:Record<string,unknown>|null; after_config:Record<string,unknown>; changed_fields:string[]; reason:string; changed_at:string };
 const initial: Config = {
-  configured:false, environment:"sandbox", api_base_url:"http://api.sandbox.vm.co.mz",
+  configured:false, environment:"sandbox", api_base_url:"https://api.sandbox.vm.co.mz",
   c2b_port:18352,status_port:18353,c2b_path:"/ipg/v1x/c2bPayment/singleStage/",
-  status_path:"/ipg/v1x/queryTransactionStatus/",origin:"developer.mpesa.vm.co.mz",
-  service_provider_code:"902809",response_url:null,timeout_ms:15000,sandbox_test_enabled:false,
+  status_path:"/ipg/v1x/queryTransactionStatus/",origin:"*",
+  service_provider_code:"171717",response_url:null,timeout_ms:60000,sandbox_test_enabled:false,
   sandbox_test_msisdn:null,sandbox_test_amount:500,has_api_key:false,has_public_key:false,
 };
 const messages: Record<string,string> = {
@@ -26,7 +26,7 @@ const messages: Record<string,string> = {
   INVALID_MPESA_API_KEY_LENGTH:"A API Key deve ter exactamente 32 caracteres.",
   INVALID_MPESA_PUBLIC_KEY:"A Public Key não parece estar no formato esperado.",
   INVALID_MPESA_CONFIGURATION_REASON:"A justificação é obrigatória e deve ter entre 8 e 500 caracteres.",
-  INVALID_TEST_MSISDN:"O MSISDN de teste deve estar no formato internacional 2588XXXXXXXX.",
+  INVALID_TEST_MSISDN:"O MSISDN de teste deve estar no formato internacional 25884XXXXXXXX ou 25885XXXXXXXX.",
   SANDBOX_TEST_MSISDN_REQUIRED:"Só pode activar os testes depois de indicar um contacto de teste autorizado.",
 };
 
@@ -72,11 +72,11 @@ export default function MpesaConfigurationForm() {
     {error ? <p className={styles.error} role="alert">{error}</p> : null}
     {notice ? <p className={styles.success} role="status">{notice}</p> : null}
     <form className={styles.form} onSubmit={save}>
-      <section className={styles.section}><h2>1. Ambiente e gateway</h2><p>O código 902809 está confirmado para a ALINVEST. A configuração inicial fica em Sandbox; só seleccione Produção depois de obter os parâmetros oficiais desse ambiente.</p>
+      <section className={styles.section}><h2>1. Ambiente e gateway</h2><p>O Service Provider Code de Sandbox segue o guia Vodacom (171717). Em Produção, introduza o código próprio atribuído à conta.</p>
         <label>Ambiente<select value={config.environment} onChange={e=>update("environment",e.target.value as Config["environment"])}><option value="sandbox">Sandbox</option><option value="production">Produção</option></select></label>
         <label>URL base do gateway<input required value={config.api_base_url} onChange={e=>update("api_base_url",e.target.value)} placeholder="http://api.sandbox.vm.co.mz"/></label>
         <div className={styles.grid}><label>Porta C2B<input type="number" min="1" max="65535" required value={config.c2b_port} onChange={e=>update("c2b_port",Number(e.target.value))}/></label><label>Porta Query Status<input type="number" min="1" max="65535" required value={config.status_port} onChange={e=>update("status_port",Number(e.target.value))}/></label></div>
-        <label>Origin<input required value={config.origin} onChange={e=>update("origin",e.target.value)}/></label>
+        <label>Origin (fixo pelo guia)<input value="*" readOnly aria-readonly="true"/></label>
         <div className={styles.grid}><label>Caminho C2B<input required value={config.c2b_path} onChange={e=>update("c2b_path",e.target.value)}/></label><label>Caminho Query Status<input required value={config.status_path} onChange={e=>update("status_path",e.target.value)}/></label></div>
         <div className={styles.grid}><label>Shortcode / Service Provider Code<input required value={config.service_provider_code} onChange={e=>update("service_provider_code",e.target.value)} inputMode="numeric"/></label><label>Timeout (ms)<input type="number" min="3000" max="60000" value={config.timeout_ms} onChange={e=>update("timeout_ms",Number(e.target.value))}/></label></div>
         <label>Response URL registada no portal<input value={config.response_url || ""} onChange={e=>update("response_url",e.target.value)} placeholder="https://.../callback"/></label>
@@ -84,7 +84,7 @@ export default function MpesaConfigurationForm() {
       <section className={styles.section}><h2>2. Credenciais privadas</h2><p>Os campos ficam vazios após guardar. Deixe-os vazios para manter as credenciais existentes; preencha apenas para configurar ou rodar.</p>
         <div className={styles.secretState}><span>API Key: {config.has_api_key ? "configurada" : "em falta"}</span><span>Public Key: {config.has_public_key ? "configurada" : "em falta"}</span></div>
         <label>API Key<input type="password" autoComplete="new-password" value={apiKey} onChange={e=>setApiKey(e.target.value)} placeholder={config.has_api_key ? "Já configurada — preencher apenas para substituir" : "API Key do Developer Portal"}/></label>
-        <label>Public Key (Base64 X.509)<textarea rows={4} value={publicKey} onChange={e=>setPublicKey(e.target.value)} placeholder={config.has_public_key ? "Já configurada — preencher apenas para substituir" : "Public Key do Developer Portal"}/></label>
+        <label>Public Key (PEM ou Base64 X.509)<textarea rows={4} value={publicKey} onChange={e=>setPublicKey(e.target.value)} placeholder={config.has_public_key ? "Já configurada — preencher apenas para substituir" : "Public Key do Developer Portal"}/></label>
       </section>
       <section className={styles.section}><h2>3. Teste Sandbox</h2><p>O teste de cobrança só pode operar no ambiente Sandbox. Não é necessário registar agora um contacto: deixe o MSISDN vazio e os testes desactivados. Quando os contactos de teste forem definidos, poderá registá-los aqui.</p>
         <label className={styles.toggle}><input type="checkbox" checked={config.sandbox_test_enabled} onChange={e=>update("sandbox_test_enabled",e.target.checked)}/> Permitir pedido de teste Sandbox</label>

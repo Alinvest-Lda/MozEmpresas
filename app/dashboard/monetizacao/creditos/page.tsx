@@ -40,7 +40,7 @@ function dateTime(value: string) {
 function getFlash(params: { success?: string; error?: string }) {
   const successMessages: Record<string, string> = {
     purchase: "Pedido de compra registado. O saldo só será actualizado depois da confirmação do pagamento.",
-    "mpesa-pending": "Pedido M-Pesa submetido. Consulte o estado até a transacção ser confirmada.",
+    "mpesa-pending": "Pedido M-Pesa submetido. Uma confirmação C2B válida credita os créditos; se o resultado for incerto, consulte o estado antes de qualquer nova tentativa.",
     "mpesa-settled": "Pagamento confirmado. Os créditos foram lançados na carteira e no ledger.",
   };
   if (params.success && successMessages[params.success]) {
@@ -221,11 +221,11 @@ export default async function CreditosPage({
                 <small>{money(request.amount_mzn)} · {request.payment_method || "Pagamento"} · {dateTime(request.created_at)}</small>
                 {request.payment_reference && request.payment_method === "BANK_TRANSFER" ? <div className="credit-payment-reference"><strong>Referência do pedido: {request.payment_reference}</strong><span>Associe esta referência ao comprovativo da transferência.</span></div> : null}
                 {request.payment_reference && request.payment_method === "MPESA" ? <div className="credit-payment-reference"><strong>Referência C2B: {request.payment_reference}</strong><span>Use esta referência apenas para identificar a cobrança iniciada pelo sistema. Não efectue uma transferência manual com base nesta referência.</span></div> : null}
-                {request.payment_method === "MPESA" && request.status === "PAYMENT_PENDING" && (request.mpesa_attempt_state || "NOT_STARTED") === "NOT_STARTED" ? (
+                {request.payment_method === "MPESA" && request.status === "PAYMENT_PENDING" && ["NOT_STARTED","UNKNOWN"].includes(request.mpesa_attempt_state || "NOT_STARTED") ? (
                   <form action={initiateCreditPurchaseMpesa} className="credit-mpesa-action">
                     <input type="hidden" name="request_id" value={request.id} />
-                    <label>Número M-Pesa <input name="mpesa_msisdn" type="tel" inputMode="numeric" pattern="2588[2-9][0-9]{7}" placeholder="2588XXXXXXXX" defaultValue={request.mpesa_msisdn || ""} required /></label>
-                    <button className="btn secondary" type="submit">Iniciar cobrança M-Pesa</button>
+                    <label>Número M-Pesa <input name="mpesa_msisdn" type="tel" inputMode="numeric" pattern="2588[45][0-9]{7}" placeholder="25884XXXXXXXX ou 25885XXXXXXXX" defaultValue={request.mpesa_msisdn || ""} required /></label>
+                    <button className="btn secondary" type="submit">{request.mpesa_attempt_state === "UNKNOWN" ? "Repetir pedido com a mesma referência" : "Iniciar cobrança M-Pesa"}</button>
                   </form>
                 ) : null}
                 {request.payment_method === "MPESA" && request.status === "PAYMENT_PENDING" && ["ACCEPTED","UNKNOWN","REQUESTING"].includes(request.mpesa_attempt_state || "") ? (
@@ -234,7 +234,6 @@ export default async function CreditosPage({
                     <button className="btn secondary" type="submit">Consultar estado M-Pesa</button>
                   </form>
                 ) : null}
-                {request.payment_method === "MPESA" && request.mpesa_gateway_response_desc ? <small>{request.mpesa_gateway_response_desc}</small> : null}
                 {request.payment_method === "MPESA" && request.mpesa_status_checked_at ? <small>Última consulta: {dateTime(request.mpesa_status_checked_at)}</small> : null}
                 {request.payment_method === "BANK_TRANSFER" && ["REQUESTED","PAYMENT_PENDING","PENDING"].includes(request.status) ? <small>{new Date(request.created_at).getTime()+24*60*60*1000<=Date.now()?"Prazo de 24 horas expirado. Este pedido já não pode ser aprovado; contacte a equipa para libertar uma nova solicitação.":"Confirmação da transferência bancária até "+dateTime(new Date(new Date(request.created_at).getTime()+24*60*60*1000).toISOString())+". Após esse prazo, a aprovação é bloqueada."}</small> : null}
               </div>

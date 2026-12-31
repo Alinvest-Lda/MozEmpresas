@@ -78,12 +78,12 @@ export function CreditPurchaseForm({
                 type="tel"
                 inputMode="numeric"
                 autoComplete="tel"
-                placeholder="2588XXXXXXXX"
-                pattern="2588[2-9][0-9]{7}"
+                placeholder="25884XXXXXXXX ou 25885XXXXXXXX"
+                pattern="2588[45][0-9]{7}"
                 maxLength={12}
                 required
               />
-              <small>Introduza o número no formato 258XXXXXXXXX. A cobrança só será confirmada após consulta autenticada do estado da transacção.</small>
+              <small>Introduza o número no formato 258XXXXXXXXX. Uma resposta C2B INS-0 com TransactionID confirma a compra; resultados incertos permanecem pendentes para consulta.</small>
             </label>
           ) : null}
           <label>

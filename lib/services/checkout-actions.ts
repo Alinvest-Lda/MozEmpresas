@@ -22,11 +22,89 @@ async function loadMpesaConfig(privileged: ReturnType<typeof createServiceRoleCl
     c2bPort: String(value.c2b_port ?? ""),
     statusPort: String(value.status_port ?? ""),
     serviceProviderCode: String(value.service_provider_code ?? ""),
-    timeoutMs: Number(value.timeout_ms ?? 15000),
+    timeoutMs: Number(value.timeout_ms ?? 60000),
     c2bPath: String(value.c2b_path ?? ""),
     statusPath: String(value.status_path ?? ""),
     environment: value.environment === "production" ? "production" : "sandbox",
   };
+}
+
+
+const MPESA_TERMINAL_FAILURES = new Set([
+  "INS-1", "INS-2", "INS-4", "INS-5", "INS-6", "INS-13", "INS-14", "INS-15",
+  "INS-17", "INS-18", "INS-19", "INS-20", "INS-21", "INS-22",
+  "INS-2006", "INS-2051", "INS-995", "INS-996", "INS-23",
+]);
+
+async function submitMpesaServiceCharge(input: {
+  privileged: ReturnType<typeof createServiceRoleClient>;
+  config: MpesaConfig;
+  paymentId: string;
+  paymentReference: string;
+  thirdPartyReference: string;
+  transactionReference: string;
+  customerMsisdn: string;
+  amount: number;
+}): Promise<"settled" | "pending" | "failed"> {
+  const client = createMpesaClient(input.config);
+  let response: Awaited<ReturnType<typeof client.initiateC2B>> | null = null;
+  let responseCode = "";
+  try {
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      response = await client.initiateC2B({
+        transactionReference: input.transactionReference,
+        customerMsisdn: input.customerMsisdn,
+        amount: input.amount.toFixed(2),
+        thirdPartyReference: input.thirdPartyReference,
+        serviceProviderCode: input.config.serviceProviderCode,
+      });
+      responseCode = String(response.output_ResponseCode ?? "").trim().toUpperCase();
+      if (responseCode !== "INS-16" || attempt === 3) break;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  } catch {
+    await input.privileged.from("financial_payments").update({
+      mpesa_response_code: "OUTCOME_UNKNOWN",
+      mpesa_response_desc: "Provider response unavailable; reconciliation required.",
+    }).eq("id", input.paymentId);
+    return "pending";
+  }
+
+  const rawId = String(response?.output_TransactionID ?? "").trim();
+  const transactionId = rawId && rawId.toUpperCase() !== "N/A" ? rawId : null;
+  const conversationId = String(response?.output_ConversationID ?? "") || null;
+  const state = responseCode === "INS-0" && transactionId ? "INS-0"
+    : responseCode === "INS-9" || responseCode === "INS-10" || !responseCode
+      || (responseCode === "INS-0" && !transactionId) ? "OUTCOME_UNKNOWN" : responseCode;
+
+  const { error: persistError } = await input.privileged.from("financial_payments").update({
+    mpesa_conversation_id: conversationId,
+    provider_transaction_id: transactionId,
+    mpesa_response_code: state,
+    mpesa_response_desc: String(response?.output_ResponseDesc ?? "").slice(0, 500) || null,
+  }).eq("id", input.paymentId);
+  if (persistError) return "pending";
+
+  if (state === "INS-0" && transactionId) {
+    const { error } = await input.privileged.rpc("confirm_mpesa_platform_service_payment", {
+      p_payment_reference: input.paymentReference,
+      p_provider_transaction_id: transactionId,
+      p_amount_mzn: input.amount,
+      p_currency: "MZN",
+    });
+    return error ? "pending" : "settled";
+  }
+
+  if (MPESA_TERMINAL_FAILURES.has(responseCode)) {
+    const { error } = await input.privileged.rpc("fail_mpesa_platform_service_payment", {
+      p_payment_reference: input.paymentReference,
+      p_response_code: responseCode,
+      p_response_desc: String(response?.output_ResponseDesc ?? "M-Pesa recusou o pedido.").slice(0, 500),
+      p_failed_at: new Date().toISOString(),
+    });
+    return error ? "pending" : "failed";
+  }
+  return "pending";
 }
 
 
@@ -85,7 +163,7 @@ export async function purchasePlatformService(formData: FormData) {
   if (method !== "MPESA") return { error: "Meio de pagamento não suportado." };
 
   const customerMsisdn = text(formData.get("customerMsisdn"));
-  if (!/^2588[2-9][0-9]{7}$/.test(customerMsisdn)) {
+  if (!/^2588[45][0-9]{7}$/.test(customerMsisdn)) {
     return { error: "Introduza um número M-Pesa moçambicano válido no formato 258XXXXXXXXX." };
   }
 
@@ -132,6 +210,7 @@ export async function purchasePlatformService(formData: FormData) {
     .update({
       mpesa_customer_msisdn: customerMsisdn,
       mpesa_third_party_reference: thirdPartyReference,
+      mpesa_transaction_reference: transactionReference,
       mpesa_requested_at: new Date().toISOString(),
       mpesa_response_code: "REQUESTING",
     })
@@ -147,41 +226,75 @@ export async function purchasePlatformService(formData: FormData) {
     return { error: "Não foi possível preparar o pedido M-Pesa. Contacte o suporte antes de tentar novamente." };
   }
 
-  try {
-    const response = await createMpesaClient(mpesaConfig).initiateC2B({
-      transactionReference,
-      customerMsisdn,
-      amount: Number(service.price).toFixed(2),
-      thirdPartyReference,
-      serviceProviderCode: mpesaConfig.serviceProviderCode,
-    });
-
-    const { error: responseUpdateError } = await privileged
-      .from("financial_payments")
-      .update({
-        mpesa_conversation_id: response.output_ConversationID || null,
-        provider_transaction_id: response.output_TransactionID || null,
-        mpesa_response_code: response.output_ResponseCode || "RESPONSE_RECEIVED",
-        mpesa_response_desc: response.output_ResponseDesc || null,
-      })
-      .eq("id", payment.id);
-
-    if (responseUpdateError) {
-      // The request may have reached Vodacom. Do not retry or mark as paid.
-      return { success: true, orderId, pending: true };
-    }
-  } catch {
-    // A timeout/network failure is ambiguous: the provider may have received it.
-    // Keep the order pending and require a status reconciliation before any retry.
-    await privileged.from("financial_payments")
-      .update({ mpesa_response_code: "OUTCOME_UNKNOWN", mpesa_response_desc: "A resposta do pedido não foi recebida; reconciliação necessária." })
-      .eq("id", payment.id);
-    return { success: true, orderId, pending: true };
-  }
-
+  const outcome = await submitMpesaServiceCharge({
+    privileged, config: mpesaConfig, paymentId: payment.id,
+    paymentReference: String(pendingOrder.reference), thirdPartyReference,
+    transactionReference, customerMsisdn, amount: Number(service.price),
+  });
   revalidatePath("/dashboard/servicos");
   revalidatePath("/dashboard/financeiro");
-  return { success: true, orderId, pending: true };
+  if (outcome === "failed") return { error: "O pagamento M-Pesa foi recusado. Pode seleccionar outro meio de pagamento." };
+  return { success: true, orderId, pending: outcome !== "settled" };
+}
+
+
+export async function retryMpesaServicePayment(formData: FormData): Promise<void> {
+  const s = await createClient();
+  const { data: { user } } = await s.auth.getUser();
+  if (!user) redirect("/login");
+  const paymentId = text(formData.get("paymentId"));
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(paymentId)) {
+    redirect("/dashboard/financeiro");
+  }
+  const { data: payment } = await s.from("financial_payments")
+    .select("id,business_id,reference,status,amount_mzn,currency,provider_transaction_id,mpesa_third_party_reference,mpesa_transaction_reference,mpesa_customer_msisdn,mpesa_response_code")
+    .eq("id", paymentId).eq("method", "MPESA").maybeSingle();
+  if (!payment || !payment.business_id || payment.status !== "PENDING"
+      || payment.provider_transaction_id
+      || !["OUTCOME_UNKNOWN","INS-9","INS-10"].includes(payment.mpesa_response_code ?? "")
+      || !payment.mpesa_third_party_reference || !payment.mpesa_customer_msisdn
+      || !(await canManageBusiness(s, user.id, payment.business_id))) {
+    redirect("/dashboard/financeiro");
+  }
+
+  let privileged: ReturnType<typeof createServiceRoleClient>;
+  let config: MpesaConfig;
+  try {
+    privileged = createServiceRoleClient();
+    config = await loadMpesaConfig(privileged);
+  } catch {
+    redirect("/dashboard/financeiro");
+  }
+  const transactionReference = payment.mpesa_transaction_reference
+    || "SVC" + payment.reference.replace(/^SERVICE:/, "").replace(/-/g, "").slice(-17);
+  if (!/^[A-Za-z0-9]{1,20}$/.test(transactionReference)
+      || !/^[A-Za-z0-9]{1,20}$/.test(payment.mpesa_third_party_reference)) {
+    redirect("/dashboard/financeiro");
+  }
+
+  const { data: claimed, error: claimError } = await privileged.from("financial_payments")
+    .update({
+      mpesa_transaction_reference: transactionReference,
+      mpesa_response_code: "REQUESTING",
+      mpesa_requested_at: new Date().toISOString(),
+    })
+    .eq("id", paymentId).eq("status", "PENDING")
+    .in("mpesa_response_code", ["OUTCOME_UNKNOWN","INS-9","INS-10"])
+    .is("provider_transaction_id", null)
+    .select("id").maybeSingle();
+  if (claimError || !claimed) redirect("/dashboard/financeiro");
+
+  await submitMpesaServiceCharge({
+    privileged, config, paymentId,
+    paymentReference: payment.reference,
+    thirdPartyReference: payment.mpesa_third_party_reference,
+    transactionReference,
+    customerMsisdn: payment.mpesa_customer_msisdn,
+    amount: Number(payment.amount_mzn),
+  });
+  revalidatePath("/dashboard/servicos");
+  revalidatePath("/dashboard/financeiro");
+  redirect("/dashboard/financeiro");
 }
 
 export async function reconcileMpesaServicePayment(formData: FormData) {
@@ -228,10 +341,11 @@ export async function reconcileMpesaServicePayment(formData: FormData) {
   });
   const callbackTransactionId = callback && typeof callback.provider_transaction_id === "string"
     ? callback.provider_transaction_id : null;
-  const queryReference = visiblePayment.provider_transaction_id
-    || callbackTransactionId
-    || visiblePayment.mpesa_conversation_id
-    || visiblePayment.mpesa_third_party_reference;
+  const queryReference = visiblePayment.provider_transaction_id || callbackTransactionId;
+  if (!queryReference) {
+    revalidatePath("/dashboard/financeiro");
+    redirect("/dashboard/financeiro");
+  }
 
   let response: Awaited<ReturnType<ReturnType<typeof createMpesaClient>["queryTransactionStatus"]>> | null = null;
   try {
@@ -248,11 +362,14 @@ export async function reconcileMpesaServicePayment(formData: FormData) {
     const returnedReference = response.output_ThirdPartyReference?.trim();
     const transactionStatus = response.output_ResponseTransactionStatus;
     const validStatuses = new Set(["Completed", "Cancelled", "Expired", "N/A"]);
-    const providerTransactionId = callbackTransactionId || response.output_TransactionID || visiblePayment.provider_transaction_id;
+    const returnedTransactionId = response.output_TransactionID || null;
+    const transactionIdMatches = !callbackTransactionId || !returnedTransactionId || callbackTransactionId === returnedTransactionId;
+    const providerTransactionId = callbackTransactionId || returnedTransactionId || visiblePayment.provider_transaction_id;
     const callbackConversationMatches = !callback
       || typeof callback.original_conversation_id !== "string"
       || callback.original_conversation_id === response.output_ConversationID;
     if (returnedReference === visiblePayment.mpesa_third_party_reference
+        && transactionIdMatches
         && response.output_ConversationID
         && callbackConversationMatches
         && (!visiblePayment.mpesa_conversation_id || visiblePayment.mpesa_conversation_id === response.output_ConversationID)
@@ -263,7 +380,7 @@ export async function reconcileMpesaServicePayment(formData: FormData) {
         p_conversation_id: response.output_ConversationID,
         p_transaction_status: transactionStatus,
         p_response_code: response.output_ResponseCode || "UNKNOWN",
-        p_response_desc: response.output_ResponseDesc || "Consulta de estado recebida sem descrição do fornecedor.",
+        p_response_desc: String(response.output_ResponseDesc || "Consulta de estado recebida sem descrição do fornecedor.").slice(0, 500),
         p_checked_at: new Date().toISOString(),
       });
 

@@ -25,7 +25,8 @@ function json(body: unknown, status = 200) {
 
 function bearerToken(apiKey: string, publicKeyBase64: string): string {
   if (apiKey.length !== 32) throw new Error("M-Pesa API Key configuration is invalid.");
-  const der = Buffer.from(publicKeyBase64.replace(/\s+/g, ""), "base64");
+  const normalized = publicKeyBase64.replace(/-----BEGIN PUBLIC KEY-----|-----END PUBLIC KEY-----|\s+/g, "");
+  const der = Buffer.from(normalized, "base64");
   const key = createPublicKey({ key: der, format: "der", type: "spki" });
   if (key.asymmetricKeyType !== "rsa" || key.asymmetricKeyDetails?.modulusLength !== 4096) {
     throw new Error("M-Pesa RSA public key configuration is invalid.");
@@ -65,18 +66,18 @@ async function loadConfig(): Promise<GatewayConfig> {
   // callback transport and Production settlement have passed formal validation.
   if (cfg.environment !== "sandbox") throw new Error("MPESA_CREDIT_PURCHASE_SANDBOX_ONLY");
   const baseUrl = new URL(String(cfg.api_base_url ?? ""));
-  if (baseUrl.hostname !== "api.sandbox.vm.co.mz" || !["https:", "http:"].includes(baseUrl.protocol)) {
+  if (baseUrl.hostname !== "api.sandbox.vm.co.mz" || baseUrl.protocol !== "https:") {
     throw new Error("MPESA_GATEWAY_HOST_MISMATCH");
   }
   const apiKey = String(cfg.api_key ?? "");
   const publicKey = String(cfg.public_key ?? "");
-  const origin = String(cfg.origin ?? "");
+  const origin = "*";
   const c2bPort = String(cfg.c2b_port ?? "");
   const statusPort = String(cfg.status_port ?? "");
   const serviceProviderCode = String(cfg.service_provider_code ?? "");
   const c2bPath = String(cfg.c2b_path ?? "");
   const statusPath = String(cfg.status_path ?? "");
-  const timeoutMs = Number(cfg.timeout_ms ?? 15000);
+  const timeoutMs = Number(cfg.timeout_ms ?? 60000);
   if (apiKey.length !== 32 || !publicKey || !origin || !/^\d{1,12}$/.test(serviceProviderCode)
     || !/^\d{1,5}$/.test(c2bPort) || !/^\d{1,5}$/.test(statusPort)
     || !/^\/[A-Za-z0-9/_-]+\/$/.test(c2bPath) || !/^\/[A-Za-z0-9/_-]+\/$/.test(statusPath)
@@ -121,7 +122,7 @@ async function providerRequest(cfg: GatewayConfig, path: string, port: string, m
   } catch {
     throw new Error("MPESA_INVALID_RESPONSE");
   }
-  if (!response.ok) throw new Error("MPESA_PROVIDER_HTTP_" + response.status);
+  if (!response.ok && typeof result.output_ResponseCode !== "string") throw new Error("MPESA_PROVIDER_HTTP_" + response.status);
   return result;
 }
 
@@ -134,7 +135,7 @@ async function loadRequest(requestId: string) {
 }
 
 async function initiate(requestId: string, msisdn: string, userId: string) {
-  if (!/^2588[2-9][0-9]{7}$/.test(msisdn)) return json({ error: "INVALID_MSISDN" }, 400);
+  if (!/^2588[45][0-9]{7}$/.test(msisdn)) return json({ error: "INVALID_MSISDN" }, 400);
   const request = await loadRequest(requestId);
   if (!await canManageBusiness(userId, request.business_id)) return json({ error: "FORBIDDEN" }, 403);
   if (request.payment_method !== "MPESA" || request.status !== "PAYMENT_PENDING") {
@@ -156,35 +157,73 @@ async function initiate(requestId: string, msisdn: string, userId: string) {
   }
 
   try {
-    const result = await providerRequest(cfg, cfg.c2bPath, cfg.c2bPort, "POST", {
-      input_TransactionReference: String(reservation.payment_reference),
+    const paymentReference = String(reservation.payment_reference);
+    if (!/^[A-Za-z0-9]{1,20}$/.test(paymentReference)) {
+      await admin.rpc("finish_mpesa_credit_purchase_initiation", {
+        p_request_id: requestId, p_attempt_state: "REJECTED", p_conversation_id: "",
+        p_provider_transaction_id: "", p_response_code: "INVALID_REFERENCE",
+        p_response_desc: "Payment reference must be alphanumeric and at most 20 characters.",
+      });
+      return json({ error: "MPESA_REFERENCE_INVALID" }, 409);
+    }
+    const payload = {
+      input_TransactionReference: paymentReference,
       input_CustomerMSISDN: msisdn,
       input_Amount: Number(reservation.amount_mzn).toFixed(2),
-      input_ThirdPartyReference: String(reservation.payment_reference),
+      input_ThirdPartyReference: paymentReference,
       input_ServiceProviderCode: cfg.serviceProviderCode,
-    });
-    const responseCode = String(result.output_ResponseCode ?? "");
-    const accepted = responseCode === "INS-0";
-    const { error: finishError } = await admin.rpc("finish_mpesa_credit_purchase_initiation", {
+    };
+    let result: Record<string, unknown> = {};
+    let responseCode = "";
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      result = await providerRequest(cfg, cfg.c2bPath, cfg.c2bPort, "POST", payload);
+      responseCode = String(result.output_ResponseCode ?? "").trim().toUpperCase();
+      if (responseCode !== "INS-16" || attempt === 3) break;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    const rawTransactionId = String(result.output_TransactionID ?? "").trim();
+    const providerTransactionId = rawTransactionId && rawTransactionId.toUpperCase() !== "N/A"
+      ? rawTransactionId : "";
+    const conversationId = String(result.output_ConversationID ?? "");
+    const responseDescription = String(result.output_ResponseDesc ?? "");
+    const declinedCodes = new Set([
+      "INS-2", "INS-4", "INS-5", "INS-6", "INS-13", "INS-14", "INS-15",
+      "INS-17", "INS-18", "INS-19", "INS-20", "INS-21", "INS-22",
+      "INS-2006", "INS-2051", "INS-995", "INS-996", "INS-1", "INS-23",
+    ]);
+    const attemptState = responseCode === "INS-0" && providerTransactionId
+      ? "ACCEPTED"
+      : responseCode === "INS-9" || responseCode === "INS-10" || !responseCode
+        || (responseCode === "INS-0" && !providerTransactionId)
+        ? "UNKNOWN"
+        : declinedCodes.has(responseCode) || responseCode === "INS-16" ? "REJECTED" : "UNKNOWN";
+    const { data: finished, error: finishError } = await admin.rpc("finish_mpesa_credit_purchase_initiation", {
       p_request_id: requestId,
-      p_attempt_state: accepted ? "ACCEPTED" : "REJECTED",
-      p_conversation_id: String(result.output_ConversationID ?? ""),
+      p_attempt_state: attemptState,
+      p_conversation_id: conversationId,
+      p_provider_transaction_id: providerTransactionId,
       p_response_code: responseCode,
-      p_response_desc: String(result.output_ResponseDesc ?? ""),
+      p_response_desc: responseDescription,
     });
-    if (finishError) return json({ error: "MPESA_RESULT_PERSISTENCE_PENDING", payment_reference: reservation.payment_reference }, 503);
-    return json({
-      result: accepted ? "request_accepted_by_gateway" : "gateway_rejected_request",
-      attempt_state: accepted ? "ACCEPTED" : "REJECTED",
-      payment_reference: reservation.payment_reference,
-      response_code: responseCode,
-      response_description: String(result.output_ResponseDesc ?? ""),
-    }, accepted ? 200 : 422);
+    if (finishError) return json({ error: "MPESA_RESULT_PERSISTENCE_PENDING", payment_reference: paymentReference }, 503);
+    if (attemptState === "ACCEPTED" && finished?.settled === true) {
+      return json({ result: "payment_confirmed", attempt_state: "COMPLETED", payment_reference: paymentReference,
+        provider_transaction_id: providerTransactionId });
+    }
+    if (attemptState === "UNKNOWN") {
+      return json({ result: "unknown_outcome_do_not_retry", attempt_state: "UNKNOWN",
+        payment_reference: paymentReference, response_code: responseCode || null,
+        message: "O resultado do pedido é incerto. Consulte o estado antes de qualquer nova tentativa." }, 202);
+    }
+    return json({ result: "gateway_rejected_request", attempt_state: "REJECTED",
+      payment_reference: paymentReference, response_code: responseCode,
+    }, 422);
   } catch (error) {
     await admin.rpc("finish_mpesa_credit_purchase_initiation", {
       p_request_id: requestId,
       p_attempt_state: "UNKNOWN",
       p_conversation_id: "",
+      p_provider_transaction_id: "",
       p_response_code: "UNKNOWN",
       p_response_desc: error instanceof Error ? error.message.slice(0, 500) : "Unknown provider outcome",
     });
@@ -218,7 +257,7 @@ async function reconcile(requestId: string, userId: string) {
     return json({ error: "MPESA_SHORTCODE_CHANGED_CONTACT_SUPPORT" }, 409);
   }
 
-  let queryReference = String(request.payment_reference);
+  let queryReference = String(request.provider_transaction_id ?? "");
   let callbackTransactionId = "";
   const { data: callback } = await admin.rpc("get_mpesa_gateway_callback_for_reference", {
     p_third_party_reference: request.payment_reference,
@@ -226,11 +265,15 @@ async function reconcile(requestId: string, userId: string) {
   const callbackConversationId = String(callback?.original_conversation_id ?? "");
   const callbackMatchesRequest = Boolean(callback?.provider_transaction_id)
     && (!request.mpesa_conversation_id || callbackConversationId === request.mpesa_conversation_id);
-  if (callbackMatchesRequest) {
+  if (!queryReference && callbackMatchesRequest) {
     callbackTransactionId = String(callback.provider_transaction_id);
     queryReference = callbackTransactionId;
   }
   const expectedConversationId = request.mpesa_conversation_id || (callbackMatchesRequest ? callbackConversationId : "");
+  if (!queryReference) {
+    return json({ result: "pending_transaction_id_unavailable", request_id: requestId,
+      message: "Ainda não existe TransactionID verificável para consultar. O pedido permanece pendente." }, 202);
+  }
 
   const result = await providerRequest(cfg, cfg.statusPath, cfg.statusPort, "GET", {
     input_ThirdPartyReference: String(request.payment_reference),
