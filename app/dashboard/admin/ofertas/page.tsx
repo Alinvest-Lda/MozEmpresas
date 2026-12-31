@@ -43,11 +43,11 @@ export default async function AdminOffersPage({ searchParams }: { searchParams?:
   }
 
   return <main className="dashboard-main admin-workspace"><div className="dashboard-content">
-    <section className="dashboard-section">
-      <div className="dashboard-section-head">
+    <header className="dashboard-topbar">
         <div><span className="dashboard-kicker">Moderação · Marketplace</span><h1>Gestão de ofertas</h1><p>Pesquise e modere o inventário completo. A listagem é paginada e não depende das ofertas mais recentes.</p></div>
         <a className="btn" href="/dashboard/admin">Voltar ao painel</a>
-      </div>
+        </header>
+        <section className="dashboard-section">
       {result ? <div className="notice" role={result === "error" ? "alert" : "status"}>{result === "success" ? "Estado da oferta actualizado." : "Não foi possível actualizar a oferta. Verifique os dados e as permissões."}</div> : null}
       <form method="get" className="admin-offers-filters">
         <Field label="Pesquisar pelo título" htmlFor="offers-query">

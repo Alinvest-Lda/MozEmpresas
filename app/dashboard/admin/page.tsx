@@ -1,3 +1,4 @@
+import { codeLabel } from "@/lib/ui/labels";
 export const dynamic = "force-dynamic";
 
 import { assignPlatformServiceRequest, updatePlatformServiceRequest } from "@/lib/services/actions";
@@ -242,7 +243,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
           return <article className="admin-request-card" key={request.id}>
             <div className="admin-request-head">
               <div><span className="dashboard-kicker">{service?.name || "Serviço MozEmpresas"}</span><h3>{business?.name || "Pedido individual"}</h3><small>{new Date(request.created_at).toLocaleString("pt-MZ")}</small></div>
-              <span className="tag">{statusLabel.get(request.status as typeof statuses[number][0]) || request.status}</span>
+              <span className="tag">{statusLabel.get(request.status as typeof statuses[number][0]) || codeLabel(request.status)}</span>
             </div>
             <div className="admin-request-meta">
               <span>Valor proposto: <strong>{request.fee_exempt ? "Sem custo (empresa isenta)" : request.requested_price != null ? `${request.currency || "MZN"} ${Number(request.requested_price).toLocaleString("pt-MZ")}` : "Por definir"}</strong></span>

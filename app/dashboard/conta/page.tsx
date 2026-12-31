@@ -23,14 +23,14 @@ export default async function AccountPage({ searchParams }: { searchParams?: Pro
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase();
 
   return <main className={`dashboard-main ${styles.page}`}><div className={`dashboard-content ${styles.content}`}>
-    <header className={styles.hero}>
-      <div className={styles.heroCopy}><span className={styles.eyebrow}>Definições pessoais</span><h1>Conta e segurança</h1><p>Gira os seus dados pessoais, proteja o acesso e acompanhe o estado da sua conta num só lugar.</p></div>
+    <header className="dashboard-topbar">
+      <div className="dashboard-welcome"><span className="dashboard-kicker">Definições pessoais</span><h1>Conta e segurança</h1><p>Gira os seus dados pessoais, proteja o acesso e acompanhe o estado da sua conta num só lugar.</p></div>
       <aside className={styles.identity}><div className={styles.avatar}>{initials || "U"}</div><div className={styles.identityText}><strong>{name}</strong><span>{user.email}</span><span className={`${styles.status} ${styles[status.toLowerCase()] || ""}`}>{labels[status]}</span></div></aside>
     </header>
     {params?.inactive === "1" && <p className={styles.notice} role="status">A sua conta está desactivada. Pode rever o estado nesta página; as restantes áreas continuam bloqueadas até a conta voltar a estar activa.</p>}
-    <nav className={styles.nav} aria-label="Definições da conta">
-      <Link href="/dashboard/conta" className={view === "perfil" ? styles.active : ""}>Perfil e segurança</Link>
-      <Link href="/dashboard/conta?view=estado" className={view === "estado" ? styles.active : ""}>Estado da conta</Link>
+    <nav className="commerce-nav" aria-label="Definições da conta">
+      <Link href="/dashboard/conta" aria-current={view === "perfil" ? "page" : undefined}>Perfil e segurança</Link>
+      <Link href="/dashboard/conta?view=estado" aria-current={view === "estado" ? "page" : undefined}>Estado da conta</Link>
       <Link href="/dashboard/suporte">Central de suporte <span aria-hidden="true">↗</span></Link>
     </nav>
     {view === "perfil" ? <div className={styles.layout}>

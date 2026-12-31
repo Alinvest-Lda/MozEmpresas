@@ -95,10 +95,9 @@ export default async function AdminSupport({ searchParams }: { searchParams?: Se
   return (
     <main className={`dashboard-main admin-workspace ${styles.page}`}>
       <div className={`dashboard-content ${styles.content}`}>
-        <header className={styles.hero}>
-          <div className={styles.heroCopy}><span className={styles.eyebrow}>Operação interna</span><h1>Central de suporte</h1><p>Organize os pedidos de assistência, acompanhe o histórico de conversas e responda aos utilizadores num único espaço.</p></div>
-          <div className={styles.heroSummary}><span>Registos carregados</span><strong>{error ? "—" : totalTickets}</strong><small>{error ? "Total indisponível" : `${pageSize} registos por página`}</small></div>
-          <span className={styles.heroMark} aria-hidden="true">?</span>
+        <header className="dashboard-topbar">
+          <div className="dashboard-welcome"><span className="dashboard-kicker">Operação interna</span><h1>Central de suporte</h1><p>Organize os pedidos de assistência, acompanhe o histórico de conversas e responda aos utilizadores num único espaço.</p></div>
+          <div className="page-summary"><span>Registos carregados</span><strong>{error ? "—" : totalTickets}</strong><small>{error ? "Total indisponível" : `${pageSize} registos por página`}</small></div>
         </header>
 
         {result ? <div className={`${styles.notice} ${result === "error" ? styles.noticeError : ""}`} role={result === "error" ? "alert" : "status"}>{result === "success" ? "Operação concluída com sucesso." : result === "stale" ? "O atendimento foi actualizado por outra operação. Actualize a página e reveja o estado antes de repetir." : result === "partial" ? "A resposta foi registada, mas o estado mudou em simultâneo. Consulte o histórico; não envie a mesma resposta novamente." : "Não foi possível concluir a operação. Confirme o histórico antes de tentar novamente."}</div> : null}

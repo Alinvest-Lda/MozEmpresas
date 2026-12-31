@@ -43,7 +43,7 @@ export function AdminShell({children,isSuperAdmin,permissions}:{children:ReactNo
             })}
           </section>)}
         </nav>
-        <div className="admin-sidebar-foot"><form action={signOut}><button type="submit">Sair</button></form><small>Plataforma · Moçambique</small></div>
+        <div className="admin-sidebar-foot"><form action={signOut}><button className="btn" type="submit">Sair</button></form><small>Plataforma · Moçambique</small></div>
       </aside>
       {mobileOpen?<button type="button" aria-label="Fechar navegação" className="admin-scrim" onClick={()=>setMobileOpen(false)}/>:null}
       <div className="admin-content" id="admin-main-content" tabIndex={-1}>{children}</div>

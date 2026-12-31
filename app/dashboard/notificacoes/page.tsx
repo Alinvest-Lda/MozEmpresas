@@ -102,14 +102,13 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   return (
     <main className={`dashboard-main ${styles.page}`}>
       <div className={`dashboard-content ${styles.content}`}>
-        <header className={styles.hero}>
-          <div className={styles.heroCopy}>
-            <span className={styles.eyebrow}>{isSuperAdmin ? "Administração global · Actividade" : "Conta · Centro de actividade"}</span>
+        <header className="dashboard-topbar">
+          <div className="dashboard-welcome">
+            <span className="dashboard-kicker">{isSuperAdmin ? "Administração global · Actividade" : "Conta · Centro de actividade"}</span>
             <h1>Notificações</h1>
             <p>Consulte alertas, acompanhe actualizações e abra directamente o registo relacionado quando existir uma acção a tratar.</p>
           </div>
-          <div className={styles.heroBadge}>
-            <span className={styles.badgeIcon} aria-hidden="true">◎</span>
+          <div className="page-summary">
             <strong>{unread.toLocaleString("pt-MZ")} por ler</strong>
             <small>{rawNotifications.length.toLocaleString("pt-MZ")} notificações recentes</small>
           </div>
@@ -133,12 +132,12 @@ export default async function NotificationsPage({ searchParams }: { searchParams
             </div>
           </div>
 
-          <nav className={styles.filters} aria-label="Filtros de notificações">
-            <Link href="/dashboard/notificacoes?filter=all" className={filter === "all" ? styles.activeFilter : ""}>Todas</Link>
-            <Link href="/dashboard/notificacoes?filter=unread" className={filter === "unread" ? styles.activeFilter : ""}>Por ler <span>{unread}</span></Link>
-            <Link href="/dashboard/notificacoes?filter=read" className={filter === "read" ? styles.activeFilter : ""}>Lidas</Link>
+          <nav className="commerce-nav notification-tabs" aria-label="Filtros de notificações">
+            <Link href="/dashboard/notificacoes?filter=all" aria-current={filter === "all" ? "page" : undefined}>Todas</Link>
+            <Link href="/dashboard/notificacoes?filter=unread" aria-current={filter === "unread" ? "page" : undefined}>Por ler ({unread})</Link>
+            <Link href="/dashboard/notificacoes?filter=read" aria-current={filter === "read" ? "page" : undefined}>Lidas</Link>
             {types.map((type) => (
-              <Link key={type} href={"/dashboard/notificacoes?filter=" + encodeURIComponent(type)} className={filter === type ? styles.activeFilter : ""}>
+              <Link key={type} href={"/dashboard/notificacoes?filter=" + encodeURIComponent(type)} aria-current={filter === type ? "page" : undefined}>
                 {typeLabels[type] || type}
               </Link>
             ))}

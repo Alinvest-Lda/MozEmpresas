@@ -29,10 +29,10 @@ export default function Publicidade() {
           ))}
         </section>
 
-        <section className="business-profile" style={{ alignItems: "start" }}>
+        <section className="ad-request-layout">
           <div>
             <span className="eyebrow">Solicitar campanha</span>
-            <h2 style={{ margin: "10px 0 8px" }}>Vamos preparar a sua proposta.</h2>
+            <h2 style={{ margin: "8px 0" }}>Vamos preparar a sua proposta.</h2>
             <p className="muted" style={{ maxWidth: 600, marginBottom: 20 }}>
               O pedido não activa automaticamente uma campanha. Primeiro registamos a necessidade, confirmamos a posição e enviamos as condições comerciais. Após confirmação e pagamento, a campanha é aprovada e entra no inventário activo pelo período contratado.
             </p>

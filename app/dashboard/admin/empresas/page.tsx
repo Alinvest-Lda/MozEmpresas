@@ -85,20 +85,19 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
   return (
     <main className={`dashboard-main admin-workspace ${styles.page}`}>
       <div className={`dashboard-content ${styles.content}`}>
-        <header className={styles.hero}>
-          <div className={styles.heroCopy}>
-            <span className={styles.eyebrow}>Gestão do directório</span>
+        <header className="dashboard-topbar">
+          <div className="dashboard-welcome">
+            <span className="dashboard-kicker">Gestão do directório</span>
             <h1>Empresas</h1>
             <p>Explore os perfis empresariais, confira os seus dados principais e controle a presença de cada empresa no directório público.</p>
           </div>
-          <div className={styles.heroSummary}>
-            <span className={styles.summaryLabel}>Resultados desta consulta</span>
+          <div className="page-summary">
+            <span>Resultados desta consulta</span>
             <strong>{error ? "—" : (count ?? businesses?.length ?? 0).toLocaleString("pt-MZ")}</strong>
-            <span className={styles.summaryCaption}>empresas encontradas</span>
+            <span>empresas encontradas</span>
             <span className={styles.summaryRule} />
-            <span className={styles.summaryFoot}>A consulta apresenta 30 registos por página.</span>
+            <span>A consulta apresenta 30 registos por página.</span>
           </div>
-          <span className={styles.heroDecoration} aria-hidden="true">M</span>
         </header>
 
         {identitiesError ? <div className="notice" role="alert">A consulta de titulares falhou. Os nomes e emails de titular apresentados podem estar indisponíveis; os dados de empresa continuam sujeitos ao estado da consulta principal.</div> : null}
@@ -155,7 +154,6 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
                     <th>Titular</th>
                     <th>Visibilidade</th>
                     <th>Localização e contactos</th>
-                    <th>Registo</th>
                     <th>Acção</th>
                   </tr></thead>
                   <tbody>
@@ -168,7 +166,7 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
                             <span className={styles.businessMark}>{(business.name?.trim() || "?").slice(0, 1).toLocaleUpperCase("pt-MZ")}</span>
                             <span className={styles.businessInfo}>
                               <strong>{business.name || "Nome não indicado"}</strong>
-                              <small title={business.id}>ID {business.id}</small>
+                              <small>Registo: {new Date(business.created_at).toLocaleDateString("pt-MZ")}</small>
                             </span>
                           </div>
                         </td>
@@ -183,8 +181,7 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
                             {business.email && business.phone ? <small>{business.phone}</small> : null}
                           </div>
                         </td>
-                        <td><span className={styles.date}>{new Date(business.created_at).toLocaleDateString("pt-MZ")}</span></td>
-                        <td>{canManage ? <details><summary>Gerir</summary><div className={styles.operations}>
+                        <td>{canManage ? <details className="fold"><summary>Gerir</summary><div className={styles.operations}>
 <form action={setBusinessVisibility}><input type="hidden" name="businessId" value={business.id}/><Select name="isPublic" defaultValue={business.is_public?"true":"false"}><option value="true">Pública</option><option value="false">Privada</option></Select><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação da visibilidade"/><button className="btn primary" type="submit" disabled={archived}>Guardar visibilidade</button></form>
 {isSuperAdmin && !archived ? <form action={setBusinessSpecialTag}><input type="hidden" name="businessId" value={business.id}/><Select name="tagKey" aria-label="Classificação">{tagKeys.map((key) => <option key={key} value={key}>{adminTagLabels[key]}</option>)}</Select><Select name="status" aria-label="Estado da classificação">{Object.entries(tagStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação da classificação" aria-label="Justificação da classificação"/><button className="btn" type="submit">Guardar classificação</button></form> : null}
 {isSuperAdmin ? <form action={transferBusinessOwnership}><input type="hidden" name="businessId" value={business.id}/><input name="newOwnerEmail" type="email" autoComplete="email" maxLength={254} required placeholder="Email da nova conta titular" aria-label="Email da nova conta titular"/><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação da transferência" aria-label="Justificação da transferência"/><button className="btn" type="submit" disabled={archived}>Transferir titularidade</button></form> : null}

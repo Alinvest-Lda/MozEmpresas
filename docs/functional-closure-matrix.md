@@ -4,6 +4,29 @@
 **Base consultada:** branch `main` e consultas read-only ao projecto Supabase `zikjvjzbbfzrelbkaaci`. A matriz original foi elaborada em 2026-10-29; as actualizações posteriores estão identificadas por data e prevalecem sobre observações históricas que tenham sido corrigidas.  
 **Objectivo:** estabelecer uma única referência de trabalho antes de retomar P0–P5, distinguindo regras definidas, implementação observada e validações ainda necessárias.
 
+## 0. Estado de fecho em 31/12/2026
+
+Esta secção prevalece sobre as tabelas mais antigas deste documento. Base: `main` em `8aee7c9e`, CI verde. "Provado" significa executado num browser contra uma réplica do esquema de produção, não em produção.
+
+| Área | Código | Prova em réplica | Falta para operar em produção |
+|---|---|---|---|
+| Empresas, directório e perfis | Concluído | Provado | Passagem a produção; empresas reais |
+| Produtos e serviços: oferta, pedido, negociação, conclusão, avaliação | Concluído | Provado | Passagem a produção. Hoje os visitantes não vêem ofertas no portal publicado |
+| Oportunidades e candidaturas | Concluído | Provado | Passagem a produção; oportunidades reais |
+| Verificação, certificação, dossiers e cartas | Concluído | Verificação provada | ALINVEST definir preços, documentos e validade |
+| Créditos, carteira e serviços pagos | Concluído | Compra com créditos provada | Definir pacotes e preços; confirmar uma compra real de baixo valor |
+| Pagamento móvel | Concluído | Só testes automáticos | Credenciais de produção e código de prestador; ensaio real |
+| Publicidade | Concluído | Só testes automáticos e SQL | Definir formatos e preços; campanha real de ensaio |
+| Parceiros (gestão interna) | Concluído | Acesso por cargo provado | Dados reais; ensaio do ciclo contrato, factura e relatório |
+| Administração por cargo | Concluído | Provado para todos os cargos | Passagem a produção |
+| Suporte e mensagens de contacto | Concluído | Provado | Conta de email configurada para respostas directas |
+| Termos e privacidade | Texto preliminar | — | Aprovação da ALINVEST |
+| Coerência visual | Concluída | 77 páginas revistas a 1280 e 390 px | Passagem a produção |
+
+### Publicação
+
+A última publicação é `21d61ef2`, de 21/12/2026. `main` está muito à frente, por isso é necessária uma nova publicação, na ordem de [`operations/production-database-release.md`](operations/production-database-release.md): auditoria, cópia de segurança, base de dados, aplicação e verificação. Publicar só a aplicação deixaria páginas a falhar por falta das alterações da base de dados. Nada disto foi executado e cada escrita em produção exige autorização do proprietário.
+
 ## 1. Como interpretar esta matriz
 
 - **Definido**: a regra está documentada ou é explícita no modelo de dados/código.

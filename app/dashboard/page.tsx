@@ -1,3 +1,4 @@
+import { codeLabel } from "@/lib/ui/labels";
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
@@ -128,7 +129,7 @@ export default async function Dashboard({ searchParams }: { searchParams?: Promi
   const activity:Activity[]=[
     ...publishedListings.slice(0,2).map(x=>({label:"Oferta",title:x.title||"Oferta publicada",meta:"Produto ou serviço disponível no mercado",href:"/dashboard/marketplace?tab=vender",created_at:undefined})),
     ...businesses.slice(0,2).map(b=>({label:b.is_public?"Presença activa":"Revisão",title:b.name,meta:b.is_public?"Perfil visível no directório":"Perfil ainda não publicado",href:"/dashboard/empresas",created_at:b.created_at})),
-    ...recentCommerce.slice(0,2).map(o=>({label:"Mercado",title:"Actividade comercial",meta:`${o.direction} · ${o.status.toLowerCase().replaceAll("_"," ")}`,href:"/dashboard/marketplace?tab=negociacoes",created_at:o.created_at})),
+    ...recentCommerce.slice(0,2).map(o=>({label:"Mercado",title:"Actividade comercial",meta:`${o.direction} · ${codeLabel(o.status)}`,href:"/dashboard/marketplace?tab=negociacoes",created_at:o.created_at})),
   ].sort((a,b)=>new Date(b.created_at||0).getTime()-new Date(a.created_at||0).getTime()).slice(0,5);
 
   return <main className="dashboard-main workspace-dashboard">

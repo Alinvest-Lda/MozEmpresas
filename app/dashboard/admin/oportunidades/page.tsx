@@ -101,13 +101,13 @@ export default async function AdminOpportunitiesPage({ searchParams }: { searchP
   return (
     <main className={`dashboard-main admin-workspace ${styles.page}`}>
       <div className={`dashboard-content ${styles.content}`}>
-        <header className={styles.hero}>
-          <div className={styles.heroCopy}>
-            <span className={styles.eyebrow}>Administração global</span>
+        <header className="dashboard-topbar">
+          <div className="dashboard-welcome">
+            <span className="dashboard-kicker">Administração global</span>
             <h1>Oportunidades</h1>
             <p>Controle as publicações, acompanhe prazos e modere o ciclo de vida de cada oportunidade da plataforma.</p>
           </div>
-          <div className={styles.heroSummary}>
+          <div className="page-summary">
             <span>Total registado</span>
             <strong>{allCount.error ? "—" : (allCount.count ?? 0).toLocaleString("pt-MZ")}</strong>
             <small>Oportunidades em todos os estados</small>

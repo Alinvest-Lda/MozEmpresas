@@ -9,8 +9,8 @@
 .standardNav :global(.dashboard-nav-group > span) {
   padding: 0 9px 6px;
   color: #8a9491;
-  font-size: 9px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
   letter-spacing: .08em;
 }
 .standardNav :global(.dashboard-nav-link) {
@@ -21,7 +21,7 @@
   box-sizing: border-box;
   padding: 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
   box-shadow: none;
   color: #53605d;
@@ -36,5 +36,5 @@
   color: var(--brand-dark);
   box-shadow: none;
 }
-.standardNav :global(.dashboard-nav-link.active) { font-weight: 750; }
+.standardNav :global(.dashboard-nav-link.active) { font-weight: 700; }
 .standardNav :global(.dashboard-nav-link.active .nav-dot) { box-shadow: none; }

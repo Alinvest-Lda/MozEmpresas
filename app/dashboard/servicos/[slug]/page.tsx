@@ -137,20 +137,20 @@ export default async function ServiceDetail({
           <span>{service.category}</span>
         </div>
 
-        <section className="service-detail-hero">
-          <div className="service-detail-hero-copy">
-            <span className="service-detail-eyebrow">{service.category}</span>
+        <header className="dashboard-topbar">
+          <div className="dashboard-welcome">
+            <span className="dashboard-kicker">{service.category}</span>
             <h1>{service.name}</h1>
-            <p className="service-detail-lead">
+            <p>
               {service.description || categoryIntro[service.category] || "Serviço especializado da plataforma MozEmpresas."}
             </p>
-            <div className="service-detail-hero-actions">
+            <div className="dashboard-actions">
               <a href="#contratar" className="btn primary">Contratar serviço →</a>
               <Link href="/dashboard/servicos" className="btn">Ver outros serviços</Link>
             </div>
           </div>
 
-          <aside className="service-detail-offer">
+          <aside className="page-summary">
             <span className="dashboard-kicker">Condições de contratação</span>
             <strong>{priceLabel(service)}</strong>
             <p>{billingLabel(service)}</p>
@@ -161,7 +161,7 @@ export default async function ServiceDetail({
                 : "O valor apresentado corresponde à configuração actualmente disponível na plataforma."}
             </div>
           </aside>
-        </section>
+        </header>
 
         <section className="service-detail-grid">
           <div className="service-detail-content">

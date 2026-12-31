@@ -45,7 +45,7 @@ export default async function PartnerReconciliationPage(){
  const issues=result.issues??[];
  const checked=(result.contracts_checked??0)+(result.engagements_checked??0)+(result.reports_checked??0)+(result.campaigns_checked??0)+(result.entitlements_checked??0)+(result.partner_payments_checked??0)+(result.partner_financial_documents_checked??0);
  return <main className={`dashboard-main admin-workspace ${styles.page}`}><div className={`dashboard-content ${styles.content}`}>
-  <header className={styles.hero}><div><span>Backoffice institucional · F3.61</span><h1>Conciliação operacional</h1><p>Verificação transversal de contratos, execuções, campanhas, relatórios, benefícios, pagamentos e documentos financeiros. Esta consulta é apenas de leitura e não altera registos.</p></div><a href="/dashboard/admin/parceiros/gestao">Voltar à gestão de parceiros</a></header>
+  <header className="dashboard-topbar"><div><span className="dashboard-kicker">Parceiros</span><h1>Conciliação operacional</h1><p>Verificação transversal de contratos, execuções, campanhas, relatórios, benefícios, pagamentos e documentos financeiros. Esta consulta é apenas de leitura e não altera registos.</p></div><a className="btn" href="/dashboard/admin/parceiros/gestao">Voltar à gestão de parceiros</a></header>
   {error?<div className={styles.error}>Não foi possível executar a conciliação. Confirme as permissões e tente novamente.</div>:null}
   <section className={styles.metrics}>
    <article><span>Registos verificados</span><strong>{error?"—":checked}</strong></article>

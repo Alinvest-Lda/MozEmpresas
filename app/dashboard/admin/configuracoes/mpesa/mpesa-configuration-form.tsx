@@ -80,7 +80,7 @@ export default function MpesaConfigurationForm() {
   }
   if(loading) return <main className={styles.page}><p>A carregar configuração segura…</p></main>;
   return <main className={styles.page}>
-    <header className={styles.hero}><span>ADMINISTRAÇÃO GLOBAL · INTEGRAÇÕES</span><h1>Configuração M-Pesa</h1><p>Gestão manual do gateway C2B, credenciais, callback e parâmetros de reconciliação. Os valores secretos são guardados no Supabase Vault.</p></header>
+    <header className="dashboard-topbar"><div className="dashboard-welcome"><span className="dashboard-kicker">Sistema · Integrações</span><h1>Configuração M-Pesa</h1><p>Gestão manual do gateway C2B, credenciais, callback e parâmetros de reconciliação. Os valores secretos são guardados no cofre seguro da base de dados.</p></div></header>
     {error ? <p className={styles.error} role="alert">{error}</p> : null}
     {notice ? <p className={styles.success} role="status">{notice}</p> : null}
     <form className={styles.form} onSubmit={save}>
@@ -104,7 +104,7 @@ export default function MpesaConfigurationForm() {
         <div className={styles.grid}><label>MSISDN de teste<input value={config.sandbox_test_msisdn || ""} onChange={e=>update("sandbox_test_msisdn",e.target.value)} placeholder="A definir quando iniciar os testes"/></label><label>Montante de teste (MZN)<input type="number" min="0.01" step="0.01" value={config.sandbox_test_amount} onChange={e=>update("sandbox_test_amount",Number(e.target.value))}/></label></div>
       </section>
       <section className={styles.section}><h2>4. Controlo de alterações</h2><p>Indique a razão da alteração antes de guardar. A justificação ficará associada ao registo imutável, sem incluir credenciais.</p><label>Justificação obrigatória<textarea rows={3} minLength={8} maxLength={500} required value={reason} onChange={e=>setReason(e.target.value)} placeholder="Descreva o motivo da configuração ou rotação de credenciais"/></label></section>
-      <footer className={styles.footer}><span>{config.updated_at ? "Última actualização: "+new Date(config.updated_at).toLocaleString("pt-MZ") : "Ainda não configurado"}</span><button disabled={saving || reason.trim().length<8}>{saving ? "A guardar…" : "Guardar configuração"}</button></footer>
+      <footer className={styles.footer}><span>{config.updated_at ? "Última actualização: "+new Date(config.updated_at).toLocaleString("pt-MZ") : "Ainda não configurado"}</span><button className="btn primary" disabled={saving || reason.trim().length<8}>{saving ? "A guardar…" : "Guardar configuração"}</button></footer>
     </form>
     <section className={styles.section}>
       <h2>5. Histórico de alterações</h2>

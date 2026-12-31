@@ -150,7 +150,7 @@ export default async function AdminAnalytics() {
     <section className={styles.analytics} aria-label="Painel analítico de gestão">
       <header className={styles.header}>
         <div>
-          <span className={styles.eyebrow}>VISÃO EXECUTIVA · SUPER ADMIN</span>
+          <span className="dashboard-kicker">VISÃO EXECUTIVA · SUPER ADMIN</span>
           <h1>Visão geral da plataforma</h1>
           <p>Indicadores para acompanhar crescimento, actividade e pontos que exigem decisão.</p>
         </div>
@@ -170,7 +170,7 @@ export default async function AdminAnalytics() {
       <div className={styles.insightsGrid}>
         <section className={styles.panel}>
           <div className={styles.panelHead}>
-            <div><span className={styles.eyebrow}>ACTIVIDADE RECENTE</span><h2>Movimento da plataforma</h2><p>Registos diários nos últimos 14 dias.</p></div>
+            <div><span className="dashboard-kicker">ACTIVIDADE RECENTE</span><h2>Movimento da plataforma</h2><p>Registos diários nos últimos 14 dias.</p></div>
             <span className={styles.chartBadge}>14 dias</span>
           </div>
           <div className={styles.chartLegend}>
@@ -202,7 +202,7 @@ export default async function AdminAnalytics() {
       </div>
       <section className={styles.panel}>
         <div className={styles.panelHead}>
-          <div><span className={styles.eyebrow}>INTELIGÊNCIA DE DESEMPENHO</span><h2>Interacções e conversões</h2><p>Eventos confirmados e participações registadas nos últimos 30 dias.</p></div>
+          <div><span className="dashboard-kicker">INTELIGÊNCIA DE DESEMPENHO</span><h2>Interacções e conversões</h2><p>Eventos confirmados e participações registadas nos últimos 30 dias.</p></div>
           <span className={styles.chartBadge}>30 dias</span>
         </div>
         <div className={styles.performanceGrid}>

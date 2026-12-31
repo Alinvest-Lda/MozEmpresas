@@ -48,7 +48,7 @@ test("venda completa: oferta, pedido, negociação, conclusão e avaliação", a
     await expect(page).toHaveURL(/status=/);
     await expect(page).not.toHaveURL(/status=error/);
     await buyer.goto("/dashboard/marketplace/pedidos/" + order);
-    await expect(buyer.locator(".business-presence-status strong")).toHaveText(new RegExp(label, "i"));
+    await expect(buyer.locator(".page-summary strong")).toHaveText(new RegExp(label, "i"));
   }
   await buyer.getByLabel("Classificação").selectOption("5");
   await buyer.getByLabel(/Comentário/).fill("Entrega rápida e material conforme.");
