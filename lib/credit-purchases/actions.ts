@@ -144,7 +144,7 @@ export async function initiateCreditPurchaseMpesa(formData: FormData) {
     .eq("id", requestId).maybeSingle();
   if (error || !request || request.payment_method !== "MPESA"
     || request.status !== "PAYMENT_PENDING"
-    || request.mpesa_attempt_state !== "NOT_STARTED"
+    || !["NOT_STARTED", "UNKNOWN"].includes(request.mpesa_attempt_state ?? "")
     || !(await canManageBusiness(context.supabase, context.user.id, request.business_id))) {
     redirect("/dashboard/monetizacao/creditos?error=mpesa-initiation");
   }
