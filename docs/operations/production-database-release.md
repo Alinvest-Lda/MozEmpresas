@@ -1,0 +1,59 @@
+# Passagem da base de dados a produção
+
+**Estado:** pacote preparado e ensaiado; nada foi aplicado em produção. Cada execução em modo `apply` exige autorização expressa do proprietário.
+
+Substitui o pacote de 20 migrações descrito em `b6-b8t05-integrated-release-runbook.md`: o registo de produção de 24/12/2026 mostra essas migrações já aplicadas com outras versões.
+
+## O que será aplicado
+
+- A lista exacta está em `scripts/release/manifest.tsv`: 70 migrações a aplicar e 57 a não aplicar, cada uma destas com o motivo. Uma migração nova que não esteja classificada faz falhar o CI.
+- As migrações anteriores a 25/10/2026 não são repetidas: voltariam a pôr regras antigas sobre as actuais.
+- `20261231200000_advertising_refund_and_inventory_forward.sql` entrega de forma segura o que quatro migrações de Novembro não conseguem entregar em produção: cancelamento de campanhas com prova de estorno, capacidade ocupada por campanhas pausadas, posição gravada nas compras com créditos, activação de campanhas de parceiros já aprovadas e pagas, e recusa de posições que o portal não apresenta.
+- As três Edge Functions de pagamento são publicadas do mesmo commit, porque a assinatura de uma RPC que elas usam muda.
+
+Nunca usar `supabase db push` sobre a pasta completa do repositório, nem `migration repair`, nem editar `supabase_migrations.schema_migrations`.
+
+## Efeitos a conhecer antes de autorizar
+
+- O portal externo de parceiros é retirado: os acessos são desactivados, os convites pendentes revogados e as sessões desses utilizadores terminadas. As contas e o histórico ficam.
+- São eliminadas as colunas `partner_accounts.portal_enabled` e `partner_ad_products.credit_price`. A aplicação publicada hoje pode falhar em páginas que as usem até a nova versão ser publicada.
+- Pedidos de publicidade à espera de pagamento passam a ter prazo de 24 horas.
+- Por isso, base de dados, Edge Functions e aplicação devem ser publicadas na mesma janela, fora das horas de maior uso.
+
+## Configuração única (proprietário)
+
+No GitHub, em **Settings → Environments → production**:
+
+| Tipo | Nome | Valor |
+| --- | --- | --- |
+| Secret | `SUPABASE_DB_PASSWORD` | palavra-passe da base de dados |
+| Secret | `SUPABASE_ACCESS_TOKEN` | token de acesso Supabase, para publicar as Edge Functions |
+| Secret | `VERCEL_PRODUCTION_RELEASE_TOKEN` | token Vercel |
+| Variable | `PRODUCTION_DB_POOLER_HOST` | servidor do *Session pooler*, em Supabase → Connect (termina em `.pooler.supabase.com`) |
+| Variable | `PRODUCTION_APPROVAL_GATE` | `enabled` |
+
+Definir também um revisor obrigatório e permitir apenas o ramo `main`. A auditoria só precisa de `SUPABASE_DB_PASSWORD` e `PRODUCTION_DB_POOLER_HOST`.
+
+## Sequência
+
+1. **Auditoria.** Actions → *Production database release* → modo `audit`. Não escreve em produção. Verifica os dados existentes, compara o registo de migrações com o manifesto, copia o esquema (sem linhas) para uma base descartável e ensaia ali toda a libertação. O resumo mostra quantos acessos, sessões e pedidos serão afectados.
+2. **Cópia de segurança.** Confirmar no Supabase um backup ou ponto de recuperação recente e anotar a data e hora UTC.
+3. **Aplicar.** O mesmo workflow em modo `apply`, com a frase de confirmação e a referência da cópia. A auditoria repete-se; com revisor obrigatório, a escrita só começa depois da segunda aprovação.
+4. **Aplicação.** Se o passo 3 terminar com sucesso, definir `PRODUCTION_DB_SCHEMA_COMPATIBILITY` e `PRODUCTION_DB_MIGRATION_RECONCILIATION` como `verified` e executar *Production release*.
+5. **Verificação funcional.** Entrar como administrador, abrir o painel, a publicidade e a confiança; abrir uma empresa e o respectivo saldo; confirmar uma compra de baixo valor.
+
+## Se algo falhar
+
+| Situação | O que fazer |
+| --- | --- |
+| A auditoria falha | Nada mudou. Corrigir a causa indicada e repetir. |
+| Uma migração falha durante `apply` | As anteriores ficam aplicadas e registadas. Corrigir com alteração nova no repositório e repetir: o processo continua do ponto em que parou. |
+| A verificação final falha depois das migrações | Não publicar a aplicação. Corrigir com uma migração nova. |
+| As Edge Functions não são publicadas | Repetir `apply`: as migrações já registadas são ignoradas. Até lá, a compra de créditos fica indisponível. |
+| Dados errados ou perda de dados | Suspender a utilização e restaurar o ponto de recuperação anotado. O restauro perde o que foi registado depois dele, incluindo pagamentos, que têm de ser reconciliados. |
+
+Reverter só a aplicação para a versão anterior não chega: a base de dados nova já não tem as colunas retiradas.
+
+## O que o ensaio prova e o que não prova
+
+O job `production-release-rehearsal` do CI reconstrói produção a partir da fotografia de 25/10/2026 e das migrações registadas até 24/12/2026. Sete migrações posteriores à fotografia existem apenas em produção; as quatro de que o ensaio depende têm substitutos em `scripts/release/rehearsal/missing-sources/`. A auditoria é que confirma o esquema real, incluindo as três funções de contratos, compromissos e relatórios de parceiros cujo código não está no repositório. O ensaio também não reproduz limites de permissões próprios da plataforma, volume de dados ou bloqueios por utilização simultânea.

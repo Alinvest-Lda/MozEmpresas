@@ -37,3 +37,10 @@ enable_confirmations = false
 
 [functions.mpesa-credit-purchase]
 verify_jwt = true
+
+[functions.mpesa-sandbox-test]
+verify_jwt = true
+
+# Called by the payment provider, which sends no session; the function validates the payload itself.
+[functions.mpesa-c2b-callback]
+verify_jwt = false
