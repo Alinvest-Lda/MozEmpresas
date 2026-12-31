@@ -21,7 +21,7 @@ const config: MpesaConfig = {
   origin: "*",
   c2bPort: "18352",
   statusPort: "18353",
-  serviceProviderCode: "902809",
+  serviceProviderCode: "171717",
   timeoutMs: 2_000,
   c2bPath: "/ipg/v1x/c2bPayment/singleStage/",
   statusPath: "/ipg/v1x/queryTransactionStatus/",
@@ -66,7 +66,7 @@ describe("M-Pesa Open API client", () => {
       customerMsisdn: "258841234567",
       amount: "150.00",
       thirdPartyReference: "MEORDER0001",
-      serviceProviderCode: "902809",
+      serviceProviderCode: "171717",
     });
 
     expect(result.output_ResponseCode).toBe("INS-0");
@@ -83,7 +83,7 @@ describe("M-Pesa Open API client", () => {
       input_CustomerMSISDN: "258841234567",
       input_Amount: "150.00",
       input_ThirdPartyReference: "MEORDER0001",
-      input_ServiceProviderCode: "902809",
+      input_ServiceProviderCode: "171717",
     });
   });
 
@@ -97,7 +97,7 @@ describe("M-Pesa Open API client", () => {
     const result = await createMpesaClient(config).queryTransactionStatus({
       thirdPartyReference: "MEORDER0001",
       queryReference: "transaction-1",
-      serviceProviderCode: "902809",
+      serviceProviderCode: "171717",
     });
 
     expect(result.output_ResponseTransactionStatus).toBe("Completed");
@@ -111,8 +111,8 @@ describe("M-Pesa Open API client", () => {
 
   it("rejects non-Vodacom MSISDNs and non-alphanumeric references", async () => {
     const client = createMpesaClient(config);
-    await expect(client.initiateC2B({ transactionReference: "ORDER123", customerMsisdn: "258821234567", amount: "10", thirdPartyReference: "ORDER123", serviceProviderCode: "902809" })).rejects.toThrow();
-    await expect(client.initiateC2B({ transactionReference: "ORDER-123", customerMsisdn: "258841234567", amount: "10", thirdPartyReference: "ORDER123", serviceProviderCode: "902809" })).rejects.toThrow();
+    await expect(client.initiateC2B({ transactionReference: "ORDER123", customerMsisdn: "258821234567", amount: "10", thirdPartyReference: "ORDER123", serviceProviderCode: "171717" })).rejects.toThrow();
+    await expect(client.initiateC2B({ transactionReference: "ORDER-123", customerMsisdn: "258841234567", amount: "10", thirdPartyReference: "ORDER123", serviceProviderCode: "171717" })).rejects.toThrow();
   });
 
   it("rejects insecure endpoints and invalid amount before sending", async () => {
@@ -122,7 +122,7 @@ describe("M-Pesa Open API client", () => {
         customerMsisdn: "258841234567",
         amount: "0",
         thirdPartyReference: "MEORDER0001",
-        serviceProviderCode: "902809",
+        serviceProviderCode: "171717",
       })).toThrow();
   });
 });
