@@ -123,16 +123,16 @@ export default async function ServicesPage({
       <div className="dashboard-content">
         <header className="dashboard-topbar services-page-hero">
           <div>
-            <span className="dashboard-kicker">Serviços MozEmpresas · {services.length} serviços</span>
-            <h1>Serviços para executar, acompanhar e repetir.</h1>
+            <span className="dashboard-kicker">Gestão · {services.length} {services.length === 1 ? "serviço" : "serviços"}</span>
+            <h1>Serviços</h1>
             <p>
               Contrate apoio da própria plataforma para operações específicas. Cada serviço apresenta
               claramente o seu prazo ou período de contratação; os serviços recorrentes podem ser renovados.
             </p>
           </div>
-          <div className="services-hero-meta">
+          <div className="page-summary">
             <strong>{categories.length}</strong>
-            <span>áreas de apoio</span>
+            <span>{categories.length === 1 ? "área de apoio" : "áreas de apoio"}</span>
           </div>
         </header>
 

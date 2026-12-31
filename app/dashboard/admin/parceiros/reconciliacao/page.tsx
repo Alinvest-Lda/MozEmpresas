@@ -47,7 +47,7 @@ export default async function PartnerReconciliationPage(){
  return <main className={`dashboard-main admin-workspace ${styles.page}`}><div className={`dashboard-content ${styles.content}`}>
   <header className="dashboard-topbar"><div><span className="dashboard-kicker">Parceiros</span><h1>Conciliação operacional</h1><p>Verificação transversal de contratos, execuções, campanhas, relatórios, benefícios, pagamentos e documentos financeiros. Esta consulta é apenas de leitura e não altera registos.</p></div><a className="btn" href="/dashboard/admin/parceiros/gestao">Voltar à gestão de parceiros</a></header>
   {error?<div className={styles.error}>Não foi possível executar a conciliação. Confirme as permissões e tente novamente.</div>:null}
-  <section className={styles.metrics}>
+  <section className="metric-cards">
    <article><span>Registos verificados</span><strong>{error?"—":checked}</strong></article>
    <article><span>Inconsistências</span><strong>{result.total_issues??"—"}</strong></article>
    <article><span>Contratos</span><strong>{error?"—":result.contracts_checked??0}</strong></article>

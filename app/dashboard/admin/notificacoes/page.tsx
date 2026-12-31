@@ -55,20 +55,20 @@ export default async function AdminNotificationsPage() {
     <header className="dashboard-topbar"><div className="dashboard-welcome"><span className="dashboard-kicker">Sistema</span><h1>Notificações</h1><p>Visão agregada do volume, pendências de leitura e tipos de notificação. Esta página não expõe destinatários nem conteúdo individual.</p></div><a className="btn" href="/dashboard/admin">Voltar ao painel</a></header>
     <section className="dashboard-section">
       {errors ? <div className="notice" role="alert">Uma ou mais consultas falharam. Os totais são ocultados e não devem ser interpretados como zero.</div> : null}
-      <div className="admin-control-stats">
-        <article className="admin-control-stat"><span className="admin-control-stat-label">Criadas · 30 dias</span><strong>{errors ? "—" : number(totalRecent)}</strong><span>Volume total no período</span></article>
-        <article className="admin-control-stat"><span className="admin-control-stat-label">Por ler · global</span><strong>{errors ? "—" : number(unreadTotal)}</strong><span>Notificações ainda não lidas</span></article>
-        <article className="admin-control-stat"><span className="admin-control-stat-label">Tipos activos</span><strong>{errors ? "—" : typeRows.length}</strong><span>Tipos observados na amostra de 30 dias</span></article>
+      <div className="metric-cards">
+        <article><span>Criadas · 30 dias</span><strong>{errors ? "—" : number(totalRecent)}</strong><span>Volume total no período</span></article>
+        <article><span>Por ler · global</span><strong>{errors ? "—" : number(unreadTotal)}</strong><span>Notificações ainda não lidas</span></article>
+        <article><span>Tipos activos</span><strong>{errors ? "—" : typeRows.length}</strong><span>Tipos observados na amostra de 30 dias</span></article>
       </div>
       {sampleCount !== null && sampleCount > SAMPLE_LIMIT ? <div className="notice">A classificação por tipo e tendência diária baseiam-se numa amostra limitada a {number(SAMPLE_LIMIT)} registos dos {number(sampleCount)} existentes. Os totais acima são consultas exactas.</div> : null}
     </section>
     <section className="dashboard-section">
       <div className="dashboard-section-head"><div><span className="dashboard-kicker">Distribuição</span><h2>Volume por tipo</h2><p>Contagens da amostra de notificações dos últimos 30 dias.</p></div></div>
-      {errors ? <div className="notice" role="alert">Distribuição indisponível devido a erro de consulta.</div> : typeRows.length ? <div className="admin-request-list">{typeRows.map(([type,stats])=><article className="admin-request-card" key={type}><div className="admin-request-head"><h3>{codeLabel(type)}</h3><span className="tag">{number(stats.total)} total</span></div><p>{number(stats.unread)} por ler · {number(stats.total-stats.unread)} lidas</p></article>)}</div> : <div className="admin-request-empty"><strong>Sem notificações no período.</strong></div>}
+      {errors ? <div className="notice" role="alert">Distribuição indisponível devido a erro de consulta.</div> : typeRows.length ? <div className="value-list">{typeRows.map(([type,stats])=><div key={type}><strong>{codeLabel(type)}</strong><span>{number(stats.unread)} por ler · {number(stats.total-stats.unread)} lidas</span><b>{number(stats.total)}</b></div>)}</div> : <div className="admin-request-empty"><strong>Sem notificações no período.</strong></div>}
     </section>
     <section className="dashboard-section">
       <div className="dashboard-section-head"><div><span className="dashboard-kicker">Tendência</span><h2>Volume diário</h2><p>Registos agrupados por dia (amostra de 30 dias).</p></div></div>
-      {errors ? <div className="notice">Tendência indisponível.</div> : dayRows.length ? <div className="admin-request-list">{dayRows.map(([day,count])=><article className="admin-request-card" key={day}><div className="admin-request-head"><h3>{day}</h3><strong>{number(count)}</strong></div></article>)}</div> : <div className="admin-request-empty"><strong>Sem actividade no período.</strong></div>}
+      {errors ? <div className="notice">Tendência indisponível.</div> : dayRows.length ? <div className="value-list">{dayRows.map(([day,count])=><div key={day}><strong>{day}</strong><b>{number(count)}</b></div>)}</div> : <div className="admin-request-empty"><strong>Sem actividade no período.</strong></div>}
     </section>
   </div></main>;
 }

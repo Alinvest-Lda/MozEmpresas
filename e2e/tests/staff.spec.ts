@@ -34,3 +34,30 @@ for (const person of staff) {
     }
   });
 }
+
+test("créditos: o relatório financeiro aceita outro período", async ({ page }) => {
+  await signIn(page, "superAdmin");
+  await page.goto("/dashboard/admin/monetizacao/creditos");
+  await page.getByLabel("De", { exact: true }).fill("2026-01-05");
+  await page.getByRole("button", { name: "Actualizar relatório" }).click();
+  await page.waitForURL(/from=2026-01-05/);
+  await expect(page.getByLabel("De", { exact: true })).toHaveValue("2026-01-05");
+  await expectHealthy(page);
+});
+
+const personal: [Person, string[]][] = [
+  ["seller", ["", "/marketplace", "/empresas", "/oportunidades", "/publicidade", "/financeiro", "/monetizacao", "/monetizacao/creditos", "/servicos", "/rede", "/contactos", "/guardados", "/suporte", "/conta", "/acessos", "/confianca", "/notificacoes"]],
+  ["superAdmin", ["/admin", ...screens.map(([path]) => "/admin/" + path)]],
+];
+for (const [person, paths] of personal) {
+  test(`${people[person].name}: os ecrãs cabem num telemóvel`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page, person);
+    for (const path of paths) {
+      await page.goto("/dashboard" + path);
+      await expectHealthy(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(1);
+      await expect(page.locator("main h1"), path).toHaveCount(1);
+    }
+  });
+}

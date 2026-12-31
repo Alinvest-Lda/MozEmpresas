@@ -36,14 +36,14 @@ export default async function BusinessRecommendationLetter({ params }: { params:
   return (
     <main className="dashboard-main">
       <style>{`
-        .recommendation-letter-shell{max-width:900px;margin:24px auto;background:#fff;border:1px solid #e5e7eb;padding:clamp(24px,5vw,64px);color:#17212b}
+        .recommendation-letter-shell{max-width:900px;margin:24px auto;background:var(--color-surface);border:1px solid var(--color-border);padding:clamp(24px,5vw,64px);color:var(--color-text)}
         .recommendation-letter-head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;border-bottom:3px solid #173d50;padding-bottom:24px}
         .recommendation-letter-logo{max-width:180px;max-height:90px;object-fit:contain}
         .recommendation-letter-company{font-size:24px;font-weight:750;letter-spacing:-.03em}
-        .recommendation-letter-contacts{font-size:12px;color:#64748b;line-height:1.7;text-align:right}
+        .recommendation-letter-contacts{font-size:12px;color:var(--color-text-muted);line-height:1.7;text-align:right}
         .recommendation-letter-body{min-height:360px;padding:42px 0;font-size:16px;line-height:1.9;white-space:pre-wrap}
-        .recommendation-letter-footer{border-top:1px solid #dbe2e8;padding-top:20px;color:#64748b;font-size:12px}
-@media print{@page{margin:0}body{background:#fff!important}body *{visibility:hidden}.recommendation-letter-shell,.recommendation-letter-shell *{visibility:visible}.recommendation-letter-shell{position:absolute;inset:0 0 auto;max-width:none;margin:0;border:0;padding:18mm 16mm}}
+        .recommendation-letter-footer{border-top:1px solid var(--color-border);padding-top:20px;color:var(--color-text-muted);font-size:12px}
+@media print{@page{margin:0}body{background:var(--color-surface)!important}body *{visibility:hidden}.recommendation-letter-shell,.recommendation-letter-shell *{visibility:visible}.recommendation-letter-shell{position:absolute;inset:0 0 auto;max-width:none;margin:0;border:0;padding:18mm 16mm}}
       `}</style>
       <div className="dashboard-content" style={{maxWidth:1000}}>
         <div className="recommendation-letter-controls" style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",margin:"18px 0"}}>

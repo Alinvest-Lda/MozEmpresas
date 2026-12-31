@@ -84,6 +84,19 @@ test("oportunidade: publicação, candidatura e decisão comunicada", async ({ p
   await page.waitForLoadState("networkidle");
   await applicant.goto("/dashboard/candidaturas");
   await expect(applicant.getByText("Vamos marcar uma reunião.")).toBeVisible();
+
+  // The person who published edits, closes and reopens it from the same list.
+  await page.goto("/dashboard/oportunidades");
+  const record = page.locator("article.record", { hasText: "Programa de apoio" });
+  await record.getByText("Editar oportunidade").click();
+  await record.getByLabel("Localização").fill("Nampula");
+  await record.getByRole("button", { name: "Guardar alterações" }).click();
+  await page.waitForURL(/edit=updated/);
+  await expect(record.locator(".record-head")).toContainText("Nampula");
+  await record.getByRole("button", { name: "Encerrar" }).click();
+  await expect(record.locator(".status-pill")).toHaveText("Encerrada");
+  await record.getByRole("button", { name: "Reabrir" }).click();
+  await expect(record.locator(".status-pill")).toHaveText("Publicada");
 });
 
 test("suporte: o pedido é aberto pelo cliente e respondido pela equipa", async ({ page, browser }) => {

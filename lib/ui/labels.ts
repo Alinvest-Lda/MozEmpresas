@@ -29,6 +29,7 @@ const labels: Record<string, string> = {
   BUSINESS_AD: "Publicidade empresarial",
   PARTNER_AD: "Publicidade de parceiro",
   BUSINESS_PROMOTION: "Promoção empresarial",
+  BUSINESS_PROMOTION_CANCEL: "Cancelamento de promoção",
   PROMOTION: "Promoção",
   AGREED: "Acordado",
   APPROVED: "Aprovado",

@@ -69,7 +69,12 @@ The sidebar is navigation, not page content. Its structure must remain stable be
 | Statuses | `.tag` or `.status-pill` with `data-tone="success|warning|danger"` | One pill shape; colour only carries meaning. |
 | Tabs | `.commerce-nav` with `aria-current="page"` | Underlined, scroll sideways on phones. |
 | Messages | `.notice` (add `role="alert"` for problems), `.account-success`, `.form-error` | |
-| Many actions in a table row or page | `<details className="fold">` | Rows stay readable; forms open on demand. |
+| Indicators | `.metric-cards` with `span` (label), `strong` (number), `small` (note) and, when the card is a link, `b` (where it leads); `inset` inside a panel without padding | One card everywhere; two columns on phones. |
+| Search and filters | `.filter-bar` (`inset` inside a panel without padding), buttons in `.filter-actions` | The button stays on the row of the fields. |
+| A record of a list | `.record` with `.record-head`, `.record-links` and folded forms | State on the right; forms at full width. |
+| Name and value lists | `.value-list` | |
+| Colours | `--color-text`, `--color-text-muted`, `--color-brand`, `--color-border`, `--color-surface-soft`, `--color-surface-muted` and the status tokens | No new greys or greens. Text keeps a contrast of at least 4.5. |
+| Many actions in a table row or page | `<details>` | Rows stay readable; forms open on demand. |
 
 Codes stored in the database are shown through `codeLabel()` in `lib/ui/labels.ts`. Never print a status, role or type directly.
 

@@ -66,7 +66,7 @@ export default async function NotificationFailuresPage({ searchParams }: {
       <a href={"/dashboard/admin/notificacoes-falhadas" + (search ? "?q=" + encodeURIComponent(search) : "")} aria-current={state === "abertas" ? "page" : undefined}>Por rever</a>
       <a href={"/dashboard/admin/notificacoes-falhadas?estado=revistas" + (search ? "&q=" + encodeURIComponent(search) : "")} aria-current={state === "revistas" ? "page" : undefined}>Revistas</a>
     </nav>
-    <form method="get" className="filter-bar" role="search">
+    <section className="dashboard-section"><form method="get" className="filter-bar" role="search">
       {state === "revistas" ? <input type="hidden" name="estado" value="revistas"/> : null}
       <label htmlFor="failure-search">Pesquisar por módulo, operação ou registo
       <input id="failure-search" name="q" type="search" maxLength={120} defaultValue={search} placeholder="Módulo, função, tipo ou ID do registo"/></label>
@@ -92,5 +92,6 @@ export default async function NotificationFailuresPage({ searchParams }: {
         </article>)}
       </div> : <div className="admin-request-empty"><strong>Não existem falhas neste filtro.</strong><p>Não há registos para apresentar nesta vista.</p></div>}
     {!error && total > pageSize ? <nav className="pager" aria-label="Paginação das falhas de notificação"><span>Página {currentPage} de {pageCount} · {total.toLocaleString("pt-MZ")} registos</span>{currentPage > 1 ? <a href={pageHref(currentPage - 1)}>Anterior</a> : null}{currentPage < pageCount ? <a href={pageHref(currentPage + 1)}>Seguinte</a> : null}</nav> : null}
+    </section>
   </div></main>;
 }

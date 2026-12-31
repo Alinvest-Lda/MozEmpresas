@@ -46,7 +46,24 @@ input[type="file"]::file-selector-button{min-height:28px;margin-right:10px;paddi
 .commerce-form-grid .wide{grid-column:1/-1}
 .commerce-form-grid>.btn{justify-self:start}
 .filter-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin:0 0 18px}
-.filter-bar label{flex:1 1 220px}
+.filter-bar>:is(label,.ui-field){flex:1 1 180px}
+.filter-bar.inset{margin:0;padding:16px 22px;border-block:1px solid var(--color-border);background:var(--color-surface-soft)}
+.filter-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+
+/* The same label over every field of the private areas */
+:is(.dashboard-main,.admin-content) form label:not([class]){color:var(--color-text);font-size:var(--font-size-sm);font-weight:650;letter-spacing:0;text-transform:none}
+:is(.dashboard-main,.admin-content) form label:not([class])>span{color:inherit;font-size:inherit;font-weight:inherit;letter-spacing:0;text-transform:none}
+:is(.dashboard-main,.admin-content) form>.btn:not(.full){justify-self:start}
+
+/* One record of a list: what it is and its state, what can be done, what is folded */
+.opportunity-list{display:grid}
+.record{display:grid;gap:12px;padding:18px 0;border-top:1px solid var(--color-border)}
+.record:first-child{border-top:0;padding-top:4px}
+.record-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.record-head h3{margin:0 0 4px}
+.record small{color:var(--color-text-muted);font-size:var(--font-size-xs);line-height:1.5}
+.record-links{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.record li{display:grid;gap:2px}
 
 /* A record's own forms, on a full-width row under it */
 .record-actions>td{padding-top:0;overflow-wrap:normal}
@@ -60,13 +77,11 @@ tr:has(+.record-actions:not([hidden]))>td{border-bottom:0}
 .dashboard-main .ad-target-block>.ad-builder-label:first-child{margin-top:0}
 .dashboard-main .access-invite-form label>span{color:var(--color-text);font-size:var(--font-size-sm);font-weight:650;letter-spacing:0;text-transform:none}
 .dashboard-main .access-layout>.dashboard-section{margin:0}
-.dashboard-main .dashboard-section .admin-offers-filters{margin-top:0}
 .dashboard-main .support-ticket-head{align-items:flex-start}
 .dashboard-main .business-form-heading h2{font-size:1.125rem}
 .commerce-hub .commerce-list-main{flex:1 1 190px}
 @media(min-width:651px){.dashboard-main .access-table{min-width:0}}
 @media(max-width:650px){.dashboard-main .access-table-wrap{border:0}.dashboard-main .access-table tbody tr{padding:14px}}
-@media(min-width:1001px){.dashboard-main .finance-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 /* Statuses and labels */
 .tag,.status-pill,.commerce-chip,.opportunity-pill,.support-ticket-head>strong{display:inline-flex;align-items:center;width:fit-content;max-width:100%;padding:4px 10px;border-radius:999px;background:var(--color-neutral-100);color:var(--color-neutral-700);font-size:var(--font-size-xs);font-weight:650;line-height:1.35;white-space:nowrap}
@@ -96,6 +111,26 @@ tr:has(+.record-actions:not([hidden]))>td{border-bottom:0}
 .page-summary a{color:var(--color-brand);font-size:var(--font-size-sm);font-weight:650}
 .dashboard-section+.dashboard-section{margin-top:18px}
 
+/* Indicators: a label, the number, a note and, when the card is a link, where it leads */
+.metric-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:12px;margin:0 0 20px}
+.metric-cards.wide{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.metric-cards>*{display:flex;flex-direction:column;gap:6px;min-width:0;padding:16px 18px;border:1px solid var(--color-border);border-radius:var(--radius);background:var(--color-surface);color:var(--color-text);text-decoration:none}
+.metric-cards>a:hover{border-color:var(--color-brand)}
+.metric-cards>*>:is(span,small){color:var(--color-text-muted);font-size:var(--font-size-xs);line-height:1.45}
+.metric-cards>*>span:first-child{color:var(--color-text);font-size:var(--font-size-sm);font-weight:650;line-height:1.35}
+.metric-cards>*>strong{font-size:1.5rem;font-weight:700;line-height:1.15;letter-spacing:-.03em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.metric-cards>*>b{margin-top:auto;padding-top:4px;color:var(--color-brand);font-size:var(--font-size-sm);font-weight:650}
+.metric-cards.inset{margin:0;padding:18px 22px}
+div:has(h2)+.metric-cards:not(.inset){margin-top:16px}
+.dashboard-section>.metric-cards:last-child{margin-bottom:0}
+
+/* Short lists of a name and its value */
+.value-list{display:grid}
+.value-list>*{display:grid;grid-template-columns:minmax(0,1fr) auto 64px;align-items:center;gap:4px 16px;padding:12px 4px;border-top:1px solid var(--color-border);font-size:var(--font-size-sm)}
+.value-list>:first-child{border-top:0}
+.value-list span{color:var(--color-text-muted)}
+.value-list b{grid-column:3;text-align:right;font-variant-numeric:tabular-nums}
+
 /* Tabs */
 .commerce-nav{display:flex;gap:4px;margin:0 0 20px;overflow-x:auto;border-bottom:1px solid var(--color-border)}
 .commerce-nav a{padding:11px 14px;border-bottom:2px solid transparent;color:var(--color-text-muted);font-size:var(--font-size-sm);font-weight:600;white-space:nowrap;text-decoration:none}
@@ -103,13 +138,15 @@ tr:has(+.record-actions:not([hidden]))>td{border-bottom:0}
 .commerce-nav a:is(.active,[aria-current="page"]){border-bottom-color:var(--color-brand);color:var(--color-brand);font-weight:700}
 .pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;color:var(--color-text-muted);font-size:var(--font-size-sm)}
 
-/* Actions kept folded inside a row or panel */
-.fold>summary{display:flex;align-items:center;gap:8px;list-style:none;min-height:32px;color:var(--color-brand);font-size:var(--font-size-sm);font-weight:650;cursor:pointer}
-.fold>summary::-webkit-details-marker{display:none}
-.fold>summary::before{content:"";width:7px;height:7px;border:solid currentcolor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s ease}
-.fold[open]>summary::before{transform:rotate(45deg)}
+/* Everything that folds */
+:is(.dashboard-main,.admin-content) details>summary{display:flex;align-items:center;gap:8px;width:fit-content;max-width:100%;min-height:32px;list-style:none;color:var(--color-brand);font-size:var(--font-size-sm);font-weight:650;cursor:pointer}
+:is(.dashboard-main,.admin-content) details>summary::-webkit-details-marker{display:none}
+:is(.dashboard-main,.admin-content) details>summary::before{content:"";flex:none;width:7px;height:7px;margin:0;border:solid currentcolor;border-width:0 2px 2px 0;background:none;transform:rotate(-45deg);transition:transform .15s ease}
+:is(.dashboard-main,.admin-content) details[open]>summary::before{transform:rotate(45deg)}
 .fold>summary h2{margin:0}
-.fold[open]>summary{margin-bottom:10px}
+:is(.dashboard-main,.admin-content) details[open]>summary{margin-bottom:10px}
+:is(.dashboard-main,.admin-content) details>ol{display:grid;gap:8px;margin:0;padding-left:20px;color:var(--color-text);font-size:var(--font-size-sm);line-height:1.5}
+:is(.dashboard-main,.admin-content) details>ol small{color:var(--color-text-muted);font-size:var(--font-size-xs)}
 .link-list{display:grid}
 .link-list a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:14px 4px;border-top:1px solid var(--color-border);color:inherit;text-decoration:none}
 .link-list a:first-child{border-top:0}
@@ -125,6 +162,13 @@ tr:has(+.record-actions:not([hidden]))>td{border-bottom:0}
   .btn{min-height:44px}
   .commerce-form-grid{grid-template-columns:minmax(0,1fr)}
   .page-summary{flex-basis:auto;width:100%}
+  .metric-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .metric-cards.wide{grid-template-columns:minmax(0,1fr)}
+  .metric-cards>*{padding:14px}
+  .filter-bar.inset,.metric-cards.inset{padding:14px 16px}
+  .filter-actions,.filter-actions>.btn{flex:1 1 auto}
+  .value-list>*{grid-template-columns:minmax(0,1fr) auto}
+  .value-list b{grid-column:2;grid-row:1}
   .dashboard-topbar>:first-child{flex:0 0 auto;width:100%}
   .dashboard-section-head>.btn{margin-top:14px}
 }

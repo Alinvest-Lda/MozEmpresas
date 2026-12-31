@@ -105,9 +105,8 @@ export function DashboardMobileMenu({ platformAccess, canViewPlatformDashboard =
         </nav>
 
         <div className="dashboard-mobile-user">
-          <Link href="/dashboard/conta" onClick={() => setOpen(false)}>A minha conta</Link>
           <form action={signOut}>
-            <button className="btn header-signout full" type="submit">Sair</button>
+            <button className="btn full" type="submit">Sair</button>
           </form>
         </div>
       </aside>

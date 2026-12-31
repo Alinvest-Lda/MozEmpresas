@@ -224,7 +224,7 @@ export default async function Marketplace({
 
         <style>{`
           .marketplace-pagination{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:26px}
-          .marketplace-pagination-status{font-size:12px;font-weight:700;color:var(--muted,#65716e)}
+          .marketplace-pagination-status{font-size:12px;font-weight:700;color:var(--muted)}
           .marketplace-pagination .is-disabled{opacity:.45;pointer-events:none}
         `}</style>
       </div>

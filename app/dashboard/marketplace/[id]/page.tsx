@@ -104,7 +104,7 @@ export default async function ManageListingPage({ params, searchParams }: { para
             <p className="muted">Altere rapidamente o estado desta oferta sem apagar o histórico comercial.</p>
             <input type="hidden" name="listing_id" value={listing.id} />
             <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}>
-              <select name="status" defaultValue={listingTransitions[listing.status]?.[0] || codeLabel(listing.status)} style={{border:"1px solid #dfe3e7",borderRadius:10,padding:"10px 12px"}}>
+              <select name="status" aria-label="Novo estado" defaultValue={listingTransitions[listing.status]?.[0] || codeLabel(listing.status)}>
                 {(listingTransitions[listing.status] || []).map((nextStatus) => <option key={nextStatus} value={nextStatus}>{({DRAFT:"Rascunho",PUBLISHED:"Publicado",PAUSED:"Pausado",SOLD_OUT:"Esgotado",ARCHIVED:"Arquivado"} as Record<string,string>)[nextStatus] || nextStatus}</option>)}
                 {!listingTransitions[listing.status]?.length && <option value={listing.status}>{({DRAFT:"Rascunho",PUBLISHED:"Publicado",PAUSED:"Pausado",SOLD_OUT:"Esgotado",ARCHIVED:"Arquivado"} as Record<string,string>)[listing.status] || codeLabel(listing.status)}</option>}
               </select>

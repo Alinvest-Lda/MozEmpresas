@@ -49,25 +49,25 @@ export default async function ManageBusinessPage({ params }: { params: Promise<{
       <style>{`
         .business-manage-page .dashboard-content{max-width:1440px}
         .business-manage-breadcrumb{display:flex;align-items:center;gap:10px;margin-bottom:18px;font-size:13px}
-        .business-manage-breadcrumb a{color:#68717c;text-decoration:none}
+        .business-manage-breadcrumb a{color:var(--color-text-muted);text-decoration:none}
         .business-manage-grid{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:18px;align-items:start}
-        .business-manage-card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:24px}
+        .business-manage-card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:16px;padding:24px}
         .business-manage-card-head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:20px}
         .business-manage-card-head h2{margin:3px 0 5px}
-        .business-manage-card-head p{margin:0;color:#7b8490;font-size:14px;line-height:1.55}
+        .business-manage-card-head p{margin:0;color:var(--color-text-muted);font-size:14px;line-height:1.55}
         .business-manage-readiness{display:grid;gap:16px}
-        .business-manage-readiness-bar{height:9px;background:#edf0f2;border-radius:99px;overflow:hidden}
+        .business-manage-readiness-bar{height:9px;background:var(--color-surface-muted);border-radius:99px;overflow:hidden}
         .business-manage-readiness-bar span{display:block;height:100%;width:var(--readiness);background:var(--brand);border-radius:inherit}
-        .business-manage-readiness-meta{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:#68717c}
-        .business-manage-readiness-meta strong{color:#111827}
+        .business-manage-readiness-meta{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--color-text-muted)}
+        .business-manage-readiness-meta strong{color:var(--color-text)}
         .business-manage-signals{display:grid;gap:10px;margin-top:20px}
-        .business-manage-signal{padding:13px 14px;border:1px solid #edf0f2;border-radius:10px;background:#fafbfc}
+        .business-manage-signal{padding:13px 14px;border:1px solid var(--color-border);border-radius:10px;background:var(--color-surface-soft)}
         .business-manage-signal strong{display:block;font-size:13px}
-        .business-manage-signal span{display:block;margin-top:3px;color:#7b8490;font-size:12px;line-height:1.45}
+        .business-manage-signal span{display:block;margin-top:3px;color:var(--color-text-muted);font-size:12px;line-height:1.45}
         .business-manage-actions{display:grid;gap:9px;margin-top:18px}
-        .business-manage-actions a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border:1px solid #e5e7eb;border-radius:10px;color:inherit;text-decoration:none}
-        .business-manage-actions a:hover{background:#fafbfc}
-        .business-danger-zone{margin-top:24px;padding-top:20px;border-top:1px solid #eceff1;display:flex;justify-content:space-between;gap:18px;align-items:flex-end}
+        .business-manage-actions a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border:1px solid var(--color-border);border-radius:10px;color:inherit;text-decoration:none}
+        .business-manage-actions a:hover{background:var(--color-surface-soft)}
+        .business-danger-zone{margin-top:24px;padding-top:20px;border-top:1px solid var(--color-border);display:flex;justify-content:space-between;gap:18px;align-items:flex-end}
         .business-danger-zone p{max-width:680px}
         @media(max-width:900px){.business-manage-grid{grid-template-columns:minmax(0,1fr)}}
         @media(max-width:600px){.business-manage-card{padding:17px}.business-danger-zone{display:grid;align-items:stretch}.business-danger-zone .btn{width:100%}}

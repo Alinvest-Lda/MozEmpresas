@@ -82,7 +82,7 @@ export default async function AdminServiceReconciliationPage({
         {error ? <div className={styles.notice} role="alert">Não foi possível carregar a reconciliação. Verifique a função de administração e tente novamente.</div> : null}
         {adjustmentError ? <div className={styles.notice} role="alert">O histórico de ajustamentos não foi carregado. Os pagamentos estão visíveis, mas os dados de reembolso/ajustamento podem estar incompletos.</div> : null}
 
-        <section className={styles.metrics} aria-label="Indicadores de contratação">
+        <section className="metric-cards" aria-label="Indicadores de contratação">
           <article><span>Ordens analisadas</span><strong>{reconciliationUnavailable ? "—" : rows.length}</strong><small>Máximo de 500 registos recentes</small></article>
           <article><span>Pagas / activas</span><strong>{paidCount ?? "—"}</strong><small>Serviços com pagamento confirmado</small></article>
           <article><span>A aguardar pagamento</span><strong>{pendingCount ?? "—"}</strong><small>Ordens pendentes</small></article>
@@ -96,7 +96,7 @@ export default async function AdminServiceReconciliationPage({
             <div><span className={styles.kicker}>Controlo operacional</span><h2>Ordens e pagamentos</h2><p>Vista de consulta; esta fase não permite alterar ou estornar pagamentos.</p></div>
             <span className={styles.counter}>{filtered.length} registos</span>
           </div>
-          <form className={styles.reportFilters} method="get">
+          <form className="filter-bar inset" method="get">
             <label>Estado da ordem
               <select name="estado" defaultValue={selectedStatus}>
                 <option value="ALL">Todos</option>

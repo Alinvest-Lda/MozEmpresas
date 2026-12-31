@@ -76,11 +76,11 @@ export default async function PublicidadePage({ searchParams }: { searchParams: 
 
     <section className="dashboard-section" style={{marginTop:18}}>
       <div className="dashboard-section-head"><div><span className="dashboard-kicker">Desempenho e investimento</span><h2>Análise das campanhas</h2><p className="muted">Indicadores agregados das campanhas visíveis no histórico (até 100 registos recentes).</p></div></div>
-      <div className="grid advertising-performance-grid" style={{gridTemplateColumns:"repeat(4,minmax(0,1fr))"}}>
-        <div className="card"><span className="dashboard-kicker">Investimento registado</span><h3>{campaignInvestment===null?"—":money(campaignInvestment)}</h3><p className="muted">Soma apenas pagamentos M-Pesa/directos com liquidação confirmada; compras por créditos não são convertidas para MZN.</p></div>
-        <div className="card"><span className="dashboard-kicker">Impressões</span><h3>{campaignImpressions===null?"—":campaignImpressions.toLocaleString("pt-MZ")}</h3><p className="muted">Exibições registadas</p></div>
-        <div className="card"><span className="dashboard-kicker">Cliques</span><h3>{campaignClicks===null?"—":campaignClicks.toLocaleString("pt-MZ")}</h3><p className="muted">Interacções registadas</p></div>
-        <div className="card"><span className="dashboard-kicker">CTR</span><h3>{campaignCtr===null?"—":campaignCtr.toLocaleString("pt-MZ",{maximumFractionDigits:2})+"%"}</h3><p className="muted">Cliques ÷ impressões</p></div>
+      <div className="metric-cards">
+        <div><span>Investimento registado</span><strong>{campaignInvestment===null?"—":money(campaignInvestment)}</strong><small>Soma apenas pagamentos M-Pesa/directos com liquidação confirmada; compras por créditos não são convertidas para MZN.</small></div>
+        <div><span>Impressões</span><strong>{campaignImpressions===null?"—":campaignImpressions.toLocaleString("pt-MZ")}</strong><small>Exibições registadas</small></div>
+        <div><span>Cliques</span><strong>{campaignClicks===null?"—":campaignClicks.toLocaleString("pt-MZ")}</strong><small>Interacções registadas</small></div>
+        <div><span>CTR</span><strong>{campaignCtr===null?"—":campaignCtr.toLocaleString("pt-MZ",{maximumFractionDigits:2})+"%"}</strong><small>Cliques ÷ impressões</small></div>
       </div>
     </section>
 

@@ -149,11 +149,11 @@ export default async function Dashboard({ searchParams }: { searchParams?: Promi
         </div>
       </header>
 
-      <section className="workspace-metrics" aria-label="Indicadores principais">
-        <article className="workspace-metric workspace-metric-featured"><span>Presença</span><strong>{presencePercent}%</strong><small>{publicBusinesses.length}/{businesses.length} empresa(s) publicada(s)</small></article>
-        <article className="workspace-metric"><span>Ofertas</span><strong>{publishedListings.length}</strong><small>Produtos e serviços disponíveis</small></article>
-        <article className="workspace-metric"><span>Actividade</span><strong>{activityCount}</strong><small>Ofertas + actividade comercial registada</small></article>
-        <article className="workspace-metric"><span>Atenção</span><strong>{attentionCount}</strong><small>{attentionCount?"Itens que merecem revisão":"Sem alertas detectados"}</small></article>
+      <section className="metric-cards" aria-label="Indicadores principais">
+        <article><span>Presença</span><strong>{presencePercent}%</strong><small>{publicBusinesses.length}/{businesses.length} empresa(s) publicada(s)</small></article>
+        <article><span>Ofertas</span><strong>{publishedListings.length}</strong><small>Produtos e serviços disponíveis</small></article>
+        <article><span>Actividade</span><strong>{activityCount}</strong><small>Ofertas + actividade comercial registada</small></article>
+        <article><span>Atenção</span><strong>{attentionCount}</strong><small>{attentionCount?"Itens que merecem revisão":"Sem alertas detectados"}</small></article>
       </section>
 
       <div className="workspace-primary-grid workspace-primary-grid-single">

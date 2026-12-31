@@ -140,29 +140,29 @@ export default async function AdminAnalytics() {
   const maxActivity = Math.max(1, ...days.map((day) => day.businesses + day.users + day.listings + day.requests));
 
   const metrics = [
-    { label: "Empresas registadas", total: totalBusinesses, hint: "total na plataforma", symbol: "EM", tone: "teal", href: "/dashboard/admin/empresas" },
-    { label: "Utilizadores", total: totalUsers, hint: "total na plataforma", symbol: "US", tone: "blue", href: "/dashboard/admin/usuarios" },
-    { label: "Ofertas no marketplace", total: totalListings, hint: "total no inventário", symbol: "OF", tone: "violet", href: "/dashboard/admin/ofertas" },
-    { label: "Pedidos de serviço", total: totalRequests, hint: "total registado", symbol: "PS", tone: "orange", href: "#pedidos-servico" },
+    { label: "Empresas registadas", total: totalBusinesses, hint: "total na plataforma", href: "/dashboard/admin/empresas" },
+    { label: "Utilizadores", total: totalUsers, hint: "total na plataforma", href: "/dashboard/admin/usuarios" },
+    { label: "Ofertas no marketplace", total: totalListings, hint: "total no inventário", href: "/dashboard/admin/ofertas" },
+    { label: "Pedidos de serviço", total: totalRequests, hint: "total registado", href: "#pedidos-servico" },
   ] as const;
 
   return (
     <section className={styles.analytics} aria-label="Painel analítico de gestão">
-      <header className={styles.header}>
+      <header className="dashboard-topbar">
         <div>
-          <span className="dashboard-kicker">VISÃO EXECUTIVA · SUPER ADMIN</span>
+          <span className="dashboard-kicker">Visão executiva</span>
           <h1>Visão geral da plataforma</h1>
           <p>Indicadores para acompanhar crescimento, actividade e pontos que exigem decisão.</p>
         </div>
         <div className={styles.period}><span className={styles.liveDot} /> Tendência de 14 dias <small>Dados do último carregamento</small></div>
       </header>
 
-      <div className={styles.metrics}>
+      <div className="metric-cards">
         {metrics.map((metric) => (
-          <a className={styles.metric} href={metric.href} key={metric.label}>
-            <div className={styles.metricTop}><span>{metric.label}</span><span className={`${styles.metricIcon} ${styles[metric.tone]}`}>{metric.symbol}</span></div>
+          <a href={metric.href} key={metric.label}>
+            <span>{metric.label}</span>
             <strong>{metric.total === null ? "n/d" : formatNumber(metric.total)}</strong>
-            <div className={styles.metricBottom}><span>{metric.hint}</span></div>
+            <small>{metric.hint}</small>
           </a>
         ))}
       </div>
@@ -170,7 +170,7 @@ export default async function AdminAnalytics() {
       <div className={styles.insightsGrid}>
         <section className={styles.panel}>
           <div className={styles.panelHead}>
-            <div><span className="dashboard-kicker">ACTIVIDADE RECENTE</span><h2>Movimento da plataforma</h2><p>Registos diários nos últimos 14 dias.</p></div>
+            <div><span className="dashboard-kicker">Actividade recente</span><h2>Movimento da plataforma</h2><p>Registos diários nos últimos 14 dias.</p></div>
             <span className={styles.chartBadge}>14 dias</span>
           </div>
           <div className={styles.chartLegend}>
@@ -202,12 +202,12 @@ export default async function AdminAnalytics() {
       </div>
       <section className={styles.panel}>
         <div className={styles.panelHead}>
-          <div><span className="dashboard-kicker">INTELIGÊNCIA DE DESEMPENHO</span><h2>Interacções e conversões</h2><p>Eventos confirmados e participações registadas nos últimos 30 dias.</p></div>
+          <div><span className="dashboard-kicker">Desempenho</span><h2>Interacções e conversões</h2><p>Eventos confirmados e participações registadas nos últimos 30 dias.</p></div>
           <span className={styles.chartBadge}>30 dias</span>
         </div>
-        <div className={styles.performanceGrid}>
+        <div className="metric-cards">
           {performanceMetrics.map((metric) => (
-            <div className={styles.performanceMetric} key={metric.label}>
+            <div key={metric.label}>
               <span>{metric.label}</span>
               <strong>{metric.value === null ? "n/d" : formatNumber(metric.value)}</strong>
               <small>{metric.hint}</small>

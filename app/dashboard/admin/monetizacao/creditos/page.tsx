@@ -157,7 +157,7 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
           "unsupported-payment-method": "O método de pagamento deste pedido não é suportado para aprovação manual.",
         } as Record<string, string>)[params.decision] || "Operação concluída."}</div> : null}
 
-        <section className={styles.metrics} aria-label="Indicadores de créditos">
+        <section className="metric-cards" aria-label="Indicadores de créditos">
           <article><span>Pacotes activos</span><strong>{packageRows.filter((item) => item.active).length}</strong><small>{packageRows.length} no catálogo</small></article>
           <article><span>Pedidos por validar</span><strong>{pendingCount}</strong><small>Nos últimos 50 pedidos carregados</small></article>
           <article><span>Valor em análise</span><strong>{money(pendingAmount)}</strong><small>{pendingCredits.toLocaleString("pt-MZ")} créditos · pedidos pendentes</small></article>
@@ -171,13 +171,13 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
             <div><span className={styles.kicker}>Relatório consolidado</span><h2 id="financial-report-title">Reconciliação do ledger e indicadores financeiros</h2><p>Valores completos calculados na base de dados, sem limitar a análise aos últimos registos apresentados nas listas.</p></div>
             <span className={styles.counter}>{reportFrom} → {reportTo}</span>
           </div>
-          <form method="get" className={styles.reportFilters}>
-            <label>De <input type="date" name="from" value={reportFrom} required /></label>
-            <label>Até <input type="date" name="to" value={reportTo} required /></label>
+          <form method="get" className="filter-bar inset">
+            <label>De <input type="date" name="from" defaultValue={reportFrom} required /></label>
+            <label>Até <input type="date" name="to" defaultValue={reportTo} required /></label>
             <button className="btn" type="submit">Actualizar relatório</button>
           </form>
           {financialReportError || !financialReport ? <div className={styles.empty}><strong>Relatório indisponível.</strong><p>Verifique o intervalo (máximo 366 dias) e as permissões de acesso. Os restantes módulos continuam disponíveis.</p></div> : <>
-            <div className={styles.reportMetrics}>
+            <div className="metric-cards inset">
               <article><span>Carteiras</span><strong>{Number(financialReport.wallets?.wallet_count || 0).toLocaleString("pt-MZ")}</strong><small>Saldo total: {Number(financialReport.wallets?.current_balance || 0).toLocaleString("pt-MZ")} cr</small></article>
               <article><span>Créditos no ledger</span><strong>{Number(financialReport.wallets?.ledger_balance || 0).toLocaleString("pt-MZ")}</strong><small>Diferença: {(Number(financialReport.wallets?.current_balance || 0) - Number(financialReport.wallets?.ledger_balance || 0)).toLocaleString("pt-MZ")} cr</small></article>
               <article><span>Compras pagas</span><strong>{money(financialReport.purchases?.received_mzn ?? 0)}</strong><small>{Number(financialReport.purchases?.purchase_count || 0)} compras · {Number(financialReport.purchases?.credits_sold || 0).toLocaleString("pt-MZ")} cr vendidos</small></article>

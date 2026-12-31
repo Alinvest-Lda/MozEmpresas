@@ -50,7 +50,7 @@ export default async function MyBusinesses({searchParams}:{searchParams?:Promise
         <header className="dashboard-topbar">
           <div className="dashboard-welcome">
             <span className="dashboard-kicker">Presença empresarial</span>
-            <h1>A sua empresa no ecossistema</h1>
+            <h1>Presença da empresa</h1>
             <p>Crie uma presença clara e confiável para ser encontrada no directório, apresentar o que faz e abrir portas para produtos, serviços, oportunidades e parcerias.</p>
           </div>
           <aside className="page-summary">

@@ -42,11 +42,11 @@ export default async function SavedItemsPage() {
         </div>
       </header>
 
-      <section className="workspace-metrics" aria-label="Actividade dos últimos 30 dias">
-        <article className="workspace-metric workspace-metric-featured"><span>Eventos registados</span><strong>{(events??[]).length}</strong><small>Últimos 30 dias</small></article>
-        <article className="workspace-metric"><span>Contactos iniciados</span><strong>{(events??[]).filter(e=>e.event_type==="CONTACT_CLICK").length}</strong><small>Telefone, email ou website</small></article>
-        <article className="workspace-metric"><span>Partilhas</span><strong>{(events??[]).filter(e=>e.event_type==="WHATSAPP_SHARE").length}</strong><small>Partilhas via WhatsApp</small></article>
-        <article className="workspace-metric"><span>Itens guardados</span><strong>{(events??[]).filter(e=>e.event_type==="FAVORITE_SAVED"||e.event_type==="SEARCH_SAVED").length}</strong><small>Favoritos e pesquisas</small></article>
+      <section className="metric-cards" aria-label="Actividade dos últimos 30 dias">
+        <article><span>Eventos registados</span><strong>{(events??[]).length}</strong><small>Últimos 30 dias</small></article>
+        <article><span>Contactos iniciados</span><strong>{(events??[]).filter(e=>e.event_type==="CONTACT_CLICK").length}</strong><small>Telefone, email ou website</small></article>
+        <article><span>Partilhas</span><strong>{(events??[]).filter(e=>e.event_type==="WHATSAPP_SHARE").length}</strong><small>Partilhas via WhatsApp</small></article>
+        <article><span>Itens guardados</span><strong>{(events??[]).filter(e=>e.event_type==="FAVORITE_SAVED"||e.event_type==="SEARCH_SAVED").length}</strong><small>Favoritos e pesquisas</small></article>
       </section>
 
       <section className="dashboard-section-pair">
@@ -67,12 +67,12 @@ export default async function SavedItemsPage() {
 
     </div>
     <style>{`
-      .saved-item-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-bottom:1px solid #e5ebe8}
+      .saved-item-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-bottom:1px solid var(--color-border)}
       .saved-item-row:last-child{border-bottom:0}
       .saved-item-row>a{min-width:0;flex:1;display:grid;gap:5px}
       .saved-item-row>div{flex:0 0 auto}
       .moz-save-action{margin-top:10px}
-      .moz-save-action p{font-size:14px;color:#52615d;margin:7px 0 0}
+      .moz-save-action p{font-size:14px;color:var(--color-text-muted);margin:7px 0 0}
       @media(max-width:600px){.saved-item-row{align-items:flex-start;flex-direction:column}.saved-item-row>div{align-self:flex-start}}
     `}</style>
   </main>;

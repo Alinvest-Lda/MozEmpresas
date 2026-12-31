@@ -1,5 +1,5 @@
 .panel{display:grid;gap:14px;margin-top:18px;padding:22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
-.panel h2{margin:0;font-size:20px;letter-spacing:-.03em}
+.panel h2{margin:0}
 .panel>p,.hint{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 .tabs a{padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:13px;font-weight:700}

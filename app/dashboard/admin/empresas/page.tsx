@@ -112,8 +112,8 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
             </div>
           </div>
 
-          <form className={styles.filters} method="get">
-            <label className={styles.searchField}>
+          <form className="filter-bar inset" method="get">
+            <label>
               <span>Pesquisar empresa</span>
               <Input name="q" defaultValue={q} maxLength={120} placeholder="Nome da empresa" />
             </label>
@@ -134,7 +134,7 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
                 <option value="nenhuma">Sem classificação activa</option>
               </Select>
             </label>
-            <div className={styles.filterActions}>
+            <div className="filter-actions">
               <button className="btn primary" type="submit">Pesquisar</button>
               {q || visibility || classification ? <Link className="btn" href="/dashboard/admin/empresas">Limpar filtros</Link> : null}
             </div>
@@ -183,10 +183,10 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
                         </td>
                       </tr>
                       <tr className="record-actions"><td colSpan={6}>{canManage ? <details className="fold"><summary>Gerir {business.name || "empresa"}</summary><div className={styles.operations}>
-<form action={setBusinessVisibility}><input type="hidden" name="businessId" value={business.id}/><Select name="isPublic" defaultValue={business.is_public?"true":"false"}><option value="true">Pública</option><option value="false">Privada</option></Select><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação da visibilidade"/><button className="btn primary" type="submit" disabled={archived}>Guardar visibilidade</button></form>
+<form action={setBusinessVisibility}><input type="hidden" name="businessId" value={business.id}/><Select name="isPublic" aria-label="Visibilidade" defaultValue={business.is_public?"true":"false"}><option value="true">Pública</option><option value="false">Privada</option></Select><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação da visibilidade" aria-label="Justificação da visibilidade"/><button className="btn primary" type="submit" disabled={archived}>Guardar visibilidade</button></form>
 {isSuperAdmin && !archived ? <form action={setBusinessSpecialTag}><input type="hidden" name="businessId" value={business.id}/><Select name="tagKey" aria-label="Classificação">{tagKeys.map((key) => <option key={key} value={key}>{adminTagLabels[key]}</option>)}</Select><Select name="status" aria-label="Estado da classificação">{Object.entries(tagStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação da classificação" aria-label="Justificação da classificação"/><button className="btn" type="submit">Guardar classificação</button></form> : null}
 {isSuperAdmin ? <form action={transferBusinessOwnership}><input type="hidden" name="businessId" value={business.id}/><input name="newOwnerEmail" type="email" autoComplete="email" maxLength={254} required placeholder="Email da nova conta titular" aria-label="Email da nova conta titular"/><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação da transferência" aria-label="Justificação da transferência"/><button className="btn" type="submit" disabled={archived}>Transferir titularidade</button></form> : null}
-{archived?<form action={restoreBusiness}><input type="hidden" name="businessId" value={business.id}/><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação da restauração"/><button className="btn" type="submit">Restaurar empresa</button></form>:<form action={archiveBusiness}><input type="hidden" name="businessId" value={business.id}/><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação do arquivo"/><button className="btn" type="submit">Arquivar empresa</button></form>}
+{archived?<form action={restoreBusiness}><input type="hidden" name="businessId" value={business.id}/><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação da restauração" aria-label="Justificação da restauração"/><button className="btn" type="submit">Restaurar empresa</button></form>:<form action={archiveBusiness}><input type="hidden" name="businessId" value={business.id}/><input name="reason" minLength={8} maxLength={500} required placeholder="Justificação do arquivo" aria-label="Justificação do arquivo"/><button className="btn" type="submit">Arquivar empresa</button></form>}
 </div></details> : <span>Só consulta</span>}</td></tr></Fragment>;
                     })}
                   </tbody>
