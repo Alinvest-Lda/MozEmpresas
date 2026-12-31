@@ -150,3 +150,18 @@ Esta secção prevalece sobre as decisões anteriores deste documento que indiqu
 - O teste Sandbox também persiste o TransactionID e consulta o estado usando esse identificador.
 
 As alterações estão preparadas numa branch e numa migration versionada. A migration não foi aplicada à base de dados ligada, as credenciais não foram introduzidas, nenhum pedido C2B foi enviado e não houve deploy nem publicação. A aceitação real depende de executar os testes automatizados e, depois de configurar credenciais Sandbox válidas e um MSISDN de teste autorizado, realizar uma cobrança de teste controlada.
+
+
+### Extensão ao fluxo de contratação de serviços
+
+O mesmo contrato do guia aplica-se também ao checkout de serviços da plataforma:
+
+- O sistema guarda a TransactionReference e a ThirdPartyReference antes de chamar o gateway.
+- `INS-16` é repetido até três vezes com a mesma TransactionReference.
+- `INS-0` acompanhado de `output_TransactionID` chama directamente a RPC transaccional de liquidação do serviço; a ordem passa a paga e o documento financeiro é criado atomicamente.
+- `INS-9`, `INS-10`, timeout ou resposta sem TransactionID permanecem pendentes. A repetição usa as referências originais, nunca uma nova cobrança.
+- A consulta de estado utiliza apenas o TransactionID guardado ou um TransactionID de callback usado como candidato e validado pela consulta autenticada. ConversationID e ThirdPartyReference não são usados como QueryReference.
+- Respostas terminais documentadas são encaminhadas para uma RPC protegida que falha a ordem pendente sem tocar em pagamentos já confirmados.
+- As descrições técnicas do fornecedor são conservadas para auditoria, mas não são apresentadas aos clientes.
+
+A migration `20261231192000_mpesa_service_sync_settlement_and_retry.sql` acrescenta a referência de tentativa e a RPC de falha terminal protegida. A implementação continua pendente de CI final e teste real Sandbox; não foi aplicada à base de dados ligada.
