@@ -79,7 +79,6 @@ export async function moderatePartnerCampaign(formData: FormData) {
     redirect("/dashboard/admin/publicidade?result=" + (known || "error"));
   }
   revalidatePath("/dashboard/admin/publicidade");
-  revalidatePath("/parceiro/publicidade");
   redirect("/dashboard/admin/publicidade?result=success");
 }
 
@@ -155,7 +154,6 @@ export async function confirmPartnerAdBankTransfer(formData: FormData) {
     redirect("/dashboard/admin/publicidade?result="+(known||"bank-transfer-confirmation-error"));
   }
   revalidatePath("/dashboard/admin/publicidade");
-  revalidatePath("/parceiro/publicidade");
   revalidatePath("/dashboard/admin/monetizacao");
   redirect("/dashboard/admin/publicidade?result=partner-bank-transfer-confirmed");
 }
@@ -176,6 +174,6 @@ export async function cancelPartnerAdCampaign(formData: FormData) {
     const code = ["MPESA_REFUND_REFERENCE_REQUIRED","EXTERNAL_REFUND_REFERENCE_REQUIRED","CANCELLATION_NOT_ALLOWED","CAMPAIGN_NOT_SETTLED","CAMPAIGN_ALREADY_REFUNDED","INVALID_MPESA_REFUND_REFERENCE","INVALID_EXTERNAL_REFUND_REFERENCE","BANK_TRANSFER_ACTIVATION_WINDOW_NOT_EXPIRED"].find(x=>error.message.includes(x)) || "partner-cancel-error";
     redirect("/dashboard/admin/publicidade?result="+code);
   }
-  revalidatePath("/dashboard/admin/publicidade"); revalidatePath("/parceiro/publicidade"); revalidatePath("/dashboard/admin/monetizacao");
+  revalidatePath("/dashboard/admin/publicidade"); revalidatePath("/dashboard/admin/monetizacao");
   redirect("/dashboard/admin/publicidade?result=partner-cancel-success&refund="+String(data?.credits_refunded??0)+"&refundType="+encodeURIComponent(String(data?.refund_type??""))+"&reference="+encodeURIComponent(String(data?.external_reference??"")));
 }

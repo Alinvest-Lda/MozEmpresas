@@ -5,6 +5,8 @@ import AdminAnalytics from "./admin-analytics";
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
 import { createSuperAdminReadClient } from "@/lib/admin/super-admin-read";
 import { redirect } from "next/navigation";
+import { StaffHome } from "@/components/admin/staff-home";
+import { getCurrentPlatformRole, PLATFORM_ROLE_PERMISSIONS } from "@/lib/auth/platform-permissions";
 import { Button, Field, Input, Select } from "@/components/ui";
  
 const adminServiceTransitions: Record<string, string[]> = {
@@ -41,7 +43,12 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
   const requestPage = Math.max(1, Math.min(10000, Number.parseInt(params?.pagina ?? "1", 10) || 1));
   const requestPageSize = 15;
   const { supabase, authorized, user } = await getSuperAdminContext();
-  if (!authorized || !user) return null;
+  if (!user) redirect("/login?next=/dashboard/admin");
+  // The layout has already required platform.dashboard.view; each linked area checks its own permission.
+  if (!authorized) {
+    const role = await getCurrentPlatformRole();
+    return <StaffHome supabase={supabase} permissions={PLATFORM_ROLE_PERMISSIONS[role ?? ""] ?? []} />;
+  }
   const adminRead = createSuperAdminReadClient(authorized);
 
   const now = new Date();

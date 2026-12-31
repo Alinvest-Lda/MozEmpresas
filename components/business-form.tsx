@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { ImageUploadField } from "@/components/image-upload-field";
 import type { BusinessState } from "@/lib/businesses/actions";
 
 type Category = { id: string; name: string; slug: string };
@@ -72,7 +73,7 @@ export function BusinessForm({
           <input id="website" name="website" type="url" placeholder="https://..." />
         </div>
 
-        <div className="toolbar"><div className="field" style={{ flex: 1 }}><label htmlFor="logoUrl">URL do logótipo</label><input id="logoUrl" name="logoUrl" type="url" placeholder="https://..." /></div><div className="field" style={{ flex: 1 }}><label htmlFor="coverUrl">URL da capa</label><input id="coverUrl" name="coverUrl" type="url" placeholder="https://..." /></div></div>
+        <div className="business-form-grid"><ImageUploadField name="logoUrl" label="Logótipo" /><ImageUploadField name="coverUrl" label="Imagem de capa" /></div>
 
         <div className="field">
           <label htmlFor="isPublic">Publicação</label>

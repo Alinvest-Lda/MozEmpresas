@@ -57,6 +57,8 @@ export function DashboardMobileMenu({ platformAccess, canViewPlatformDashboard =
                 ["/dashboard/admin/oportunidades", "Oportunidades"],
                 ["/dashboard/admin/publicidade", "Publicidade e campanhas"],
                 ["/dashboard/admin/suporte", "Central de suporte"],
+                ["/dashboard/admin/contactos", "Mensagens de contacto"],
+                ["/dashboard/admin/catalogo", "Catálogo e preços"],
                 ["/dashboard/admin/monetizacao", "Monetização"],
                 ["/dashboard/admin/parceiros", "Gestão de parceiros"],
                 ["/dashboard/notificacoes", "Notificações"],
@@ -93,7 +95,7 @@ export function DashboardMobileMenu({ platformAccess, canViewPlatformDashboard =
           {platformAccess && platformAccess !== "super_admin" && (canViewPlatformDashboard || canViewPartners || canManageCommercial) ? (
             <div className="dashboard-mobile-nav-group">
               <span>Plataforma</span>
-              {canViewPlatformDashboard ? <Link href="/dashboard/admin" className={"dashboard-mobile-nav-link" + (pathname === "/dashboard/admin" ? " active" : "")} aria-current={pathname === "/dashboard/admin" ? "page" : undefined} onClick={() => setOpen(false)}><i className="nav-dot" /><span>Administração · {platformAccess}</span></Link> : null}
+              {canViewPlatformDashboard ? <Link href="/dashboard/admin" className={"dashboard-mobile-nav-link" + (pathname === "/dashboard/admin" ? " active" : "")} aria-current={pathname === "/dashboard/admin" ? "page" : undefined} onClick={() => setOpen(false)}><i className="nav-dot" /><span>Operação interna</span></Link> : null}
               {canViewPartners ? <Link href="/dashboard/admin/parceiros" className={"dashboard-mobile-nav-link" + (pathname.startsWith("/dashboard/admin/parceiros") ? " active" : "")} aria-current={pathname.startsWith("/dashboard/admin/parceiros") ? "page" : undefined} onClick={() => setOpen(false)}><i className="nav-dot" /><span>Gestão de parceiros</span></Link> : null}
               {canManagePartners ? <Link href="/dashboard/admin/parceiros/controlo" className={"dashboard-mobile-nav-link" + (pathname.startsWith("/dashboard/admin/parceiros/controlo") ? " active" : "")} onClick={() => setOpen(false)}><i className="nav-dot" /><span>Controlo e continuidade</span></Link> : null}
               {canManageCommercial ? <Link href="/dashboard/admin/parceiros/reconciliacao" className={"dashboard-mobile-nav-link" + (pathname.startsWith("/dashboard/admin/parceiros/reconciliacao") ? " active" : "")} onClick={() => setOpen(false)}><i className="nav-dot" /><span>Conciliação de parceiros</span></Link> : null}

@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { AttachmentInput } from "@/components/attachment-input";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { cancelOrder, createListing, updateOrderStatus, updateOrderProgress, saveBuyerInterest, removeBuyerInterest } from "@/lib/commerce/actions";
@@ -402,7 +403,7 @@ export default async function MarketplaceWorkspace({
                   <label>Tipo<select name="type" required><option value="PRODUCT">Produto</option><option value="SERVICE">Serviço</option></select></label>\n                  <label>Categoria<select name="category_id"><option value="">Sem categoria</option>{(buyerCategories ?? []).map((cat) => <option value={cat.id} key={cat.id}>{cat.name}</option>)}</select></label>
                   <label className="wide">Título<input name="title" required placeholder="Ex.: Equipamento de segurança industrial" /></label>
                   <label className="wide">Descrição<textarea name="description" required rows={4} placeholder="Explique o que oferece, para quem, o que está incluído e porque deve ser considerado." /></label>
-                  <label className="wide">Imagens da oferta<input name="attachments" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.doc,.docx,.xls,.xlsx" multiple /><small className="commerce-note">Pode adicionar várias imagens e documentos. Use imagens nítidas e documentos comerciais relevantes.</small></label>
+                  <label className="wide">Imagens da oferta<AttachmentInput name="attachments" accept="image/jpeg,image/png,image/webp,application/pdf,.doc,.docx,.xls,.xlsx" multiple /><small className="commerce-note">Pode adicionar várias imagens e documentos. Use imagens nítidas e documentos comerciais relevantes.</small></label>
                   <label>Preço em MZN<input name="price" type="number" min="0" step="0.01" placeholder="Deixe vazio para sob consulta" /></label>
                   <label>Localização<input name="location" placeholder="Maputo, Matola..." /></label>
                   <div className="wide"><button className="btn primary" type="submit">Publicar oferta →</button><p className="commerce-note">A publicação fica disponível no marketplace. A negociação e o pagamento são tratados directamente entre as empresas.</p></div>

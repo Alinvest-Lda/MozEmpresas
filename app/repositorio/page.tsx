@@ -1,10 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { repositoryTypeLabels as labels } from "@/lib/repository/types";
 
-const labels: Record<string, string> = {
-  DOCUMENT: "Documento", GUIDE: "Guia", TEMPLATE: "Template", REPORT: "Relatório",
-  PUBLICATION: "Publicação", RESOURCE: "Recurso", OTHER: "Outro",
-};
 
 export default async function Repositorio({ searchParams }: { searchParams: Promise<{ q?: string; type?: string }> }) {
   const params = await searchParams;

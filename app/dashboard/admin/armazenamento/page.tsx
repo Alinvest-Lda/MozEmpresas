@@ -1,8 +1,10 @@
 import PublicationOrphanCleanup from "@/components/admin/publication-orphan-cleanup";
+import { requireSuperAdmin } from "@/lib/auth/super-admin";
 
 export const dynamic = "force-dynamic";
 
-export default function AdminStoragePage() {
+export default async function AdminStoragePage() {
+  await requireSuperAdmin("/dashboard/admin/armazenamento");
   return (
     <main className="dashboard-main admin-workspace">
       <div className="dashboard-content">

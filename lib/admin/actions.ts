@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getSuperAdminContext } from "@/lib/auth/super-admin";
+import { getPlatformPermissionContext } from "@/lib/auth/platform-permissions";
 
 const listingTransitions: Record<string, readonly string[]> = {
   DRAFT: ["PUBLISHED", "ARCHIVED"],
@@ -19,7 +19,7 @@ export async function moderateListing(formData: FormData) {
     return { error: "Oferta ou estado inválido." };
   }
 
-  const { supabase, authorized } = await getSuperAdminContext();
+  const { supabase, authorized } = await getPlatformPermissionContext("listings.manage");
   if (!authorized) return { error: "Sem autorização para moderar ofertas." };
 
   const reason = String(formData.get("reason") || "").trim();

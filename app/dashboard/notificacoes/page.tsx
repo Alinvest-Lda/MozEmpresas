@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { PLATFORM_ROLE_PERMISSIONS } from "@/lib/auth/platform-permissions";
 import { markNotificationRead, markAllNotificationsRead } from "@/lib/notifications/actions";
 import styles from "./notificacoes.module.css";
 
@@ -17,6 +18,10 @@ const typeLabels: Record<string, string> = {
   SUPPORT: "Suporte",
   ORDER: "Comprar e vender",
   OPPORTUNITY_APPLICATION: "Oportunidades",
+  OPPORTUNITY_APPLICATION_STATUS: "Candidaturas",
+  CONTACT_MESSAGE: "Mensagens de contacto",
+  BUSINESS_REVIEW: "Avaliações",
+  SUPPORT_REPLY: "Suporte",
   PAYMENT: "Pagamentos",
   ADVERTISING: "Publicidade",
   ACCOUNT: "Conta",
@@ -59,28 +64,21 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   const businessIds = [...new Set(rawNotifications.filter((n) => n.resource_type === "BUSINESS" && n.resource_id).map((n) => n.resource_id as string))];
   const listingIds = [...new Set(rawNotifications.filter((n) => n.resource_type === "LISTING" && n.resource_id).map((n) => n.resource_id as string))];
   const opportunityIds = [...new Set(rawNotifications.filter((n) => n.resource_type === "OPPORTUNITY" && n.resource_id).map((n) => n.resource_id as string))];
-  const applicationIds = [...new Set(rawNotifications.filter((n) => n.resource_type === "OPPORTUNITY_APPLICATION" && n.resource_id).map((n) => n.resource_id as string))];
-
-  const [businessRows, listingRows, opportunityRows, applicationRows] = await Promise.all([
+  const [businessRows, listingRows, opportunityRows] = await Promise.all([
     businessIds.length ? supabase.from("businesses").select("id,slug").in("id", businessIds) : Promise.resolve({ data: [] }),
     listingIds.length ? supabase.from("listings").select("id").in("id", listingIds) : Promise.resolve({ data: [] }),
     opportunityIds.length ? supabase.from("opportunities").select("id,slug").in("id", opportunityIds) : Promise.resolve({ data: [] }),
-    applicationIds.length ? supabase.from("opportunity_applications").select("id,opportunity_id").in("id", applicationIds) : Promise.resolve({ data: [] }),
   ]);
 
   const resourceLinks = new Map<string, string>();
   (businessRows.data ?? []).forEach((item: { id: string; slug: string }) => resourceLinks.set("BUSINESS:" + item.id, "/empresas/" + item.slug));
   (listingRows.data ?? []).forEach((item: { id: string }) => resourceLinks.set("LISTING:" + item.id, "/marketplace/" + item.id));
   (opportunityRows.data ?? []).forEach((item: { id: string; slug: string }) => resourceLinks.set("OPPORTUNITY:" + item.id, "/oportunidades/" + item.slug));
-  const applicationOpportunityIds = [...new Set((applicationRows.data ?? []).map((item: { opportunity_id: string }) => item.opportunity_id))];
-  const { data: applicationOpportunities } = applicationOpportunityIds.length
-    ? await supabase.from("opportunities").select("id,slug").in("id", applicationOpportunityIds)
-    : { data: [] };
-  const applicationOpportunitySlugs = new Map((applicationOpportunities ?? []).map((item: { id: string; slug: string }) => [item.id, item.slug]));
-  (applicationRows.data ?? []).forEach((item: { id: string; opportunity_id: string }) => {
-    const slug = applicationOpportunitySlugs.get(item.opportunity_id);
-    if (slug) resourceLinks.set("OPPORTUNITY_APPLICATION:" + item.id, "/oportunidades/" + slug);
-  });
+  for (const item of rawNotifications) {
+    if (item.resource_type === "OPPORTUNITY_RECEIVED_APPLICATION" && item.resource_id) resourceLinks.set("OPPORTUNITY_RECEIVED_APPLICATION:" + item.resource_id, "/dashboard/oportunidades/" + item.resource_id + "/candidaturas");
+    if (item.resource_type === "OPPORTUNITY_APPLICATION" && item.resource_id) resourceLinks.set("OPPORTUNITY_APPLICATION:" + item.resource_id, "/dashboard/candidaturas");
+    if (item.resource_type === "CONTACT_MESSAGE" && item.resource_id) resourceLinks.set("CONTACT_MESSAGE:" + item.resource_id, "/dashboard/admin/contactos?mensagem=" + item.resource_id);
+  }
 
   const items = rawNotifications.filter((item) =>
     filter === "unread" ? !item.read_at
@@ -90,6 +88,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   const unread = rawNotifications.filter((item) => !item.read_at).length;
   const types = [...new Set(rawNotifications.map((item) => item.type).filter(Boolean))];
   const isSuperAdmin = Boolean(platformMember?.active && platformMember.role === "super_admin");
+  const handlesSupport = Boolean(platformMember?.active && (PLATFORM_ROLE_PERMISSIONS[platformMember.role] ?? []).includes("support.manage"));
   const heading = filter === "unread" ? "Por ler"
     : filter === "read" ? "Lidas"
     : filter !== "all" ? (typeLabels[filter] || filter)
@@ -166,7 +165,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                         </form>
                       ) : null}
                       {item.resource_type === "SERVICE_REQUEST" ? <Link className={styles.textAction} href="/dashboard/servicos">Abrir serviço <span aria-hidden="true">→</span></Link> : null}
-                      {item.resource_type === "SUPPORT_TICKET" ? <Link className={styles.textAction} href={isSuperAdmin ? "/dashboard/admin/suporte" : "/dashboard/suporte#atendimentos"}>Abrir atendimento <span aria-hidden="true">→</span></Link> : null}
+                      {item.resource_type === "SUPPORT_TICKET" ? <Link className={styles.textAction} href={handlesSupport ? "/dashboard/admin/suporte" : "/dashboard/suporte#atendimentos"}>Abrir atendimento <span aria-hidden="true">→</span></Link> : null}
                       {item.resource_type === "ORDER" ? <Link className={styles.textAction} href="/dashboard/marketplace?tab=negociacoes">Abrir negociação <span aria-hidden="true">→</span></Link> : null}
                       {item.type === "PROFESSIONAL_CONNECTION_REQUEST" ? <Link className={styles.textAction} href="/dashboard/rede?tab=incoming">Ver pedido <span aria-hidden="true">→</span></Link> : null}
                       {item.type === "PROFESSIONAL_CONNECTION_ACCEPTED" ? <Link className={styles.textAction} href="/dashboard/rede?tab=network">Ver contacto <span aria-hidden="true">→</span></Link> : null}

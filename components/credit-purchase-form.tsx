@@ -1,5 +1,6 @@
 "use client";
 
+import { AttachmentInput } from "@/components/attachment-input";
 import { useState } from "react";
 import { requestCreditPurchase } from "@/lib/credit-purchases/actions";
 
@@ -93,9 +94,9 @@ export function CreditPurchaseForm({
             <label className="credit-proof-field">
               <span>Comprovativo <span>(obrigatório na transferência)</span></span>
               <div className="credit-upload-zone">
-                <input name="proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required />
+                <AttachmentInput name="proof" accept="image/jpeg,image/png,image/webp,application/pdf" required />
                 <strong>Carregar comprovativo</strong>
-                <small>PDF, JPG, PNG ou WEBP · máximo recomendado 10 MB</small>
+                <small>PDF, JPG, PNG ou WEBP · máximo 4 MB</small>
               </div>
             </label>
           ) : null}

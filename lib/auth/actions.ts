@@ -1,5 +1,6 @@
 "use server";
 
+import { PLATFORM_ROLE_PERMISSIONS } from "@/lib/auth/platform-permissions";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -31,10 +32,6 @@ async function createProfile(userId: string, fullName: string) {
 function safeNext(value: FormDataEntryValue | null): string | null {
   return safeInternalRedirect(value);
 
-}
-
-function isPartnerPath(path: string | null): boolean {
-  return Boolean(path && (path === "/parceiro" || path.startsWith("/parceiro/")));
 }
 
 export async function signIn(_state: AuthState, formData: FormData): Promise<AuthState> {
@@ -119,14 +116,6 @@ export async function signIn(_state: AuthState, formData: FormData): Promise<Aut
     return { error: "Esta conta tem um pedido de eliminação ou um estado que exige revisão do suporte." };
   }
 
-  let partner = false;
-  try {
-    const { data: partnerResult } = await supabase.rpc("is_partner_account");
-    partner = partnerResult === true;
-  } catch {
-    partner = false;
-  }
-
   const { data: platformMember, error: platformMemberError } = await supabase
     .from("platform_members")
     .select("role,active")
@@ -139,11 +128,10 @@ export async function signIn(_state: AuthState, formData: FormData): Promise<Aut
   }
 
   const isSuperAdmin = platformMember?.active === true && platformMember.role === "super_admin";
+  const isStaff = platformMember?.active === true && (PLATFORM_ROLE_PERMISSIONS[platformMember.role] ?? []).includes("platform.dashboard.view");
   const target: string = isSuperAdmin
     ? (requestedNext && (requestedNext === "/dashboard/admin" || requestedNext.startsWith("/dashboard/admin/") || requestedNext === "/admin/parceiros") ? requestedNext : "/dashboard/admin")
-    : partner
-      ? (isPartnerPath(requestedNext) && requestedNext ? requestedNext : "/parceiro")
-      : (isPartnerPath(requestedNext) ? "/dashboard" : requestedNext || "/dashboard");
+    : requestedNext || (isStaff ? "/dashboard/admin" : "/dashboard");
 
   redirect(target);
 }

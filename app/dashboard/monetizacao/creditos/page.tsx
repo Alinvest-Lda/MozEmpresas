@@ -51,7 +51,7 @@ function getFlash(params: { success?: string; error?: string }) {
     purchase: "Não foi possível registar o pedido. Verifique os dados e tente novamente.",
     pending: "Esta empresa já tem um pedido de compra em análise ou à espera de pagamento. Aguarde a conclusão antes de iniciar outro pedido.",
     forbidden: "Não tem permissão para solicitar créditos para esta empresa.",
-    proof: "O comprovativo é obrigatório na transferência bancária e deve ser PDF, JPG, PNG ou WEBP, até 10 MB.",
+    proof: "O comprovativo é obrigatório na transferência bancária e deve ser PDF, JPG, PNG ou WEBP, até 4 MB.",
     cleanup: "O pedido não foi concluído e não foi possível remover o ficheiro temporário. Contacte o suporte antes de repetir o envio.",
     "mpesa-initiation": "O pedido foi registado, mas a cobrança M-Pesa não foi iniciada. Verifique a configuração ou tente iniciar a cobrança novamente no histórico.",
     "mpesa-status": "Não foi possível consultar o estado M-Pesa. O saldo não foi alterado; tente consultar novamente.",

@@ -65,6 +65,12 @@ export function AuthForm({ action, mode, next }: Props) {
         </div>
       )}
 
+      {signup && (
+        <p className="muted" style={{ margin: "0 0 16px", fontSize: 13 }}>
+          Consulte os <Link href="/termos" target="_blank"><u>Termos de Utilização</u></Link> e a <Link href="/privacidade" target="_blank"><u>Política de Privacidade</u></Link> antes de criar a conta.
+        </p>
+      )}
+
       {state.error && (
         <p role="alert" className="notice" style={{ marginBottom: 16 }}>
           {state.error}

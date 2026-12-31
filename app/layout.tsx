@@ -18,12 +18,12 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const { user, accountType } = await getCurrentAccountContext();
+  const { user } = await getCurrentAccountContext();
 
   return (
     <html lang="pt-MZ">
       <body className={inter.variable}>
-        <PublicShell initialSignedIn={Boolean(user)} initialAccountType={accountType}>{children}</PublicShell>
+        <PublicShell initialSignedIn={Boolean(user)}>{children}</PublicShell>
       </body>
     </html>
   );
