@@ -13,7 +13,7 @@ const admin = createClient(PROJECT_URL, SERVICE_KEY, {
 type GatewayConfig = {
   apiKey: string; publicKey: string; baseUrl: URL; origin: string;
   c2bPort: string; statusPort: string; c2bPath: string; statusPath: string;
-  serviceProviderCode: string; timeoutMs: number;
+  serviceProviderCode: string; timeoutMs: number; testMsisdn: string;
 };
 
 function json(body: unknown, status = 200) {
@@ -25,7 +25,7 @@ function json(body: unknown, status = 200) {
 
 function bearerToken(apiKey: string, publicKeyBase64: string): string {
   if (apiKey.length !== 32) throw new Error("M-Pesa API Key configuration is invalid.");
-  const normalized = publicKeyBase64.replace(/-----BEGIN PUBLIC KEY-----|-----END PUBLIC KEY-----|\s+/g, "");
+  const normalized = publicKeyBase64.replace(/-----(?:BEGIN|END)\s*PUBLIC\s*KEY-----|\s+/g, "");
   const der = Buffer.from(normalized, "base64");
   const key = createPublicKey({ key: der, format: "der", type: "spki" });
   if (key.asymmetricKeyType !== "rsa" || key.asymmetricKeyDetails?.modulusLength !== 4096) {
@@ -86,7 +86,8 @@ async function loadConfig(): Promise<GatewayConfig> {
   }
   // Validate the RSA material before reserving the one-shot C2B attempt.
   bearerToken(apiKey, publicKey);
-  return { apiKey, publicKey, baseUrl, origin, c2bPort, statusPort, c2bPath, statusPath, serviceProviderCode, timeoutMs };
+  return { apiKey, publicKey, baseUrl, origin, c2bPort, statusPort, c2bPath, statusPath, serviceProviderCode, timeoutMs,
+    testMsisdn: cfg.sandbox_test_enabled === true ? String(cfg.sandbox_test_msisdn ?? "") : "" };
 }
 
 async function providerRequest(cfg: GatewayConfig, path: string, port: string, method: "GET" | "POST", payload: Record<string, string>) {
@@ -142,6 +143,8 @@ async function initiate(requestId: string, msisdn: string, userId: string) {
     return json({ error: "CREDIT_PURCHASE_NOT_PAYABLE" }, 409);
   }
   const cfg = await loadConfig();
+  // Sandbox moves no money: only the authorised test number may obtain credits.
+  if (!cfg.testMsisdn || msisdn !== cfg.testMsisdn) return json({ error: "MPESA_SANDBOX_TEST_NUMBER_ONLY" }, 403);
   const { data: reservation, error: reserveError } = await admin.rpc("begin_mpesa_credit_purchase", {
     p_request_id: requestId,
     p_msisdn: msisdn,

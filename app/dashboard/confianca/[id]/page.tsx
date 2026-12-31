@@ -1,3 +1,4 @@
+import { getMpesaAvailability } from "@/lib/payments/mpesa-config";
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
@@ -44,6 +45,7 @@ export default async function TrustRequestPage({ params, searchParams }: { param
   const deliverables = files.filter((file) => file.deliverable);
   const status = trustStatuses[request.status];
 
+  const mpesa = await getMpesaAvailability();
   return <main className="dashboard-main"><div className="dashboard-content">
     <header className="dashboard-topbar"><div><span className="dashboard-kicker">{business?.name}</span><h1>{request.tender_title ?? trustKinds[kind].request}</h1><p>{request.tender_entity ? `${request.tender_entity}${request.tender_reference ? " · " + request.tender_reference : ""} · prazo ${dateLabel(request.tender_deadline)}` : trustKinds[kind].description}</p></div><Link className="btn" href={"/dashboard/confianca?empresa=" + request.business_id}>Todos os pedidos</Link></header>
     {query.erro ? <p role="alert" className="form-error">{trustErrorMessage(query.erro)}</p> : query.ok && notices[query.ok] ? <p role="status" className="account-success">{notices[query.ok]}</p> : null}
@@ -54,7 +56,7 @@ export default async function TrustRequestPage({ params, searchParams }: { param
       {request.status === "AWAITING_PAYMENT" ? request.order_id
         ? <p>O pagamento foi pedido e aguarda confirmação. <Link className="text-link" href="/dashboard/financeiro">Consultar o estado do pagamento</Link></p>
         : <><p>Valor: <strong>{priceLabel(service?.price ?? null)}</strong>. Os documentos só são pedidos depois do pagamento.</p>
-          {service?.price ? <TrustPaymentForm serviceId={request.service_id} businessId={request.business_id} paymentKey={request.payment_key} savedMsisdn={settings?.mpesa_msisdn ?? ""} /> : <p role="alert" className="notice">O serviço está temporariamente indisponível para pagamento.</p>}
+          {service?.price ? <TrustPaymentForm serviceId={request.service_id} businessId={request.business_id} paymentKey={request.payment_key} savedMsisdn={settings?.mpesa_msisdn ?? ""} mpesaAvailable={mpesa.services} mpesaTestMode={mpesa.testMode} /> : <p role="alert" className="notice">O serviço está temporariamente indisponível para pagamento.</p>}
           <ConfirmForm action={cancelTrustRequest} message="Cancelar este pedido?"><input type="hidden" name="requestId" value={id} /><button className="btn" type="submit">Cancelar pedido</button></ConfirmForm></> : null}
       {request.status === "REJECTED" ? <p className={styles.hint}>Se tiver dúvidas sobre a decisão ou o pagamento, <Link className="text-link" href="/dashboard/suporte">contacte o suporte</Link>.</p> : null}
     </section>

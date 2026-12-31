@@ -112,6 +112,7 @@ export async function requirePlatformPermission(
   const { data, error } = await supabase.rpc("has_platform_permission", {
     p_permission: permission,
   });
-  if (error || data !== true) redirect("/dashboard");
+  // The internal area itself sends everyone else to their own dashboard.
+  if (error || data !== true) redirect(permission === "platform.dashboard.view" ? "/dashboard" : "/dashboard/admin");
   return user;
 }

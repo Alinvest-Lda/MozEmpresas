@@ -7,6 +7,8 @@ source_url="${1:?source database url}"; : "${PGHOST:?}" "${PGDATABASE:?}"
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
 [[ "$(psql -Atc "select count(*) from pg_class where relnamespace='public'::regnamespace")" == 0 ]] || {
   echo "Refusing to run: the target database is not empty." >&2; exit 1; }
+psql -q -v ON_ERROR_STOP=1 -f scripts/release/rehearsal/platform-roles.sql
+psql -q -v ON_ERROR_STOP=1 -f scripts/release/rehearsal/platform-auth-storage.sql
 psql -q -v ON_ERROR_STOP=1 -f scripts/release/rehearsal/platform-stub.sql >/dev/null
 psql "$source_url" -v ON_ERROR_STOP=1 -Atc "select format('do \$r\$ begin if not exists(select 1 from pg_roles where rolname=%L) then create role %I nologin; end if; end \$r\$;',rolname,rolname) from pg_roles where rolname !~ '^pg_'" > "$work/roles.sql"
 psql -q -v ON_ERROR_STOP=1 -f "$work/roles.sql"

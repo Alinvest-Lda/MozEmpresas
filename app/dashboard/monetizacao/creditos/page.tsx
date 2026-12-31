@@ -1,3 +1,4 @@
+import { getMpesaAvailability } from "@/lib/payments/mpesa-config";
 import Link from "next/link";
 export const dynamic = "force-dynamic";
 
@@ -54,6 +55,8 @@ function getFlash(params: { success?: string; error?: string }) {
     proof: "O comprovativo é obrigatório na transferência bancária e deve ser PDF, JPG, PNG ou WEBP, até 4 MB.",
     cleanup: "O pedido não foi concluído e não foi possível remover o ficheiro temporário. Contacte o suporte antes de repetir o envio.",
     "mpesa-initiation": "O pedido foi registado, mas a cobrança M-Pesa não foi iniciada. Verifique a configuração ou tente iniciar a cobrança novamente no histórico.",
+    "mpesa-unavailable": "O pagamento por M-Pesa não está disponível de momento. Escolha transferência bancária.",
+    "mpesa-test-number": "O M-Pesa está em modo de teste e só aceita o número de teste autorizado. Escolha transferência bancária.",
     "mpesa-status": "Não foi possível consultar o estado M-Pesa. O saldo não foi alterado; tente consultar novamente.",
 
   };
@@ -120,6 +123,7 @@ export default async function CreditosPage({
       .limit(8)
     : { data: [] };
 
+  const mpesa = await getMpesaAvailability();
   const flash = getFlash(params);
 
   return (
@@ -189,7 +193,7 @@ export default async function CreditosPage({
           </div>
           {businesses.length ? (
             packages?.length
-              ? <CreditPurchaseForm businesses={businesses} packages={packages} />
+              ? <CreditPurchaseForm businesses={businesses} packages={packages} mpesaAvailable={mpesa.credits} mpesaTestMode={mpesa.testMode} />
               : <div className="card"><strong>Não existem pacotes disponíveis.</strong><p className="muted">O catálogo de créditos não tem pacotes activos neste momento.</p></div>
           ) : null}
         </section>

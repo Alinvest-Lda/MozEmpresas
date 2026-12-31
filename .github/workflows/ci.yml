@@ -19,6 +19,7 @@ jobs:
     needs:
       - migration-hardening
       - production-release-rehearsal
+      - browser-journeys
       - owner-opportunity-lifecycle
       - owner-listing-lifecycle
       - archived-business-service-purchase
@@ -1462,6 +1463,32 @@ jobs:
               supabase/functions/tests/mpesa-auth-http.deno.ts
 
 
+  browser-journeys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Install dependencies and browser
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps --only-shell chromium
+      - name: Start the local stack with the released schema
+        run: bash e2e/stack.sh start
+      - name: Build the application against the local stack
+        run: |
+          set -a; . e2e/.env; set +a
+          npm run build
+      - name: Visitor, company, buyer, seller and internal role journeys
+        run: npm run test:e2e
+      - name: Show what the failed pages contained
+        if: failure()
+        run: |
+          find test-results -name error-context.md -exec cat {} + || true
+          docker logs mozempresas-e2e-gateway 2>&1 | grep '"level":"error"' | cut -c1-300 || true
+
   production-release-rehearsal:
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -1491,14 +1518,20 @@ jobs:
         with:
           version: 2.122.1
       - name: Rebuild the recorded production schema
-        run: bash scripts/release/build-production-rehearsal.sh
+        run: |
+          bash scripts/release/build-production-rehearsal.sh
+          psql "$REHEARSAL_URL" -q -f scripts/ci/setup-production-release-mpesa.sql
       - name: Apply the release manifest as production will
         run: bash scripts/release/release-migrations.sh apply "$REHEARSAL_URL"
       - name: Verify behaviour and repeatability
         run: |
           psql "$REHEARSAL_URL" -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-production-release-rehearsal.sql
           psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261231200000_advertising_refund_and_inventory_forward.sql
+          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261231210000_request_role_from_current_claims.sql
           psql "$REHEARSAL_URL" -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-production-release-rehearsal.sql
+          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261231220000_retire_partner_portal_flag_from_functions.sql
+          psql "$REHEARSAL_URL" -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-production-release-functions.sql
+          psql "$REHEARSAL_URL" -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-production-release-mpesa.sql
 
   business-trust-and-recommendations:
     runs-on: ubuntu-latest

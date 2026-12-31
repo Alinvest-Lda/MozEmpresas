@@ -9,6 +9,8 @@ begin
   select string_agg(oid::regprocedure::text,', ') into v from pg_proc p where pronamespace='public'::regnamespace and prosecdef
     and not exists(select 1 from unnest(coalesce(proconfig,'{}')) c where c like 'search_path=%');
   if v is not null then raise exception 'VERIFY_DEFINER_SEARCH_PATH: %',v; end if;
+  select string_agg(oid::regprocedure::text,', ') into v from pg_proc where pronamespace in ('public'::regnamespace,'private'::regnamespace) and prosrc like '%request.jwt.claim.%';
+  if v is not null then raise exception 'VERIFY_RETIRED_CLAIM_SETTING: %',v; end if;
   if has_function_privilege('anon','public.get_ad_decision(text,uuid,text,text,jsonb)','EXECUTE')
     or has_function_privilege('authenticated','public.fail_mpesa_platform_service_payment(text,text,text,timestamptz)','EXECUTE')
     or has_function_privilege('authenticated','public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text,text)','EXECUTE')
@@ -22,6 +24,8 @@ begin
     or (attrelid='public.partner_ad_products'::regclass and attname='credit_price'))) then
     raise exception 'VERIFY_RETIRED_PARTNER_COLUMNS_PRESENT';
   end if;
+  select string_agg(oid::regprocedure::text,', ') into v from pg_proc where pronamespace in ('public'::regnamespace,'private'::regnamespace) and prosrc like '%portal_enabled%';
+  if v is not null then raise exception 'VERIFY_RETIRED_PARTNER_COLUMN_READ: %',v; end if;
   if (select count(*) from public.business_trust_settings)<>3 or not exists(select 1 from public.platform_role_permissions where role='operations_manager') then
     raise exception 'VERIFY_REFERENCE_DATA_MISSING';
   end if;

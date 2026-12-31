@@ -15,6 +15,8 @@ export function PlatformServiceRequestForm({
   billing,
   defaultTermDays,
   savedMsisdn,
+  mpesaAvailable,
+  mpesaTestMode,
 }: {
   serviceId: string;
   businesses: Business[];
@@ -22,6 +24,8 @@ export function PlatformServiceRequestForm({
   billing: string | null;
   defaultTermDays: number | null;
   savedMsisdn: string;
+  mpesaAvailable: boolean;
+  mpesaTestMode: boolean;
 }) {
   const [purchaseKey, setPurchaseKey] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("CREDITS");
@@ -69,7 +73,7 @@ export function PlatformServiceRequestForm({
       <div className="service-form-heading">
         <span className="dashboard-kicker">Contratar este serviço</span>
         <h3>{price == null ? "Solicitar análise do serviço" : "Activação self-service"}</h3>
-        <p>{price == null ? "Descreva o que precisa. A equipa analisará o escopo e poderá propor condições de execução." : "Escolha a empresa, confirme o período e pague com créditos ou M-Pesa."}</p>
+        <p>{price == null ? "Descreva o que precisa. A equipa analisará o escopo e poderá propor condições de execução." : "Escolha a empresa, confirme o período e pague com créditos" + (mpesaAvailable ? " ou M-Pesa." : ".")}</p>
       </div>
 
       {businesses.length ? (
@@ -107,14 +111,14 @@ export function PlatformServiceRequestForm({
         <span>Forma de pagamento</span>
         <select name="paymentMethod" value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}>
           <option value="CREDITS">Créditos</option>
-          <option value="MPESA">M-Pesa</option>
+          {mpesaAvailable ? <option value="MPESA">M-Pesa{mpesaTestMode ? " (teste)" : ""}</option> : null}
         </select>
       </label> : null}
 
       {price != null && paymentMethod === "MPESA" ? <label>
         <span>Número M-Pesa para efectuar o pagamento</span>
         <input name="customerMsisdn" inputMode="numeric" autoComplete="tel" maxLength={12} defaultValue={savedMsisdn} placeholder="258841234567" required pattern="2588[45][0-9]{7}" title="Use o formato 258XXXXXXXXX" />
-        <small>O pedido de pagamento será enviado para este número. Pode alterar o número guardado na sua conta.</small>
+        <small>{mpesaTestMode ? "Modo de teste: só é aceite o número de teste autorizado." : "O pedido de pagamento será enviado para este número. Pode alterar o número guardado na sua conta."}</small>
       </label> : null}
 
       {state.error ? <p className="service-form-error">{state.error}</p> : null}

@@ -28,7 +28,7 @@ export default async function NotificationFailuresPage({ searchParams }: {
 }) {
   const params = await searchParams;
   const { supabase, authorized } = await getSuperAdminContext();
-  if (!authorized) redirect("/login?next=/dashboard/admin/notificacoes-falhadas");
+  if (!authorized) redirect("/dashboard/admin");
 
   const state = params?.estado === "revistas" ? "revistas" : "abertas";
   const search = (params?.q ?? "").trim().slice(0, 120).replace(/[^\p{L}\p{N}\s@.-]/gu, " ").trim();

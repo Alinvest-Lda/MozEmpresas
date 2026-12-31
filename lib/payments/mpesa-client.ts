@@ -80,7 +80,7 @@ export function createMpesaBearerToken(apiKey: string, publicKeyBase64: string):
 
   let der: Buffer;
   try {
-    const normalized = publicKeyBase64.replace(/-----BEGIN PUBLIC KEY-----|-----END PUBLIC KEY-----|\s+/g, "");
+    const normalized = publicKeyBase64.replace(/-----(?:BEGIN|END)\s*PUBLIC\s*KEY-----|\s+/g, "");
     der = Buffer.from(normalized, "base64");
     if (der.length === 0) throw new Error("Empty public key.");
   } catch {

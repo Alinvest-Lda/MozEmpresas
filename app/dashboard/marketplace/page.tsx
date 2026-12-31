@@ -370,7 +370,7 @@ export default async function MarketplaceWorkspace({
                 <div><span className="commerce-eyebrow">Comprar</span><h2>Encontre o que precisa.</h2><p>Veja primeiro as ofertas destacadas para a audiência da sua empresa e depois explore todo o marketplace quando quiser ampliar a pesquisa.</p></div>
                 <Link href="/marketplace" className="commerce-link">Ver marketplace →</Link>
               </div>
-              {buyingListings.length ? <div className="commerce-offer-grid">{buyingListings.map((item) => <div key={item.id}>{renderOfferCard(item)}</div>)}</div> : <div className="commerce-empty"><strong>Ainda não existem ofertas publicadas.</strong><p>Quando empresas publicarem produtos ou serviços, eles aparecerão aqui.</p><Link href="/dashboard/marketplace?tab=vender" className="btn primary">Publicar a primeira oferta</Link></div>}
+              {buyingListings.length ? <div className="commerce-offer-grid">{buyingListings.map((item) => <div key={item.id}>{renderOfferCard(item)}</div>)}</div> : <div className="commerce-empty"><strong>Ainda não existem ofertas de outras empresas.</strong><p>Quando outras empresas publicarem produtos ou serviços, eles aparecerão aqui.</p><Link href="/dashboard/marketplace?tab=vender" className="btn primary">Publicar uma oferta</Link></div>}
             </div>
 
             <div className="commerce-panel buyer-activity-panel">
@@ -400,7 +400,8 @@ export default async function MarketplaceWorkspace({
               {businessDirectoryError ? <div className="commerce-empty"><strong>Gestão de ofertas temporariamente indisponível.</strong><p>Não foi possível confirmar todas as empresas que representa. Actualize a página antes de publicar para evitar associar a oferta à empresa errada.</p></div> : businesses.length ? (
                 <form action={createListing} className="commerce-form-grid" encType="multipart/form-data">
                   <label>Empresa<select name="business_id" required><option value="">Seleccione a empresa</option>{businesses.map((business) => <option value={business.id} key={business.id}>{business.name}</option>)}</select></label>
-                  <label>Tipo<select name="type" required><option value="PRODUCT">Produto</option><option value="SERVICE">Serviço</option></select></label>\n                  <label>Categoria<select name="category_id"><option value="">Sem categoria</option>{(buyerCategories ?? []).map((cat) => <option value={cat.id} key={cat.id}>{cat.name}</option>)}</select></label>
+                  <label>Tipo<select name="type" required><option value="PRODUCT">Produto</option><option value="SERVICE">Serviço</option></select></label>
+                  <label>Categoria<select name="category_id"><option value="">Sem categoria</option>{(buyerCategories ?? []).map((cat) => <option value={cat.id} key={cat.id}>{cat.name}</option>)}</select></label>
                   <label className="wide">Título<input name="title" required placeholder="Ex.: Equipamento de segurança industrial" /></label>
                   <label className="wide">Descrição<textarea name="description" required rows={4} placeholder="Explique o que oferece, para quem, o que está incluído e porque deve ser considerado." /></label>
                   <label className="wide">Imagens da oferta<AttachmentInput name="attachments" accept="image/jpeg,image/png,image/webp,application/pdf,.doc,.docx,.xls,.xlsx" multiple /><small className="commerce-note">Pode adicionar várias imagens e documentos. Use imagens nítidas e documentos comerciais relevantes.</small></label>

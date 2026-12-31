@@ -19,8 +19,13 @@ const initial: Config = {
   service_provider_code:"171717",response_url:null,timeout_ms:60000,sandbox_test_enabled:false,
   sandbox_test_msisdn:null,sandbox_test_amount:500,has_api_key:false,has_public_key:false,
 };
+const GATEWAY_URLS = { sandbox:"https://api.sandbox.vm.co.mz", production:"https://api.vm.co.mz" } as const;
 const messages: Record<string,string> = {
   MPESA_CREDENTIALS_REQUIRED:"Introduza a API Key e a Public Key na primeira configuração.",
+  MPESA_ENVIRONMENT_CREDENTIALS_REQUIRED:"Cada ambiente tem credenciais próprias. Ao mudar de ambiente, introduza a API Key e a Public Key desse ambiente.",
+  PRODUCTION_HOST_MISMATCH:"O ambiente de produção exige o endereço https://api.vm.co.mz.",
+  INVALID_MPESA_BASE_URL:"O endereço do gateway deve começar por https:// e não ter caminho.",
+  INVALID_SHORTCODE:"O Service Provider Code deve ter apenas algarismos, no máximo 12.",
   SANDBOX_HOST_MISMATCH:"O ambiente Sandbox exige o host api.sandbox.vm.co.mz.",
   PRODUCTION_REQUIRES_HTTPS:"O ambiente de produção exige HTTPS.",
   INVALID_MPESA_API_KEY_LENGTH:"A API Key deve ter exactamente 32 caracteres.",
@@ -50,6 +55,13 @@ export default function MpesaConfigurationForm() {
     return () => { active=false; };
   },[]);
   function update<K extends keyof Config>(key:K,value:Config[K]) { setConfig(current=>({...current,[key]:value})); }
+  function changeEnvironment(environment:Config["environment"]) {
+    setConfig(current=>({...current,environment,
+      api_base_url:GATEWAY_URLS[environment],
+      service_provider_code:environment==="sandbox" ? initial.service_provider_code : "",
+      sandbox_test_enabled:environment==="sandbox" && current.sandbox_test_enabled,
+    }));
+  }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setNotice(""); setError("");
     try {
@@ -73,8 +85,8 @@ export default function MpesaConfigurationForm() {
     {notice ? <p className={styles.success} role="status">{notice}</p> : null}
     <form className={styles.form} onSubmit={save}>
       <section className={styles.section}><h2>1. Ambiente e gateway</h2><p>O Service Provider Code de Sandbox segue o guia Vodacom (171717). Em Produção, introduza o código próprio atribuído à conta.</p>
-        <label>Ambiente<select value={config.environment} onChange={e=>update("environment",e.target.value as Config["environment"])}><option value="sandbox">Sandbox</option><option value="production">Produção</option></select></label>
-        <label>URL base do gateway<input required value={config.api_base_url} onChange={e=>update("api_base_url",e.target.value)} placeholder="http://api.sandbox.vm.co.mz"/></label>
+        <label>Ambiente<select value={config.environment} onChange={e=>changeEnvironment(e.target.value as Config["environment"])}><option value="sandbox">Sandbox</option><option value="production">Produção</option></select></label>
+        <label>URL base do gateway<input required value={config.api_base_url} readOnly aria-readonly="true"/></label>
         <div className={styles.grid}><label>Porta C2B<input type="number" min="1" max="65535" required value={config.c2b_port} onChange={e=>update("c2b_port",Number(e.target.value))}/></label><label>Porta Query Status<input type="number" min="1" max="65535" required value={config.status_port} onChange={e=>update("status_port",Number(e.target.value))}/></label></div>
         <label>Origin (fixo pelo guia)<input value="*" readOnly aria-readonly="true"/></label>
         <div className={styles.grid}><label>Caminho C2B<input required value={config.c2b_path} onChange={e=>update("c2b_path",e.target.value)}/></label><label>Caminho Query Status<input required value={config.status_path} onChange={e=>update("status_path",e.target.value)}/></label></div>
@@ -87,6 +99,7 @@ export default function MpesaConfigurationForm() {
         <label>Public Key (PEM ou Base64 X.509)<textarea rows={4} value={publicKey} onChange={e=>setPublicKey(e.target.value)} placeholder={config.has_public_key ? "Já configurada — preencher apenas para substituir" : "Public Key do Developer Portal"}/></label>
       </section>
       <section className={styles.section}><h2>3. Teste Sandbox</h2><p>O teste de cobrança só pode operar no ambiente Sandbox. Não é necessário registar agora um contacto: deixe o MSISDN vazio e os testes desactivados. Quando os contactos de teste forem definidos, poderá registá-los aqui.</p>
+        <p>Enquanto o ambiente for Sandbox, os clientes não podem pagar por M-Pesa: só o número de teste indicado aqui é aceite, porque o Sandbox não movimenta dinheiro.</p>
         <label className={styles.toggle}><input type="checkbox" checked={config.sandbox_test_enabled} onChange={e=>update("sandbox_test_enabled",e.target.checked)}/> Permitir pedido de teste Sandbox</label>
         <div className={styles.grid}><label>MSISDN de teste<input value={config.sandbox_test_msisdn || ""} onChange={e=>update("sandbox_test_msisdn",e.target.value)} placeholder="A definir quando iniciar os testes"/></label><label>Montante de teste (MZN)<input type="number" min="0.01" step="0.01" value={config.sandbox_test_amount} onChange={e=>update("sandbox_test_amount",Number(e.target.value))}/></label></div>
       </section>

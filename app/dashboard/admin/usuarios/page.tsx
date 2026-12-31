@@ -56,7 +56,8 @@ export default async function AdminUsersPage({searchParams}:{searchParams?:Searc
   const requestedPage=Math.max(1,Math.min(10000,Number.parseInt(params?.page??"1",10)||1));
   const pageSize=30;
   const {supabase,authorized,user}=await getSuperAdminContext();
-  if(!authorized||!user) redirect("/login?next=/dashboard/admin/usuarios");
+  if(!user) redirect("/login?next=/dashboard/admin/usuarios");
+  if(!authorized) redirect("/dashboard/admin");
 
   const {data:rows,error}=await supabase.rpc("admin_list_platform_users",{
     p_search:q||null,p_user_type:type||null,p_status:status||null,p_access:access||null,
