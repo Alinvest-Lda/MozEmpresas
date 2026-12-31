@@ -32,7 +32,7 @@ async function loadMpesaConfig(privileged: ReturnType<typeof createServiceRoleCl
 
 const MPESA_TERMINAL_FAILURES = new Set([
   "INS-1", "INS-2", "INS-4", "INS-5", "INS-6", "INS-13", "INS-14", "INS-15",
-  "INS-17", "INS-18", "INS-19", "INS-20", "INS-21", "INS-22",
+  "INS-16", "INS-17", "INS-18", "INS-19", "INS-20", "INS-21", "INS-22",
   "INS-2006", "INS-2051", "INS-995", "INS-996", "INS-23",
 ]);
 
@@ -74,8 +74,7 @@ async function submitMpesaServiceCharge(input: {
   const transactionId = rawId && rawId.toUpperCase() !== "N/A" ? rawId : null;
   const conversationId = String(response?.output_ConversationID ?? "") || null;
   const state = responseCode === "INS-0" && transactionId ? "INS-0"
-    : responseCode === "INS-9" || responseCode === "INS-10" || !responseCode
-      || (responseCode === "INS-0" && !transactionId) ? "OUTCOME_UNKNOWN" : responseCode;
+    : MPESA_TERMINAL_FAILURES.has(responseCode) ? responseCode : "OUTCOME_UNKNOWN";
 
   const { error: persistError } = await input.privileged.from("financial_payments").update({
     mpesa_conversation_id: conversationId,
