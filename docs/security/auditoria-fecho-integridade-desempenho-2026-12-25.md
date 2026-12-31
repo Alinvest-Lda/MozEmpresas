@@ -262,3 +262,12 @@ A migração `20261228090000_f311_validate_service_order_refund_payment_link.sql
 Verificação no catálogo de produção confirmou: EXECUTE para `authenticated`, ausência de EXECUTE para `anon`, guarda de correspondência de pagamento e guarda de colisão de referências. A contagem actual de colisões entre as tabelas de ajustes de publicidade e ordens de publicidade é zero.
 
 A migração F3.11 está aplicada, mas ainda não tem fixture E2E isolada dedicada no CI. O CI #4646 verde é anterior a esta migração e não deve ser interpretado como teste desta alteração. A respectiva cobertura de regressão permanece pendente.
+
+
+## Actualização — 28/12/2026 (F3.11 — reconciliação de estorno de serviços)
+
+- A migração `20261228090000_f311_validate_service_order_refund_payment_link.sql` reforça a RPC `admin_cancel_platform_service_order`: exige correspondência exacta entre pagamento e encomenda (empresa, montante, moeda e método), impede referências de estorno aplicadas a pagamentos pendentes, bloqueia colisões/reutilização de referências e preserva a autorização Super Admin e a idempotência por encomenda.
+- A alteração já se encontrava no HEAD de `main`; esta PR acrescenta agora uma fixture PostgreSQL isolada e verificações de definição, `search_path`, privilégios de execução e presença dos controlos críticos.
+- A cobertura de migrações CI foi actualizada de 44 para 45 ficheiros, e o novo job `service-order-refund-link` foi incluído como dependência obrigatória do agregador `validate`.
+- Os testes nesta PR são verificações estáticas da definição e grants da RPC sobre PostgreSQL isolado; não são apresentados como teste dinâmico completo de todos os ramos transaccionais.
+- Nenhuma migração foi aplicada ao Supabase ligado, nenhum merge foi efectuado e não houve deploy/publicação. A PR permanece sujeita ao CI e revisão antes de qualquer integração.
