@@ -129,3 +129,23 @@ O contrato de Query Transaction Status disponível no material de integração n
 ### Robustez do callback e âmbito da auditoria (21 de Dezembro de 2026)
 
 O callback de compras de créditos conserva notificações elegíveis mesmo que cheguem antes de a resposta C2B persistir o ConversationID. A associação posterior continua condicionada à igualdade exacta do ConversationID e a consulta autenticada Query Transaction Status; a notificação nunca liquida por si só. A listagem de auditoria do Super Admin filtra os eventos pelas referências existentes em pedidos de compra de créditos, para não misturar notificações de outros fluxos M-Pesa.
+
+
+## Implementação alinhada com o guia ALINVEST — 31 Dezembro 2026
+
+Esta secção prevalece sobre as decisões anteriores deste documento que indiquem Origin `developer.mpesa.vm.co.mz`, Sandbox HTTP, timeout de 15 segundos, MSISDN genérico 82–89 ou liquidação exclusivamente por consulta.
+
+- Hosts: `https://api.sandbox.vm.co.mz` e `https://api.vm.co.mz`; HTTPS é obrigatório nos dois ambientes.
+- C2B Single Stage: POST na porta 18352, caminho `/ipg/v1x/c2bPayment/singleStage/`.
+- Query Transaction Status: GET na porta 18353, caminho `/ipg/v1x/queryTransactionStatus/`.
+- Cabeçalho Origin fixo: `*`.
+- Autorização: API Key de 32 caracteres cifrada com RSA PKCS#1 v1.5 usando a Public Key RSA X.509; Bearer recebe o ciphertext em Base64. A implementação aceita a chave em PEM ou Base64 DER/SPKI.
+- Referências C2B: alfanuméricas, 1–20 caracteres. MSISDN: apenas Vodacom 84/85 no formato `258XXXXXXXXX`.
+- Timeout configurado por omissão: 60 segundos (máximo 60 segundos).
+- A resposta C2B `INS-0` só conclui a compra quando também contém `output_TransactionID` válido. Nesse caso, a RPC transaccional grava o evento, credita a carteira e marca o pedido como pago na mesma transacção.
+- `INS-9`, `INS-10` e respostas sem código permanecem pendentes. A consulta usa `output_TransactionID` como `input_QueryReference`; não usa ConversationID nem a ThirdPartyReference como substituto. Se ainda não existir TransactionID, o utilizador pode repetir o pedido com a mesma referência, nunca criar uma nova cobrança.
+- `INS-16` é repetido no máximo três vezes com a mesma TransactionReference; esgotadas as tentativas, o pedido é marcado como recusado.
+- O callback permanece apenas como registo/auditoria e nunca liquida uma compra por si só.
+- O teste Sandbox também persiste o TransactionID e consulta o estado usando esse identificador.
+
+As alterações estão preparadas numa branch e numa migration versionada. A migration não foi aplicada à base de dados ligada, as credenciais não foram introduzidas, nenhum pedido C2B foi enviado e não houve deploy nem publicação. A aceitação real depende de executar os testes automatizados e, depois de configurar credenciais Sandbox válidas e um MSISDN de teste autorizado, realizar uma cobrança de teste controlada.
