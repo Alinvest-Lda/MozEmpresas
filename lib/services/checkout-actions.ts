@@ -242,6 +242,7 @@ export async function purchasePlatformService(formData: FormData) {
   });
   revalidatePath("/dashboard/servicos");
   revalidatePath("/dashboard/financeiro");
+  revalidatePath("/dashboard/confianca", "layout");
   if (outcome === "failed") return { error: "O pagamento M-Pesa foi recusado. Pode seleccionar outro meio de pagamento." };
   return { success: true, orderId, pending: outcome !== "settled" };
 }

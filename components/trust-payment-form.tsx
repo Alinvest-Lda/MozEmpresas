@@ -18,7 +18,12 @@ export function TrustPaymentForm({ serviceId, businessId, paymentKey, savedMsisd
     setBusy(true); setError("");
     try {
       const result = await purchasePlatformService(new FormData(form));
-      if (result.error) { setError(result.error); return; }
+      if (result.error) {
+        setError(result.error);
+        // A refused payment gives the request a new key; the next attempt must use it.
+        router.refresh();
+        return;
+      }
       setDone("pending" in result && result.pending ? "O pagamento foi pedido e aguarda confirmação. Não repita; acompanhe em Gestão financeira." : "Pagamento confirmado.");
       router.refresh();
     } catch {
@@ -32,7 +37,7 @@ export function TrustPaymentForm({ serviceId, businessId, paymentKey, savedMsisd
   return <form className={styles.form} onSubmit={(event) => { event.preventDefault(); void pay(event.currentTarget); }}>
     <input type="hidden" name="serviceId" value={serviceId} /><input type="hidden" name="businessId" value={businessId} /><input type="hidden" name="purchaseKey" value={paymentKey} />
     <label>Forma de pagamento<select name="paymentMethod" value={method} onChange={(event) => setMethod(event.target.value)}><option value="CREDITS">Créditos</option><option value="MPESA">M-Pesa</option></select></label>
-    {method === "MPESA" ? <label>Número M-Pesa<input name="customerMsisdn" inputMode="numeric" autoComplete="tel" maxLength={12} defaultValue={savedMsisdn} placeholder="258841234567" required pattern="2588[2-9][0-9]{7}" title="Use o formato 258XXXXXXXXX" /></label> : null}
+    {method === "MPESA" ? <label>Número M-Pesa<input name="customerMsisdn" inputMode="numeric" autoComplete="tel" maxLength={12} defaultValue={savedMsisdn} placeholder="258841234567" required pattern="2588[45][0-9]{7}" title="Use o formato 258XXXXXXXXX" /></label> : null}
     {error ? <p role="alert" className={`${styles.error} ${styles.wide}`}>{error}</p> : null}
     <div className={styles.actions}><button className="btn primary" type="submit" disabled={busy}>{busy ? "A processar…" : "Pagar"}</button>{method === "CREDITS" ? <Link className="btn" href="/dashboard/monetizacao/creditos">Comprar créditos</Link> : null}</div>
   </form>;
