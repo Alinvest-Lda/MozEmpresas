@@ -33,7 +33,8 @@ describe("B6.12 M-Pesa credit purchase end-to-end lifecycle", () => {
     expect(actions).toContain('functions.invoke("mpesa-credit-purchase"');
     expect(edge).toContain("input_CustomerMSISDN: msisdn");
     expect(edge).toContain("input_Amount: Number(reservation.amount_mzn).toFixed(2)");
-    expect(edge).toContain("input_ThirdPartyReference: String(reservation.payment_reference)");
+    expect(edge).toContain("input_ThirdPartyReference: paymentReference");
+    expect(edge).toContain("input_TransactionReference: paymentReference");
     expect(edge).toContain("input_ServiceProviderCode: cfg.serviceProviderCode");
   });
 
