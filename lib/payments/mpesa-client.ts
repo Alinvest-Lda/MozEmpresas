@@ -4,7 +4,8 @@ import { constants, createPublicKey, publicEncrypt } from "node:crypto";
 
 const C2B_PATH = "/ipg/v1x/c2bPayment/singleStage/";
 const STATUS_PATH = "/ipg/v1x/queryTransactionStatus/";
-const DEFAULT_TIMEOUT_MS = 15_000;
+const DEFAULT_TIMEOUT_MS = 60_000;
+const MPESA_ORIGIN = "*";
 
 export type MpesaConfig = {
   apiKey: string;
@@ -79,7 +80,8 @@ export function createMpesaBearerToken(apiKey: string, publicKeyBase64: string):
 
   let der: Buffer;
   try {
-    der = Buffer.from(publicKeyBase64.replace(/\s+/g, ""), "base64");
+    const normalized = publicKeyBase64.replace(/-----BEGIN PUBLIC KEY-----|-----END PUBLIC KEY-----|\s+/g, "");
+    der = Buffer.from(normalized, "base64");
     if (der.length === 0) throw new Error("Empty public key.");
   } catch {
     throw new Error("M-Pesa public key is invalid.");
@@ -102,7 +104,7 @@ export function createMpesaBearerToken(apiKey: string, publicKeyBase64: string):
 
 function operationUrl(baseUrl: string, port: string, path: string): URL {
   const url = new URL(baseUrl);
-  if (url.protocol !== "https:" && !(url.protocol === "http:" && url.hostname === "api.sandbox.vm.co.mz")) throw new Error("M-Pesa API protocol is not permitted for this environment.");
+  if (url.protocol !== "https:") throw new Error("M-Pesa API requires HTTPS in every environment.");
   if (!/^\d{1,5}$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
     throw new Error("M-Pesa operation port is invalid.");
   }
@@ -123,7 +125,7 @@ async function send<T>(
   const headers = new Headers({
     Authorization: `Bearer ${token}`,
     "Content-Type": "application/json",
-    Origin: config.origin,
+    Origin: MPESA_ORIGIN,
     Accept: "application/json",
   });
 
@@ -170,7 +172,7 @@ async function send<T>(
     ? parsed.output_ResponseDesc
     : undefined;
 
-  if (!response.ok) {
+  if (!response.ok && !responseCode) {
     throw new MpesaApiError(
       responseDescription || "M-Pesa rejected the request.",
       response.status,
@@ -197,11 +199,14 @@ function validateC2BInput(input: MpesaC2BInput): Record<string, string> {
   if (!/^\d+(\.\d{1,2})?$/.test(values.input_Amount) || Number(values.input_Amount) <= 0) {
     throw new Error("M-Pesa amount must be a positive value with up to two decimals.");
   }
-  if (values.input_TransactionReference.length < 1 || values.input_TransactionReference.length > 20) {
-    throw new Error("M-Pesa TransactionReference must contain between 1 and 20 characters.");
+  if (!/^[A-Za-z0-9]{1,20}$/.test(values.input_TransactionReference)) {
+    throw new Error("M-Pesa TransactionReference must be alphanumeric and contain at most 20 characters.");
   }
-  if (values.input_ThirdPartyReference.length > 20) {
-    throw new Error("M-Pesa ThirdPartyReference must not exceed 20 characters.");
+  if (!/^[A-Za-z0-9]{1,20}$/.test(values.input_ThirdPartyReference)) {
+    throw new Error("M-Pesa ThirdPartyReference must be alphanumeric and contain at most 20 characters.");
+  }
+  if (!/^2588[45][0-9]{7}$/.test(values.input_CustomerMSISDN)) {
+    throw new Error("M-Pesa MSISDN must be a Vodacom 84/85 number in 258XXXXXXXXX format.");
   }
   return values;
 }
@@ -220,7 +225,7 @@ export function createMpesaClient(config: MpesaConfig) {
     if (gateway.protocol !== "https:" || gateway.hostname !== "api.vm.co.mz") {
       throw new Error("M-Pesa Production gateway host or protocol is not permitted.");
     }
-  } else if (gateway.hostname !== "api.sandbox.vm.co.mz" || !["https:", "http:"].includes(gateway.protocol)) {
+  } else if (gateway.hostname !== "api.sandbox.vm.co.mz" || gateway.protocol !== "https:") {
     throw new Error("M-Pesa Sandbox gateway host is invalid.");
   }
   return {

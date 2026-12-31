@@ -12,6 +12,7 @@ type TestResult = {
     msisdn?: string;
     amount_mzn?: number;
     third_party_reference?: string;
+    transaction_id?: string | null;
     conversation_id?: string | null;
     response_code?: string | null;
     response_description?: string | null;
@@ -127,7 +128,7 @@ export default function MpesaSandboxTestPanel() {
         {test.transaction_status ? <div><dt>Estado da transacção</dt><dd>{test.transaction_status}</dd></div> : null}
         {test.conversation_id ? <div><dt>Conversation ID</dt><dd>{test.conversation_id}</dd></div> : null}
       </dl> : null}
-      <p className={styles.warning}>A aceitação do pedido pelo gateway não equivale a pagamento confirmado. Não reenviar em caso de timeout ou resultado incerto; consultar primeiro o estado.</p>
+      <p className={styles.warning}>O código INS-0 acompanhado de TransactionID confirma a resposta síncrona do gateway. Em caso de timeout ou resultado incerto, consulte primeiro o estado; se ainda não existir TransactionID, repita apenas com a mesma referência.</p>
     </section>
   );
 }
