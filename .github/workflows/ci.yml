@@ -26,6 +26,7 @@ jobs:
       - partner-payment-proof-storage
       - partner-refund-guards
       - credit-purchase-settlement-e2e
+      - mpesa-guide-e2e
       - credit-ledger-integrity
       - partner-mpesa-lifecycle
       - private-media-rls
@@ -602,6 +603,52 @@ jobs:
           docker run --rm -i --network host \
             -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
             postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-refund-guards.sql
+
+  mpesa-guide-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Setup isolated M-Pesa guide schema
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          docker run --rm -i --network host \
+            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+            postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-mpesa-guide-e2e.sql
+      - name: Apply guide-aligned M-Pesa migrations
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          psql() {
+            docker run --rm -i --network host \
+              -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+              postgres:16 psql "$@"
+          }
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261231190000_mpesa_align_alinvest_guide_and_sync_settlement.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261231191000_mpesa_sandbox_transaction_id.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261231192000_mpesa_service_sync_settlement_and_retry.sql
+      - name: Verify ALINVEST guide defaults, C2B settlement, same-reference retry and terminal service failure
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          docker run --rm -i --network host \
+            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+            postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-mpesa-guide-e2e.sql
 
   credit-purchase-settlement-e2e:
     runs-on: ubuntu-latest
