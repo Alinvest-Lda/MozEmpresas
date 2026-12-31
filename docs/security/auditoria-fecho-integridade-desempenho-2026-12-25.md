@@ -279,3 +279,7 @@ A migração F3.11 está aplicada, mas ainda não tem fixture E2E isolada dedica
 - A verificação estrutural confirma que o trigger está associado a `partner_entitlements` e conserva o bloqueio transaccional por âmbito (`pg_advisory_xact_lock`).
 - Esta ampliação cobre semântica de conflito e transições no PostgreSQL isolado; não é apresentada como ensaio de concorrência multi-sessão.
 - A alteração segue em PR própria. Não houve merge, aplicação de migrações ao Supabase ligado, deploy ou publicação.
+
+## Actualização — reconciliação de conta na liquidação de transferências Partner (28/12/2026)
+
+A revisão da RPC `admin_confirm_partner_bank_transfer` identificou que a validação da ordem confirmava método, estado, ID de pagamento e montante, mas não comparava a organização da ordem (`partner_ad_payment_orders.account_id`) com a organização do pagamento financeiro (`financial_payments.partner_account_id`). Foi preparada uma migração correctiva que rejeita essa divergência antes de confirmar a transferência. O CI passa a verificar a presença desta guarda. A alteração segue em PR independente e não foi aplicada ao Supabase ligado.

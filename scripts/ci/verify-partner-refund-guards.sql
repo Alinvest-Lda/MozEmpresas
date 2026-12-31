@@ -37,5 +37,9 @@ begin
    or not has_function_privilege('authenticated','public.admin_cancel_partner_ad_campaign(uuid,text,text)','EXECUTE') then
    raise exception 'Partner payment admin RPC lost authenticated execution';
  end if;
+
+ if position('v_order.account_id is distinct from v_payment.partner_account_id' in v_confirm)=0 then
+   raise exception 'Partner bank-transfer settlement does not bind payment to the order account';
+ end if;
 end
 $verify$;
