@@ -109,10 +109,10 @@ describe("M-Pesa Open API client", () => {
     expect(init.method).toBe("GET");
   });
 
-  it("rejects non-Vodacom MSISDNs and non-alphanumeric references", async () => {
+  it("rejects non-Vodacom MSISDNs and non-alphanumeric references", () => {
     const client = createMpesaClient(config);
-    await expect(client.initiateC2B({ transactionReference: "ORDER123", customerMsisdn: "258821234567", amount: "10", thirdPartyReference: "ORDER123", serviceProviderCode: "171717" })).rejects.toThrow();
-    await expect(client.initiateC2B({ transactionReference: "ORDER-123", customerMsisdn: "258841234567", amount: "10", thirdPartyReference: "ORDER123", serviceProviderCode: "171717" })).rejects.toThrow();
+    expect(() => client.initiateC2B({ transactionReference: "ORDER123", customerMsisdn: "258821234567", amount: "10", thirdPartyReference: "ORDER123", serviceProviderCode: "171717" })).toThrow();
+    expect(() => client.initiateC2B({ transactionReference: "ORDER-123", customerMsisdn: "258841234567", amount: "10", thirdPartyReference: "ORDER123", serviceProviderCode: "171717" })).toThrow();
   });
 
   it("rejects insecure endpoints and invalid amount before sending", async () => {
