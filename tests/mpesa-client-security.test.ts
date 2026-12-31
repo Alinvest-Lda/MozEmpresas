@@ -40,11 +40,11 @@ describe("M-Pesa gateway allowlist", () => {
     })).toThrow(/must not contain credentials/);
   });
 
-  it("accepts the official sandbox host", () => {
+  it("accepts the official HTTPS sandbox host", () => {
     expect(() => createMpesaClient({
       ...baseConfig,
       environment: "sandbox",
-      baseUrl: "http://api.sandbox.vm.co.mz",
+      baseUrl: "https://api.sandbox.vm.co.mz",
     })).not.toThrow();
   });
 
