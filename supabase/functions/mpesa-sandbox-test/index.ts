@@ -19,7 +19,7 @@ function json(body: unknown, status = 200) {
 
 function bearerToken(apiKey: string, publicKeyBase64: string): string {
   if (apiKey.length !== 32) throw new Error("Invalid M-Pesa API key configuration.");
-  const normalized = publicKeyBase64.replace(/-----BEGIN PUBLIC KEY-----|-----END PUBLIC KEY-----|\s+/g, "");
+  const normalized = publicKeyBase64.replace(/-----(?:BEGIN|END)\s*PUBLIC\s*KEY-----|\s+/g, "");
   const der = Buffer.from(normalized, "base64");
   const key = createPublicKey({ key: der, format: "der", type: "spki" });
   if (key.asymmetricKeyType !== "rsa" || key.asymmetricKeyDetails?.modulusLength !== 4096) {

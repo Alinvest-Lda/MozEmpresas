@@ -3,6 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireNormalAccount } from "@/lib/auth/access";
+import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { loadMpesaConfig } from "@/lib/payments/mpesa-config";
+import { mpesaAvailability, mpesaNumberAllowed } from "@/lib/payments/mpesa-availability";
 import { canManageBusiness } from "@/lib/businesses/permissions";
 import { hasValidAttachmentSignature, PAYMENT_PROOF_TYPES } from "@/lib/publications/attachment-validation";
 
@@ -13,6 +16,17 @@ const PROOF_EXTENSIONS: Record<string, string> = {
   "image/webp": "webp",
   "application/pdf": "pdf",
 };
+
+/** Checked before a request is recorded: an open request blocks the next purchase. */
+async function mpesaBlocker(msisdn: string): Promise<"mpesa-unavailable" | "mpesa-test-number" | null> {
+  try {
+    const config = await loadMpesaConfig(createServiceRoleClient());
+    if (!mpesaAvailability(config).credits) return "mpesa-unavailable";
+    return mpesaNumberAllowed(config, msisdn) ? null : "mpesa-test-number";
+  } catch {
+    return "mpesa-unavailable";
+  }
+}
 
 export async function requestCreditPurchase(formData: FormData) {
   const context = await requireNormalAccount();
@@ -31,6 +45,11 @@ export async function requestCreditPurchase(formData: FormData) {
   }
   if (!(await canManageBusiness(supabase, user.id, businessId))) {
     redirect("/dashboard/monetizacao/creditos?error=forbidden");
+  }
+
+  if (paymentMethod === "MPESA") {
+    const blocker = await mpesaBlocker(mpesaMsisdn);
+    if (blocker) redirect("/dashboard/monetizacao/creditos?error=" + blocker);
   }
 
   const { data: pendingPurchase, error: pendingError } = await supabase
@@ -148,6 +167,8 @@ export async function initiateCreditPurchaseMpesa(formData: FormData) {
     || !(await canManageBusiness(context.supabase, context.user.id, request.business_id))) {
     redirect("/dashboard/monetizacao/creditos?error=mpesa-initiation");
   }
+  const blocker = await mpesaBlocker(msisdn);
+  if (blocker) redirect("/dashboard/monetizacao/creditos?error=" + blocker);
   const { error: invokeError } = await invokeMpesaCreditPurchase(context.supabase, {
     action: "initiate", request_id: requestId, msisdn,
   });

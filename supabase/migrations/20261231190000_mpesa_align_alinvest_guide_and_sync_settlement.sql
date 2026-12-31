@@ -7,17 +7,23 @@ alter table private.mpesa_gateway_config
   alter column timeout_ms set default 60000,
   alter column service_provider_code set default '171717';
 
-update private.mpesa_gateway_config
-set api_base_url = case
-      when environment = 'sandbox' and api_base_url = 'http://api.sandbox.vm.co.mz'
-        then 'https://api.sandbox.vm.co.mz'
-      else api_base_url
-    end,
-    origin = '*',
-    timeout_ms = 60000,
-    service_provider_code = case when environment = 'sandbox' then '171717' else service_provider_code end,
-    updated_at = now()
-where singleton = true;
+-- The configuration trigger refuses changes without a recorded reason.
+do $$
+begin
+  perform set_config('app.mpesa_config_change_reason','Alinhamento da configuração com o guia da API (migração 20261231190000).',true);
+  update private.mpesa_gateway_config
+  set api_base_url = case
+        when environment = 'sandbox' and api_base_url = 'http://api.sandbox.vm.co.mz'
+          then 'https://api.sandbox.vm.co.mz'
+        else api_base_url
+      end,
+      origin = '*',
+      timeout_ms = 60000,
+      service_provider_code = case when environment = 'sandbox' then '171717' else service_provider_code end,
+      updated_at = now()
+  where singleton = true;
+end
+$$;
 
 -- Keep the no-row Super Admin defaults consistent with the same guide.
 do $$
@@ -210,19 +216,41 @@ alter table private.mpesa_gateway_config
   add constraint mpesa_gateway_test_msisdn_check
   check (sandbox_test_msisdn is null or sandbox_test_msisdn ~ '^2588[45][0-9]{7}$');
 
+-- The public function only checks the reason; the rules live in the private one.
 do $$
 declare
-  v_proc regprocedure;
+  v_proc regprocedure:=coalesce(
+    to_regprocedure('private.admin_save_mpesa_gateway_config_internal(jsonb,text,text)'),
+    to_regprocedure('public.admin_save_mpesa_gateway_config(jsonb,text,text)'));
   v_definition text;
-begin
-  v_proc := to_regprocedure('public.admin_save_mpesa_gateway_config(jsonb,text,text,text)');
-  if v_proc is null then
-    v_proc := to_regprocedure('public.admin_save_mpesa_gateway_config(jsonb,text,text)');
+  v_from text[]:=array[
+    $a$'^2588[2-9][0-9]{7}$'$a$,
+    $a$v_url !~ '^https?://[^/]+$'$a$,
+    $a$if v_env='production' and v_url !~ '^https://' then raise exception 'PRODUCTION_REQUIRES_HTTPS'; end if;$a$,
+    $a$  v_api_id := v_old.api_key_secret_id;$a$,
+    $a$regexp_replace(p_public_key,'\s','','g'),'mozempresas$a$
+  ];
+  v_to text[]:=array[
+    $a$'^2588[45][0-9]{7}$'$a$,
+    $a$v_url !~ '^https://[^/]+$'$a$,
+    $a$if v_env='production' and v_url <> 'https://api.vm.co.mz' then raise exception 'PRODUCTION_HOST_MISMATCH'; end if;
+  if coalesce((p_config->>'sandbox_test_enabled')::boolean,false) and nullif(p_config->>'sandbox_test_msisdn','') is null then raise exception 'SANDBOX_TEST_MSISDN_REQUIRED'; end if;$a$,
+    $a$  -- Each environment has its own credentials.
+  if v_old.configured and v_old.environment <> v_env and (coalesce(p_api_key,'')='' or coalesce(p_public_key,'')='') then
+    raise exception 'MPESA_ENVIRONMENT_CREDENTIALS_REQUIRED';
   end if;
+  v_api_id := v_old.api_key_secret_id;$a$,
+    $a$regexp_replace(p_public_key,'-----(BEGIN|END)\s*PUBLIC\s*KEY-----|\s','','g'),'mozempresas$a$
+  ];
+begin
   if v_proc is not null then
-    select pg_get_functiondef(v_proc) into v_definition;
-    v_definition := replace(v_definition, '^2588[2-9][0-9]{7}$', '^2588[45][0-9]{7}$');
-    v_definition := replace(v_definition, 'v_url !~ ''^https?://[^/]+$''', 'v_url !~ ''^https://[^/]+$''');
+    v_definition:=pg_get_functiondef(v_proc);
+    for i in 1..cardinality(v_from) loop
+      if position(v_to[i] in v_definition)=0 then
+        if position(v_from[i] in v_definition)=0 then raise exception 'MPESA_VALIDATOR_RULE_NOT_FOUND: %',i; end if;
+        v_definition:=replace(v_definition,v_from[i],v_to[i]);
+      end if;
+    end loop;
     execute v_definition;
   end if;
 end

@@ -1,3 +1,4 @@
+import { getMpesaAvailability } from "@/lib/payments/mpesa-config";
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
@@ -124,6 +125,7 @@ export default async function ServiceDetail({
     ],
   };
 
+  const mpesa = await getMpesaAvailability();
   return (
     <main className="dashboard-main">
       <div className="dashboard-content">
@@ -219,7 +221,7 @@ export default async function ServiceDetail({
             ) : (
               <>
                 {freeBusinesses.length ? <FreeConfigurationForm serviceId={service.id} businesses={freeBusinesses} /> : null}
-                {!freeBusinesses.length || payingBusinesses.length ? <PlatformServiceRequestForm serviceId={service.id} businesses={payingBusinesses} price={service.price} billing={service.billing} defaultTermDays={service.default_term_days} savedMsisdn={profile?.mpesa_msisdn || ""} /> : null}
+                {!freeBusinesses.length || payingBusinesses.length ? <PlatformServiceRequestForm serviceId={service.id} businesses={payingBusinesses} price={service.price} billing={service.billing} defaultTermDays={service.default_term_days} savedMsisdn={profile?.mpesa_msisdn || ""} mpesaAvailable={mpesa.services} mpesaTestMode={mpesa.testMode} /> : null}
               </>
             )}
           </aside>

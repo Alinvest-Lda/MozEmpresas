@@ -1491,7 +1491,9 @@ jobs:
         with:
           version: 2.122.1
       - name: Rebuild the recorded production schema
-        run: bash scripts/release/build-production-rehearsal.sh
+        run: |
+          bash scripts/release/build-production-rehearsal.sh
+          psql "$REHEARSAL_URL" -q -f scripts/ci/setup-production-release-mpesa.sql
       - name: Apply the release manifest as production will
         run: bash scripts/release/release-migrations.sh apply "$REHEARSAL_URL"
       - name: Verify behaviour and repeatability
@@ -1499,6 +1501,7 @@ jobs:
           psql "$REHEARSAL_URL" -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-production-release-rehearsal.sql
           psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261231200000_advertising_refund_and_inventory_forward.sql
           psql "$REHEARSAL_URL" -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-production-release-rehearsal.sql
+          psql "$REHEARSAL_URL" -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-production-release-mpesa.sql
 
   business-trust-and-recommendations:
     runs-on: ubuntu-latest

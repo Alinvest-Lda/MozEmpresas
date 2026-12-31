@@ -13,13 +13,17 @@ function money(value: number | string) {
 export function CreditPurchaseForm({
   businesses,
   packages,
+  mpesaAvailable,
+  mpesaTestMode,
 }: {
   businesses: { id: string; name: string }[];
   packages: Package[];
+  mpesaAvailable: boolean;
+  mpesaTestMode: boolean;
 }) {
   const [packageId, setPackageId] = useState(packages[0]?.id ?? "");
   const [businessId, setBusinessId] = useState(businesses[0]?.id ?? "");
-  const [paymentMethod, setPaymentMethod] = useState("MPESA");
+  const [paymentMethod, setPaymentMethod] = useState(mpesaAvailable ? "MPESA" : "BANK_TRANSFER");
   const selected = packages.find((item) => item.id === packageId) ?? packages[0];
 
   if (!packages.length || !businesses.length) return null;
@@ -66,7 +70,7 @@ export function CreditPurchaseForm({
           <label>
             Forma de pagamento
             <select name="payment_method" value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}>
-              <option value="MPESA">M-Pesa</option>
+              {mpesaAvailable ? <option value="MPESA">M-Pesa{mpesaTestMode ? " (teste)" : ""}</option> : null}
               <option value="BANK_TRANSFER">Transferência bancária</option>
             </select>
           </label>
@@ -83,7 +87,7 @@ export function CreditPurchaseForm({
                 maxLength={12}
                 required
               />
-              <small>Introduza o número no formato 258XXXXXXXXX. Uma resposta C2B INS-0 com TransactionID confirma a compra; resultados incertos permanecem pendentes para consulta.</small>
+              <small>{mpesaTestMode ? "Modo de teste: só é aceite o número de teste autorizado." : "Introduza o número no formato 258XXXXXXXXX."}</small>
             </label>
           ) : null}
           <label>
@@ -104,7 +108,7 @@ export function CreditPurchaseForm({
         <div className="credit-checkout-action">
           <p>
             {paymentMethod === "MPESA"
-              ? "Será iniciado um pedido C2B para o número indicado. Se o resultado for incerto, consulte o estado antes de repetir qualquer operação. O saldo só será creditado após confirmação autenticada."
+              ? "Receberá um pedido de pagamento no número indicado. Se o resultado não for imediato, consulte o estado antes de repetir. O saldo só é creditado depois de o pagamento ser confirmado."
               : "Anexe o comprovativo da transferência. O saldo só será creditado após validação administrativa."}
           </p>
           <button className="btn primary" type="submit">Solicitar compra →</button>

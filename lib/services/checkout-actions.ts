@@ -7,27 +7,10 @@ import { canManageBusiness } from "@/lib/businesses/permissions";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { randomBytes } from "node:crypto";
 import { createMpesaClient, type MpesaConfig } from "@/lib/payments/mpesa-client";
+import { loadMpesaConfig, type MpesaRuntimeConfig } from "@/lib/payments/mpesa-config";
+import { MPESA_TEST_NUMBER_MESSAGE, MPESA_UNAVAILABLE_MESSAGE, mpesaAvailability, mpesaNumberAllowed } from "@/lib/payments/mpesa-availability";
 
 const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
-
-async function loadMpesaConfig(privileged: ReturnType<typeof createServiceRoleClient>): Promise<MpesaConfig> {
-  const { data, error } = await privileged.rpc("get_mpesa_gateway_runtime_config");
-  if (error || !data || typeof data !== "object") throw new Error("MPESA_CONFIGURATION_UNAVAILABLE");
-  const value = data as Record<string, unknown>;
-  return {
-    apiKey: String(value.api_key ?? ""),
-    publicKey: String(value.public_key ?? ""),
-    baseUrl: String(value.api_base_url ?? ""),
-    origin: String(value.origin ?? ""),
-    c2bPort: String(value.c2b_port ?? ""),
-    statusPort: String(value.status_port ?? ""),
-    serviceProviderCode: String(value.service_provider_code ?? ""),
-    timeoutMs: Number(value.timeout_ms ?? 60000),
-    c2bPath: String(value.c2b_path ?? ""),
-    statusPath: String(value.status_path ?? ""),
-    environment: value.environment === "production" ? "production" : "sandbox",
-  };
-}
 
 /** Rules enforced by the database when the order is created. Nothing is charged when one applies. */
 function serviceGuardMessage(message: string): string | null {
@@ -40,7 +23,7 @@ function serviceGuardMessage(message: string): string | null {
 
 const MPESA_TERMINAL_FAILURES = new Set([
   "INS-1", "INS-2", "INS-4", "INS-5", "INS-6", "INS-13", "INS-14", "INS-15",
-  "INS-17", "INS-18", "INS-19", "INS-20", "INS-21", "INS-22",
+  "INS-16", "INS-17", "INS-18", "INS-19", "INS-20", "INS-21", "INS-22",
   "INS-2006", "INS-2051", "INS-995", "INS-996", "INS-23",
 ]);
 
@@ -82,8 +65,7 @@ async function submitMpesaServiceCharge(input: {
   const transactionId = rawId && rawId.toUpperCase() !== "N/A" ? rawId : null;
   const conversationId = String(response?.output_ConversationID ?? "") || null;
   const state = responseCode === "INS-0" && transactionId ? "INS-0"
-    : responseCode === "INS-9" || responseCode === "INS-10" || !responseCode
-      || (responseCode === "INS-0" && !transactionId) ? "OUTCOME_UNKNOWN" : responseCode;
+    : MPESA_TERMINAL_FAILURES.has(responseCode) ? responseCode : "OUTCOME_UNKNOWN";
 
   const { error: persistError } = await input.privileged.from("financial_payments").update({
     mpesa_conversation_id: conversationId,
@@ -176,14 +158,16 @@ export async function purchasePlatformService(formData: FormData) {
     return { error: "Introduza um número M-Pesa moçambicano válido no formato 258XXXXXXXXX." };
   }
 
-  let mpesaConfig: MpesaConfig;
+  let mpesaConfig: MpesaRuntimeConfig;
   let privileged: ReturnType<typeof createServiceRoleClient>;
   try {
     privileged = createServiceRoleClient();
     mpesaConfig = await loadMpesaConfig(privileged);
   } catch {
-    return { error: "A configuração M-Pesa ainda não está completa ou disponível. Contacte o suporte." };
+    return { error: MPESA_UNAVAILABLE_MESSAGE };
   }
+  if (!mpesaAvailability(mpesaConfig).services) return { error: MPESA_UNAVAILABLE_MESSAGE };
+  if (!mpesaNumberAllowed(mpesaConfig, customerMsisdn)) return { error: MPESA_TEST_NUMBER_MESSAGE };
 
   const { error: profileUpdateError } = await s
     .from("user_payment_settings")

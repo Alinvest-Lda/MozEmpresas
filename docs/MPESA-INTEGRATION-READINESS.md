@@ -150,3 +150,17 @@ Esta secção prevalece sobre as decisões anteriores deste documento que indiqu
 - O teste Sandbox também persiste o TransactionID e consulta o estado usando esse identificador.
 
 As alterações estão preparadas numa branch e numa migration versionada. A migration não foi aplicada à base de dados ligada, as credenciais não foram introduzidas, nenhum pedido C2B foi enviado e não houve deploy nem publicação. A aceitação real depende de executar os testes automatizados e, depois de configurar credenciais Sandbox válidas e um MSISDN de teste autorizado, realizar uma cobrança de teste controlada.
+
+## Verificação da configuração — 31 de Dezembro de 2026
+
+Esta secção prevalece sobre as anteriores.
+
+- **Onde se configura:** apenas em Administração → API M-Pesa. As variáveis `MPESA_*` do alojamento não são lidas por nenhum código e podem ser retiradas.
+- **Migração 20261231190000:** falhava se já existisse uma configuração guardada, porque o registo de alterações exige justificação. Agora regista-a.
+- **Regras de gravação:** os endereços passam a ser só `https://api.sandbox.vm.co.mz` e `https://api.vm.co.mz`; o número de teste só pode ser 84/85; mudar de ambiente exige a API Key e a Public Key desse ambiente.
+- **Public Key em PEM:** era guardada de uma forma que a cifra não conseguia ler. É agora normalizada ao guardar, e as já guardadas são lidas correctamente.
+- **Sandbox no site público:** o Sandbox não movimenta dinheiro. Por isso, enquanto estiver configurado, só o número de teste autorizado pode pagar serviços ou créditos, e só com os testes activados. Sem configuração, a opção M-Pesa não é apresentada.
+- **Resposta `INS-16` e códigos não documentados:** `INS-16`, esgotadas as três tentativas, fecha o pedido como recusado; um código desconhecido fica pendente e pode ser repetido com a mesma referência. Antes, ambos deixavam o pedido preso.
+- **Compra de créditos em Produção:** continua fechada até validação formal; a compra de serviços segue o ambiente configurado.
+
+Por confirmar: não foi feita nenhuma cobrança, nem de teste. Faltam as credenciais Sandbox da ALINVEST, o número de teste autorizado e, para Produção, o Service Provider Code próprio.
