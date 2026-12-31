@@ -1,10 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const migration = readFileSync(
-  "supabase/migrations/20261221210000_b6_mpesa_credit_purchase_end_to_end.sql",
-  "utf8",
-);
+const migration = readFileSync("supabase/migrations/20261221210000_b6_mpesa_credit_purchase_end_to_end.sql", "utf8")
+  + readFileSync("supabase/migrations/20261231190000_mpesa_align_alinvest_guide_and_sync_settlement.sql", "utf8");
 const edge = readFileSync("supabase/functions/mpesa-credit-purchase/index.ts", "utf8");
 const callback = readFileSync("supabase/functions/mpesa-c2b-callback/index.ts", "utf8");
 const actions = readFileSync("lib/credit-purchases/actions.ts", "utf8");
@@ -39,10 +37,14 @@ describe("B6.12 M-Pesa credit purchase end-to-end lifecycle", () => {
     expect(edge).toContain("input_ServiceProviderCode: cfg.serviceProviderCode");
   });
 
-  it("does not retry an ambiguous provider result and requires a status query", () => {
+  it("retries INS-16 only with the same reference and keeps ambiguous outcomes pending", () => {
     expect(edge).toContain('"UNKNOWN"');
+    expect(edge).toContain("attempt <= 3");
+    expect(edge).toContain("responseCode !== \"INS-16\"");
+    expect(edge).toContain("input_TransactionReference: paymentReference");
     expect(edge).toContain("unknown_outcome_do_not_retry");
     expect(edge).toContain("queryReference");
+    expect(edge).toContain("pending_transaction_id_unavailable");
     expect(page).toContain("Consultar estado M-Pesa");
   });
 
@@ -57,6 +59,8 @@ describe("B6.12 M-Pesa credit purchase end-to-end lifecycle", () => {
     expect(edge).toContain('if (request.status === "PAID") {');
     expect(migration).toContain("p_response_code='INS-0' and v_status='Completed' and v_tx is not null");
     expect(migration).toContain("public.confirm_mpesa_credit_purchase(");
+    expect(migration).toContain("p_provider_transaction_id text");
+    expect(migration).toContain("v_result := public.confirm_mpesa_credit_purchase(");
     expect(migration).toContain("CREDIT_PURCHASE_REFERENCE_MISMATCH");
     expect(migration).toContain("r.payment_reference=e.third_party_reference");
   });
