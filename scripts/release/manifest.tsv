@@ -1,0 +1,130 @@
+# Migrações locais ausentes do registo de produção de 24/12/2026.
+# APPLY = entra na libertação; SKIP = não aplicar, com o motivo.
+file	action	reason
+0001_mozempresas_core.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
+0002_commerce_contests_repository_monetization.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
+0003_auth_profile_trigger.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
+0004_contact_messages.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
+0005_business_promotions.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
+0006_advertising_requests.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
+0007_public_access_hardening.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
+20260929233000_commerce_seller_order_actions.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
+20260930003000_marketplace_offline_commerce.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
+20260930010000_p0_contests_opportunities.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
+20261001000000_self_service_advertising.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
+20261004161000_align_listing_rls_with_archived_businesses.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
+20261004173000_commerce_participant_access_and_order_progress.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
+20261004182900_fix_business_rls_recursion_and_listing_access.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
+20261004210000_partner_dedicated_access.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
+20261004211000_partner_super_admin_guard.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
+20261006090000_allow_super_admin_platform_role.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
+20261006180000_harden_account_boundaries.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
+20261008170000_standardize_advertising_inventory.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
+20261008180500_expand_opportunity_taxonomy.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
+20261008190000_advertising_audience_engine.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
+20261026100000_align_commerce_order_update_policy.sql	SKIP	Substituída: a alteração directa de encomendas foi retirada em 16/12 e passa pela RPC.
+20261027100000_harden_security_definer_search_path.sql	SKIP	Substituída pelo endurecimento de search_path já registado; falha sobre o esquema actual.
+20261029100000_partner_access_admin_listing.sql	SKIP	Obsoleta: portal externo de parceiros retirado.
+20261102190000_atomic_direct_ad_purchase.sql	SKIP	Substituída por versões posteriores já em produção.
+20261124131600_f365b_audit_trigger_insert_grant.sql	SKIP	Desnecessária: o gatilho corre com privilégios do dono desde 16/12.
+20261125120000_f356_admin_platform_staff_governance.sql	APPLY	
+20261125120500_f357_admin_platform_staff_governance_directory.sql	APPLY	
+20261125122000_f357_listing_moderation_audit.sql	APPLY	
+20261125122500_f358_listing_moderation_notifications.sql	APPLY	
+20261125123000_f359_service_request_admin_history_visibility.sql	APPLY	
+20261125123500_f360_support_assignment_integrity.sql	APPLY	
+20261125124000_f361_support_reasoned_admin_mutations.sql	APPLY	
+20261125124500_f362_listing_reasoned_admin_moderation.sql	APPLY	
+20261125125000_f363_opportunity_reasoned_admin_moderation.sql	APPLY	
+20261125125500_f364_support_notification_privacy.sql	SKIP	Reverteria a versão de 16/12; a privacidade é reposta por 20261219210000.
+20261126100000_f366_reasoned_advertising_admin_actions.sql	SKIP	Reverteria regras posteriores; consolidada em 20261217100000.
+20261126101000_f367_reasoned_partner_ad_campaign_moderation.sql	SKIP	Consolidada em 20261217100000.
+20261126102000_f368_lock_service_quotes_after_acceptance.sql	SKIP	Recriaria uma assinatura já retirada de admin_update_service_request.
+20261126103000_f369_atomic_opportunity_submission.sql	APPLY	
+20261126104000_f370_moderation_reason_notifications.sql	APPLY	
+20261126110000_f370_atomic_ad_delivery_event_deduplication.sql	SKIP	Substituída por 20261224090000.
+20261127100000_f371_partner_document_download_audit.sql	APPLY	
+20261127103000_f372_atomic_partner_opportunity_lifecycle.sql	SKIP	Obsoleta: portal externo de parceiros retirado.
+20261127113000_f373_advertising_request_settlement_evidence.sql	SKIP	Reverteria o prazo de 24 horas; consolidada em 20261217100000.
+20261127120000_f374_partner_ad_capacity_state_integrity.sql	SKIP	Obsoleta: portal externo de parceiros retirado.
+20261127121000_f375_business_ad_capacity_pause_integrity.sql	SKIP	Reverteria request_promotion_with_mpesa; a regra de capacidade segue em 20261231200000.
+20261127124000_f377_admin_ad_delivery_metrics.sql	SKIP	Consolidada em 20261217100000.
+20261127125000_f378_atomic_ad_event_eligibility.sql	SKIP	Substituída por 20261224090000.
+20261127131000_f380_consolidate_ad_expiry_scheduler.sql	APPLY	
+20261127133000_f382_business_ad_campaign_refund_evidence.sql	SKIP	Não executável; entregue por 20261231200000.
+20261127134000_f383_partner_ad_expired_unactivated_refunds.sql	SKIP	Reverteria as guardas de estorno já em produção.
+20261127135000_f384_home_ad_slot_taxonomy.sql	SKIP	Reabriria uma função pública retirada em 16/12.
+20261127140000_f385_normalize_legacy_business_ad_slots.sql	SKIP	Sem efeito sobre o esquema; apenas normalizava dados antigos.
+20261127141000_f386_ad_catalogue_invariants.sql	APPLY	
+20261127142000_f387_partner_ad_product_slot_eligibility.sql	SKIP	Obsoleta: portal externo de parceiros retirado.
+20261127143000_f388_business_advertising_status_notifications.sql	SKIP	Substituída por 20261217100000 e 20261127181000.
+20261127144000_f389_partner_public_ad_product_eligibility.sql	SKIP	Obsoleta: portal externo de parceiros retirado.
+20261127145000_f390_partner_ad_campaign_status_notifications.sql	SKIP	Substituída por 20261217100000.
+20261127150000_f391_partner_ad_approved_campaign_activation.sql	SKIP	Substituída por 20261217100000.
+20261127160000_f393_expire_paused_business_advertising.sql	APPLY	
+20261127164000_f397_cancel_paused_business_ads.sql	SKIP	Não executável; entregue por 20261231200000.
+20261127166000_f399_defer_future_partner_campaign_activation.sql	APPLY	
+20261127167000_f400_defer_future_mpesa_partner_campaign_activation.sql	APPLY	
+20261127169000_f402_ensure_advertising_expiry_scheduler.sql	SKIP	Sem efeito: agendamento já presente.
+20261127170000_f403_partner_mpesa_confirmation_notification.sql	SKIP	Sem efeito: já presente.
+20261127171000_f404_partner_mpesa_failure_notification.sql	SKIP	Sem efeito: já presente.
+20261127173000_f406_defer_future_business_credit_ad_activation.sql	APPLY	
+20261127174000_f407_enforce_business_ad_start_window.sql	SKIP	Seria substituída de imediato por 20261217100000.
+20261127175000_f408_enforce_canonical_ad_inventory_pairs.sql	SKIP	Não executável; entregue por 20261231200000.
+20261127176000_f409_block_activation_of_undeliverable_legacy_ads.sql	SKIP	Não executável; entregue por 20261231200000.
+20261127177000_f410_enforce_delivery_surface_slot_pairs.sql	SKIP	Reabriria get_ad_decision ao público, restringida em 16/12; os pares são garantidos por 20261231200000.
+20261127178000_f411_ignore_superseded_mpesa_callbacks.sql	APPLY	
+20261127180000_f413_nonblocking_business_mpesa_notifications.sql	SKIP	Sem efeito: já presente.
+20261127181000_f414_nonblocking_ad_status_notifications.sql	APPLY	
+20261217100000_b8_transversal_advertising_reconciliation.sql	APPLY	
+20261217153000_b8_t12_block_archived_business_service_purchases.sql	APPLY	
+20261217160000_b8_t13_exclude_archived_businesses_from_team_admin_scope.sql	APPLY	
+20261217170000_b8_t14_atomic_business_and_portfolio_mutations.sql	APPLY	
+20261217180000_b8_t15_archived_business_secondary_resource_boundaries.sql	APPLY	
+20261217190000_b8_private_partner_access_grants_rls.sql	SKIP	Substituída por 20261221230000, já em produção.
+20261218010000_b8_t16_commerce_order_active_business_guard.sql	APPLY	
+20261218020000_b8_t17_atomic_business_archival.sql	APPLY	
+20261218030000_b8_t18_collision_safe_business_creation.sql	APPLY	
+20261218040000_f373_atomic_owner_opportunity_lifecycle.sql	APPLY	
+20261218050000_f375_atomic_listing_lifecycle.sql	APPLY	
+20261218120000_harden_advertising_admin_rpc_privileges.sql	APPLY	
+20261219060000_b8_partner_opportunity_owner_only_authorization.sql	SKIP	Substituída por 20261221232000, já em produção.
+20261219160000_f376_atomic_partner_contact_creation.sql	APPLY	
+20261219180001_b8_partner_opportunity_save_rpc.sql	APPLY	
+20261219200000_b10_business_invitation_revocation.sql	APPLY	
+20261219210000_b11_restore_support_notification_privacy.sql	APPLY	
+20261221235000_partner_access_claim_execute_grants.sql	APPLY	
+20261221240000_b8_t10_listing_status_rpc_boundary.sql	APPLY	
+20261224040000_platform_admin_rbac_roles_and_permissions.sql	APPLY	
+20261224050000_admin_platform_staff_role_assignment.sql	APPLY	
+20261224060000_retire_external_partner_portal.sql	APPLY	
+20261224070000_partner_backoffice_permission_policies.sql	APPLY	
+20261224080000_partner_backoffice_rbac_alignment.sql	APPLY	
+20261224081000_retire_partner_payment_proof_upload.sql	APPLY	
+20261224082000_partner_entitlement_status_backoffice_rpc.sql	APPLY	
+20261224083000_harden_legacy_platform_role_permissions.sql	APPLY	
+20261224084000_retire_legacy_partner_operating_models.sql	APPLY	
+20261224090000_repair_ad_delivery_event_writer_forward.sql	APPLY	
+20261225100000_partner_account_backoffice_read_policy.sql	APPLY	
+20261225110000_financial_and_audit_append_only_service_role_hardening.sql	APPLY	
+20261225120000_consolidate_partner_backoffice_rls_policies.sql	APPLY	
+20261225130000_index_active_public_foreign_keys.sql	APPLY	
+20261225140000_retire_partner_portal_read_policies.sql	APPLY	
+20261225150000_harden_remaining_audit_append_only_grants.sql	APPLY	
+20261227100000_harden_platform_permission_search_path.sql	APPLY	
+20261227120000_fix_credit_wallet_adjustment_immutable_event_flow.sql	APPLY	
+20261227123000_validate_financial_audit_assignee.sql	APPLY	
+20261227140000_validate_partner_contract_renewal_status.sql	APPLY	
+20261228090000_f311_validate_service_order_refund_payment_link.sql	APPLY	
+20261228100000_f326_partner_bank_transfer_account_match.sql	APPLY	
+20261228110000_f405_partner_campaign_refund_idempotent_result.sql	APPLY	
+20261228123000_business_special_tags_foundation.sql	APPLY	
+20261231090000_platform_staff_operations_rbac.sql	APPLY	
+20261231091000_opportunity_applications_and_contact_inbox.sql	APPLY	
+20261231092000_catalogue_repository_reviews_and_business_media.sql	APPLY	
+20261231100000_business_trust_requests_and_dossiers.sql	APPLY	
+20261231110000_certified_recommendations_profile.sql	APPLY	
+20261231190000_mpesa_align_alinvest_guide_and_sync_settlement.sql	APPLY	
+20261231191000_mpesa_sandbox_transaction_id.sql	APPLY	
+20261231192000_mpesa_service_sync_settlement_and_retry.sql	APPLY	
+20261231200000_advertising_refund_and_inventory_forward.sql	APPLY	

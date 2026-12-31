@@ -18,6 +18,7 @@ jobs:
   validate:
     needs:
       - migration-hardening
+      - production-release-rehearsal
       - owner-opportunity-lifecycle
       - owner-listing-lifecycle
       - archived-business-service-purchase
@@ -75,6 +76,8 @@ jobs:
         run: npm audit --audit-level=high
       - name: Assert isolated CI coverage for all 53 reviewed migrations
         run: bash scripts/ci/verify-20-migration-release-coverage.sh
+      - name: Verify the production release manifest covers every pending migration
+        run: python3 scripts/release/check-manifest.py
       - name: Unit tests
         run: npm test
       - name: Type check
@@ -1458,6 +1461,44 @@ jobs:
             deno test --no-lock --node-modules-dir=auto --allow-env --allow-net \
               supabase/functions/tests/mpesa-auth-http.deno.ts
 
+
+  production-release-rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: rehearsal
+          POSTGRES_DB: rehearsal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rehearsal"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: rehearsal
+      PGDATABASE: rehearsal
+      REHEARSAL_URL: postgresql://postgres:rehearsal@localhost:5432/rehearsal?sslmode=disable
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.122.1
+      - name: Rebuild the recorded production schema
+        run: bash scripts/release/build-production-rehearsal.sh
+      - name: Apply the release manifest as production will
+        run: bash scripts/release/release-migrations.sh apply "$REHEARSAL_URL"
+      - name: Verify behaviour and repeatability
+        run: |
+          psql "$REHEARSAL_URL" -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-production-release-rehearsal.sql
+          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261231200000_advertising_refund_and_inventory_forward.sql
+          psql "$REHEARSAL_URL" -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-production-release-rehearsal.sql
 
   business-trust-and-recommendations:
     runs-on: ubuntu-latest

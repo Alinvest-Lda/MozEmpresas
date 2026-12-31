@@ -1,13 +1,30 @@
-name: Production database migrations (explicit approval)
+name: Production database release (audit, then explicit approval)
 
+# audit: reads production only. The schema (never rows) is copied to a disposable
+#        database in the runner, where the whole release is rehearsed.
+# apply: repeats the audit, waits for approval, applies scripts/release/manifest.tsv
+#        and publishes the matching Edge Functions.
+# Runbook: docs/operations/production-database-release.md
+# Logs of this repository are public: print names and counts, never rows.
 on:
   workflow_dispatch:
     inputs:
-      confirm_migrations:
-        description: "Autorizo aplicar as 20 migrations aprovadas na base de produção."
+      mode:
+        description: "audit: só leitura. apply: aplica o manifesto em produção."
         required: true
-        type: boolean
-        default: false
+        type: choice
+        default: audit
+        options: [audit, apply]
+      confirm_apply:
+        description: "Para apply, escreva: APLICAR EM PRODUCAO"
+        required: false
+        type: string
+        default: ""
+      backup_reference:
+        description: "Para apply: data e hora UTC da cópia de segurança ou do ponto de recuperação verificado."
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -17,13 +34,27 @@ concurrency:
   group: mozempresas-production-database-migrations
   cancel-in-progress: false
 
+env:
+  PROJECT_REF: zikjvjzbbfzrelbkaaci
+  SUPABASE_CLI_VERSION: 2.122.1
+
 jobs:
   verify-ci:
     name: Require successful CI for exact commit
-    if: github.ref == 'refs/heads/main' && inputs.confirm_migrations == true
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Require explicit confirmation to apply
+        env:
+          MODE: ${{ inputs.mode }}
+          CONFIRMATION: ${{ inputs.confirm_apply }}
+          BACKUP_REFERENCE: ${{ inputs.backup_reference }}
+        run: |
+          set -euo pipefail
+          [[ "$MODE" == audit ]] && exit 0
+          test "$CONFIRMATION" = "APLICAR EM PRODUCAO" || { echo "::error::Apply was not confirmed."; exit 1; }
+          [[ "$BACKUP_REFERENCE" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}.*[0-9]{2}:[0-9]{2} ]] || { echo "::error::State the verified backup or recovery point (YYYY-MM-DD HH:MM UTC)."; exit 1; }
       - name: Require protected main
         env:
           GH_TOKEN: ${{ github.token }}
@@ -55,10 +86,84 @@ jobs:
           print(f"Verified CI run {ok[0]['id']} for {sha}.")
           PY
 
-  migrate:
-    name: Apply only the 20 reviewed migrations
+  audit:
+    name: Read-only audit and full rehearsal
     needs: verify-ci
-    if: github.ref == 'refs/heads/main' && inputs.confirm_migrations == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: production
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: rehearsal
+          POSTGRES_DB: rehearsal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rehearsal"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      REHEARSAL_URL: postgresql://postgres:rehearsal@localhost:5432/rehearsal?sslmode=disable
+    steps:
+      - name: Checkout exact validated commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: supabase/setup-cli@v3
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      - name: Install PostgreSQL 17 client
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - name: Prepare the production connection
+        env:
+          DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          DB_HOST: ${{ vars.PRODUCTION_DB_POOLER_HOST }}
+        run: |
+          set -euo pipefail
+          test -n "$DB_PASSWORD" || { echo "::error::Missing environment-scoped SUPABASE_DB_PASSWORD."; exit 1; }
+          [[ "$DB_HOST" =~ ^[a-z0-9.-]+\.pooler\.supabase\.com$ ]] || { echo "::error::Set PRODUCTION_DB_POOLER_HOST to the session pooler host shown in the project's Connect panel."; exit 1; }
+          python3 - <<'PY'
+          import os
+          from urllib.parse import quote
+          password = quote(os.environ["DB_PASSWORD"], safe="")
+          print(f"::add-mask::{password}")
+          url = f"postgresql://postgres.{os.environ['PROJECT_REF']}:{password}@{os.environ['DB_HOST']}:5432/postgres?sslmode=require"
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as f:
+              f.write(f"PRODUCTION_DATABASE_URL={url}\n")
+          PY
+      - name: Check existing rows and list what the release changes
+        run: psql "$PRODUCTION_DATABASE_URL" -v VERBOSITY=terse -f scripts/release/data-preflight.sql
+      - name: Compare the production history with the manifest
+        run: bash scripts/release/release-migrations.sh plan "$PRODUCTION_DATABASE_URL"
+      - name: Copy the production schema to the disposable database
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: rehearsal
+          PGDATABASE: rehearsal
+        run: bash scripts/release/copy-production-schema.sh "$PRODUCTION_DATABASE_URL"
+      - name: Rehearse the whole release on the copy
+        run: |
+          set -euo pipefail
+          bash scripts/release/release-migrations.sh apply "$REHEARSAL_URL"
+          psql "$REHEARSAL_URL" -q -f scripts/ci/verify-production-release-rehearsal.sql
+
+  apply:
+    name: Apply the reviewed release after approval
+    needs: audit
+    if: inputs.mode == 'apply'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     environment:
@@ -71,75 +176,60 @@ jobs:
           persist-credentials: false
       - uses: supabase/setup-cli@v3
         with:
-          version: ^2
-      - name: Validate approval gate and credentials
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      - name: Install PostgreSQL 17 client
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - name: Require the approval gate
         env:
           APPROVAL_GATE: ${{ vars.PRODUCTION_APPROVAL_GATE }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          BACKUP_REFERENCE: ${{ inputs.backup_reference }}
         run: |
           set -euo pipefail
           test "$APPROVAL_GATE" = "enabled" || { echo "::error::Production approval gate is not enabled."; exit 1; }
           test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Missing environment-scoped SUPABASE_ACCESS_TOKEN."; exit 1; }
-          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Missing environment-scoped SUPABASE_DB_PASSWORD."; exit 1; }
-      - name: Link the exact production project
+          echo "Recovery point stated by the operator: $BACKUP_REFERENCE"
+      - name: Prepare the production connection
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-        run: supabase link --project-ref zikjvjzbbfzrelbkaaci --password "$SUPABASE_DB_PASSWORD"
-      - name: Verify local pending set is exactly the approved 20 versions
+          DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          DB_HOST: ${{ vars.PRODUCTION_DB_POOLER_HOST }}
         run: |
-          python - <<'PY'
-          import re,sys
-          from pathlib import Path
-          expected=[
-            "20261219100204","20261219110000","20261219120000","20261219130000","20261219140000","20261219150000",
-            "20261221100000","20261221105000","20261221120000","20261221130000","20261221140000","20261221150000",
-            "20261221160000","20261221170000","20261221180000","20261221190000","20261221200000","20261221210000",
-            "20261221220000","20261221230000"
-          ]
-          found=sorted(p.name[:14] for p in Path("supabase/migrations").glob("*.sql") if re.match(r"^\d{14}_",p.name) and p.name[:14]>"20261219100203")
-          if found!=expected:
-              print("::error::Local migrations newer than remote head differ from the approved 20-item set.")
-              print("Found:",found)
-              sys.exit(1)
-          print("Verified exact 20-item pending local set.")
+          set -euo pipefail
+          test -n "$DB_PASSWORD" || { echo "::error::Missing environment-scoped SUPABASE_DB_PASSWORD."; exit 1; }
+          [[ "$DB_HOST" =~ ^[a-z0-9.-]+\.pooler\.supabase\.com$ ]] || { echo "::error::Set PRODUCTION_DB_POOLER_HOST to the session pooler host shown in the project's Connect panel."; exit 1; }
+          python3 - <<'PY'
+          import os
+          from urllib.parse import quote
+          password = quote(os.environ["DB_PASSWORD"], safe="")
+          print(f"::add-mask::{password}")
+          url = f"postgresql://postgres.{os.environ['PROJECT_REF']}:{password}@{os.environ['DB_HOST']}:5432/postgres?sslmode=require"
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as f:
+              f.write(f"PRODUCTION_DATABASE_URL={url}\n")
           PY
-      - name: Install PostgreSQL client
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
-      - name: Strict read-only production preflight
-        env:
-          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-          PGHOST: db.zikjvjzbbfzrelbkaaci.supabase.co
-          PGUSER: postgres
-          PGDATABASE: postgres
-          PGPORT: "5432"
-          PGSSLMODE: require
-        run: |
-          set -euo pipefail
-          supabase migration list --linked
-          psql -v ON_ERROR_STOP=1 -f scripts/ops/assert-integrated-release-preflight.sql
-          psql -v ON_ERROR_STOP=1 -f scripts/ops/b8-t05-production-preflight.sql
-          psql -v ON_ERROR_STOP=1 -f scripts/ops/b6-production-preflight.sql
-      - name: Apply the 20 pending migrations in timestamp order
+      - name: Apply and verify the manifest
+        run: bash scripts/release/release-migrations.sh apply "$PRODUCTION_DATABASE_URL"
+      - name: Publish the Edge Functions of the same commit
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase migration up --linked
-      - name: Verify complete postflight and migration history
-        env:
-          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-          PGHOST: db.zikjvjzbbfzrelbkaaci.supabase.co
-          PGUSER: postgres
-          PGDATABASE: postgres
-          PGPORT: "5432"
-          PGSSLMODE: require
         run: |
           set -euo pipefail
-          psql -v ON_ERROR_STOP=1 -f scripts/ops/b8-t05-production-postflight.sql
-          psql -v ON_ERROR_STOP=1 -f scripts/ops/b6-production-postflight.sql
-          psql -v ON_ERROR_STOP=1 -f scripts/ci/verify-partner-access-security.sql
-          psql -v ON_ERROR_STOP=1 -f scripts/ops/security-priority-postflight.sql
-          psql -v ON_ERROR_STOP=1 -c "do \$assert\$ begin if (select count(*) from supabase_migrations.schema_migrations where version in ('20261219100204','20261219110000','20261219120000','20261219130000','20261219140000','20261219150000','20261221100000','20261221105000','20261221120000','20261221130000','20261221140000','20261221150000','20261221160000','20261221170000','20261221180000','20261221190000','20261221200000','20261221210000','20261221220000','20261221230000')) <> 20 then raise exception 'Expected exactly 20 release migrations in remote history'; end if; end \$assert\$;"
-          supabase migration list --linked
+          for fn in mpesa-credit-purchase mpesa-sandbox-test mpesa-c2b-callback; do
+            supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --use-api
+          done
+      - name: Confirm the published functions reject unauthenticated and malformed requests
+        run: |
+          set -euo pipefail
+          base="https://$PROJECT_REF.supabase.co/functions/v1"
+          for fn in mpesa-sandbox-test mpesa-credit-purchase; do
+            code="$(curl --retry 5 --retry-delay 3 --retry-all-errors -sS -o /dev/null -w '%{http_code}' -X POST "$base/$fn" -H 'content-type: application/json' --data '{}')"
+            test "$code" = 401 || { echo "::error::$fn answered HTTP $code"; exit 1; }
+          done
+          code="$(curl --retry 5 --retry-delay 3 --retry-all-errors -sS -o /dev/null -w '%{http_code}' -X POST "$base/mpesa-c2b-callback" -H 'content-type: application/json' --data '{invalid-json')"
+          test "$code" = 400 || { echo "::error::mpesa-c2b-callback answered HTTP $code"; exit 1; }
+          echo "PASS: database and Edge Functions released. Publish the application now."

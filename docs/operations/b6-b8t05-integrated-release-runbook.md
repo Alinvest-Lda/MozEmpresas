@@ -1,5 +1,7 @@
 # Libertação integrada B8-T05 + B6 — MozEmpresas
 
+> **Substituído em 31/12/2026** por `production-database-release.md`. As 20 migrações deste pacote já constam do registo de produção; não o executar.
+
 **Projecto:** `zikjvjzbbfzrelbkaaci`  
 **Estado:** preparado para revisão final; bloqueado para produção até autorização explícita.  
 **Regra:** nenhuma migration, reparação do histórico, alteração de grants/RLS, publicação de Edge Function ou deploy Vercel é autorizada por este documento.
