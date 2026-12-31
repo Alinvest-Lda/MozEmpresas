@@ -182,6 +182,7 @@ begin
 
   update public.credit_purchase_requests
   set mpesa_attempt_state=p_attempt_state,
+      provider_transaction_id=coalesce(v_tx,provider_transaction_id),
       mpesa_conversation_id=nullif(trim(coalesce(p_conversation_id,'')),''),
       mpesa_gateway_response_code=nullif(trim(coalesce(p_response_code,'')),''),
       mpesa_gateway_response_desc=nullif(trim(coalesce(p_response_desc,'')),''),
