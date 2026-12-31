@@ -234,7 +234,6 @@ export default async function CreditosPage({
                     <button className="btn secondary" type="submit">Consultar estado M-Pesa</button>
                   </form>
                 ) : null}
-                {request.payment_method === "MPESA" && request.mpesa_gateway_response_desc ? <small>{request.mpesa_gateway_response_desc}</small> : null}
                 {request.payment_method === "MPESA" && request.mpesa_status_checked_at ? <small>Última consulta: {dateTime(request.mpesa_status_checked_at)}</small> : null}
                 {request.payment_method === "BANK_TRANSFER" && ["REQUESTED","PAYMENT_PENDING","PENDING"].includes(request.status) ? <small>{new Date(request.created_at).getTime()+24*60*60*1000<=Date.now()?"Prazo de 24 horas expirado. Este pedido já não pode ser aprovado; contacte a equipa para libertar uma nova solicitação.":"Confirmação da transferência bancária até "+dateTime(new Date(new Date(request.created_at).getTime()+24*60*60*1000).toISOString())+". Após esse prazo, a aprovação é bloqueada."}</small> : null}
               </div>
