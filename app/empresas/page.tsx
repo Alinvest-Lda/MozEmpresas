@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { publicTagKeys, publicTagLabels } from "@/lib/businesses/trust";
 import { PublicAd } from "@/components/public-ad";
 import { SaveSearchButton } from "@/components/save-to-mozempresas";
 
@@ -103,7 +104,7 @@ export default async function Empresas({
       const ids=records.map((item)=>item.id);
       const [{data:media},{data:tagRows}]=await Promise.all([
         supabase.from("business_portfolio_media").select("business_id,image_url,title,sort_order").in("business_id",ids).order("sort_order"),
-        supabase.from("business_special_tags").select("business_id,tag_key").in("business_id",ids).eq("status","active").in("tag_key",["partner","sponsor","verified","certified"]),
+        supabase.from("business_special_tags").select("business_id,tag_key").in("business_id",ids).eq("status","active").or("expires_at.is.null,expires_at.gt."+new Date().toISOString()).in("tag_key",publicTagKeys),
       ]);
       const byBusiness=new Map<string,{image_url:string;title:string|null}[]>();
       (media??[]).forEach((item)=>{const list=byBusiness.get(item.business_id)??[]; if(list.length<5) list.push({image_url:item.image_url,title:item.title}); byBusiness.set(item.business_id,list);});
@@ -260,7 +261,7 @@ export default async function Empresas({
                         </div>
                         <div className="directory-marketplace-name">
                           <h3>{business.name}</h3>
-                          {business.specialTags.length ? <div className="meta" aria-label="Classificações empresariais">{business.specialTags.map((tag)=><span className="tag" key={tag}>{tag==="partner"?"Partner":tag==="sponsor"?"Sponsor":tag==="verified"?"Verified":"Certified"}</span>)}</div> : null}
+                          {business.specialTags.length ? <div className="meta" aria-label="Classificações empresariais">{business.specialTags.map((tag)=><span className="tag" key={tag}>{publicTagLabels[tag]}</span>)}</div> : null}
                           {business.location && <span>⌖ {business.location}</span>}
                         </div>
                       </div>

@@ -74,7 +74,7 @@ declare
  v_campaign public.partner_ad_campaigns%rowtype;
  v_order public.partner_ad_payment_orders%rowtype;
  v_wallet public.business_credit_wallets%rowtype; v_adjustment uuid; v_reference text:=nullif(trim(coalesce(p_external_refund_reference,'')), '');
- v_existing_adjustment public.partner_ad_payment_adjustments%rowtype; v_paid_at timestamptz; v_activation_deadline timestamptz;
+ v_paid_at timestamptz; v_activation_deadline timestamptz;
 begin
  if v_reference in (v_order.provider_transaction_id,v_order.payment_reference) then raise exception 'INVALID_EXTERNAL_REFUND_REFERENCE'; end if;
  if not found or v_order.status<>'PAID' then raise exception 'CAMPAIGN_NOT_SETTLED'; end if;

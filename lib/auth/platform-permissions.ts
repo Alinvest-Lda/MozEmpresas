@@ -16,6 +16,7 @@ export const PLATFORM_PERMISSION_KEYS = [
   "content.manage",
   "support.manage",
   "commercial.manage",
+  "trust.review",
   "partners.view",
   "partners.manage",
   "partners.contracts.manage",
@@ -44,12 +45,12 @@ export const PLATFORM_ROLE_PERMISSIONS: Readonly<Record<string, readonly Platfor
   ],
   operations_manager: [
     "platform.dashboard.view", "businesses.view", "businesses.manage",
-    "listings.view", "listings.manage", "opportunities.view", "opportunities.manage", "support.manage",
+    "listings.view", "listings.manage", "opportunities.view", "opportunities.manage", "support.manage", "trust.review",
   ],
   content_manager: ["platform.dashboard.view", "listings.view", "listings.manage", "content.manage"],
   commercial_manager: [
     "platform.dashboard.view", "businesses.view", "businesses.manage",
-    "commercial.manage", "partners.view", "partners.referrals.manage",
+    "commercial.manage", "trust.review", "partners.view", "partners.referrals.manage",
   ],
   partnerships_manager: [
     "platform.dashboard.view", "partners.view", "partners.manage",

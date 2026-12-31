@@ -46,7 +46,8 @@ jobs:
       - platform-staff-governance-e2e
       - staff-operations-user-journeys-e2e
       - edge-function-typecheck
-      - certified-recommendations-profile
+      - public-fk-index-coverage
+      - business-trust-and-recommendations
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -72,7 +73,7 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Dependency audit
         run: npm audit --audit-level=high
-      - name: Assert isolated CI coverage for all 48 reviewed migrations
+      - name: Assert isolated CI coverage for all 53 reviewed migrations
         run: bash scripts/ci/verify-20-migration-release-coverage.sh
       - name: Unit tests
         run: npm test
@@ -1458,7 +1459,7 @@ jobs:
               supabase/functions/tests/mpesa-auth-http.deno.ts
 
 
-  certified-recommendations-profile:
+  business-trust-and-recommendations:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     services:
@@ -1477,15 +1478,37 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Build isolated recommendation and capability profile schema
+      - name: Build isolated platform, wallet and service order schema
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-certified-recommendations-profile.sql
-      - name: Apply private recommendation and capability profile migration
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-staff-operations-and-user-journeys.sql
+          export PGOPTIONS="-c role=postgres"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/setup-business-trust-and-dossiers.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261224040000_platform_admin_rbac_roles_and_permissions.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261224083000_harden_legacy_platform_role_permissions.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227100000_harden_platform_permission_search_path.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261124104500_f356_business_governance_transfer_archive_audit.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261124085754_f337_support_and_application_operational_event_history.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261126103000_f369_atomic_opportunity_submission.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261119213000_f38_create_subscription_after_verified_service_payment.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261217153000_b8_t12_block_archived_business_service_purchases.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261228090000_f311_validate_service_order_refund_payment_link.sql
+      - name: Apply trust status, dossier and recommendation migrations
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261228140000_certified_recommendations_profile.sql
-      - name: Verify approval, collection-only repeat requests, share token and owner exclusion
+        run: |
+          export PGOPTIONS="-c role=postgres"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261228123000_business_special_tags_foundation.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261231090000_platform_staff_operations_rbac.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261231091000_opportunity_applications_and_contact_inbox.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261231092000_catalogue_repository_reviews_and_business_media.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261231100000_business_trust_requests_and_dossiers.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261231110000_certified_recommendations_profile.sql
+      - name: Verify payment gating, review, privacy, recommendations and profile sharing
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-certified-recommendations-profile.sql
+        run: |
+          export PGOPTIONS="-c role=postgres"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-business-trust-and-dossiers.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci/verify-certified-recommendations-profile.sql

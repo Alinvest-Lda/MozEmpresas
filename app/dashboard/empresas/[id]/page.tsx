@@ -7,7 +7,6 @@ import { createClient } from "@/lib/supabase/server";
 import { deleteBusinessAction, updateBusiness } from "@/lib/businesses/actions";
 import { ConfirmForm } from "@/components/confirm-form";
 import { BusinessEditForm } from "@/components/business-edit-form";
-import { BusinessRecommendationsManager, type BusinessOption, type BusinessRecommendationRow, type BusinessProfileShareRow } from "@/components/business-recommendations-manager";
 
 export default async function ManageBusinessPage({ params }: { params: Promise<{ id:string }> }) {
   const { id } = await params;
@@ -26,20 +25,6 @@ export default async function ManageBusinessPage({ params }: { params: Promise<{
     (await supabase.from("business_members").select("role").eq("business_id", id).eq("user_id", user.id).in("role", ["owner","admin","operator"]).maybeSingle()).data
   );
   if (!canManage) notFound();
-
-  const [{ data: recommendations }, { data: shares }, { data: availableBusinesses }, { data: certifiedTag }] = await Promise.all([
-    supabase.from("business_recommendations")
-      .select("id,beneficiary_business_id,recommender_business_id,invited_email,relationship_description,proposed_text,approved_text,approved_document_path,share_in_capability_profile,status,approved_version,created_at")
-      .or("beneficiary_business_id.eq." + id + ",recommender_business_id.eq." + id)
-      .order("created_at", { ascending: false }).limit(100),
-    supabase.from("business_capability_profile_shares")
-      .select("id,created_at,expires_at,revoked_at").eq("business_id", id)
-      .order("created_at", { ascending: false }).limit(20),
-    supabase.from("businesses").select("id,name").eq("is_public", true).is("archived_at", null)
-      .neq("id", id).order("name").limit(250),
-    supabase.from("business_special_tags").select("business_id")
-      .eq("business_id", id).eq("tag_key", "certified").eq("status", "active").maybeSingle(),
-  ]);
 
   const completeness = [
     business.name,
@@ -131,13 +116,11 @@ export default async function ManageBusinessPage({ params }: { params: Promise<{
             </div>
             <BusinessEditForm action={updateBusiness} business={business} categories={categories ?? []} portfolio={portfolio ?? []} />
 
-            {certifiedTag && !business.archived_at && (
-              <BusinessRecommendationsManager
-                businessId={business.id}
-                businesses={(availableBusinesses ?? []) as BusinessOption[]}
-                recommendations={(recommendations ?? []) as BusinessRecommendationRow[]}
-                shares={(shares ?? []) as BusinessProfileShareRow[]}
-              />
+            {!business.archived_at && (
+              <div className="business-manage-card-head" style={{marginTop:20}}>
+                <div><span className="dashboard-kicker">Confiança empresarial</span><h2>Verificação, dossiers e recomendações</h2><p>Peça a verificação ou certificação, prepare dossiers de concurso e gira cartas de recomendação.</p></div>
+                <div className="business-card-actions"><Link className="btn" href={"/dashboard/confianca?empresa=" + business.id}>Verificação e dossiers</Link><Link className="btn" href={"/dashboard/confianca/recomendacoes?empresa=" + business.id}>Cartas de recomendação</Link></div>
+              </div>
             )}
 
             {business.owner_id === user.id && !business.archived_at && (

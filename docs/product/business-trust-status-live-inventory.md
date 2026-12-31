@@ -131,7 +131,7 @@ No change to the public trust indicator was made yet: without the status table, 
 
 ## 10. Branch implementation: special-tag foundation (not deployed)
 
-Migration `20261228090000_business_special_tags_foundation.sql` has now been added to PR branch `feat/business-trust-status-tender-dossiers` (commit `87085d2f9480060bc589c1839133dbc54692bf87`). It has **not** been applied to Supabase or production.
+Migration `20261228123000_business_special_tags_foundation.sql` has now been added to PR branch `feat/business-trust-status-tender-dossiers` (commit `87085d2f9480060bc589c1839133dbc54692bf87`). It has **not** been applied to Supabase or production.
 
 The migration introduces:
 - `business_special_tags`, with the five controlled keys, one row per business/key, active/suspended/revoked status and actor/reason/timestamps;
@@ -155,3 +155,5 @@ The current branch now also contains:
 - The mutation RPC now serializes concurrent changes for the same business/tag pair with a transaction-scoped advisory lock before reading or writing the tag row.
 
 These changes remain unmerged and undeployed. They depend on the new migration being applied in a controlled environment before runtime validation. No evidence storage, document-review lifecycle, paid verification/certification gating or free service-configuration exemption is implemented yet.
+
+> **Actualização de 31/12/2026:** os pontos em falta acima foram implementados. Ver a secção 17 de `business-trust-status-and-tender-dossiers.md`.

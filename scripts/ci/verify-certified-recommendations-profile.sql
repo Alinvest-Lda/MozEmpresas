@@ -1,4 +1,17 @@
--- Run after the migration in the same isolated transaction.
+-- Behavioural checks for recommendation letters and the shareable capability profile.
+-- Runs inside a transaction that is rolled back.
+begin;
+insert into auth.users(id,email) values
+ ('10000000-0000-4000-8000-000000000001','beneficiary@example.test'),
+ ('10000000-0000-4000-8000-000000000002','recommender@example.test');
+insert into public.profiles(id,full_name,user_type) select id,email,'empresa' from auth.users where id::text like '10000000%' on conflict(id) do nothing;
+insert into public.businesses(id,owner_id,name,slug,description,location,is_public) values
+ ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','Empresa Certificada','rec-certificada','Descrição pública da empresa.','Maputo',true),
+ ('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','Empresa Recomendante','rec-recomendante','Empresa cliente.','Maputo',true),
+ ('20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000002','Outra Empresa Recomendante','rec-outra','Outra empresa cliente.','Matola',false);
+insert into public.business_special_tags(business_id,tag_key,reason,created_by,updated_by) values
+ ('20000000-0000-4000-8000-000000000001','certified','Fixture do teste','10000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002'),
+ ('20000000-0000-4000-8000-000000000001','owner','Fixture do teste','10000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002');
 create temp table recommendation_test_state(key text primary key, id uuid, version integer, token text);
 grant all on recommendation_test_state to authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
@@ -130,7 +143,7 @@ insert into storage.objects(bucket_id,name) values (
 select public.respond_to_business_recommendation(
  (select id from recommendation_test_state where key='external_recommendation'),
  'upload_document',null,
- 'recommendations/'||(select id::text from recommendation_test_state where key='external_recommendation')||'/final-letter.pdf',false
+ 'recommendations/'||(select id::text from recommendation_test_state where key='external_recommendation')||'/final-letter.pdf',false,repeat('d',64)
 );
 do $block$
 begin
@@ -139,9 +152,27 @@ begin
     raise exception 'Uploaded PDF must not be exposed in the text-only profile snapshot';
   end if;
 end $block$;
+do $letter$
+declare v jsonb;
+begin
+  v:=public.read_business_recommendation_letter((select id from recommendation_test_state where key='external_recommendation'));
+  if v->>'beneficiary'<>'Empresa Certificada' or v->'issuer'->>'name'<>'Outra Empresa Recomendante' or v->>'fingerprint'<>repeat('d',64) then
+    raise exception 'Letter parties or fingerprint are wrong';
+  end if;
+  if (select count(*) from public.list_business_recommendations('20000000-0000-4000-8000-000000000003') where incoming and counterpart_name='Empresa Certificada')<>1 then
+    raise exception 'A recommender without certified status must see requests addressed to it';
+  end if;
+end $letter$;
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 set role authenticated;
+do $names$
+begin
+  if (select counterpart_name from public.list_business_recommendations('20000000-0000-4000-8000-000000000001')
+      where id=(select id from recommendation_test_state where key='external_recommendation'))<>'Outra Empresa Recomendante' then
+    raise exception 'A private recommender must still be named to the other party';
+  end if;
+end $names$;
 select approved_document_path from public.collect_business_recommendation(
  (select id from recommendation_test_state where key='external_recommendation')
 );
@@ -236,3 +267,25 @@ begin
   end if;
 end $block$;
 reset role;
+-- A revoked reference can be requested again, and expiry closes shared links at once.
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+insert into recommendation_test_state(key,id) select 'again',public.create_business_recommendation_request(
+ '20000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000002',null,null,null,'Novo fornecimento prestado em Maputo.',null);
+select public.create_business_capability_profile_share('20000000-0000-4000-8000-000000000001',repeat('b',64),null,'{"contacts":false,"recommendations":[]}');
+do $final$
+begin
+  if (select status from public.business_recommendations where id=(select id from recommendation_test_state where key='text_recommendation'))<>'pending' then
+    raise exception 'Revoked recommendation could not be requested again';
+  end if;
+  if (select count(*) from public.business_recommendation_events where event_type='revoked' and details->>'text' is not null and details->>'fingerprint' is not null)<>1 then
+    raise exception 'Revoked text must remain in the audit history';
+  end if;
+  if public.read_business_capability_profile_share(repeat('b',64))->'contacts'<>'{}'::jsonb then raise exception 'Hidden contacts were shared'; end if;
+  if not exists(select 1 from public.notifications where type='BUSINESS_RECOMMENDATION' and user_id='10000000-0000-4000-8000-000000000002') then
+    raise exception 'The recommender was not notified';
+  end if;
+  update public.business_special_tags set expires_at=now()-interval '1 minute' where business_id='20000000-0000-4000-8000-000000000001' and tag_key='certified';
+  if public.read_business_capability_profile_share(repeat('b',64)) is not null then raise exception 'Expired certification kept the link open'; end if;
+end $final$;
+select 'PASS: recommendations and capability profile' as result;
+rollback;

@@ -29,6 +29,14 @@ async function loadMpesaConfig(privileged: ReturnType<typeof createServiceRoleCl
   };
 }
 
+/** Rules enforced by the database when the order is created. Nothing is charged when one applies. */
+function serviceGuardMessage(message: string): string | null {
+  if (message.includes("CONFIGURATION_IS_FREE")) return "Esta configuração não tem custo para a empresa escolhida. Peça-a sem pagamento.";
+  if (message.includes("TRUST_REQUEST_REQUIRED")) return "Este serviço é pedido em Verificação e dossiers.";
+  if (message.includes("TRUST_STATUS_REQUIRED")) return "O dossier de concurso exige que a empresa esteja verificada ou certificada.";
+  if (message.includes("TRUST_REQUEST_NOT_PAYABLE")) return "Este pedido já não aguarda pagamento. Actualize a página.";
+  return null;
+}
 
 export async function purchasePlatformService(formData: FormData) {
   const s = await createClient();
@@ -72,13 +80,14 @@ export async function purchasePlatformService(formData: FormData) {
           ? "Créditos insuficientes."
           : error.message.includes("NO_WALLET")
             ? "Esta empresa ainda não tem carteira de créditos."
-            : "Não foi possível concluir a contratação.",
+            : serviceGuardMessage(error.message) ?? "Não foi possível concluir a contratação.",
       };
     }
 
     revalidatePath("/dashboard/servicos");
     revalidatePath("/dashboard/financeiro");
     revalidatePath("/dashboard/monetizacao/creditos");
+    revalidatePath("/dashboard/confianca", "layout");
     return { success: true, orderId: String(data) };
   }
 
@@ -114,7 +123,7 @@ export async function purchasePlatformService(formData: FormData) {
   if (pendingOrderError || !pendingOrder?.order_id || !pendingOrder?.payment_id || !pendingOrder?.reference) {
     return { error: pendingOrderError?.message.includes("FORBIDDEN")
       ? "Não tem autorização para esta contratação."
-      : "Não foi possível registar a contratação M-Pesa." };
+      : serviceGuardMessage(pendingOrderError?.message ?? "") ?? "Não foi possível registar a contratação M-Pesa." };
   }
 
   const orderId = String(pendingOrder.order_id);

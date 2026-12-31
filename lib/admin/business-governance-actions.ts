@@ -40,8 +40,9 @@ export async function setBusinessSpecialTag(fd:FormData){
  const {supabase,authorized,user}=await getSuperAdminContext();
  if(!authorized||!user) redirect("/login?next=/dashboard/admin/empresas");
  const {error}=await supabase.rpc("admin_set_business_special_tag",{p_business_id:b,p_tag_key:tag,p_status:status,p_reason:r});
- if(error){const code=error.message.includes("FORBIDDEN")?"forbidden":error.message.includes("BUSINESS_NOT_FOUND")?"not-found":"operation-failed";redirect("/dashboard/admin/empresas?result="+code);}
+ if(error){const code=error.message.includes("FORBIDDEN")?"forbidden":error.message.includes("BUSINESS_NOT_FOUND")?"not-found":error.message.includes("APPROVED_REQUEST_REQUIRED")?"tag-needs-request":error.message.includes("SPECIAL_TAG_NOT_ASSIGNED")?"tag-not-assigned":"operation-failed";redirect("/dashboard/admin/empresas?result="+code);}
  revalidatePath("/dashboard/admin/empresas");
+ revalidatePath("/empresas","layout");
  revalidatePath("/empresas");
  revalidatePath("/dashboard/empresas");
  redirect("/dashboard/admin/empresas?result=special-tag-updated");

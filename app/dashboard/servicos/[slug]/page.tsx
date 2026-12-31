@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PlatformServiceRequestForm } from "@/components/platform-service-request-form";
+import { FreeConfigurationForm } from "@/components/free-configuration-form";
 import { getManagedBusinessIds } from "@/lib/businesses/permissions";
 
 type Service = {
@@ -16,6 +17,7 @@ type Service = {
   currency: string | null;
   billing: string | null;
   default_term_days: number | null;
+  is_configuration: boolean;
 };
 
 const categoryIntro: Record<string, string> = {
@@ -90,7 +92,7 @@ export default async function ServiceDetail({
   const [{ data: service }, { data: businesses }, { data: profile }] = await Promise.all([
     supabase
       .from("platform_services")
-      .select("id,slug,name,description,category,price,currency,billing,default_term_days")
+      .select("id,slug,name,description,category,price,currency,billing,default_term_days,is_configuration")
       .eq("slug", slug)
       .eq("active", true)
       .maybeSingle(),
@@ -101,6 +103,12 @@ export default async function ServiceDetail({
   ]);
 
   if (!service) notFound();
+  const { data: trustSetting } = await supabase.from("business_trust_settings").select("kind").eq("service_id", service.id).maybeSingle();
+  const exempt = service.is_configuration
+    ? await Promise.all((businesses ?? []).map(async (item) => ({ item, free: (await supabase.rpc("business_configuration_is_free", { p_business_id: item.id })).data === true })))
+    : [];
+  const freeBusinesses = exempt.filter((entry) => entry.free).map((entry) => entry.item);
+  const payingBusinesses = (businesses ?? []).filter((item) => !freeBusinesses.some((free) => free.id === item.id));
 
   const details = serviceDetails[service.slug] ?? {
     includes: [
@@ -201,7 +209,19 @@ export default async function ServiceDetail({
           </div>
 
           <aside id="contratar" className="service-request-panel">
-            <PlatformServiceRequestForm serviceId={service.id} businesses={businesses ?? []} price={service.price} billing={service.billing} defaultTermDays={service.default_term_days} savedMsisdn={profile?.mpesa_msisdn || ""} />
+            {trustSetting ? (
+              <div className="service-form-heading">
+                <span className="dashboard-kicker">Pedido com análise documental</span>
+                <h3>Peça este serviço em Verificação e dossiers</h3>
+                <p>Cria o pedido, paga e envia os documentos no mesmo sítio, e acompanha cada decisão.</p>
+                <Link className="btn primary" href="/dashboard/confianca">Fazer o pedido →</Link>
+              </div>
+            ) : (
+              <>
+                {freeBusinesses.length ? <FreeConfigurationForm serviceId={service.id} businesses={freeBusinesses} /> : null}
+                {!freeBusinesses.length || payingBusinesses.length ? <PlatformServiceRequestForm serviceId={service.id} businesses={payingBusinesses} price={service.price} billing={service.billing} defaultTermDays={service.default_term_days} savedMsisdn={profile?.mpesa_msisdn || ""} /> : null}
+              </>
+            )}
           </aside>
         </section>
 

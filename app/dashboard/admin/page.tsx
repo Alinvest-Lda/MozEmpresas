@@ -54,7 +54,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
   const now = new Date();
   const nowIso = now.toISOString();
   const staleCutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-  let serviceRequestsQuery = supabase.from("service_requests").select("id,status,requested_price,quote_expires_at,currency,notes,created_at,updated_at,requester_user_id,requester_business_id,assigned_to,assigned_at,platform_services(name),businesses:requester_business_id(name)", { count: "exact" }).order("created_at", { ascending: false });
+  let serviceRequestsQuery = supabase.from("service_requests").select("id,status,fee_exempt,requested_price,quote_expires_at,currency,notes,created_at,updated_at,requester_user_id,requester_business_id,assigned_to,assigned_at,platform_services(name),businesses:requester_business_id(name)", { count: "exact" }).order("created_at", { ascending: false });
   if (staleOnly) serviceRequestsQuery = serviceRequestsQuery.in("status", ["REQUESTED", "UNDER_REVIEW", "QUOTED", "ACCEPTED", "IN_PROGRESS"]).lt("updated_at", staleCutoff);
   if (expiredQuotesOnly) serviceRequestsQuery = serviceRequestsQuery.eq("status", "QUOTED").lt("quote_expires_at", nowIso);
   if (selectedStatus !== "ALL") serviceRequestsQuery = serviceRequestsQuery.eq("status", selectedStatus);
@@ -245,7 +245,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
               <span className="tag">{statusLabel.get(request.status as typeof statuses[number][0]) || request.status}</span>
             </div>
             <div className="admin-request-meta">
-              <span>Valor proposto: <strong>{request.requested_price != null ? `${request.currency || "MZN"} ${Number(request.requested_price).toLocaleString("pt-MZ")}` : "Por definir"}</strong></span>
+              <span>Valor proposto: <strong>{request.fee_exempt ? "Sem custo (empresa isenta)" : request.requested_price != null ? `${request.currency || "MZN"} ${Number(request.requested_price).toLocaleString("pt-MZ")}` : "Por definir"}</strong></span>
               {request.quote_expires_at ? <span>Validade da proposta: <strong>{new Date(request.quote_expires_at).toLocaleString("pt-MZ", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Maputo" })}{new Date(request.quote_expires_at).getTime() <= now.getTime() ? " · Expirada" : ""}</strong></span> : request.status === "QUOTED" ? <span>Validade da proposta: <strong>Sem prazo definido</strong></span> : null}
               <span>Última actualização: {new Date(request.updated_at || request.created_at).toLocaleDateString("pt-MZ")}</span>
               <span>Responsável: <strong>{request.assigned_to ? staffNames.get(request.assigned_to) || "Responsável atribuído" : "Por atribuir"}</strong></span>

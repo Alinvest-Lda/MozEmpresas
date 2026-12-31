@@ -12,6 +12,8 @@ create table if not exists public.business_special_tags (
   updated_by uuid not null references auth.users(id),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  -- Null means no expiry. An expired tag counts as inactive everywhere.
+  expires_at timestamptz,
   unique (business_id, tag_key)
 );
 
@@ -41,6 +43,7 @@ create policy business_special_tags_public_read
   on public.business_special_tags for select to anon, authenticated
   using (
     status = 'active'
+    and (expires_at is null or expires_at > now())
     and tag_key <> 'owner'
     and exists (
       select 1 from public.businesses b
@@ -75,7 +78,9 @@ create policy business_special_tag_events_super_admin_read
   );
 
 revoke all on public.business_special_tags from anon, authenticated;
-grant select on public.business_special_tags to anon, authenticated;
+-- The justification and the staff member behind a tag stay in the back-office history.
+grant select (id, business_id, tag_key, status, expires_at, updated_at)
+  on public.business_special_tags to anon, authenticated;
 revoke all on public.business_special_tag_events from anon, authenticated;
 grant select on public.business_special_tag_events to authenticated;
 

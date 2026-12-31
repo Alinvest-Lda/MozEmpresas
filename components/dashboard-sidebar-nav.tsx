@@ -9,7 +9,7 @@ type DashboardNavGroup = { label: string; links: DashboardNavLink[] };
 
 export const dashboardNavGroups: DashboardNavGroup[] = [
   { label: "Operação", links: [["/dashboard","Visão geral"],["/pesquisa","Pesquisa transversal"],["/dashboard/marketplace","Comprar e vender"],["/dashboard/oportunidades","Oportunidades"],["/dashboard/candidaturas","As minhas candidaturas"],["/dashboard/recomendacoes","Recomendações"],["/dashboard/rede","Rede e relações"],["/dashboard/contactos","Contactos empresariais"],["/dashboard/guardados","Guardados"]] },
-  { label: "Presença", links: [["/dashboard/empresas","Presença da empresa"],["/empresas","Directório"],["/dashboard/publicidade","Publicidade"]] },
+  { label: "Presença", links: [["/dashboard/empresas","Presença da empresa"],["/dashboard/confianca","Verificação e dossiers"],["/dashboard/confianca/recomendacoes","Cartas de recomendação"],["/empresas","Directório"],["/dashboard/publicidade","Publicidade"]] },
   { label: "Gestão", links: [["/dashboard/acessos","Acessos e equipa"],["/dashboard/servicos","Serviços MozEmpresas"],["/dashboard/monetizacao","Monetização"],["/dashboard/monetizacao/creditos","Créditos"],["/dashboard/financeiro","Gestão financeira"]] },
   { label: "Conta", links: [["/dashboard/conta","A minha conta"],["/dashboard/notificacoes","Notificações"],["/dashboard/suporte","Suporte"],["/repositorio","Repositório"]] },
 ];
@@ -36,6 +36,7 @@ export function DashboardSidebarNav({ platformAccess, canViewPlatformDashboard =
       ["/dashboard/admin", "Visão geral da plataforma"],
       ["/dashboard/admin/usuarios", "Utilizadores e acessos"],
       ["/dashboard/admin/empresas", "Empresas"],
+      ["/dashboard/admin/confianca", "Verificação e dossiers"],
       ["/dashboard/admin/oportunidades", "Oportunidades"],
       ["/dashboard/admin/publicidade", "Publicidade e campanhas"],
       ["/dashboard/admin/suporte", "Central de suporte"],

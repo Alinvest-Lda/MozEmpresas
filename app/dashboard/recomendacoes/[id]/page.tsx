@@ -4,8 +4,13 @@ export const metadata = { robots: { index: false, follow: false } };
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { canManageBusiness } from "@/lib/businesses/permissions";
+import { isUuid } from "@/lib/businesses/trust";
 import { PrintRecommendationLetter } from "@/components/print-recommendation-letter";
+
+type Letter = {
+  beneficiary: string; text: string | null; document_path: string | null; version: number; approved_at: string; fingerprint: string;
+  issuer: { name: string; logo_url: string | null; location: string | null; phone: string | null; email: string | null; website: string | null };
+};
 
 export default async function BusinessRecommendationLetter({ params }: { params: Promise<{ id:string }> }) {
   const { id } = await params;
@@ -13,28 +18,19 @@ export default async function BusinessRecommendationLetter({ params }: { params:
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: recommendation } = await supabase.from("business_recommendations")
-    .select("id,beneficiary_business_id,recommender_business_id,status,approved_text,approved_document_path,approved_version,approved_at")
-    .eq("id", id).maybeSingle();
-  if (!recommendation || recommendation.status !== "approved" || !recommendation.recommender_business_id) notFound();
+  if (!isUuid(id)) notFound();
 
-  const [canManageBeneficiary, canManageRecommender] = await Promise.all([
-    canManageBusiness(supabase, user.id, recommendation.beneficiary_business_id),
-    canManageBusiness(supabase, user.id, recommendation.recommender_business_id),
-  ]);
-  if (!canManageBeneficiary && !canManageRecommender) notFound();
-
-  const [{ data: issuer }, { data: beneficiary }] = await Promise.all([
-    supabase.from("businesses").select("name,logo_url,location,phone,email,website").eq("id", recommendation.recommender_business_id).maybeSingle(),
-    supabase.from("businesses").select("name").eq("id", recommendation.beneficiary_business_id).maybeSingle(),
-  ]);
-  if (!issuer || !beneficiary) notFound();
+  // The database checks the parties and records the reading. Either company may have a private profile.
+  const { data } = await supabase.rpc("read_business_recommendation_letter", { p_recommendation_id: id });
+  if (!data) notFound();
+  const letter = data as Letter;
+  const { issuer } = letter;
 
   let documentUrl: string | null = null;
-  if (recommendation.approved_document_path) {
-    const { data } = await supabase.storage.from("business-recommendations")
-      .createSignedUrl(recommendation.approved_document_path, 300);
-    documentUrl = data?.signedUrl ?? null;
+  if (letter.document_path) {
+    const { data: signed } = await supabase.storage.from("business-recommendations")
+      .createSignedUrl(letter.document_path, 300);
+    documentUrl = signed?.signedUrl ?? null;
   }
 
   return (
@@ -47,14 +43,14 @@ export default async function BusinessRecommendationLetter({ params }: { params:
         .recommendation-letter-contacts{font-size:12px;color:#64748b;line-height:1.7;text-align:right}
         .recommendation-letter-body{min-height:360px;padding:42px 0;font-size:16px;line-height:1.9;white-space:pre-wrap}
         .recommendation-letter-footer{border-top:1px solid #dbe2e8;padding-top:20px;color:#64748b;font-size:12px}
-        @media print{body{background:#fff!important}.dashboard-main{padding:0!important}.recommendation-letter-shell{max-width:none;margin:0;border:0;padding:18mm 16mm;min-height:260mm}.recommendation-letter-controls{display:none!important}}
+@media print{@page{margin:0}body{background:#fff!important}body *{visibility:hidden}.recommendation-letter-shell,.recommendation-letter-shell *{visibility:visible}.recommendation-letter-shell{position:absolute;inset:0 0 auto;max-width:none;margin:0;border:0;padding:18mm 16mm}}
       `}</style>
       <div className="dashboard-content" style={{maxWidth:1000}}>
         <div className="recommendation-letter-controls" style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",margin:"18px 0"}}>
-          <Link className="text-link" href={"/dashboard/empresas/" + recommendation.beneficiary_business_id}>Voltar à gestão da empresa</Link>
-          {recommendation.approved_text && <PrintRecommendationLetter />}
+          <Link className="text-link" href="/dashboard/confianca/recomendacoes">Voltar às cartas</Link>
+          {letter.text && <PrintRecommendationLetter />}
         </div>
-        {recommendation.approved_text ? (
+        {letter.text ? (
           <article className="recommendation-letter-shell">
             <header className="recommendation-letter-head">
               <div>
@@ -70,13 +66,14 @@ export default async function BusinessRecommendationLetter({ params }: { params:
             </header>
             <div style={{display:"flex",justifyContent:"space-between",gap:16,marginTop:32,fontSize:13}}>
               <strong>CARTA ABONATÓRIA / RECOMENDAÇÃO EMPRESARIAL</strong>
-              <span>{new Intl.DateTimeFormat("pt-MZ",{day:"2-digit",month:"long",year:"numeric"}).format(new Date(recommendation.approved_at ?? Date.now()))}</span>
+              <span>{new Intl.DateTimeFormat("pt-MZ",{day:"2-digit",month:"long",year:"numeric",timeZone:"Africa/Maputo"}).format(new Date(letter.approved_at))}</span>
             </div>
-            <p style={{marginTop:28,fontSize:14}}>À atenção de quem possa interessar,</p>
-            <div className="recommendation-letter-body">{recommendation.approved_text}</div>
+            <p style={{marginTop:28,fontSize:14}}>À atenção de quem possa interessar,<br />Referente a: <strong>{letter.beneficiary}</strong></p>
+            <div className="recommendation-letter-body">{letter.text}</div>
             <footer className="recommendation-letter-footer">
               <strong>{issuer.name}</strong>
-              <div>Versão aprovada: {recommendation.approved_version}</div>
+              <div>Versão aprovada: {letter.version}</div>
+              <div style={{overflowWrap:"anywhere"}}>Impressão digital do texto (SHA-256): {letter.fingerprint}</div>
               <div>Documento apresentado através do MozEmpresas. A aprovação e a responsabilidade pelo conteúdo pertencem à empresa emissora.</div>
             </footer>
           </article>
@@ -84,7 +81,8 @@ export default async function BusinessRecommendationLetter({ params }: { params:
           <section className="business-manage-card">
             <span className="dashboard-kicker">Documento aprovado pela empresa emissora</span>
             <h1>{issuer.name}</h1>
-            <p>O documento original foi carregado pela empresa recomendante e permanece privado.</p>
+            <p>Carta emitida a favor de {letter.beneficiary}. O ficheiro permanece privado e a ligação dura cinco minutos.</p>
+            <p className="muted" style={{overflowWrap:"anywhere",fontSize:12}}>Impressão digital do ficheiro (SHA-256): {letter.fingerprint}</p>
             <a className="btn primary" href={documentUrl} target="_blank" rel="noreferrer">Abrir documento PDF</a>
           </section>
         ) : (

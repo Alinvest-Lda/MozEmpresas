@@ -250,7 +250,7 @@ Tests must prove:
 ## 16. Technical foundation delivered in PR #27
 
 The first backend foundation is represented by migration
-`20261228140000_certified_recommendations_profile.sql`:
+`20261231110000_certified_recommendations_profile.sql`:
 
 - Private recommendation records bind the beneficiary and recommender businesses; external invitations are bound to the invited email and a hashed, expiring token.
 - The invited business must authenticate, prove control of its organisation and accept the invitation before it can approve or upload.
@@ -265,4 +265,22 @@ The migration and isolated PostgreSQL setup/verification scripts are added, and 
 
 **Delivered since this foundation:** dashboard forms for requesting and reviewing recommendations, invitation acceptance, text approval or private PDF upload, collection, revocation and share-link management; a print-ready corporate-letter view for approved text; secure token hashing/generation; database-built capability-profile snapshots; a public token-protected profile page; and an authenticated invitation-acceptance page. Repeated requests to the same business reuse the original approval and collect only; no second approval workflow is created. Public profile reads refresh trust tags and recommendations so issuer revocation takes effect on existing links. Uploaded PDFs remain private and are not embedded in public snapshots. Business managers can read their own trust tags without exposing `owner` publicly. Storage access is checked through narrowly scoped SECURITY DEFINER helpers to avoid policy recursion and enforce recommender/beneficiary boundaries.
 
-**Still pending:** automatic email/in-app invitation delivery (the dashboard currently provides a secure link to copy and send), server-side PDF generation (approved text can currently be printed/saved as PDF by the browser), and full runtime/CI validation. The isolated profile-revocation test was aligned to the actual RPC signature after CI exposed a stale second argument; the RPC now also enforces invitation-email and approved-text length limits. The migration has not been applied to any database. Keep this work in draft until E2E and application checks are observed green.
+**Fechado em 31/12/2026:** ver a secção 17.
+
+## 17. Fecho funcional (31/12/2026)
+
+As migrations `20261228123000`, `20261231100000` e `20261231110000` e as interfaces correspondentes completam o fluxo. Não foram aplicadas a produção.
+
+**Empresa** (`/dashboard/confianca`): pede a verificação, a certificação ou um dossier por concurso; paga com créditos ou pagamento directo; envia ou reutiliza documentos privados; acompanha as decisões, a validade e a renovação; descarrega o dossier entregue. Em `/dashboard/confianca/recomendacoes` pede, responde, recolhe e revoga cartas, e cria ligações do Perfil de Capacidade escolhendo o que mostrar.
+
+**Back office** (`/dashboard/admin/confianca`, permissão `trust.review`): fila, resumo por tipo com receita, documentos com registo de abertura, lista de documentos por pedido, decisões justificadas e histórico. Ninguém decide pedidos de uma empresa que representa. As definições exigem `commercial.manage`.
+
+**Regras garantidas na base de dados**
+- `verified` e `certified` só ficam activas com um pedido pago e aprovado; o Super Admin pode suspender ou revogar, mas não conceder sem esse pedido. `partner`, `sponsor` e `owner` são atribuídas pelo Super Admin.
+- A certificação exige um certificado de mercado com emissor, referência, âmbito e datas, e nunca dura mais do que ele.
+- O dossier exige `verified` ou `certified` activa no pedido e no pagamento.
+- Um serviço associado a um destes pedidos não pode ser comprado fora dele. Repetir o pagamento não cobra duas vezes; uma devolução cancela o pedido.
+- Os serviços marcados como configuração não têm custo para `partner`, `sponsor` e `owner`: a cobrança é recusada e o pedido segue directamente para atribuição.
+- Uma classificação expirada deixa imediatamente de contar no perfil, nos dossiers, nas cartas e nas ligações já enviadas.
+
+**Decisões que pertencem à ALINVEST** (até lá, cada pedido aparece como indisponível): serviço e preço de cada tipo, documentos exigidos, validade em dias e serviços que são de configuração. Tudo se define em `/dashboard/admin/confianca/definicoes`, sem alterar código. O prazo de conservação dos documentos e a política de devolução após recusa continuam por definir.
