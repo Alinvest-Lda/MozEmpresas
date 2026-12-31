@@ -22,6 +22,8 @@ describe("Platform-service M-Pesa E2E contract", () => {
 
   it("retries INS-16 at most three times with the same reference", () => {
     expect(actions).toContain("attempt <= 3");
+    expect(actions).toContain('"INS-16"');
+    expect(actions).toContain("MPESA_TERMINAL_FAILURES.has(responseCode)");
     expect(actions).toContain('responseCode !== "INS-16"');
     expect(actions).toContain("await new Promise((resolve) => setTimeout(resolve, 500))");
     expect(actions).toContain("mpesa_transaction_reference: transactionReference");
