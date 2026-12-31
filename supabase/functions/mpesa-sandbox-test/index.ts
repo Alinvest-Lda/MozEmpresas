@@ -158,7 +158,7 @@ export async function handler(req: Request): Promise<Response> {
         return json({ result: accepted ? "request_accepted_by_gateway" : "gateway_response_received", test: {
           msisdn: cfg.msisdn, amount_mzn: Number(cfg.amount), third_party_reference: thirdPartyReference,
           conversation_id: result.output_ConversationID ?? null, transaction_id: transactionId, response_code: code,
-          response_description: result.output_ResponseDesc ?? null, status: accepted ? "ACCEPTED" : "REJECTED",
+          response_description: result.output_ResponseDesc ?? null, status: accepted ? "ACCEPTED" : code === "INS-9" || code === "INS-10" || !code ? "UNKNOWN" : "REJECTED",
         }});
       } catch (error) {
         await admin.from("mpesa_sandbox_test_runs").update({
