@@ -11,3 +11,4 @@ npm-debug.log*
 /e2e/.auth/
 /test-results/
 /playwright-report/
+*.tsbuildinfo
