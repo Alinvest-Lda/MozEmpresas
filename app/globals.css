@@ -3178,7 +3178,7 @@ body:has(.partner-shell) > footer {
 body:has(.admin-shell) .topbar,body:has(.admin-shell) .site-footer,.dashboard-shell:has(.admin-shell)>.dashboard-sidebar,.dashboard-shell:has(.admin-shell) .dashboard-mobile-menu{display:none}
 .dashboard-shell:has(.admin-shell){display:block;min-height:100vh}
 body:has(.admin-shell){background:var(--color-canvas)}
-.admin-shell .dashboard-main{max-width:none;padding:0}
+.admin-shell .dashboard-main{max-width:none;height:auto;margin-left:0!important;padding:0!important;overflow:visible}
 
 
 /* Super Admin — ofertas: filtros e moderação com controlos partilhados */
