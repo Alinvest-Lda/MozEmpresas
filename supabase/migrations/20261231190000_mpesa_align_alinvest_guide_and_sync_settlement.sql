@@ -203,6 +203,67 @@ revoke all on function public.finish_mpesa_credit_purchase_initiation(uuid,text,
 revoke all on function public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text,text) from public,anon,authenticated;
 grant execute on function public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text,text) to service_role;
 
+-- Align private payer MSISDN storage and the Super Admin test-contact constraint.
+alter table public.user_payment_settings
+  drop constraint if exists user_payment_settings_mpesa_msisdn_format_check;
+alter table public.user_payment_settings
+  add constraint user_payment_settings_mpesa_msisdn_format_check
+  check (mpesa_msisdn is null or mpesa_msisdn ~ '^2588[45][0-9]{7}
+alter table private.mpesa_gateway_config
+  drop constraint if exists mpesa_gateway_test_msisdn_check;
+alter table private.mpesa_gateway_config
+  add constraint mpesa_gateway_test_msisdn_check
+  check (sandbox_test_msisdn is null or sandbox_test_msisdn ~ '^2588[45][0-9]{7}$');
+
+do $$
+declare
+  v_proc regprocedure;
+  v_definition text;
+begin
+  v_proc := to_regprocedure('public.admin_save_mpesa_gateway_config(jsonb,text,text,text)');
+  if v_proc is null then
+    v_proc := to_regprocedure('public.admin_save_mpesa_gateway_config(jsonb,text,text)');
+  end if;
+  if v_proc is not null then
+    select pg_get_functiondef(v_proc) into v_definition;
+    v_definition := replace(v_definition, '^2588[2-9][0-9]{7}$', '^2588[45][0-9]{7}$');
+    v_definition := replace(v_definition, 'v_url !~ ''^https?://[^/]+$''', 'v_url !~ ''^https://[^/]+$''');
+    execute v_definition;
+  end if;
+end
+$$;
+) not valid;
+
+alter table public.financial_payments
+  drop constraint if exists financial_payments_mpesa_customer_msisdn_check;
+alter table public.financial_payments
+  add constraint financial_payments_mpesa_customer_msisdn_check
+  check (mpesa_customer_msisdn is null or mpesa_customer_msisdn ~ '^2588[45][0-9]{7}
+alter table private.mpesa_gateway_config
+  drop constraint if exists mpesa_gateway_test_msisdn_check;
+alter table private.mpesa_gateway_config
+  add constraint mpesa_gateway_test_msisdn_check
+  check (sandbox_test_msisdn is null or sandbox_test_msisdn ~ '^2588[45][0-9]{7}$');
+
+do $$
+declare
+  v_proc regprocedure;
+  v_definition text;
+begin
+  v_proc := to_regprocedure('public.admin_save_mpesa_gateway_config(jsonb,text,text,text)');
+  if v_proc is null then
+    v_proc := to_regprocedure('public.admin_save_mpesa_gateway_config(jsonb,text,text)');
+  end if;
+  if v_proc is not null then
+    select pg_get_functiondef(v_proc) into v_definition;
+    v_definition := replace(v_definition, '^2588[2-9][0-9]{7}$', '^2588[45][0-9]{7}$');
+    v_definition := replace(v_definition, 'v_url !~ ''^https?://[^/]+$''', 'v_url !~ ''^https://[^/]+$''');
+    execute v_definition;
+  end if;
+end
+$$;
+) not valid;
+
 -- Align the Super Admin configuration validator and stored test-contact constraint.
 alter table private.mpesa_gateway_config
   drop constraint if exists mpesa_gateway_test_msisdn_check;
