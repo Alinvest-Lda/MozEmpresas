@@ -1531,6 +1531,7 @@ jobs:
           # Rebuild those effects before replaying the later forward cleanup migration.
           psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261224060000_retire_external_partner_portal.sql
           psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261224070000_partner_backoffice_permission_policies.sql
+          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261224080000_partner_backoffice_rbac_alignment.sql
           psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261231220000_retire_partner_portal_flag_from_functions.sql
       - name: Apply the release manifest as production will
         run: bash scripts/release/release-migrations.sh apply "$REHEARSAL_URL"
