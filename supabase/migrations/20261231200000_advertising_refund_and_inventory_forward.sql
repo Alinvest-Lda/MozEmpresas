@@ -145,9 +145,18 @@ where p.id=bp.ad_product_id and bp.slot is null and p.slot is not null and bp.pl
 -- 4. An approved and paid partner campaign can be activated once its period starts.
 do $migration$
 declare
-  v_definition text:=pg_get_functiondef('public.admin_transition_partner_ad_campaign(uuid,text)'::regprocedure);
+  v_signature regprocedure;
+  v_definition text;
   v_anchor constant text:=$a$elsif v_campaign.status='ACTIVE' and p_new_status='PAUSED' then$a$;
 begin
+  -- Production has the two-argument RPC; the reconstructed ledger can contain
+  -- the later three-argument form. Harden whichever signature actually exists.
+  v_signature:=coalesce(
+    to_regprocedure('public.admin_transition_partner_ad_campaign(uuid,text)'),
+    to_regprocedure('public.admin_transition_partner_ad_campaign(uuid,text,text)')
+  );
+  if v_signature is null then raise exception 'ADVERTISING_PARTNER_CAMPAIGN_RPC_MISSING'; end if;
+  v_definition:=pg_get_functiondef(v_signature);
   if position('CAMPAIGN_START_DATE_NOT_REACHED' in v_definition)=0 then
     if position(v_anchor in v_definition)=0 then raise exception 'ADVERTISING_FORWARD_ACTIVATION_NOT_FOUND'; end if;
     v_definition:=replace(v_definition,v_anchor,$g$elsif v_campaign.status='APPROVED' and p_new_status='ACTIVE' then
@@ -188,7 +197,10 @@ begin
       (v_product.placement='OPPORTUNITIES' and v_product.slot in ('BILLBOARD','FEATURED','INFEED'))
     ) then raise exception 'PRODUCT_NOT_DELIVERABLE'; end if;$g$,
      'PRODUCT_NOT_DELIVERABLE'),
-    ('public.admin_transition_partner_ad_campaign(uuid,text)',
+    (coalesce(
+       to_regprocedure('public.admin_transition_partner_ad_campaign(uuid,text)')::text,
+       to_regprocedure('public.admin_transition_partner_ad_campaign(uuid,text,text)')::text
+     ),
      $a$if not found then raise exception 'CAMPAIGN_NOT_FOUND' using errcode='P0002'; end if;$a$,
      $g$
   if p_new_status='ACTIVE' and (v_campaign.surface is null or v_campaign.slot is null or not (
