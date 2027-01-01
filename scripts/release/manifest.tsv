@@ -129,4 +129,5 @@ file	action	reason
 20261231192000_mpesa_service_sync_settlement_and_retry.sql	APPLY	
 20261231200000_advertising_refund_and_inventory_forward.sql	APPLY	
 20261231210000_request_role_from_current_claims.sql	APPLY	
-20261231220000_retire_partner_portal_flag_from_functions.sql	APPLY	
+20261231220000_retire_partner_portal_flag_from_functions.sql	APPLY
+20270101090000_mpesa_credit_purchase_finish_transaction_id.sql	APPLY	Compatibilidade com a Edge Function e persistência do TransactionID C2B.
