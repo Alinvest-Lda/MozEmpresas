@@ -105,6 +105,16 @@ export default async function ServicesPage({
     : { data: [] as { order_id: string; adjustment_type: string; amount_mzn: number; credits: number; currency: string; external_refund_reference: string | null; reason: string; created_at: string }[] };
   const adjustmentByOrder = new Map((adjustments ?? []).map(item => [item.order_id, item]));
 
+  const { data: subscriptions, error: subscriptionsError } = managedBusinessIds.length
+    ? await supabase.from("platform_service_subscriptions")
+        .select("id,service_id,business_id,status,ends_at,renewal_period,platform_services(name,slug,active),businesses(name)")
+        .in("business_id", managedBusinessIds).in("status", ["ACTIVE", "EXPIRED"]).order("ends_at", { ascending: false }).limit(50)
+    : { data: [], error: null };
+  const one = <T,>(value: T | T[] | null) => Array.isArray(value) ? value[0] ?? null : value;
+  const now = new Date().getTime();
+  // The latest period of each service: an old one already followed by another needs no action.
+  const recurring = [...new Map([...(subscriptions ?? [])].reverse().map((item) => [item.business_id + item.service_id, item])).values()].reverse();
+
   const services = serviceRows ?? [];
   const serviceNames = new Map(services.map((service) => [service.id, service.name]));
   const categories = [...new Set(services.map((service) => service.category))];
@@ -123,16 +133,16 @@ export default async function ServicesPage({
       <div className="dashboard-content">
         <header className="dashboard-topbar services-page-hero">
           <div>
-            <span className="dashboard-kicker">Serviços MozEmpresas · {services.length} serviços</span>
-            <h1>Serviços para executar, acompanhar e repetir.</h1>
+            <span className="dashboard-kicker">Gestão · {services.length} {services.length === 1 ? "serviço" : "serviços"}</span>
+            <h1>Serviços</h1>
             <p>
               Contrate apoio da própria plataforma para operações específicas. Cada serviço apresenta
               claramente o seu prazo ou período de contratação; os serviços recorrentes podem ser renovados.
             </p>
           </div>
-          <div className="services-hero-meta">
+          <div className="page-summary">
             <strong>{categories.length}</strong>
-            <span>áreas de apoio</span>
+            <span>{categories.length === 1 ? "área de apoio" : "áreas de apoio"}</span>
           </div>
         </header>
 
@@ -207,6 +217,20 @@ export default async function ServicesPage({
             </nav>
           ) : null}
         </section>
+
+        {subscriptionsError ? <p className="notice" role="alert">Não foi possível carregar as renovações. Actualize a página.</p> : recurring.length ? (
+          <section className="dashboard-section" id="renovacoes">
+            <div className="dashboard-section-head"><div><span className="dashboard-kicker">Renovações</span><h2>Serviços mensais e anuais</h2><p>Avisamos 7 dias e 1 dia antes do fim. Ao renovar antes, o novo período soma-se ao que ainda falta.</p></div></div>
+            {recurring.map((item) => {
+              const service = one(item.platform_services);
+              const ended = item.status === "EXPIRED" || new Date(item.ends_at).getTime() <= now;
+              const soon = !ended && new Date(item.ends_at).getTime() - now <= 7 * 86_400_000;
+              return <article className="record" key={item.id}><div className="record-head"><div><strong>{service?.name ?? "Serviço MozEmpresas"}</strong><small>{one(item.businesses)?.name ?? "Empresa"} · {item.renewal_period === "ANNUAL" ? "Anual" : "Mensal"}</small></div>
+                <span className="status-pill" data-tone={ended ? "danger" : soon ? "warning" : "success"}>{ended ? "Terminou em" : "Activo até"} {new Date(item.ends_at).toLocaleDateString("pt-MZ", { timeZone: "Africa/Maputo" })}</span></div>
+                {service?.active ? <div className="record-links"><Link className={soon || ended ? "btn primary" : "btn"} href={`/dashboard/servicos/${service.slug}?empresa=${item.business_id}#contratar`}>{ended ? "Contratar de novo" : "Renovar"}</Link></div> : <p className="muted">Este serviço já não está à venda.</p>}</article>;
+            })}
+          </section>
+        ) : null}
 
         <section className="dashboard-section service-orders" id="servicos-contratados">
           <div className="dashboard-section-head">

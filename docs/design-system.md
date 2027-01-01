@@ -57,6 +57,27 @@ The sidebar is navigation, not page content. Its structure must remain stable be
 - Does not add a competing global style.
 - Makes the primary action and hierarchy immediately understandable.
 
+## One definition per element (2026-12-31)
+`app/styles/standards.css` is the only place that defines these elements. Page styles and CSS modules add layout, never another version of them.
+
+| Element | Use | Rule |
+|---|---|---|
+| Page header (private area) | `<header className="dashboard-topbar">` with `dashboard-welcome`, `dashboard-kicker`, `h1`, `p`; side box `page-summary` | One per page. Only the company overview keeps the dark banner. |
+| Buttons | `.btn`, `.btn.primary`, `.btn.danger` (or `Button` from the component library) | 42px, 44px on phones. No button without a class. |
+| Fields | plain `input`, `select`, `textarea` inside `.field`, `.commerce-form-grid` or `.filter-bar` | Size, border and focus come from the element. 16px text on phones. |
+| Labels above titles | `.eyebrow` (public), `.dashboard-kicker` (private) | 12px, uppercase, brand colour, no box. |
+| Statuses | `.tag` or `.status-pill` with `data-tone="success|warning|danger"` | One pill shape; colour only carries meaning. |
+| Tabs | `.commerce-nav` with `aria-current="page"` | Underlined, scroll sideways on phones. |
+| Messages | `.notice` (add `role="alert"` for problems), `.account-success`, `.form-error` | |
+| Indicators | `.metric-cards` with `span` (label), `strong` (number), `small` (note) and, when the card is a link, `b` (where it leads); `inset` inside a panel without padding | One card everywhere; two columns on phones. |
+| Search and filters | `.filter-bar` (`inset` inside a panel without padding), buttons in `.filter-actions` | The button stays on the row of the fields. |
+| A record of a list | `.record` with `.record-head`, `.record-links` and folded forms | State on the right; forms at full width. |
+| Name and value lists | `.value-list` | |
+| Colours | `--color-text`, `--color-text-muted`, `--color-brand`, `--color-border`, `--color-surface-soft`, `--color-surface-muted` and the status tokens | No new greys or greens. Text keeps a contrast of at least 4.5. |
+| Many actions in a table row or page | `<details>` | Rows stay readable; forms open on demand. |
+
+Codes stored in the database are shown through `codeLabel()` in `lib/ui/labels.ts`. Never print a status, role or type directly.
+
 ## Stabilization decision
 The global stylesheet is historically accumulated and contains multiple generations of page-specific rules. Stabilization therefore starts with centralized foundations instead of another wholesale visual redesign. Future visual changes must be surgical and tied to a specific component or page.
 

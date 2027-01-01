@@ -1,6 +1,7 @@
 "use server";
 
-import { PLATFORM_ROLE_PERMISSIONS } from "@/lib/auth/platform-permissions";
+import { landingPath } from "@/lib/auth/landing";
+import { challengePath, SECOND_FACTOR_CHALLENGE_PATH, secondFactorState } from "@/lib/auth/second-factor";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -71,6 +72,11 @@ export async function signIn(_state: AuthState, formData: FormData): Promise<Aut
     return { error: "Não foi possível validar a conta. Tente novamente." };
   }
 
+  // Until the code is accepted the session has no access to the account data.
+  if (await secondFactorState(supabase, data.user) === "PENDING") {
+    redirect(requestedNext ? challengePath(requestedNext) : SECOND_FACTOR_CHALLENGE_PATH);
+  }
+
   const { data: existingProfile, error: profileReadError } = await supabase
     .from("profiles")
     .select("full_name,user_type,account_status")
@@ -116,23 +122,11 @@ export async function signIn(_state: AuthState, formData: FormData): Promise<Aut
     return { error: "Esta conta tem um pedido de eliminação ou um estado que exige revisão do suporte." };
   }
 
-  const { data: platformMember, error: platformMemberError } = await supabase
-    .from("platform_members")
-    .select("role,active")
-    .eq("user_id", data.user.id)
-    .maybeSingle();
-
-  if (platformMemberError) {
+  const target = await landingPath(supabase, data.user.id, requestedNext);
+  if (!target) {
     await supabase.auth.signOut();
     return { error: "Não foi possível validar as permissões da plataforma. Tente novamente." };
   }
-
-  const isSuperAdmin = platformMember?.active === true && platformMember.role === "super_admin";
-  const isStaff = platformMember?.active === true && (PLATFORM_ROLE_PERMISSIONS[platformMember.role] ?? []).includes("platform.dashboard.view");
-  const target: string = isSuperAdmin
-    ? (requestedNext && (requestedNext === "/dashboard/admin" || requestedNext.startsWith("/dashboard/admin/") || requestedNext === "/admin/parceiros") ? requestedNext : "/dashboard/admin")
-    : requestedNext || (isStaff ? "/dashboard/admin" : "/dashboard");
-
   redirect(target);
 }
 

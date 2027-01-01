@@ -1,3 +1,4 @@
+import { codeLabel } from "@/lib/ui/labels";
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
@@ -143,7 +144,7 @@ export default async function AcessosPage({searchParams}:{searchParams?:Promise<
           </div>;
         }):<p className="muted">Não existem convites registados.</p>}</section>}
 
-        {view==="auditoria" && <section className="dashboard-section"><div className="dashboard-section-head"><div><span className="dashboard-kicker">Segurança</span><h2>Auditoria de acessos</h2><p>Registo das alterações de função e eventos de acesso associados às empresas que administra.</p></div></div>{(auditLogs??[]).length?(auditLogs??[]).map(log=><div className="credit-request-row" key={log.id}><div><strong>{log.action}</strong><small>{businessMap.get(log.business_id)?.name||"Empresa"} · actor {profileMap.get(log.actor_user_id)?.full_name || (log.actor_user_id ? log.actor_user_id.slice(0,8) : "—")} · alvo {profileMap.get(log.target_user_id)?.full_name || (log.target_user_id ? log.target_user_id.slice(0,8) : "—")}</small></div><span>{log.role_from&&log.role_to?log.role_from+" → "+log.role_to:new Date(log.created_at).toLocaleString("pt-MZ")}</span></div>):<p className="muted">Ainda não existem eventos de auditoria.</p>}</section>}
+        {view==="auditoria" && <section className="dashboard-section"><div className="dashboard-section-head"><div><span className="dashboard-kicker">Segurança</span><h2>Auditoria de acessos</h2><p>Registo das alterações de função e eventos de acesso associados às empresas que administra.</p></div></div>{(auditLogs??[]).length?(auditLogs??[]).map(log=><div className="credit-request-row" key={log.id}><div><strong>{codeLabel(log.action)}</strong><small>{businessMap.get(log.business_id)?.name||"Empresa"} · actor {profileMap.get(log.actor_user_id)?.full_name || (log.actor_user_id ? log.actor_user_id.slice(0,8) : "—")} · alvo {profileMap.get(log.target_user_id)?.full_name || (log.target_user_id ? log.target_user_id.slice(0,8) : "—")}</small></div><span>{log.role_from&&log.role_to?codeLabel(log.role_from)+" → "+codeLabel(log.role_to):new Date(log.created_at).toLocaleString("pt-MZ")}</span></div>):<p className="muted">Ainda não existem eventos de auditoria.</p>}</section>}
       </div></main>
   );
 }

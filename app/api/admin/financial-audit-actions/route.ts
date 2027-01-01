@@ -3,7 +3,7 @@ import { getSuperAdminContext } from "@/lib/auth/super-admin";
 import { enforceRateLimit, rateLimitResponse } from "@/lib/security/rate-limit";
 
 const ISSUE_KEY = /^[a-f0-9]{32}$/i;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const STATES = new Set(["OPEN","IN_PROGRESS","RESOLVED","IGNORED"]);
 
 export async function GET(request: Request) {

@@ -1,3 +1,4 @@
+import { codeLabel } from "@/lib/ui/labels";
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
@@ -128,7 +129,7 @@ export default async function Dashboard({ searchParams }: { searchParams?: Promi
   const activity:Activity[]=[
     ...publishedListings.slice(0,2).map(x=>({label:"Oferta",title:x.title||"Oferta publicada",meta:"Produto ou serviço disponível no mercado",href:"/dashboard/marketplace?tab=vender",created_at:undefined})),
     ...businesses.slice(0,2).map(b=>({label:b.is_public?"Presença activa":"Revisão",title:b.name,meta:b.is_public?"Perfil visível no directório":"Perfil ainda não publicado",href:"/dashboard/empresas",created_at:b.created_at})),
-    ...recentCommerce.slice(0,2).map(o=>({label:"Mercado",title:"Actividade comercial",meta:`${o.direction} · ${o.status.toLowerCase().replaceAll("_"," ")}`,href:"/dashboard/marketplace?tab=negociacoes",created_at:o.created_at})),
+    ...recentCommerce.slice(0,2).map(o=>({label:"Mercado",title:"Actividade comercial",meta:`${o.direction} · ${codeLabel(o.status)}`,href:"/dashboard/marketplace?tab=negociacoes",created_at:o.created_at})),
   ].sort((a,b)=>new Date(b.created_at||0).getTime()-new Date(a.created_at||0).getTime()).slice(0,5);
 
   return <main className="dashboard-main workspace-dashboard">
@@ -148,11 +149,11 @@ export default async function Dashboard({ searchParams }: { searchParams?: Promi
         </div>
       </header>
 
-      <section className="workspace-metrics" aria-label="Indicadores principais">
-        <article className="workspace-metric workspace-metric-featured"><span>Presença</span><strong>{presencePercent}%</strong><small>{publicBusinesses.length}/{businesses.length} empresa(s) publicada(s)</small></article>
-        <article className="workspace-metric"><span>Ofertas</span><strong>{publishedListings.length}</strong><small>Produtos e serviços disponíveis</small></article>
-        <article className="workspace-metric"><span>Actividade</span><strong>{activityCount}</strong><small>Ofertas + actividade comercial registada</small></article>
-        <article className="workspace-metric"><span>Atenção</span><strong>{attentionCount}</strong><small>{attentionCount?"Itens que merecem revisão":"Sem alertas detectados"}</small></article>
+      <section className="metric-cards" aria-label="Indicadores principais">
+        <article><span>Presença</span><strong>{presencePercent}%</strong><small>{publicBusinesses.length}/{businesses.length} empresa(s) publicada(s)</small></article>
+        <article><span>Ofertas</span><strong>{publishedListings.length}</strong><small>Produtos e serviços disponíveis</small></article>
+        <article><span>Actividade</span><strong>{activityCount}</strong><small>Ofertas + actividade comercial registada</small></article>
+        <article><span>Atenção</span><strong>{attentionCount}</strong><small>{attentionCount?"Itens que merecem revisão":"Sem alertas detectados"}</small></article>
       </section>
 
       <div className="workspace-primary-grid workspace-primary-grid-single">

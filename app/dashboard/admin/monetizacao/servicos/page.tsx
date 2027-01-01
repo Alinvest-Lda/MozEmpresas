@@ -1,3 +1,4 @@
+import { codeLabel } from "@/lib/ui/labels";
 export const dynamic = "force-dynamic";
 
 import { redirect } from "next/navigation";
@@ -32,7 +33,7 @@ const money = (value: number | string, currency = "MZN") =>
 const dateTime = (value: string | null) => value
   ? new Date(value).toLocaleString("pt-MZ", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Maputo" })
   : "—";
-const label = (value: string | null) => value ? value.replaceAll("_", " ").toLocaleLowerCase("pt-MZ").replace(/^./, c => c.toLocaleUpperCase("pt-MZ")) : "—";
+const label = codeLabel;
 
 export default async function AdminServiceReconciliationPage({
   searchParams,
@@ -67,13 +68,13 @@ export default async function AdminServiceReconciliationPage({
   return (
     <main className="dashboard-main admin-workspace">
       <div className="dashboard-content">
-        <header className={styles.header}>
+        <header className="dashboard-topbar">
           <div>
-            <span className={styles.eyebrow}>Monetização · Serviços</span>
+            <span className="dashboard-kicker">Monetização · Serviços</span>
             <h1>Reconciliação de pagamentos</h1>
             <p>Ordens de serviço, pagamentos M-Pesa, estados comerciais e histórico de transições numa única vista.</p>
           </div>
-          <Link className={styles.backLink} href="/dashboard/admin/monetizacao">Voltar à monetização</Link>
+          <Link className="btn" href="/dashboard/admin/monetizacao">Voltar à monetização</Link>
         </header>
 
         {params.resultado === "success" ? <div className={styles.notice}>Ajustamento concluído e registado no histórico financeiro.</div> : null}
@@ -81,7 +82,7 @@ export default async function AdminServiceReconciliationPage({
         {error ? <div className={styles.notice} role="alert">Não foi possível carregar a reconciliação. Verifique a função de administração e tente novamente.</div> : null}
         {adjustmentError ? <div className={styles.notice} role="alert">O histórico de ajustamentos não foi carregado. Os pagamentos estão visíveis, mas os dados de reembolso/ajustamento podem estar incompletos.</div> : null}
 
-        <section className={styles.metrics} aria-label="Indicadores de contratação">
+        <section className="metric-cards" aria-label="Indicadores de contratação">
           <article><span>Ordens analisadas</span><strong>{reconciliationUnavailable ? "—" : rows.length}</strong><small>Máximo de 500 registos recentes</small></article>
           <article><span>Pagas / activas</span><strong>{paidCount ?? "—"}</strong><small>Serviços com pagamento confirmado</small></article>
           <article><span>A aguardar pagamento</span><strong>{pendingCount ?? "—"}</strong><small>Ordens pendentes</small></article>
@@ -92,10 +93,10 @@ export default async function AdminServiceReconciliationPage({
 
         <section className={styles.panel}>
           <div className={styles.panelHeading}>
-            <div><span className={styles.kicker}>01 · Controlo operacional</span><h2>Ordens e pagamentos</h2><p>Vista de consulta; esta fase não permite alterar ou estornar pagamentos.</p></div>
+            <div><span className={styles.kicker}>Controlo operacional</span><h2>Ordens e pagamentos</h2><p>Vista de consulta; esta fase não permite alterar ou estornar pagamentos.</p></div>
             <span className={styles.counter}>{filtered.length} registos</span>
           </div>
-          <form className={styles.reportFilters} method="get">
+          <form className="filter-bar inset" method="get">
             <label>Estado da ordem
               <select name="estado" defaultValue={selectedStatus}>
                 <option value="ALL">Todos</option>
@@ -108,7 +109,7 @@ export default async function AdminServiceReconciliationPage({
               </select>
             </label>
             <label className={styles.inlineCheck}><input type="checkbox" name="ocorrencias" value="1" defaultChecked={onlyIssues}/> Apenas ocorrências</label>
-            <button className={styles.approveButton} type="submit">Aplicar filtros</button>
+            <button className="btn primary" type="submit">Aplicar filtros</button>
             <Link className={styles.backLink} href="/dashboard/admin/monetizacao/servicos">Limpar</Link>
           </form>
           {filtered.length ? <div className={styles.list}>
@@ -139,7 +140,7 @@ export default async function AdminServiceReconciliationPage({
                     <input type="hidden" name="orderId" value={row.order_id}/>
                     {row.payment_method === "MPESA" && ["PAID","PROCESSING"].includes(row.order_status) ? <label>Referência do reembolso M-Pesa já efectuado<input name="refundReference" minLength={4} maxLength={160} required placeholder="Referência emitida pelo operador"/></label> : null}
                     <label>Motivo do ajustamento<textarea name="reason" minLength={8} maxLength={1000} required placeholder="Explique o motivo e a autorização do cancelamento"/></label>
-                    <button className={styles.rejectButton} type="submit">Confirmar cancelamento</button>
+                    <button className="btn danger" type="submit">Confirmar cancelamento</button>
                     <small>Para pagamentos M-Pesa confirmados, o reembolso tem de ser realizado no operador antes desta confirmação. A plataforma apenas regista a referência e reconcilia os estados.</small>
                   </form>
                 </details> : null}

@@ -5,6 +5,8 @@ import sys
 
 PUBLIC = {
     "read_business_capability_profile_share(text) | anon EXECUTE",
+    # Runs before every API request and only removes identity.
+    "enforce_second_factor() | anon EXECUTE",
     "repository_items | anon SELECT",
     "repository_files | anon SELECT",
 }

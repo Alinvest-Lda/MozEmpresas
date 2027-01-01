@@ -3,6 +3,10 @@ import { assertEquals } from "jsr:@std/assert@1";
 const REQUEST_ID = "11111111-1111-4111-8111-111111111111";
 const OWNER_ID = "20000000-0000-4000-8000-000000000001";
 const ADMIN_ID = "20000000-0000-4000-8000-000000000002";
+// Signed-in with the password only, and after completing the second step.
+const sessionToken = (aal: string) => `header.${btoa(JSON.stringify({ aal }))}.signature`;
+const PASSWORD_ONLY = sessionToken("aal1");
+const COMPLETED = sessionToken("aal2");
 const ORDINARY_ID = "20000000-0000-4000-8000-000000000003";
 
 function json(body: unknown, status = 200): Response {
@@ -66,6 +70,7 @@ Deno.test("authenticated Edge Function HTTP handlers enforce user and business r
         "owner-token": { id: OWNER_ID, email: "owner@example.test" },
         "ordinary-token": { id: ORDINARY_ID, email: "ordinary@example.test" },
       };
+      if (token === PASSWORD_ONLY || token === COMPLETED) return json({ ...users["admin-token"], aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {}, factors: [{ id: "f", factor_type: "totp", status: "verified" }] });
       const user = users[token];
       return user
         ? json({ ...user, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {} })
@@ -132,6 +137,12 @@ Deno.test("authenticated Edge Function HTTP handlers enforce user and business r
       const adminBody = await authorizedAdmin.text();
       assertEquals(authorizedAdmin.status, 404);
       assertEquals(JSON.parse(adminBody).error, "No Sandbox test request exists yet.");
+
+      for (const [token, status] of [[PASSWORD_ONLY, 401], [COMPLETED, 404]] as const) {
+        const response = await fetch(sandbox.url, { method: "GET", headers: { authorization: `Bearer ${token}` } });
+        assertEquals(response.status, status);
+        await response.body?.cancel();
+      }
     } finally {
       await sandbox.server.shutdown();
     }
@@ -139,6 +150,14 @@ Deno.test("authenticated Edge Function HTTP handlers enforce user and business r
     const { handler: creditHandler } = await import("../mpesa-credit-purchase/index.ts");
     const credit = startServer(creditHandler);
     try {
+      const passwordOnly = await fetch(credit.url, {
+        method: "POST",
+        headers: { authorization: `Bearer ${PASSWORD_ONLY}`, "content-type": "application/json" },
+        body: JSON.stringify({ action: "status", requestId: REQUEST_ID }),
+      });
+      assertEquals(passwordOnly.status, 401);
+      await passwordOnly.body?.cancel();
+
       const payload = JSON.stringify({ action: "status", request_id: REQUEST_ID });
       const forbidden = await fetch(credit.url, {
         method: "POST",

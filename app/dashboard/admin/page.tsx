@@ -1,3 +1,4 @@
+import { codeLabel } from "@/lib/ui/labels";
 export const dynamic = "force-dynamic";
 
 import { assignPlatformServiceRequest, updatePlatformServiceRequest } from "@/lib/services/actions";
@@ -146,28 +147,28 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
   return <main className="dashboard-main admin-workspace"><div className="dashboard-content">
     <AdminAnalytics />
     {adminDataError ? <div className="notice" role="alert">Alguns indicadores do centro de controlo não puderam ser carregados. Os valores afectados são ocultados em vez de apresentados como zero.</div> : null}
-    <section className="admin-control-center" aria-label="Resumo operacional">
-      <div className="admin-control-heading">
+    <section className="dashboard-section" aria-label="Resumo operacional">
+      <div className="dashboard-section-head">
         <div><span className="dashboard-kicker">Centro de controlo</span><h2>O que precisa de atenção</h2><p>Indicadores operacionais para orientar a próxima acção.</p></div>
       </div>
-      <div className="admin-control-stats">
-        <a className="admin-control-stat admin-control-stat-priority" href="#pedidos-servico">
-          <span className="admin-control-stat-label">Pedidos por tratar</span><strong>{adminDataError ? "—" : (newRequests ?? 0) + (reviewRequests ?? 0)}</strong><span>{adminDataError ? "Indicador indisponível" : (newRequests ?? 0) + " recebidos · " + (reviewRequests ?? 0) + " em análise"}</span><b>Rever pedidos <span aria-hidden="true">→</span></b>
+      <div className="metric-cards">
+        <a href="#pedidos-servico">
+          <span>Pedidos por tratar</span><strong>{adminDataError ? "—" : (newRequests ?? 0) + (reviewRequests ?? 0)}</strong><span>{adminDataError ? "Indicador indisponível" : (newRequests ?? 0) + " recebidos · " + (reviewRequests ?? 0) + " em análise"}</span><b>Rever pedidos <span aria-hidden="true">→</span></b>
         </a>
-        <a className="admin-control-stat" href="#pedidos-servico">
-          <span className="admin-control-stat-label">Pedidos aceites</span><strong>{adminDataError ? "—" : acceptedRequests ?? 0}</strong><span>Pedidos aceites e ainda não concluídos</span><b>Acompanhar pedidos <span aria-hidden="true">→</span></b>
+        <a href="#pedidos-servico">
+          <span>Pedidos aceites</span><strong>{adminDataError ? "—" : acceptedRequests ?? 0}</strong><span>Pedidos aceites e ainda não concluídos</span><b>Acompanhar pedidos <span aria-hidden="true">→</span></b>
         </a>
-        <a className="admin-control-stat" href="#ofertas">
-          <span className="admin-control-stat-label">Ofertas em rascunho</span><strong>{adminDataError ? "—" : draftListings ?? 0}</strong><span>Ofertas que ainda precisam de revisão antes da publicação</span><b>Rever ofertas <span aria-hidden="true">→</span></b>
+        <a href="/dashboard/admin/ofertas?status=DRAFT">
+          <span>Ofertas em rascunho</span><strong>{adminDataError ? "—" : draftListings ?? 0}</strong><span>Ofertas que ainda precisam de revisão antes da publicação</span><b>Rever ofertas <span aria-hidden="true">→</span></b>
         </a>
-        <a className="admin-control-stat" href="/dashboard/admin?responsavel=mine#pedidos-servico">
-          <span className="admin-control-stat-label">Atribuídos a mim</span><strong>{adminDataError ? "—" : myAssignedRequests ?? 0}</strong><span>Pedidos activos sob responsabilidade directa.</span><b>Abrir a minha fila <span aria-hidden="true">→</span></b>
+        <a href="/dashboard/admin?responsavel=mine#pedidos-servico">
+          <span>Atribuídos a mim</span><strong>{adminDataError ? "—" : myAssignedRequests ?? 0}</strong><span>Pedidos activos sob responsabilidade directa.</span><b>Abrir a minha fila <span aria-hidden="true">→</span></b>
         </a>
-        <a className="admin-control-stat" href="/dashboard/admin?responsavel=unassigned#pedidos-servico">
-          <span className="admin-control-stat-label">Pedidos por atribuir</span><strong>{adminDataError ? "—" : unassignedRequests ?? 0}</strong><span>Pedidos activos sem responsável definido.</span><b>Atribuir pedidos <span aria-hidden="true">→</span></b>
+        <a href="/dashboard/admin?responsavel=unassigned#pedidos-servico">
+          <span>Pedidos por atribuir</span><strong>{adminDataError ? "—" : unassignedRequests ?? 0}</strong><span>Pedidos activos sem responsável definido.</span><b>Atribuir pedidos <span aria-hidden="true">→</span></b>
         </a>
-        <a className="admin-control-stat" href="#pedidos-servico">
-          <span className="admin-control-stat-label">Pedidos em execução</span><strong>{adminDataError ? "—" : inProgressRequests ?? 0}</strong><span>Pedidos com trabalho operacional iniciado</span><b>Acompanhar pedidos <span aria-hidden="true">→</span></b>
+        <a href="#pedidos-servico">
+          <span>Pedidos em execução</span><strong>{adminDataError ? "—" : inProgressRequests ?? 0}</strong><span>Pedidos com trabalho operacional iniciado</span><b>Acompanhar pedidos <span aria-hidden="true">→</span></b>
         </a>
       </div>
 
@@ -176,7 +177,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
     <section className="dashboard-section admin-alert-center" aria-label="Alertas operacionais">
       <div className="dashboard-section-head"><div><span className="dashboard-kicker">Atenção preventiva</span><h2>Alertas que exigem acompanhamento</h2><p>Os alertas são calculados a partir dos prazos e estados registados. Pedidos sem actualização há mais de 7 dias são destacados para revisão.</p></div></div>
       <div className="admin-alert-grid">
-        <a className="admin-alert-card admin-alert-critical" href="/dashboard/admin/oportunidades?prazo=expirado">
+        <a className={"admin-alert-card" + ((expiredOpportunities ?? 0) > 0 ? " admin-alert-critical" : "")} href="/dashboard/admin/oportunidades?prazo=expirado">
           <span className="admin-alert-topline"><span>Oportunidades expiradas</span><span className="admin-alert-mark">Prazo</span></span>
           <strong>{adminDataError ? "—" : expiredOpportunities ?? 0}</strong><span>Publicadas com data de encerramento anterior a hoje.</span><b>Ver oportunidades <span aria-hidden="true">→</span></b>
         </a>
@@ -184,7 +185,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
           <span className="admin-alert-topline"><span>Campanhas por analisar</span><span className="admin-alert-mark">Decisão</span></span>
           <strong>{adminDataError ? "—" : (pendingBusinessCampaigns ?? 0) + (pendingPartnerCampaigns ?? 0)}</strong><span>{adminDataError ? "Indicador indisponível" : (pendingBusinessCampaigns ?? 0) + " empresariais pendentes · " + (pendingPartnerCampaigns ?? 0) + " de parceiros solicitadas."}</span><b>Rever campanhas <span aria-hidden="true">→</span></b>
         </a>
-        <a className="admin-alert-card admin-alert-critical" href="/dashboard/admin/publicidade?alerta=expiradas">
+        <a className={"admin-alert-card" + (((expiredBusinessCampaigns ?? 0) + (expiredPartnerCampaigns ?? 0)) > 0 ? " admin-alert-critical" : "")} href="/dashboard/admin/publicidade?alerta=expiradas">
           <span className="admin-alert-topline"><span>Campanhas activas fora do prazo</span><span className="admin-alert-mark">Prazo</span></span>
           <strong>{adminDataError ? "—" : (expiredBusinessCampaigns ?? 0) + (expiredPartnerCampaigns ?? 0)}</strong><span>Campanhas ainda marcadas como activas, mas com data final ultrapassada.</span><b>Ver campanhas <span aria-hidden="true">→</span></b>
         </a>
@@ -192,7 +193,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
           <span className="admin-alert-topline"><span>Pedidos sem actualização</span><span className="admin-alert-mark">7+ dias</span></span>
           <strong>{adminDataError ? "—" : staleServiceRequests ?? 0}</strong><span>Pedidos não concluídos nem cancelados, sem actualização há mais de 7 dias.</span><b>Rever pedidos <span aria-hidden="true">→</span></b>
         </a>
-        <a className="admin-alert-card admin-alert-critical" href="/dashboard/admin?alerta=orcamentos-expirados#pedidos-servico">
+        <a className={"admin-alert-card" + ((expiredQuotes ?? 0) > 0 ? " admin-alert-critical" : "")} href="/dashboard/admin?alerta=orcamentos-expirados#pedidos-servico">
           <span className="admin-alert-topline"><span>Propostas expiradas</span><span className="admin-alert-mark">Prazo</span></span>
           <strong>{adminDataError ? "—" : expiredQuotes ?? 0}</strong><span>Orçamentos cujo prazo de aceitação já terminou.</span><b>Rever propostas <span aria-hidden="true">→</span></b>
         </a>
@@ -217,7 +218,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
         <span className="directory-results-summary"><strong>{requestTotal === null ? "—" : requestTotal.toLocaleString("pt-MZ")}</strong><span>pedidos encontrados</span></span>
       </div>
 
-      <form method="get" className="admin-request-form" aria-label="Filtrar pedidos de serviço">
+      <form method="get" className="filter-bar" aria-label="Filtrar pedidos de serviço">
         {staleOnly ? <input type="hidden" name="alerta" value="sem-actualizacao" /> : null}
         <Field label="Responsável" htmlFor="admin-service-assignee-filter">
           <Select id="admin-service-assignee-filter" name="responsavel" defaultValue={selectedAssignee}>
@@ -242,7 +243,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Searc
           return <article className="admin-request-card" key={request.id}>
             <div className="admin-request-head">
               <div><span className="dashboard-kicker">{service?.name || "Serviço MozEmpresas"}</span><h3>{business?.name || "Pedido individual"}</h3><small>{new Date(request.created_at).toLocaleString("pt-MZ")}</small></div>
-              <span className="tag">{statusLabel.get(request.status as typeof statuses[number][0]) || request.status}</span>
+              <span className="tag">{statusLabel.get(request.status as typeof statuses[number][0]) || codeLabel(request.status)}</span>
             </div>
             <div className="admin-request-meta">
               <span>Valor proposto: <strong>{request.fee_exempt ? "Sem custo (empresa isenta)" : request.requested_price != null ? `${request.currency || "MZN"} ${Number(request.requested_price).toLocaleString("pt-MZ")}` : "Por definir"}</strong></span>

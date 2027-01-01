@@ -1,4 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
+import { secondFactorState } from "@/lib/auth/second-factor";
 
 /**
  * Server-side gate for global platform administration.
@@ -21,12 +23,10 @@ export async function getSuperAdminContext() {
   return {
     supabase,
     user,
-    authorized: !memberError && member?.active === true && member.role === "super_admin",
+    authorized: !memberError && member?.active === true && member.role === "super_admin"
+      && await secondFactorState(supabase, user) === "DONE",
   };
 }
-
-
-import { redirect } from "next/navigation";
 
 /** Server-only authorization guard, kept outside a "use server" action module. */
 export async function requireSuperAdmin(nextPath = "/dashboard/admin/parceiros") {

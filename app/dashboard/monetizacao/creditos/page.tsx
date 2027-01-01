@@ -136,10 +136,10 @@ export default async function CreditosPage({
             style={flash.kind === "error" ? {
               marginBottom: 16,
               padding: 14,
-              border: "1px solid var(--danger-border, #e5b8b8)",
+              border: "1px solid var(--color-danger-line)",
               borderRadius: 12,
-              background: "var(--danger-soft, #fff6f6)",
-              color: "var(--danger-text, #8b2929)",
+              background: "var(--color-danger-soft)",
+              color: "var(--color-danger)",
             } : { marginBottom: 16 }}
           >
             {flash.message}

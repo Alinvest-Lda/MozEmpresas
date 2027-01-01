@@ -102,7 +102,7 @@ export default async function BusinessDetail({ params }: { params: Promise<{ slu
           <section className="card business-profile-main">
             {safeCover && <img className="business-cover" src={safeCover} alt="" />}
 
-            <div className="business-profile-cover-strip">{safePortfolio.length ? safePortfolio.map((item)=><div key={item.id}><img src={item.image_url} alt={item.title || business.name} /></div>) : safeCover ? <div><img src={safeCover} alt="" /></div> : null}</div>
+            {(safePortfolio.length > 0 || safeCover) && <div className="business-profile-cover-strip">{safePortfolio.length ? safePortfolio.map((item)=><div key={item.id}><img src={item.image_url} alt={item.title || business.name} /></div>) : safeCover ? <div><img src={safeCover} alt="" /></div> : null}</div>}
             <div className="business-profile-head">
               <div className="avatar business-avatar">
                 {safeLogo ? <img src={safeLogo} alt="" /> : business.name[0]}
@@ -146,7 +146,6 @@ export default async function BusinessDetail({ params }: { params: Promise<{ slu
           </section>
 
           <aside className="card business-contact">
-            <span className="business-conversion-label">Pronto para conhecer melhor?</span>
             <span className="eyebrow">Contacto empresarial</span>
             <h3>Fale com {business.name}</h3>
             <p className="muted">Escolha o canal disponibilizado pela empresa para iniciar o contacto.</p>

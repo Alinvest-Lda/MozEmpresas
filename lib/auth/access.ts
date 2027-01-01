@@ -1,5 +1,8 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { headers } from "next/headers";
+import { requireCompletedSecondFactor } from "@/lib/auth/second-factor";
+import { safeInternalRedirect } from "@/lib/security/redirect";
 
 export type AccountType = "empresa" | "profissional" | "parceiro";
 
@@ -50,6 +53,7 @@ export async function getCurrentAccountContext() {
 export async function requireNormalAccount() {
   const context = await getCurrentAccountContext();
   if (!context.user) redirect("/login");
+  await requireCompletedSecondFactor(context.supabase, context.user, safeInternalRedirect((await headers()).get("x-moz-pathname")) ?? "/dashboard");
   if (context.contextError) redirect("/login?error=account_context");
   if (context.accountType === "parceiro") redirect("/?partner_portal=retired");
   if (context.accountStatus !== "ACTIVE") redirect("/login?inactive=1");

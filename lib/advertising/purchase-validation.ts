@@ -1,6 +1,8 @@
 import { parseStrictIsoDateTime } from "@/lib/datetime/strict-iso";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9]{3}-[89ab][0-9]{3}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export const CAMPAIGN_START_GRACE_MS = 5 * 60_000;
 
 export function isUuid(value: string): boolean {
   return UUID.test(value);
@@ -12,8 +14,11 @@ export function parseMaputoLocalDateTime(value: string): string | null {
 
 export function parseMaputoCampaignStart(value: string, now = new Date()): string | null {
   const parsed = parseMaputoLocalDateTime(value);
-  if (!parsed || new Date(parsed).getTime() < now.getTime()) return null;
-  return parsed;
+  if (!parsed) return null;
+  const start = new Date(parsed).getTime();
+  if (start >= now.getTime()) return parsed;
+  // Choosing the current time means "now", even if filling in the form took a few minutes.
+  return now.getTime() - start <= CAMPAIGN_START_GRACE_MS ? now.toISOString() : null;
 }
 
 export function maputoDateTimeLocalInputValue(now = new Date()): string {

@@ -159,6 +159,7 @@ jobs:
           set -euo pipefail
           bash scripts/release/release-migrations.sh apply "$REHEARSAL_URL"
           psql "$REHEARSAL_URL" -q -f scripts/ci/verify-production-release-rehearsal.sql
+          psql "$REHEARSAL_URL" -q -f scripts/ci/verify-renewals-documents-and-second-factor.sql
 
   apply:
     name: Apply the reviewed release after approval

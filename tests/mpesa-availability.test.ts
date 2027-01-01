@@ -18,9 +18,9 @@ describe("M-Pesa availability", () => {
       expect(mpesaNumberAllowed(state, state.testMsisdn)).toBe(false);
     }
   });
-  it("opens services in production and keeps credits closed until their flow is approved", () => {
+  it("opens services and credits once production is configured", () => {
     const production = { environment: "production", testEnabled: false, testMsisdn: "" } as const;
-    expect(mpesaAvailability(production)).toEqual({ services: true, credits: false, testMode: false });
+    expect(mpesaAvailability(production)).toEqual({ services: true, credits: true, testMode: false });
     expect(mpesaNumberAllowed(production, "258851234567")).toBe(true);
   });
 });

@@ -1,3 +1,4 @@
+import { codeLabel } from "@/lib/ui/labels";
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
@@ -73,16 +74,16 @@ export default async function ManageListingPage({ params, searchParams }: { para
   return (
     <main className="dashboard-main">
       <div className="dashboard-content business-registration-page">
-        <header className="business-presence-hero">
-          <div className="business-presence-copy">
+        <header className="dashboard-topbar">
+          <div className="dashboard-welcome">
             <Link href="/dashboard/marketplace" className="text-link">← Comprar e vender</Link>
             <span className="dashboard-kicker" style={{display:"block",marginTop:18}}>Gestão da oferta</span>
             <h1>{listing.title}</h1>
             <p>Actualize a informação comercial, a empresa associada e o estado de publicação desta oferta.</p>
           </div>
-          <aside className="business-presence-status">
+          <aside className="page-summary">
             <span>Estado actual</span>
-            <strong>{listing.status}</strong>
+            <strong>{codeLabel(listing.status)}</strong>
             <span>As alterações ficam disponíveis no marketplace de acordo com o estado escolhido.</span>
             {listing.status === "PUBLISHED" && <Link className="text-link" href={"/marketplace/" + listing.id}>Abrir oferta pública →</Link>}
           </aside>
@@ -103,9 +104,9 @@ export default async function ManageListingPage({ params, searchParams }: { para
             <p className="muted">Altere rapidamente o estado desta oferta sem apagar o histórico comercial.</p>
             <input type="hidden" name="listing_id" value={listing.id} />
             <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}>
-              <select name="status" defaultValue={listingTransitions[listing.status]?.[0] || listing.status} style={{border:"1px solid #dfe3e7",borderRadius:10,padding:"10px 12px"}}>
+              <select name="status" aria-label="Novo estado" defaultValue={listingTransitions[listing.status]?.[0] || codeLabel(listing.status)}>
                 {(listingTransitions[listing.status] || []).map((nextStatus) => <option key={nextStatus} value={nextStatus}>{({DRAFT:"Rascunho",PUBLISHED:"Publicado",PAUSED:"Pausado",SOLD_OUT:"Esgotado",ARCHIVED:"Arquivado"} as Record<string,string>)[nextStatus] || nextStatus}</option>)}
-                {!listingTransitions[listing.status]?.length && <option value={listing.status}>{({DRAFT:"Rascunho",PUBLISHED:"Publicado",PAUSED:"Pausado",SOLD_OUT:"Esgotado",ARCHIVED:"Arquivado"} as Record<string,string>)[listing.status] || listing.status}</option>}
+                {!listingTransitions[listing.status]?.length && <option value={listing.status}>{({DRAFT:"Rascunho",PUBLISHED:"Publicado",PAUSED:"Pausado",SOLD_OUT:"Esgotado",ARCHIVED:"Arquivado"} as Record<string,string>)[listing.status] || codeLabel(listing.status)}</option>}
               </select>
               <button className="btn" type="submit" disabled={!listingTransitions[listing.status]?.length}>Actualizar estado</button>
             </div>
@@ -124,7 +125,7 @@ export default async function ManageListingPage({ params, searchParams }: { para
               <h2>Histórico de estados</h2>
               <p>Registo cronológico das alterações de publicação desta oferta.</p>
             </div>
-            {(moderationEvents ?? []).length ? <ol style={{display:"grid",gap:12,paddingLeft:20,margin:0}}>{(moderationEvents ?? []).map((event) => <li key={event.id}><strong>{event.old_status || "Criação"} → {event.new_status}</strong><div className="muted" style={{fontSize:12}}>{new Date(event.created_at).toLocaleString("pt-MZ", { timeZone: "Africa/Maputo" })}</div>{event.action_reason && <p style={{margin:"4px 0 0",fontSize:13}}>Motivo: {event.action_reason}</p>}</li>)}</ol> : <p className="muted">Ainda não existem alterações de estado registadas.</p>}
+            {(moderationEvents ?? []).length ? <ol style={{display:"grid",gap:12,paddingLeft:20,margin:0}}>{(moderationEvents ?? []).map((event) => <li key={event.id}><strong>{event.old_status ? codeLabel(event.old_status) : "Criação"} → {codeLabel(event.new_status)}</strong><div className="muted" style={{fontSize:12}}>{new Date(event.created_at).toLocaleString("pt-MZ", { timeZone: "Africa/Maputo" })}</div>{event.action_reason && <p style={{margin:"4px 0 0",fontSize:13}}>Motivo: {event.action_reason}</p>}</li>)}</ol> : <p className="muted">Ainda não existem alterações de estado registadas.</p>}
           </section>
         </div>
       </div>

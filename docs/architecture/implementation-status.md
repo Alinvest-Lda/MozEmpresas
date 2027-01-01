@@ -2,6 +2,8 @@
 
 ## Estado de fecho funcional
 
+> Estado mais recente (31/12/2026): secção 0 da [matriz de fecho](../functional-closure-matrix.md). O texto abaixo é histórico.
+
 A experiência da plataforma está publicada, mas o fecho funcional global **não está comprovado**. A matriz [Matriz de fecho funcional e regras de negócio](../functional-closure-matrix.md) é a referência para a auditoria actual e prevalece sobre descrições genéricas de módulos como “concluídos”.
 
 Esta documentação distingue:
