@@ -2,11 +2,20 @@
 do $migration$
 declare
   v_definition text;
+  v_signature regprocedure;
   v_old text;
   v_new text;
 begin
-  select pg_get_functiondef('public.admin_issue_partner_ad_payment(uuid,text,numeric)'::regprocedure)
-    into v_definition;
+  -- Production/rehearsal histories may retain either the negotiated-price
+  -- three-argument overload or the original two-argument routine.
+  v_signature:=coalesce(
+    to_regprocedure('public.admin_issue_partner_ad_payment(uuid,text,numeric)'),
+    to_regprocedure('public.admin_issue_partner_ad_payment(uuid,text)')
+  );
+  if v_signature is null then
+    raise exception 'F399_PARTNER_PAYMENT_ROUTINE_MISSING';
+  end if;
+  select pg_get_functiondef(v_signature) into v_definition;
 
   v_old:=$old$
     update public.partner_ad_campaigns set status='ACTIVE',updated_at=now() where id=p_campaign_id;
@@ -29,6 +38,8 @@ $new$;
     raise exception 'F399_REWRITE_INCOMPLETE';
   end if;
   execute v_definition;
+  execute format('revoke all on function %s from public,anon,authenticated',v_signature);
+  execute format('grant execute on function %s to authenticated',v_signature);
 end
 $migration$;
 
