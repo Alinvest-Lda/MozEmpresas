@@ -134,5 +134,5 @@ file	action	reason
 20270101090000_mpesa_credit_purchase_finish_transaction_id.sql	APPLY	Compatibilidade com a Edge Function e persistência do TransactionID C2B.
 20270101100000_renewals_documents_and_deadline_notices.sql	APPLY	
 20270101110000_notification_email_delivery.sql	APPLY	
-20270101120000_second_factor_enforcement.sql	APPLY
+20270101120000_second_factor_enforcement.sql	APPLY	
 20270101130000_mpesa_credit_purchase_and_config_forward.sql	APPLY	Alinha defaults e validação da iniciação após reconciliação manual.
