@@ -124,10 +124,11 @@ file	action	reason
 20261231092000_catalogue_repository_reviews_and_business_media.sql	APPLY	
 20261231100000_business_trust_requests_and_dossiers.sql	APPLY	
 20261231110000_certified_recommendations_profile.sql	APPLY	
-20261231190000_mpesa_align_alinvest_guide_and_sync_settlement.sql	APPLY	
-20261231191000_mpesa_sandbox_transaction_id.sql	APPLY	
-20261231192000_mpesa_service_sync_settlement_and_retry.sql	APPLY	
+20261231190000_mpesa_align_alinvest_guide_and_sync_settlement.sql	SKIP	Já reconciliada em produção sob versão de ledger alternativa; manter fora do replay automático.
+20261231191000_mpesa_sandbox_transaction_id.sql	SKIP	Já reconciliada em produção sob versão de ledger alternativa; manter fora do replay automático.
+20261231192000_mpesa_service_sync_settlement_and_retry.sql	SKIP	Já reconciliada em produção sob versão de ledger alternativa; manter fora do replay automático.
 20261231200000_advertising_refund_and_inventory_forward.sql	APPLY	
-20261231210000_request_role_from_current_claims.sql	APPLY	
-20261231220000_retire_partner_portal_flag_from_functions.sql	APPLY
+20261231210000_request_role_from_current_claims.sql	SKIP	Já reconciliada em produção sob versão de ledger alternativa; manter fora do replay automático.
+20261231220000_retire_partner_portal_flag_from_functions.sql	SKIP	Já reconciliada em produção sob versão de ledger alternativa; manter fora do replay automático.
 20270101090000_mpesa_credit_purchase_finish_transaction_id.sql	APPLY	Compatibilidade com a Edge Function e persistência do TransactionID C2B.
+20270101100000_mpesa_credit_purchase_and_config_forward.sql	APPLY	Alinha defaults e validação da iniciação após reconciliação manual.
