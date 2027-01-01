@@ -1521,8 +1521,21 @@ jobs:
         run: |
           bash scripts/release/build-production-rehearsal.sh
           psql "$REHEARSAL_URL" -q -f scripts/ci/setup-production-release-mpesa.sql
+          psql -q -d postgres -c 'create database reconciled template rehearsal' -c 'alter database reconciled set search_path=public,extensions'
       - name: Apply the release manifest as production will
         run: bash scripts/release/release-migrations.sh apply "$REHEARSAL_URL"
+      - name: Reach the same schema when part of it was already applied by hand
+        env:
+          PGDATABASE: reconciled
+          RECONCILED_URL: postgresql://postgres:rehearsal@localhost:5432/reconciled?sslmode=disable
+        run: |
+          set -euo pipefail
+          bash scripts/release/simulate-manual-reconciliation.sh
+          bash scripts/release/release-migrations.sh apply "$RECONCILED_URL"
+          psql -v ON_ERROR_STOP=1 -At -f scripts/release/schema-fingerprint.sql > "$RUNNER_TEMP/reconciled"
+          psql "$REHEARSAL_URL" -v ON_ERROR_STOP=1 -At -f scripts/release/schema-fingerprint.sql > "$RUNNER_TEMP/clean"
+          test -s "$RUNNER_TEMP/clean"
+          diff "$RUNNER_TEMP/clean" "$RUNNER_TEMP/reconciled"
       - name: Verify behaviour and repeatability
         run: |
           psql "$REHEARSAL_URL" -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-production-release-rehearsal.sql

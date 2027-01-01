@@ -6,7 +6,8 @@ Substitui o pacote de 20 migrações descrito em `b6-b8t05-integrated-release-ru
 
 ## O que será aplicado
 
-- A lista exacta está em `scripts/release/manifest.tsv`: 77 migrações a aplicar e 57 a não aplicar, cada uma destas com o motivo. Uma migração nova que não esteja classificada faz falhar o CI.
+- A lista exacta está em `scripts/release/manifest.tsv`: 78 migrações a aplicar e 57 a não aplicar, cada uma destas com o motivo. Uma migração nova que não esteja classificada faz falhar o CI.
+- Há indicação de que 28 destas migrações já foram aplicadas à mão em produção, com outras versões (pull request 40). O processo decide pelo registo real: 23 não se repetem se já constarem (`ONCE`) e 5 voltam a correr no fim, porque as anteriores lhes desfariam o efeito (`REPEAT`). O CI ensaia os dois pontos de partida e exige o mesmo esquema final. A auditoria mostra quais encontrou.
 - As migrações anteriores a 25/10/2026 não são repetidas: voltariam a pôr regras antigas sobre as actuais.
 - `20261231200000_advertising_refund_and_inventory_forward.sql` entrega de forma segura o que quatro migrações de Novembro não conseguem entregar em produção: cancelamento de campanhas com prova de estorno, capacidade ocupada por campanhas pausadas, posição gravada nas compras com créditos, activação de campanhas de parceiros já aprovadas e pagas, e recusa de posições que o portal não apresenta.
 - `20261231210000_request_role_from_current_claims.sql` corrige as funções que recusavam o próprio servidor por lerem a sessão num formato que a API já não envia. Sem ela, a configuração M-Pesa não pode ser lida.
@@ -16,6 +17,7 @@ Substitui o pacote de 20 migrações descrito em `b6-b8t05-integrated-release-ru
 - `20270101110000_notification_email_delivery.sql` cria a fila de avisos por email. Nada é enviado até a entrega ser activada no ecrã (ver abaixo).
 - `20270101120000_second_factor_enforcement.sql` faz a API recusar uma sessão só com password quando a conta tem verificação em dois passos. Altera uma definição do papel `authenticator` (`pgrst.db_pre_request`).
 - `20270101130000_configurable_price_surcharge.sql` permite somar uma taxa, definida no ecrã, aos preços pagos em dinheiro. Começa em 0%.
+- `20270101140000_converge_reconciled_production.sql` repõe a permissão da equipa de Parcerias para criar contactos, que se perderia se parte do pacote já tivesse sido aplicada à mão.
 - As três Edge Functions de pagamento são publicadas do mesmo commit, porque a assinatura de uma RPC que elas usam muda.
 
 Nunca usar `supabase db push` sobre a pasta completa do repositório, nem `migration repair`, nem editar `supabase_migrations.schema_migrations`.

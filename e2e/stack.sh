@@ -44,7 +44,7 @@ psql -q -v ON_ERROR_STOP=1 -c "grant usage on schema storage to anon,authenticat
 
 PLATFORM_SCHEMAS_READY=1 bash scripts/release/build-production-rehearsal.sh
 while IFS=$'\t' read -r file action _; do
-  [[ "$action" == APPLY ]] || continue
+  [[ "$action" == APPLY || "$action" == ONCE || "$action" == REPEAT ]] || continue
   psql -q -v ON_ERROR_STOP=1 -f "supabase/migrations/$file" >/dev/null || { echo "Release failed at $file" >&2; exit 1; }
 done < scripts/release/manifest.tsv
 
