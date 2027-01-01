@@ -114,12 +114,25 @@ do $migration$
 declare
   v_definition text:=pg_get_functiondef('public.purchase_promotion_with_credits(uuid,uuid,uuid,text,timestamptz,text[],text[])'::regprocedure);
 begin
-  if position('v_product.placement,v_product.slot,' in v_definition)=0 then
-    if position('listing_id,title,placement,status,' in v_definition)=0 or position('v_product.placement,case when' in v_definition)=0 then
-      raise exception 'ADVERTISING_FORWARD_SLOT_NOT_FOUND';
+  -- Production has both the legacy 5-argument and current 7-argument overload.
+  -- The 7-argument function is the one used by the application.
+  if position('placement,slot,status' in replace(v_definition,' ',''))=0 then
+    if position('placement,status,starts_at' in replace(v_definition,' ',''))=0 then
+      raise exception 'ADVERTISING_FORWARD_SLOT_COLUMNS_NOT_FOUND';
     end if;
-    v_definition:=replace(v_definition,'listing_id,title,placement,status,','listing_id,title,placement,slot,status,');
-    v_definition:=replace(v_definition,'v_product.placement,case when','v_product.placement,v_product.slot,case when');
+    v_definition:=replace(v_definition,
+      'business_id,listing_id,title,placement,status,starts_at,ends_at,budget,currency,',
+      'business_id,listing_id,title,placement,slot,status,starts_at,ends_at,budget,currency,');
+    v_definition:=replace(v_definition,
+      'v_product.placement,''ACTIVE'',p_starts_at',
+      'v_product.placement,v_product.slot,''ACTIVE'',p_starts_at');
+    -- Also accept the previous conditional-status implementation.
+    v_definition:=replace(v_definition,
+      'v_product.placement,case when',
+      'v_product.placement,v_product.slot,case when');
+    if position('v_product.placement,v_product.slot' in replace(v_definition,' ',''))=0 then
+      raise exception 'ADVERTISING_FORWARD_SLOT_VALUES_NOT_FOUND';
+    end if;
     execute v_definition;
   end if;
 end
@@ -132,7 +145,7 @@ where p.id=bp.ad_product_id and bp.slot is null and p.slot is not null and bp.pl
 -- 4. An approved and paid partner campaign can be activated once its period starts.
 do $migration$
 declare
-  v_definition text:=pg_get_functiondef('public.admin_transition_partner_ad_campaign(uuid,text,text)'::regprocedure);
+  v_definition text:=pg_get_functiondef('public.admin_transition_partner_ad_campaign(uuid,text)'::regprocedure);
   v_anchor constant text:=$a$elsif v_campaign.status='ACTIVE' and p_new_status='PAUSED' then$a$;
 begin
   if position('CAMPAIGN_START_DATE_NOT_REACHED' in v_definition)=0 then
@@ -175,7 +188,7 @@ begin
       (v_product.placement='OPPORTUNITIES' and v_product.slot in ('BILLBOARD','FEATURED','INFEED'))
     ) then raise exception 'PRODUCT_NOT_DELIVERABLE'; end if;$g$,
      'PRODUCT_NOT_DELIVERABLE'),
-    ('public.admin_transition_partner_ad_campaign(uuid,text,text)',
+    ('public.admin_transition_partner_ad_campaign(uuid,text)',
      $a$if not found then raise exception 'CAMPAIGN_NOT_FOUND' using errcode='P0002'; end if;$a$,
      $g$
   if p_new_status='ACTIVE' and (v_campaign.surface is null or v_campaign.slot is null or not (
