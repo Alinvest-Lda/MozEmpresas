@@ -29,6 +29,7 @@ const typeLabels: Record<string, string> = {
   SAVED_SEARCH_MATCH: "Pesquisa guardada",
   PARTNER_OPERATIONS: "Operações institucionais",
   BUSINESS_TRUST: "Verificação e dossiers",
+  COMMERCIAL_DEADLINE: "Prazos e renovações",
   BUSINESS_RECOMMENDATION: "Cartas de recomendação",
   PROFESSIONAL_CONNECTION_REQUEST: "Rede profissional",
   PROFESSIONAL_CONNECTION_ACCEPTED: "Rede profissional",
@@ -82,6 +83,12 @@ export default async function NotificationsPage({ searchParams }: { searchParams
     if (item.resource_type === "BUSINESS_TRUST_REQUEST" && item.resource_id) resourceLinks.set("BUSINESS_TRUST_REQUEST:" + item.resource_id, "/dashboard/confianca/" + item.resource_id);
     if (item.resource_type === "BUSINESS_TRUST_REVIEW" && item.resource_id) resourceLinks.set("BUSINESS_TRUST_REVIEW:" + item.resource_id, "/dashboard/admin/confianca/" + item.resource_id);
     if (item.resource_type === "BUSINESS_RECOMMENDATION" && item.resource_id) resourceLinks.set("BUSINESS_RECOMMENDATION:" + item.resource_id, "/dashboard/confianca/recomendacoes?empresa=" + item.resource_id);
+    if (item.type === "COMMERCIAL_DEADLINE" && item.resource_id) {
+      const target = item.resource_type === "SERVICE_SUBSCRIPTION" ? "/dashboard/servicos#renovacoes"
+        : item.resource_type === "BUSINESS_PROMOTION" ? "/dashboard/publicidade?repetir=" + item.resource_id + "#contratar"
+        : "/dashboard/confianca";
+      resourceLinks.set(item.resource_type + ":" + item.resource_id, target);
+    }
     if (item.resource_type === "CONTACT_MESSAGE" && item.resource_id) resourceLinks.set("CONTACT_MESSAGE:" + item.resource_id, "/dashboard/admin/contactos?mensagem=" + item.resource_id);
   }
 

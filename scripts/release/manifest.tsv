@@ -131,3 +131,6 @@ file	action	reason
 20261231210000_request_role_from_current_claims.sql	APPLY	
 20261231220000_retire_partner_portal_flag_from_functions.sql	APPLY	
 20261231230000_partner_cycle_functions_and_roles.sql	APPLY	
+20270101100000_renewals_documents_and_deadline_notices.sql	APPLY	
+20270101110000_notification_email_delivery.sql	APPLY	
+20270101120000_second_factor_enforcement.sql	APPLY	

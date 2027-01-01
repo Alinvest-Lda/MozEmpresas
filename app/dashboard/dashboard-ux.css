@@ -581,7 +581,8 @@
   .buyer-interest-item form,.buyer-interest-item .text-link{width:100%;}
   .service-catalog-row{display:grid!important;grid-template-columns:1fr!important;gap:9px!important;}
   .service-catalog-index{display:none!important;}
-  .service-catalog-action{grid-column:auto!important;justify-self:stretch!important;text-align:center!important;}
+  .service-catalog-main,.service-catalog-term,.service-catalog-price,.service-catalog-action{grid-column:1!important;grid-row:auto!important;}
+  .service-catalog-action{justify-self:stretch!important;text-align:center!important;}
   .support-ticket-head,.support-reply,.credit-checkout-action{display:grid!important;grid-template-columns:1fr!important;align-items:stretch!important;}
   .support-message{max-width:94%!important;}
   .access-table-wrap{overflow:visible!important;}

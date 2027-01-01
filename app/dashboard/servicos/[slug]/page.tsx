@@ -78,9 +78,12 @@ function billingLabel(service: Service) {
 
 export default async function ServiceDetail({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ empresa?: string }>;
 }) {
+  const { empresa } = await searchParams;
   const { slug } = await params;
   const supabase = await createClient();
   const {
@@ -124,6 +127,13 @@ export default async function ServiceDetail({
       "Executamos o serviço conforme acordado",
     ],
   };
+
+  const { data: running } = managedBusinessIds.length
+    ? await supabase.from("platform_service_subscriptions").select("business_id,ends_at").eq("service_id", service.id).eq("status", "ACTIVE").in("business_id", managedBusinessIds)
+    : { data: [] as { business_id: string; ends_at: string }[] };
+  const currentTime = new Date().toISOString();
+  const activeUntil = Object.fromEntries((running ?? []).filter((item) => item.ends_at > currentTime)
+    .map((item) => [item.business_id, new Date(item.ends_at).toLocaleDateString("pt-MZ", { timeZone: "Africa/Maputo" })]));
 
   const mpesa = await getMpesaAvailability();
   return (
@@ -221,7 +231,7 @@ export default async function ServiceDetail({
             ) : (
               <>
                 {freeBusinesses.length ? <FreeConfigurationForm serviceId={service.id} businesses={freeBusinesses} /> : null}
-                {!freeBusinesses.length || payingBusinesses.length ? <PlatformServiceRequestForm serviceId={service.id} businesses={payingBusinesses} price={service.price} billing={service.billing} defaultTermDays={service.default_term_days} savedMsisdn={profile?.mpesa_msisdn || ""} mpesaAvailable={mpesa.services} mpesaTestMode={mpesa.testMode} /> : null}
+                {!freeBusinesses.length || payingBusinesses.length ? <PlatformServiceRequestForm serviceId={service.id} businesses={payingBusinesses} price={service.price} billing={service.billing} defaultTermDays={service.default_term_days} savedMsisdn={profile?.mpesa_msisdn || ""} mpesaAvailable={mpesa.services} mpesaTestMode={mpesa.testMode} defaultBusinessId={empresa} activeUntil={activeUntil} /> : null}
               </>
             )}
           </aside>

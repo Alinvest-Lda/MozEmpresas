@@ -55,4 +55,12 @@ test("publicidade: formato, compra com créditos, exibição pública, pagamento
   await business.reload();
   await expect(business.getByText("Pagamento confirmado · aguarda activação")).toBeVisible();
   await expect(business.getByText("Cancelada", { exact: true })).toBeVisible();
+
+  // The paid campaign left a document, and a past one can be bought again without filling in everything.
+  await business.goto("/dashboard/financeiro");
+  await expect(business.getByText("Publicidade: Campanha paga")).toBeVisible();
+  await business.goto("/dashboard/publicidade");
+  await business.getByRole("link", { name: "Repetir a campanha Campanha imediata" }).click();
+  await expect(business.getByText(/^A repetir "Campanha imediata"/)).toBeVisible();
+  await expect(business.locator('input[name="title"]')).toHaveValue("Campanha imediata");
 });

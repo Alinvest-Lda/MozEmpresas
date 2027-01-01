@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { requireCompletedSecondFactor } from "@/lib/auth/second-factor";
 import { getSiteUrl } from "@/lib/security/site-url";
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from "@/lib/security/password";
 import { checkPasswordExposure, PASSWORD_CHECK_UNAVAILABLE_MESSAGE, PASSWORD_COMPROMISED_MESSAGE } from "@/lib/security/password-breach";
@@ -70,6 +71,8 @@ export async function setRecoveredPassword(
       error: "A sessão de recuperação não está válida ou expirou. Solicite um novo link.",
     };
   }
+
+  await requireCompletedSecondFactor(supabase, user, "/redefinir-password");
 
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) return { error: "Não foi possível actualizar a password. Solicite um novo link se este tiver expirado." };

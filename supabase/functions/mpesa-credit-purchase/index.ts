@@ -13,7 +13,7 @@ const admin = createClient(PROJECT_URL, SERVICE_KEY, {
 type GatewayConfig = {
   apiKey: string; publicKey: string; baseUrl: URL; origin: string;
   c2bPort: string; statusPort: string; c2bPath: string; statusPath: string;
-  serviceProviderCode: string; timeoutMs: number; testMsisdn: string;
+  serviceProviderCode: string; timeoutMs: number; testMsisdn: string; production: boolean;
 };
 
 function json(body: unknown, status = 200) {
@@ -34,6 +34,16 @@ function bearerToken(apiKey: string, publicKeyBase64: string): string {
   return publicEncrypt({ key, padding: constants.RSA_PKCS1_PADDING }, Buffer.from(apiKey, "utf8")).toString("base64");
 }
 
+/** The Auth service already validated the token; a verified second step requires its level. */
+function secondFactorPending(token: string, user: { factors?: Array<{ status: string }> }) {
+  if (!user.factors?.some((factor) => factor.status === "verified")) return false;
+  try {
+    return JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8")).aal !== "aal2";
+  } catch {
+    return true;
+  }
+}
+
 async function authenticatedUser(req: Request) {
   const authorization = req.headers.get("authorization") ?? "";
   if (!authorization.startsWith("Bearer ") || !ANON_KEY) return null;
@@ -43,7 +53,7 @@ async function authenticatedUser(req: Request) {
     global: { headers: { Authorization: authorization } },
   });
   const { data, error } = await userClient.auth.getUser(token);
-  return error || !data.user ? null : data.user;
+  return error || !data.user || secondFactorPending(token, data.user) ? null : data.user;
 }
 
 async function canManageBusiness(userId: string, businessId: string) {
@@ -62,11 +72,11 @@ async function loadConfig(): Promise<GatewayConfig> {
   const { data, error } = await admin.rpc("get_mpesa_gateway_runtime_config");
   if (error || !data) throw new Error("MPESA_NOT_CONFIGURED");
   const cfg = data as Record<string, unknown>;
-  // Credit-purchase checkout remains Sandbox-only until the provider account,
-  // callback transport and Production settlement have passed formal validation.
-  if (cfg.environment !== "sandbox") throw new Error("MPESA_CREDIT_PURCHASE_SANDBOX_ONLY");
+  // The Super Admin opens production by saving its configuration, the same
+  // decision that opens service payments. Each environment has one host.
+  const host = cfg.environment === "production" ? "api.vm.co.mz" : cfg.environment === "sandbox" ? "api.sandbox.vm.co.mz" : "";
   const baseUrl = new URL(String(cfg.api_base_url ?? ""));
-  if (baseUrl.hostname !== "api.sandbox.vm.co.mz" || baseUrl.protocol !== "https:") {
+  if (!host || baseUrl.hostname !== host || baseUrl.protocol !== "https:") {
     throw new Error("MPESA_GATEWAY_HOST_MISMATCH");
   }
   const apiKey = String(cfg.api_key ?? "");
@@ -86,7 +96,7 @@ async function loadConfig(): Promise<GatewayConfig> {
   }
   // Validate the RSA material before reserving the one-shot C2B attempt.
   bearerToken(apiKey, publicKey);
-  return { apiKey, publicKey, baseUrl, origin, c2bPort, statusPort, c2bPath, statusPath, serviceProviderCode, timeoutMs,
+  return { production: cfg.environment === "production", apiKey, publicKey, baseUrl, origin, c2bPort, statusPort, c2bPath, statusPath, serviceProviderCode, timeoutMs,
     testMsisdn: cfg.sandbox_test_enabled === true ? String(cfg.sandbox_test_msisdn ?? "") : "" };
 }
 
@@ -144,7 +154,7 @@ async function initiate(requestId: string, msisdn: string, userId: string) {
   }
   const cfg = await loadConfig();
   // Sandbox moves no money: only the authorised test number may obtain credits.
-  if (!cfg.testMsisdn || msisdn !== cfg.testMsisdn) return json({ error: "MPESA_SANDBOX_TEST_NUMBER_ONLY" }, 403);
+  if (!cfg.production && (!cfg.testMsisdn || msisdn !== cfg.testMsisdn)) return json({ error: "MPESA_SANDBOX_TEST_NUMBER_ONLY" }, 403);
   const { data: reservation, error: reserveError } = await admin.rpc("begin_mpesa_credit_purchase", {
     p_request_id: requestId,
     p_msisdn: msisdn,

@@ -117,7 +117,7 @@ A compra de créditos passou a ter um fluxo C2B próprio no repositório:
 
 A resposta do Query Transaction Status pode não incluir `output_TransactionID`. Nesse caso, o sistema só pode usar o TransactionID recebido no callback como referência de consulta depois de a própria consulta autenticada do operador confirmar o estado e a ThirdPartyReference exacta. Se não houver identificador verificável, não há creditação.
 
-A iniciação e a reconciliação de compras de créditos estão limitadas ao Sandbox. A implementação não foi publicada no Supabase nem testada com uma cobrança real/Sandbox nesta intervenção. As migrations B6.7–B6.12 continuam pendentes de release controlado. A função de callback actual usa endpoint HTTPS standard na porta 443; a restrição documental de portas 11000–19000 continua por esclarecer com a Vodafone e impede registar a URL como Response URL até confirmação do operador.
+Desde 01/01/2027 a compra de créditos segue o ambiente configurado, como a de serviços; em Sandbox só o número de teste autorizado pode pagar. A implementação não foi publicada no Supabase nem testada com uma cobrança real/Sandbox nesta intervenção. As migrations B6.7–B6.12 continuam pendentes de release controlado. A função de callback actual usa endpoint HTTPS standard na porta 443; a restrição documental de portas 11000–19000 continua por esclarecer com a Vodafone e impede registar a URL como Response URL até confirmação do operador.
 
 O código não presume que o shortcode, as credenciais ou o callback estejam operacionais só por existirem campos de configuração. Antes de produção, é obrigatória a validação do Sandbox, confirmação formal da porta/assinatura do callback, revisão do ambiente Production e execução de E2E com dados de teste autorizados.
 
@@ -162,6 +162,6 @@ Esta secção prevalece sobre as anteriores.
 - **Public Key em PEM:** era guardada de uma forma que a cifra não conseguia ler. É agora normalizada ao guardar, e as já guardadas são lidas correctamente.
 - **Sandbox no site público:** o Sandbox não movimenta dinheiro. Por isso, enquanto estiver configurado, só o número de teste autorizado pode pagar serviços ou créditos, e só com os testes activados. Sem configuração, a opção M-Pesa não é apresentada.
 - **Resposta `INS-16` e códigos não documentados:** `INS-16`, esgotadas as três tentativas, fecha o pedido como recusado; um código desconhecido fica pendente e pode ser repetido com a mesma referência. Antes, ambos deixavam o pedido preso.
-- **Compra de créditos em Produção:** continua fechada até validação formal; a compra de serviços segue o ambiente configurado.
+- **Compra de créditos em Produção:** aberta no código desde 01/01/2027, no mesmo ambiente da compra de serviços. Só funciona com credenciais de produção guardadas no ecrã de administração e ainda não foi ensaiada com uma cobrança real.
 
 Por confirmar: não foi feita nenhuma cobrança, nem de teste. Faltam as credenciais Sandbox da ALINVEST, o número de teste autorizado e, para Produção, o Service Provider Code próprio.

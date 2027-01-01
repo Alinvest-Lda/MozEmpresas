@@ -3,6 +3,8 @@ export const dynamic = "force-dynamic";
 
 import { redirect } from "next/navigation";
 import { getSuperAdminContext } from "@/lib/auth/super-admin";
+import { isEmailConfigured } from "@/lib/email/resend";
+import { activateNotificationEmails, retryNotificationEmails } from "@/lib/notifications/actions";
 import { createAdminClient } from "@/lib/security/rate-limit";
 
 const WINDOW_DAYS = 30;
@@ -16,8 +18,16 @@ function dateLabel(value: string) {
   return new Date(value).toLocaleDateString("pt-MZ", { timeZone: "Africa/Maputo", day: "2-digit", month: "short" });
 }
 
-export default async function AdminNotificationsPage() {
-  const { authorized } = await getSuperAdminContext();
+const emailMessages: Record<string, string> = {
+  activo: "Entrega automática activada. A base de dados inicia o envio de cinco em cinco minutos.",
+  configurar: "Faltam dados no alojamento: RESEND_API_KEY, RESEND_FROM_EMAIL e CRON_SECRET (mínimo 24 caracteres).",
+  repetir: "As mensagens falhadas voltaram à fila.",
+  erro: "Não foi possível concluir a operação. Tente novamente.",
+};
+
+export default async function AdminNotificationsPage({ searchParams }: { searchParams: Promise<{ emails?: string }> }) {
+  const { emails: emailResult } = await searchParams;
+  const { supabase, authorized } = await getSuperAdminContext();
   if (!authorized) redirect("/dashboard/admin");
 
   const client = createAdminClient();
@@ -35,6 +45,10 @@ export default async function AdminNotificationsPage() {
     client.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
     client.from("notifications").select("type,created_at,read_at", { count: "exact" }).gte("created_at", since).order("created_at", { ascending: false }).limit(SAMPLE_LIMIT),
   ]);
+
+  const { data: emailSummary } = await supabase.rpc("admin_notification_email_summary");
+  const emails = emailSummary as { pending: number; sent: number; failed: number; last_sent_at: string | null; scheduled: boolean } | null;
+  const providerReady = isEmailConfigured();
 
   const errors = [recentError, unreadError, sampleError].some(Boolean);
   const typeCounts = new Map<string, { total: number; unread: number }>();
@@ -69,6 +83,13 @@ export default async function AdminNotificationsPage() {
     <section className="dashboard-section">
       <div className="dashboard-section-head"><div><span className="dashboard-kicker">Tendência</span><h2>Volume diário</h2><p>Registos agrupados por dia (amostra de 30 dias).</p></div></div>
       {errors ? <div className="notice">Tendência indisponível.</div> : dayRows.length ? <div className="value-list">{dayRows.map(([day,count])=><div key={day}><strong>{day}</strong><b>{number(count)}</b></div>)}</div> : <div className="admin-request-empty"><strong>Sem actividade no período.</strong></div>}
+    </section>
+    <section className="dashboard-section">
+      <div className="dashboard-section-head"><div><span className="dashboard-kicker">Email</span><h2>Entrega por email</h2><p>Os avisos importantes seguem também por email a quem não os desligou. Falhas são repetidas até cinco vezes.</p></div>
+        <span className="status-pill" data-tone={providerReady && emails?.scheduled ? "success" : "warning"}>{!providerReady ? "Serviço de email por configurar" : emails?.scheduled ? "Entrega automática activa" : "Por activar"}</span></div>
+      {emailResult && emailMessages[emailResult] ? <div className="notice" role={["activo", "repetir"].includes(emailResult) ? "status" : "alert"}>{emailMessages[emailResult]}</div> : null}
+      {emails ? <div className="metric-cards"><article><span>Na fila</span><strong>{number(emails.pending)}</strong></article><article><span>Enviados · 30 dias</span><strong>{number(emails.sent)}</strong></article><article><span>Falhados</span><strong>{number(emails.failed)}</strong></article></div> : <div className="notice" role="alert">O estado da fila de email não está disponível.</div>}
+      <div className="document-actions"><form action={activateNotificationEmails}><button className="btn primary" type="submit">{emails?.scheduled ? "Actualizar ligação" : "Activar entrega automática"}</button></form>{emails?.failed ? <form action={retryNotificationEmails}><button className="btn" type="submit">Repetir falhados</button></form> : null}</div>
     </section>
   </div></main>;
 }

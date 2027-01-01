@@ -4,7 +4,7 @@
 **Base consultada:** branch `main` e consultas read-only ao projecto Supabase `zikjvjzbbfzrelbkaaci`. A matriz original foi elaborada em 2026-10-29; as actualizações posteriores estão identificadas por data e prevalecem sobre observações históricas que tenham sido corrigidas.  
 **Objectivo:** estabelecer uma única referência de trabalho antes de retomar P0–P5, distinguindo regras definidas, implementação observada e validações ainda necessárias.
 
-## 0. Estado de fecho em 31/12/2026
+## 0. Estado de fecho em 01/01/2027
 
 Esta secção prevalece sobre as tabelas mais antigas deste documento. Base: `main` em `8aee7c9e`, CI verde. "Provado" significa executado num browser contra uma réplica do esquema de produção, não em produção.
 
@@ -20,6 +20,9 @@ Esta secção prevalece sobre as tabelas mais antigas deste documento. Base: `ma
 | Parceiros (gestão interna) | Concluído | Ensaiado na réplica, por cargo: contrato, execução, factura, transferência com comprovativo, campanha no ar, relatório e renovação | Aplicar a base de dados em produção; dados reais |
 | Administração por cargo | Concluído | Provado para todos os cargos | Passagem a produção |
 | Suporte e mensagens de contacto | Concluído | Provado | Conta de email configurada para respostas directas |
+| Renovações, facturas e exportação | Concluído | Provado: renovação somada, NUIT na factura, CSV e receita recorrente | NUIT e nome legal da ALINVEST; contabilista confirmar IVA e validade das facturas |
+| Avisos por email | Concluído | Fila e repetição provadas; nenhum email real enviado | `CRON_SECRET` e conta de envio; activar no ecrã |
+| Verificação em dois passos | Concluído | Provado, incluindo acesso directo à API só com password | Cada membro da equipa activa na primeira entrada |
 | Termos e privacidade | Texto preliminar | — | Aprovação da ALINVEST |
 | Coerência visual | Concluída | 77 páginas revistas a 1280 e 390 px | Passagem a produção |
 

@@ -4,22 +4,27 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AccountStatusForm, ProfileForm, PasswordForm } from "@/components/account-forms";
+import { verifiedFactor } from "@/lib/auth/second-factor";
+import { setNotificationEmails } from "@/lib/notifications/actions";
 import styles from "./conta.module.css";
 
 const labels = { ACTIVE: "Activa", INACTIVE: "Inactiva", DELETED: "Eliminação solicitada" } as const;
 
-export default async function AccountPage({ searchParams }: { searchParams?: Promise<{ view?: string; inactive?: string }> }) {
+export default async function AccountPage({ searchParams }: { searchParams?: Promise<{ view?: string; inactive?: string; avisos?: string }> }) {
   const params = await searchParams;
   const view = params?.view === "estado" ? "estado" : "perfil";
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const [{ data: profile }, { data: paymentSettings }] = await Promise.all([
+  const [{ data: profile }, { data: paymentSettings }, { data: preferences }] = await Promise.all([
     supabase.from("profiles").select("full_name,location,website,bio,account_status").eq("id", user.id).maybeSingle(),
     supabase.from("user_payment_settings").select("mpesa_msisdn").eq("user_id", user.id).maybeSingle(),
+    supabase.from("notification_preferences").select("email_enabled").eq("user_id", user.id).maybeSingle(),
   ]);
   const status = (profile?.account_status || "ACTIVE") as keyof typeof labels;
   const name = profile?.full_name || user.email?.split("@")[0] || "Utilizador";
+  const secondFactor = Boolean(verifiedFactor(user));
+  const emailNotices = preferences?.email_enabled !== false;
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase();
 
   return <main className={`dashboard-main ${styles.page}`}><div className={`dashboard-content ${styles.content}`}>
@@ -28,6 +33,7 @@ export default async function AccountPage({ searchParams }: { searchParams?: Pro
       <aside className={styles.identity}><div className={styles.avatar}>{initials || "U"}</div><div className={styles.identityText}><strong>{name}</strong><span>{user.email}</span><span className={`${styles.status} ${styles[status.toLowerCase()] || ""}`}>{labels[status]}</span></div></aside>
     </header>
     {params?.inactive === "1" && <p className={styles.notice} role="status">A sua conta está desactivada. Pode rever o estado nesta página; as restantes áreas continuam bloqueadas até a conta voltar a estar activa.</p>}
+    {params?.avisos ? <p className={styles.notice} role={params.avisos === "erro" ? "alert" : "status"}>{params.avisos === "erro" ? "Não foi possível guardar a preferência. Tente novamente." : "Preferência de avisos guardada."}</p> : null}
     <nav className="commerce-nav" aria-label="Definições da conta">
       <Link href="/dashboard/conta" aria-current={view === "perfil" ? "page" : undefined}>Perfil e segurança</Link>
       <Link href="/dashboard/conta?view=estado" aria-current={view === "estado" ? "page" : undefined}>Estado da conta</Link>
@@ -44,6 +50,8 @@ export default async function AccountPage({ searchParams }: { searchParams?: Pro
           <div className={styles.securityItem}><span className={styles.securityIcon} aria-hidden="true">✉</span><div><strong>Email de acesso</strong><p>Confirme que tem acesso à caixa de correio associada à conta.</p></div></div>
           <div className={styles.securityItem}><span className={styles.securityIcon} aria-hidden="true">⌁</span><div><strong>Utilização segura</strong><p>Termine a sessão em dispositivos partilhados e evite reutilizar passwords.</p></div></div>
         </section>
+        <section className={styles.panel}><div className={styles.panelHead}><span className={styles.sectionLabel}>Entrada protegida</span><h2>Verificação em dois passos</h2><p>{secondFactor ? "Activa. A entrada pede a password e um código do seu telemóvel." : "Por activar. Protege a conta mesmo que alguém descubra a sua password."}</p></div><Link className="btn" href="/dashboard/conta/dois-passos">{secondFactor ? "Gerir" : "Activar"}</Link></section>
+        <section className={styles.panel}><div className={styles.panelHead}><span className={styles.sectionLabel}>Avisos</span><h2>Avisos por email</h2><p>{emailNotices ? "Recebe por email os avisos importantes: pagamentos, prazos, pedidos e respostas." : "Os avisos ficam só no centro de notificações. Decisões sobre a sua conta continuam a seguir por email."}</p></div><form action={setNotificationEmails}><input type="hidden" name="enabled" value={emailNotices ? "0" : "1"} /><button className="btn" type="submit">{emailNotices ? "Deixar de receber por email" : "Receber avisos por email"}</button></form></section>
         <section className={styles.panel}><div className={styles.panelHead}><span className={styles.sectionLabel}>Credenciais</span><h2>Alterar password</h2><p>Escolha uma password forte e confirme-a antes de guardar.</p></div><PasswordForm /></section>
       </div>
     </div> : <section className={`${styles.panel} ${styles.statusPanel}`}>

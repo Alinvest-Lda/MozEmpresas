@@ -29,6 +29,9 @@ begin
   if (select count(*) from public.business_trust_settings)<>3 or not exists(select 1 from public.platform_role_permissions where role='operations_manager') then
     raise exception 'VERIFY_REFERENCE_DATA_MISSING';
   end if;
+  if not exists(select 1 from pg_db_role_setting s join pg_roles r on r.oid=s.setrole where r.rolname='authenticator' and 'pgrst.db_pre_request=public.enforce_second_factor'=any(s.setconfig)) then
+    raise exception 'VERIFY_SECOND_FACTOR_NOT_ENFORCED';
+  end if;
   raise notice 'VERIFY_RELEASE_OK';
 end $verify$;
 rollback;

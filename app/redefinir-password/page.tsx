@@ -1,7 +1,14 @@
 import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { requireCompletedSecondFactor } from "@/lib/auth/second-factor";
 import { SetRecoveredPasswordForm } from "@/components/password-recovery-forms";
 
-export default function RedefinirPassword() {
+export const dynamic = "force-dynamic";
+
+export default async function RedefinirPassword() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) await requireCompletedSecondFactor(supabase, user, "/redefinir-password");
   return (
     <main className="auth-page">
       <div className="auth-shell">

@@ -1,6 +1,7 @@
 {
   "framework": "nextjs",
   "outputDirectory": ".next",
+  "crons": [{ "path": "/api/notificacoes/emails", "schedule": "20 5 * * *" }],
   "git": {
     "deploymentEnabled": false
   }
