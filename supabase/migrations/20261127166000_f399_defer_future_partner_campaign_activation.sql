@@ -12,8 +12,11 @@ begin
     to_regprocedure('public.admin_issue_partner_ad_payment(uuid,text,numeric)'),
     to_regprocedure('public.admin_issue_partner_ad_payment(uuid,text)')
   );
+  -- The legacy partner payment issuance RPC was retired in production.
+  -- Keep this historical forward migration harmless when neither overload exists.
   if v_signature is null then
-    raise exception 'F399_PARTNER_PAYMENT_ROUTINE_MISSING';
+    raise notice 'F399_SKIPPED_RETIRED_PARTNER_PAYMENT_ROUTINE';
+    return;
   end if;
   select pg_get_functiondef(v_signature) into v_definition;
 
@@ -42,6 +45,3 @@ $new$;
   execute format('grant execute on function %s to authenticated',v_signature);
 end
 $migration$;
-
-revoke all on function public.admin_issue_partner_ad_payment(uuid,text,numeric) from public,anon,authenticated;
-grant execute on function public.admin_issue_partner_ad_payment(uuid,text,numeric) to authenticated;
