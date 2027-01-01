@@ -1526,6 +1526,8 @@ jobs:
           psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261231190000_mpesa_align_alinvest_guide_and_sync_settlement.sql
           psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261231191000_mpesa_sandbox_transaction_id.sql
           psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261231192000_mpesa_service_sync_settlement_and_retry.sql
+          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261231210000_request_role_from_current_claims.sql
+          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261231220000_retire_partner_portal_flag_from_functions.sql
       - name: Apply the release manifest as production will
         run: bash scripts/release/release-migrations.sh apply "$REHEARSAL_URL"
       - name: Verify behaviour and repeatability
