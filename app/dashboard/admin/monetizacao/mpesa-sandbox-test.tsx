@@ -104,7 +104,7 @@ export default function MpesaSandboxTestPanel() {
     <section className={styles.panel} aria-labelledby="mpesa-sandbox-title">
       <div className={styles.header}>
         <div>
-          <span className={styles.eyebrow}>Integração de pagamentos · Sandbox</span>
+          <span className="dashboard-kicker">Integração de pagamentos · Sandbox</span>
           <h2 id="mpesa-sandbox-title">Teste controlado M-Pesa</h2>
           <p>Pedido único para o MSISDN e montante definidos na configuração manual do Super Administrador. A execução usa a sessão autenticada do Super Administrador e as credenciais guardadas no Supabase Vault.</p>
         </div>
@@ -112,10 +112,10 @@ export default function MpesaSandboxTestPanel() {
       </div>
       <p className={styles.notice}>MSISDN, montante, shortcode, gateway e portas são obtidos da configuração manual protegida do Super Administrador. Configure-os em <a href="/dashboard/admin/configuracoes/mpesa">Configuração M-Pesa</a>.</p>
       <div className={styles.actions}>
-        <button type="button" onClick={sendTest} disabled={busy || attempted} className={styles.primary}>
+        <button type="button" onClick={sendTest} disabled={busy || attempted} className="btn primary">
           {busy ? "A processar…" : attempted ? "Tentativa já registada" : "Enviar pedido de teste"}
         </button>
-        <button type="button" onClick={queryStatus} disabled={busy} className={styles.secondary}>
+        <button type="button" onClick={queryStatus} disabled={busy} className="btn">
           Consultar estado
         </button>
       </div>

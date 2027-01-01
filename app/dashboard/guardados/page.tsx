@@ -29,27 +29,27 @@ export default async function SavedItemsPage() {
 
   return <main className="dashboard-main workspace-dashboard">
     <div className="dashboard-content">
-      <header className="workspace-hero">
-        <div className="workspace-hero-copy">
+      <header className="dashboard-topbar">
+        <div className="dashboard-welcome">
           <span className="dashboard-kicker">A sua área · Preferências</span>
           <h1>Guardados e alertas</h1>
           <p>Regresse a empresas, ofertas e oportunidades importantes. As pesquisas guardadas geram notificações quando uma nova publicação corresponde aos filtros básicos.</p>
         </div>
-        <div className="workspace-hero-context">
+        <div className="page-summary">
           <span>Resumo</span><strong>{(favorites??[]).length + (searches??[]).length} itens guardados</strong>
           <small>{(notifications??[]).filter(n=>!n.read_at).length} notificações por ler</small>
           <Link href="/dashboard/notificacoes" className="text-link">Ver todas as notificações →</Link>
         </div>
       </header>
 
-      <section className="workspace-metrics" aria-label="Actividade dos últimos 30 dias">
-        <article className="workspace-metric workspace-metric-featured"><span>Eventos registados</span><strong>{(events??[]).length}</strong><small>Últimos 30 dias</small></article>
-        <article className="workspace-metric"><span>Contactos iniciados</span><strong>{(events??[]).filter(e=>e.event_type==="CONTACT_CLICK").length}</strong><small>Telefone, email ou website</small></article>
-        <article className="workspace-metric"><span>Partilhas</span><strong>{(events??[]).filter(e=>e.event_type==="WHATSAPP_SHARE").length}</strong><small>Partilhas via WhatsApp</small></article>
-        <article className="workspace-metric"><span>Itens guardados</span><strong>{(events??[]).filter(e=>e.event_type==="FAVORITE_SAVED"||e.event_type==="SEARCH_SAVED").length}</strong><small>Favoritos e pesquisas</small></article>
+      <section className="metric-cards" aria-label="Actividade dos últimos 30 dias">
+        <article><span>Eventos registados</span><strong>{(events??[]).length}</strong><small>Últimos 30 dias</small></article>
+        <article><span>Contactos iniciados</span><strong>{(events??[]).filter(e=>e.event_type==="CONTACT_CLICK").length}</strong><small>Telefone, email ou website</small></article>
+        <article><span>Partilhas</span><strong>{(events??[]).filter(e=>e.event_type==="WHATSAPP_SHARE").length}</strong><small>Partilhas via WhatsApp</small></article>
+        <article><span>Itens guardados</span><strong>{(events??[]).filter(e=>e.event_type==="FAVORITE_SAVED"||e.event_type==="SEARCH_SAVED").length}</strong><small>Favoritos e pesquisas</small></article>
       </section>
 
-      <section className="workspace-secondary-grid">
+      <section className="dashboard-section-pair">
         <article className="workspace-panel">
           <div className="workspace-panel-head"><div><span className="dashboard-kicker">Favoritos</span><h2>Itens guardados</h2><p>Empresas e publicações que quer consultar novamente.</p></div></div>
           {(favorites??[]).length ? <div className="workspace-entity-list">{(favorites??[]).map(item=><div key={item.id} className="saved-item-row"><Link href={item.href}><span>{item.entity_type==="business"?"EMPRESA":item.entity_type==="listing"?"PRODUTO OU SERVIÇO":"OPORTUNIDADE"}</span><strong>{item.title}</strong><small>Guardado {dateLabel(item.created_at)}</small></Link><RemoveSavedItem kind="favorite" id={item.id}/></div>)}</div> : <div className="workspace-empty"><strong>Ainda não guardou itens.</strong><p>Abra um perfil empresarial ou uma oportunidade e seleccione “Guardar nos favoritos”.</p><Link href="/empresas" className="btn primary">Explorar empresas</Link></div>}
@@ -67,12 +67,12 @@ export default async function SavedItemsPage() {
 
     </div>
     <style>{`
-      .saved-item-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-bottom:1px solid #e5ebe8}
+      .saved-item-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-bottom:1px solid var(--color-border)}
       .saved-item-row:last-child{border-bottom:0}
       .saved-item-row>a{min-width:0;flex:1;display:grid;gap:5px}
       .saved-item-row>div{flex:0 0 auto}
       .moz-save-action{margin-top:10px}
-      .moz-save-action p{font-size:12px;color:#52615d;margin:7px 0 0}
+      .moz-save-action p{font-size:14px;color:var(--color-text-muted);margin:7px 0 0}
       @media(max-width:600px){.saved-item-row{align-items:flex-start;flex-direction:column}.saved-item-row>div{align-self:flex-start}}
     `}</style>
   </main>;

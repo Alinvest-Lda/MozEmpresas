@@ -95,9 +95,10 @@ describe("B6.12 M-Pesa credit purchase end-to-end lifecycle", () => {
     expect(migration).toContain("if p_response_code='INS-0' and v_status='Completed' and v_tx is not null");
   });
 
-  it("restricts checkout to Sandbox until live provider readiness is verified", () => {
-    expect(edge).toContain('cfg.environment !== "sandbox"');
-    expect(edge).toContain("MPESA_CREDIT_PURCHASE_SANDBOX_ONLY");
+  it("ties each environment to its own host and keeps the test number restriction in Sandbox", () => {
+    expect(edge).toContain('cfg.environment === "production" ? "api.vm.co.mz" : cfg.environment === "sandbox" ? "api.sandbox.vm.co.mz" : ""');
+    expect(edge).toContain("!host || baseUrl.hostname !== host");
+    expect(edge).toContain("!cfg.production && (!cfg.testMsisdn || msisdn !== cfg.testMsisdn)");
   });
 
   it("exposes initiation and status actions only for the user's managed business", () => {

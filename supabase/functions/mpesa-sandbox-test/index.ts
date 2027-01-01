@@ -28,6 +28,16 @@ function bearerToken(apiKey: string, publicKeyBase64: string): string {
   return publicEncrypt({ key, padding: constants.RSA_PKCS1_PADDING }, Buffer.from(apiKey, "utf8")).toString("base64");
 }
 
+/** The Auth service already validated the token; a verified second step requires its level. */
+function secondFactorPending(token: string, user: { factors?: Array<{ status: string }> }) {
+  if (!user.factors?.some((factor) => factor.status === "verified")) return false;
+  try {
+    return JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8")).aal !== "aal2";
+  } catch {
+    return true;
+  }
+}
+
 async function authorize(req: Request) {
   const auth = req.headers.get("authorization") ?? "";
   if (!auth.startsWith("Bearer ")) return null;
@@ -39,7 +49,7 @@ async function authorize(req: Request) {
     global: { headers: { Authorization: auth } },
   });
   const { data: { user }, error } = await userClient.auth.getUser(token);
-  if (error || !user) return null;
+  if (error || !user || secondFactorPending(token, user)) return null;
   const { data: member, error: memberError } = await admin
     .from("platform_members")
     .select("user_id")

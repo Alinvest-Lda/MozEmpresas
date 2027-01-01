@@ -42,8 +42,8 @@ export default async function BusinessContactsPage({ searchParams }: { searchPar
     : params.error ? "Não foi possível concluir a operação." : null;
 
   return <main className="dashboard-main"><div className="dashboard-content">
-    <header className={styles.header}><div><span className="eyebrow">CRM empresarial</span><h1>Contactos e relações comerciais</h1><p>Base partilhada pela equipa, com responsável, pipeline, histórico e próximas acções.</p></div>
-      <form><select name="business" defaultValue={businessId} aria-label="Empresa">{(businesses || []).map((business) => <option key={business.id} value={business.id}>{business.name}</option>)}</select><button className="btn" type="submit">Abrir</button></form>
+    <header className="dashboard-topbar"><div><span className="dashboard-kicker">CRM empresarial</span><h1>Contactos e relações comerciais</h1><p>Base partilhada pela equipa, com responsável, pipeline, histórico e próximas acções.</p></div>
+      <form className="topbar-form"><select name="business" defaultValue={businessId} aria-label="Empresa">{(businesses || []).map((business) => <option key={business.id} value={business.id}>{business.name}</option>)}</select><button className="btn" type="submit">Abrir</button></form>
     </header>
     {error && <p className={styles.error} role="alert">{error}</p>}
     {(params.saved || params.updated || params.logged) && <p className={styles.success} role="status">Alteração guardada.</p>}

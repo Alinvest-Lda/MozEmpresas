@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PlatformPermission } from "@/lib/auth/platform-permissions";
-import styles from "@/components/operations.module.css";
 
 type Card = { permission: PlatformPermission; href: string; title: string; description: string; count?: (supabase: SupabaseClient) => PromiseLike<{ count: number | null; error: unknown }> };
 
@@ -18,6 +17,7 @@ const cards: Card[] = [
   { permission: "commercial.manage", href: "/dashboard/admin/catalogo", title: "Catálogo e preços", description: "Serviços, créditos, publicidade e planos." },
   { permission: "businesses.manage", href: "/dashboard/admin/categorias", title: "Categorias", description: "Actividades usadas no directório e nas ofertas." },
   { permission: "partners.view", href: "/dashboard/admin/parceiros/gestao", title: "Gestão institucional", description: "Parceiros, contratos, campanhas e relatórios." },
+  { permission: "partners.manage", href: "/dashboard/admin/parceiros/controlo", title: "Controlo e continuidade", description: "Prazos, renovações e acções com parceiros." },
   { permission: "commercial.manage", href: "/dashboard/admin/parceiros/reconciliacao", title: "Conciliação de parceiros", description: "Verificação dos registos financeiros de parceiros." },
 ];
 
@@ -30,7 +30,7 @@ export async function StaffHome({ supabase, permissions }: { supabase: SupabaseC
   }));
   return <main className="dashboard-main admin-workspace"><div className="dashboard-content">
     <header className="dashboard-topbar"><div className="dashboard-welcome"><span className="dashboard-kicker">Operação interna</span><h1>O seu trabalho</h1><p>As áreas abaixo correspondem às permissões do seu cargo.</p></div></header>
-    <nav className={styles.cards} aria-label="Áreas disponíveis">{visible.map((card, index) => <Link href={card.href} key={card.href}>{counts[index] === null ? null : <b>{counts[index]}</b>}<strong>{card.title}</strong><span>{card.description}</span></Link>)}</nav>
+    <nav className="metric-cards wide" aria-label="Áreas disponíveis">{visible.map((card, index) => <Link href={card.href} key={card.href}><span>{card.title}</span>{counts[index] === null ? null : <strong>{counts[index]}</strong>}<small>{card.description}</small><b>Abrir <span aria-hidden="true">→</span></b></Link>)}</nav>
     {visible.length ? null : <p className="notice">O seu cargo ainda não tem áreas atribuídas. Contacte o Super Admin.</p>}
   </div></main>;
 }

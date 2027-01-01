@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { signOut } from "@/lib/auth/actions";
 import { createClient } from "@/lib/supabase/server";
 import { DashboardSidebarNav } from "@/components/dashboard-sidebar-nav";
@@ -38,8 +37,7 @@ export async function DashboardSidebar() {
       <div className="dashboard-brand"><small>{platformAccess === "super_admin" ? "Administração global" : "Área empresarial"}</small><strong>MozEmpresas</strong></div>
       <DashboardSidebarNav platformAccess={platformAccess} canViewPlatformDashboard={canViewPlatformDashboard} canViewPartners={canViewPartners} canManagePartners={canManagePartners} canManageCommercial={canManageCommercial} unreadNotifications={unreadNotifications ?? 0} />
       <div className="dashboard-user">
-        <Link className="dashboard-account-link" href="/dashboard/conta">A minha conta</Link>
-        <form action={signOut} className="dashboard-signout-form"><button className="btn header-signout full" type="submit">Sair</button></form>
+        <form action={signOut} className="dashboard-signout-form"><button className="btn full" type="submit">Sair</button></form>
       </div>
       </aside>
     </>

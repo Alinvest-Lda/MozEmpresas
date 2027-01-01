@@ -12,6 +12,8 @@ import {
 describe("advertising purchase validation", () => {
   it("accepts UUIDs and rejects malformed identifiers", () => {
     expect(isUuid("60000000-0000-4000-8000-000000000001")).toBe(true);
+    // Hexadecimal letters are valid in every group, as in most database identifiers.
+    expect(isUuid("3f2b8c1e-9d4a-4e7f-bc3d-5a6b7c8d9e0f")).toBe(true);
     expect(isUuid("not-a-uuid")).toBe(false);
   });
 
@@ -26,6 +28,8 @@ describe("advertising purchase validation", () => {
     const now = new Date("2026-11-02T10:00:00.000Z");
     expect(parseMaputoCampaignStart("2026-11-02T13:00", now)).toBe("2026-11-02T11:00:00.000Z");
     expect(parseMaputoCampaignStart("2026-11-02T11:00", now)).toBeNull();
+    expect(parseMaputoCampaignStart("2026-11-02T11:59", new Date("2026-11-02T10:02:00.000Z"))).toBe("2026-11-02T10:02:00.000Z");
+    expect(parseMaputoCampaignStart("2026-11-02T11:56", new Date("2026-11-02T10:02:00.000Z"))).toBeNull();
     expect(parseMaputoCampaignStart("invalid", now)).toBeNull();
     expect(parseMaputoCampaignStart("2026-11-31T13:00", now)).toBeNull();
     expect(parseMaputoCampaignStart("2026-11-02T25:00", now)).toBeNull();

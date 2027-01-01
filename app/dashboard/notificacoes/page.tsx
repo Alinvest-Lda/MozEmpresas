@@ -29,6 +29,7 @@ const typeLabels: Record<string, string> = {
   SAVED_SEARCH_MATCH: "Pesquisa guardada",
   PARTNER_OPERATIONS: "Operações institucionais",
   BUSINESS_TRUST: "Verificação e dossiers",
+  COMMERCIAL_DEADLINE: "Prazos e renovações",
   BUSINESS_RECOMMENDATION: "Cartas de recomendação",
   PROFESSIONAL_CONNECTION_REQUEST: "Rede profissional",
   PROFESSIONAL_CONNECTION_ACCEPTED: "Rede profissional",
@@ -82,6 +83,12 @@ export default async function NotificationsPage({ searchParams }: { searchParams
     if (item.resource_type === "BUSINESS_TRUST_REQUEST" && item.resource_id) resourceLinks.set("BUSINESS_TRUST_REQUEST:" + item.resource_id, "/dashboard/confianca/" + item.resource_id);
     if (item.resource_type === "BUSINESS_TRUST_REVIEW" && item.resource_id) resourceLinks.set("BUSINESS_TRUST_REVIEW:" + item.resource_id, "/dashboard/admin/confianca/" + item.resource_id);
     if (item.resource_type === "BUSINESS_RECOMMENDATION" && item.resource_id) resourceLinks.set("BUSINESS_RECOMMENDATION:" + item.resource_id, "/dashboard/confianca/recomendacoes?empresa=" + item.resource_id);
+    if (item.type === "COMMERCIAL_DEADLINE" && item.resource_id) {
+      const target = item.resource_type === "SERVICE_SUBSCRIPTION" ? "/dashboard/servicos#renovacoes"
+        : item.resource_type === "BUSINESS_PROMOTION" ? "/dashboard/publicidade?repetir=" + item.resource_id + "#contratar"
+        : "/dashboard/confianca";
+      resourceLinks.set(item.resource_type + ":" + item.resource_id, target);
+    }
     if (item.resource_type === "CONTACT_MESSAGE" && item.resource_id) resourceLinks.set("CONTACT_MESSAGE:" + item.resource_id, "/dashboard/admin/contactos?mensagem=" + item.resource_id);
   }
 
@@ -102,14 +109,13 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   return (
     <main className={`dashboard-main ${styles.page}`}>
       <div className={`dashboard-content ${styles.content}`}>
-        <header className={styles.hero}>
-          <div className={styles.heroCopy}>
-            <span className={styles.eyebrow}>{isSuperAdmin ? "Administração global · Actividade" : "Conta · Centro de actividade"}</span>
+        <header className="dashboard-topbar">
+          <div className="dashboard-welcome">
+            <span className="dashboard-kicker">{isSuperAdmin ? "Administração global · Actividade" : "Conta · Centro de actividade"}</span>
             <h1>Notificações</h1>
             <p>Consulte alertas, acompanhe actualizações e abra directamente o registo relacionado quando existir uma acção a tratar.</p>
           </div>
-          <div className={styles.heroBadge}>
-            <span className={styles.badgeIcon} aria-hidden="true">◎</span>
+          <div className="page-summary">
             <strong>{unread.toLocaleString("pt-MZ")} por ler</strong>
             <small>{rawNotifications.length.toLocaleString("pt-MZ")} notificações recentes</small>
           </div>
@@ -133,12 +139,12 @@ export default async function NotificationsPage({ searchParams }: { searchParams
             </div>
           </div>
 
-          <nav className={styles.filters} aria-label="Filtros de notificações">
-            <Link href="/dashboard/notificacoes?filter=all" className={filter === "all" ? styles.activeFilter : ""}>Todas</Link>
-            <Link href="/dashboard/notificacoes?filter=unread" className={filter === "unread" ? styles.activeFilter : ""}>Por ler <span>{unread}</span></Link>
-            <Link href="/dashboard/notificacoes?filter=read" className={filter === "read" ? styles.activeFilter : ""}>Lidas</Link>
+          <nav className="commerce-nav notification-tabs" aria-label="Filtros de notificações">
+            <Link href="/dashboard/notificacoes?filter=all" aria-current={filter === "all" ? "page" : undefined}>Todas</Link>
+            <Link href="/dashboard/notificacoes?filter=unread" aria-current={filter === "unread" ? "page" : undefined}>Por ler ({unread})</Link>
+            <Link href="/dashboard/notificacoes?filter=read" aria-current={filter === "read" ? "page" : undefined}>Lidas</Link>
             {types.map((type) => (
-              <Link key={type} href={"/dashboard/notificacoes?filter=" + encodeURIComponent(type)} className={filter === type ? styles.activeFilter : ""}>
+              <Link key={type} href={"/dashboard/notificacoes?filter=" + encodeURIComponent(type)} aria-current={filter === type ? "page" : undefined}>
                 {typeLabels[type] || type}
               </Link>
             ))}

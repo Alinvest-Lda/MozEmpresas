@@ -1,3 +1,4 @@
+import { codeLabel } from "@/lib/ui/labels";
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
@@ -90,15 +91,15 @@ export default async function OrderTrackingPage({ params, searchParams }: { para
     <main className="dashboard-main">
       <div className="dashboard-content" style={{ maxWidth: 980 }}>
         <Link href={returnHref} className="text-link">{returnLabel}</Link>
-        <header className="business-presence-hero" style={{ marginTop: 18 }}>
-          <div className="business-presence-copy">
-            <span className="dashboard-kicker">Acompanhamento comercial</span>
+        <header className="dashboard-topbar">
+          <div className="dashboard-welcome">
+            <span className="dashboard-kicker" style={{marginTop:8}}>Acompanhamento comercial</span>
             <h1>Pedido #{order.id.slice(0, 8)}</h1>
             <p>Consulte a evolução da negociação, as actualizações comunicadas pelas partes e o histórico do pedido.</p>
           </div>
-          <aside className="business-presence-status">
+          <aside className="page-summary">
             <span>Estado da negociação</span>
-            <strong>{orderStatusLabels[order.status] || order.status}</strong>
+            <strong>{orderStatusLabels[order.status] || codeLabel(order.status)}</strong>
             <span>Criado em {dateLabel(order.created_at)}</span>
           </aside>
         </header>

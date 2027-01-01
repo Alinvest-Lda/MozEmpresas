@@ -17,6 +17,8 @@ export function PlatformServiceRequestForm({
   savedMsisdn,
   mpesaAvailable,
   mpesaTestMode,
+  defaultBusinessId,
+  activeUntil = {},
 }: {
   serviceId: string;
   businesses: Business[];
@@ -26,7 +28,10 @@ export function PlatformServiceRequestForm({
   savedMsisdn: string;
   mpesaAvailable: boolean;
   mpesaTestMode: boolean;
+  defaultBusinessId?: string;
+  activeUntil?: Record<string, string>;
 }) {
+  const [businessId, setBusinessId] = useState((businesses.find((item) => item.id === defaultBusinessId) ?? businesses[0])?.id ?? "");
   const [purchaseKey, setPurchaseKey] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("CREDITS");
   useEffect(() => { setPurchaseKey(crypto.randomUUID()); }, []);
@@ -79,7 +84,7 @@ export function PlatformServiceRequestForm({
       {businesses.length ? (
         <label>
           <span>Empresa</span>
-          <select name="businessId" defaultValue={businesses[0].id}>
+          <select name="businessId" value={businessId} onChange={(event) => setBusinessId(event.target.value)}>
             {businesses.map((business) => (
               <option value={business.id} key={business.id}>{business.name}</option>
             ))}
@@ -88,6 +93,8 @@ export function PlatformServiceRequestForm({
       ) : (
         <p className="service-form-error">Associe uma empresa antes de contratar.</p>
       )}
+
+      {price != null && activeUntil[businessId] ? <p className="notice" role="status">Esta empresa já tem o serviço até {activeUntil[businessId]}. O novo período começa nessa data.</p> : null}
 
       {price == null ? (
         <label>

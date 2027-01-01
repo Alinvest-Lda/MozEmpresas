@@ -54,7 +54,7 @@ export default async function ContactInboxPage({ searchParams }: { searchParams?
       <p>Mensagens enviadas pelo formulário público. Responda, registe notas e feche cada pedido.</p>
     </div></header>
     {notice ? <p role={success ? "status" : "alert"} className={success ? "account-success" : "form-error"}>{notice}</p> : null}
-    <nav className={styles.tabs} aria-label="Filtrar mensagens">
+    <nav className="commerce-nav" aria-label="Filtrar mensagens">
       <Link href="/dashboard/admin/contactos" aria-current={!status && !selected ? "page" : undefined}>Em aberto e respondidas</Link>
       {Object.entries(statusLabels).map(([value, label]) => <Link key={value} href={"/dashboard/admin/contactos?estado=" + value} aria-current={status === value ? "page" : undefined}>{label}</Link>)}
     </nav>

@@ -47,19 +47,19 @@ export default async function MyBusinesses({searchParams}:{searchParams?:Promise
   return (
     <main className="dashboard-main">
       <div className="dashboard-content business-registration-page">
-        <section className="business-presence-hero">
-          <div className="business-presence-copy">
+        <header className="dashboard-topbar">
+          <div className="dashboard-welcome">
             <span className="dashboard-kicker">Presença empresarial</span>
-            <h1>A sua empresa no ecossistema</h1>
+            <h1>Presença da empresa</h1>
             <p>Crie uma presença clara e confiável para ser encontrada no directório, apresentar o que faz e abrir portas para produtos, serviços, oportunidades e parcerias.</p>
           </div>
-          <aside className="business-presence-status">
+          <aside className="page-summary">
             <span>Estado da sua presença</span>
             <strong>{allBusinesses.length} empresa{allBusinesses.length === 1 ? "" : "s"}</strong>
             <span>{publicCount} perfil{publicCount === 1 ? "" : "is"} actualmente publicado{publicCount === 1 ? "" : "s"} no directório.</span>
-            <span className="tag">{publicCount ? "Presença activa" : "Por publicar"}</span>
+            <span className="status-pill" data-tone={publicCount ? "success" : "warning"}>{publicCount ? "Presença activa" : "Por publicar"}</span>
           </aside>
-        </section>
+        </header>
         {businessLoadError ? <p className="notice" role="alert">Não foi possível carregar integralmente as empresas associadas à sua conta. Os resultados apresentados podem estar incompletos; tente novamente antes de criar um registo duplicado.</p> : null}
         {view === "criar" && categoriesError ? <p className="notice" role="alert">Não foi possível carregar as actividades empresariais. O formulário pode não apresentar todas as categorias disponíveis.</p> : null}
         <nav className="commerce-nav" aria-label="Gestão da presença">

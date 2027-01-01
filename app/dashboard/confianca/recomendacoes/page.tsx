@@ -39,7 +39,7 @@ export default async function RecommendationsPage({ searchParams }: { searchPara
 
   return <main className="dashboard-main"><div className="dashboard-content">
     <header className="dashboard-topbar"><div><span className="dashboard-kicker">{business.name}</span><h1>Cartas de recomendação</h1><p>Peça cartas a empresas que foram suas clientes e responda aos pedidos que recebe. Quem emite decide o texto final e pode revogá-lo.</p></div><Link className="btn" href={"/dashboard/confianca?empresa=" + business.id}>Verificação e dossiers</Link></header>
-    {(businesses ?? []).length > 1 ? <nav className={styles.tabs} aria-label="Empresa">{businesses!.map((item) => <Link key={item.id} href={"?empresa=" + item.id} aria-current={item.id === business.id ? "page" : undefined}>{item.name}</Link>)}</nav> : null}
+    {(businesses ?? []).length > 1 ? <nav className="commerce-nav" aria-label="Empresa">{businesses!.map((item) => <Link key={item.id} href={"?empresa=" + item.id} aria-current={item.id === business.id ? "page" : undefined}>{item.name}</Link>)}</nav> : null}
     {error ? <p role="alert" className="notice">Não foi possível carregar as cartas. As listas não devem ser entendidas como vazias.</p> : null}
 
     <section className={styles.panel} aria-labelledby="incoming"><h2 id="incoming">Pedidos recebidos</h2>

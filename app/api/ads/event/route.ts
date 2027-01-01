@@ -78,7 +78,7 @@ export const POST = withApiObservability("api.ads_event", async (request: Reques
     let recorded: boolean;
     if (sql) {
       const rows = await sql.unsafe(
-        "select public.record_ad_delivery_event_f370($1,$2,$3,$4,$5,$6,$7,$8::jsonb) as recorded",
+        "select public.record_ad_delivery_event_f370($1,$2,$3,$4,$5,$6,$7,$8::text::jsonb) as recorded",
         [event.visitor_key, event.user_id, event.campaign_source, event.campaign_id, event.surface, event.slot, event.event_type, JSON.stringify(event.context)],
       ) as { recorded: boolean }[];
       if(!rows.length || typeof rows[0]?.recorded!=="boolean") return NextResponse.json({error:"Não foi possível confirmar o registo do evento."},{status:500});

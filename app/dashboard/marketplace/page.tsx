@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { codeLabel } from "@/lib/ui/labels";
 import { AttachmentInput } from "@/components/attachment-input";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -240,7 +241,7 @@ export default async function MarketplaceWorkspace({
       <div className="commerce-offer-art">{item.image_url ? <img src={item.image_url} alt="" /> : <span>{item.type === "PRODUCT" ? "P" : "S"}</span>}<small>{item.type === "PRODUCT" ? "PRODUTO" : "SERVIÇO"}</small></div>
       <div className="commerce-offer-body">
         <div className="commerce-offer-meta">
-          <span className={"commerce-chip " + (item.type === "PRODUCT" ? "chip-product" : "chip-service")}>{item.type === "PRODUCT" ? "Produto" : "Serviço"}</span>
+          <span className="tag">{item.type === "PRODUCT" ? "Produto" : "Serviço"}</span>
           {item.location && <span>{item.location}</span>}
         </div>
         <h3>{item.title}</h3>
@@ -258,61 +259,53 @@ export default async function MarketplaceWorkspace({
       <style>{`
         .commerce-hub .dashboard-content{max-width:1480px}
         .commerce-hub .commerce-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;padding:8px 0 30px}
-        .commerce-hub .commerce-hero h1{font-size:clamp(30px,3vw,44px);letter-spacing:-.035em;margin:6px 0 10px}
-        .commerce-hub .commerce-hero p{max-width:720px;margin:0;color:var(--muted,#68717c);font-size:15px;line-height:1.7}
+        .commerce-hub .commerce-hero h1{margin:6px 0 10px}
+        .commerce-hub .commerce-hero p{max-width:720px;margin:0;color:var(--muted);font-size:15px;line-height:1.7}
         .commerce-hub .commerce-hero-actions{display:flex;gap:10px;flex-wrap:wrap}
-        .commerce-hub .commerce-nav{display:flex;gap:6px;border-bottom:1px solid #e5e7eb;margin-bottom:26px}
-        .commerce-hub .commerce-nav a{padding:13px 18px;border-radius:10px 10px 0 0;color:#69717c;text-decoration:none;font-weight:700;font-size:14px}
-        .commerce-hub .commerce-nav a.active{color:#111827;background:#f4f6f8;box-shadow:inset 0 -2px 0 currentColor}
         .commerce-hub .commerce-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:24px}
-        .commerce-hub .commerce-kpi{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:20px;min-height:120px}
-        .commerce-hub .commerce-kpi small{display:block;color:#707986;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+        .commerce-hub .commerce-kpi{background:var(--color-surface);border:1px solid var(--color-border);border-radius:16px;padding:20px;min-height:120px}
+        .commerce-hub .commerce-kpi small{display:block;color:var(--color-text-muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
         .commerce-hub .commerce-kpi strong{display:block;font-size:30px;letter-spacing:-.03em;margin:12px 0 5px}
-        .commerce-hub .commerce-kpi span{color:#7b8490;font-size:12px}
+        .commerce-hub .commerce-kpi span{color:var(--color-text-muted);font-size:12px}
         .commerce-hub .commerce-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(320px,.75fr);gap:18px}
-        .commerce-hub .commerce-panel{background:#fff;border:1px solid #e5e7eb;border-radius:18px;padding:24px}
+        .commerce-hub .commerce-panel{background:var(--color-surface);border:1px solid var(--color-border);border-radius:16px;padding:24px}
         .commerce-hub .commerce-panel-head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:20px}
-        .commerce-hub .commerce-panel-head h2{margin:3px 0 5px;font-size:20px;letter-spacing:-.02em}
-        .commerce-hub .commerce-panel-head p{margin:0;color:#7b8490;font-size:13px;line-height:1.55}
-        .commerce-hub .commerce-eyebrow{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#727b87}
+        .commerce-hub .commerce-panel-head h2{margin:3px 0 5px}
+        .commerce-hub .commerce-panel-head p{margin:0;color:var(--color-text-muted);font-size:14px;line-height:1.55}
+        .commerce-hub .commerce-eyebrow{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--color-text-muted)}
         .commerce-hub .commerce-action-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-        .commerce-hub .commerce-action{display:flex;align-items:center;gap:14px;padding:17px;border:1px solid #e5e7eb;border-radius:14px;text-decoration:none;color:inherit;transition:.18s ease}
-        .commerce-hub .commerce-action:hover{transform:translateY(-1px);border-color:#cbd1d8;background:#fafbfc}
-        .commerce-hub .commerce-action-icon{width:40px;height:40px;border-radius:12px;background:#f1f3f5;display:grid;place-items:center;font-weight:800}
-        .commerce-hub .commerce-action strong{display:block;font-size:14px}.commerce-hub .commerce-action small{display:block;color:#7b8490;margin-top:3px;font-size:12px;line-height:1.45}
+        .commerce-hub .commerce-action{display:flex;align-items:center;gap:14px;padding:17px;border:1px solid var(--color-border);border-radius:16px;text-decoration:none;color:inherit;transition:.18s ease}
+        .commerce-hub .commerce-action:hover{transform:translateY(-1px);border-color:var(--color-border-strong);background:var(--color-surface-soft)}
+        .commerce-hub .commerce-action-icon{width:40px;height:40px;border-radius:10px;background:var(--color-surface-muted);display:grid;place-items:center;font-weight:700}
+        .commerce-hub .commerce-action strong{display:block;font-size:14px}.commerce-hub .commerce-action small{display:block;color:var(--color-text-muted);margin-top:3px;font-size:12px;line-height:1.45}
         .commerce-hub .commerce-action b{margin-left:auto}
         .commerce-hub .commerce-list{display:grid;gap:0}
-        .commerce-hub .commerce-list-row{display:flex;align-items:center;gap:14px;padding:15px 0;border-top:1px solid #edf0f2}
+        .commerce-hub .commerce-list-row{display:flex;align-items:center;gap:14px;padding:15px 0;border-top:1px solid var(--color-border)}
         .commerce-hub .commerce-list-row:first-child{border-top:0;padding-top:0}
-        .commerce-hub .commerce-list-main{min-width:0;flex:1}.commerce-hub .commerce-timeline{display:grid;gap:5px;margin-top:8px}.commerce-hub .commerce-timeline div{display:flex;gap:8px;align-items:baseline;color:#68717c;font-size:10px}.commerce-hub .commerce-timeline span{font-weight:800;color:#3f4852}.commerce-hub .commerce-timeline small{font-size:10px}.commerce-hub .commerce-list-main strong{display:block;font-size:14px}.commerce-hub .commerce-list-main span{display:block;color:#7b8490;font-size:12px;margin-top:4px}
- .commerce-hub .commerce-progress{margin-top:10px;padding-top:10px;border-top:1px solid #edf0f2}.commerce-hub .commerce-progress small{color:#707986}.commerce-hub .commerce-progress select,.commerce-hub .commerce-progress input{border:1px solid #dfe3e7;border-radius:9px;padding:8px 10px;font:inherit;font-size:11px;max-width:210px}\n        .commerce-hub .commerce-status{display:inline-flex;align-items:center;white-space:nowrap;border-radius:999px;padding:5px 9px;font-size:11px;font-weight:800}
-        .commerce-hub .commerce-status.is-info{background:#edf5ff;color:#2364a0}.commerce-hub .commerce-status.is-warning{background:#fff5df;color:#98650c}.commerce-hub .commerce-status.is-success{background:#edf8f1;color:#28734a}.commerce-hub .commerce-status.is-muted{background:#f0f1f2;color:#707780}
-        .commerce-hub .commerce-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
-        .commerce-hub .commerce-form-grid .wide{grid-column:1/-1}
-        .commerce-hub .commerce-form-grid label{display:grid;gap:7px;font-size:12px;font-weight:750;color:#343b44}
-        .commerce-hub .commerce-form-grid input,.commerce-hub .commerce-form-grid select,.commerce-hub .commerce-form-grid textarea{width:100%;box-sizing:border-box;border:1px solid #dfe3e7;border-radius:11px;padding:11px 12px;background:#fff;font:inherit;color:#222;outline:none}
-        .commerce-hub .commerce-form-grid textarea{resize:vertical}.commerce-hub .commerce-form-grid input:focus,.commerce-hub .commerce-form-grid select:focus,.commerce-hub .commerce-form-grid textarea:focus{border-color:#8f99a5;box-shadow:0 0 0 3px #f0f2f4}
+        .commerce-hub .commerce-list-main{min-width:0;flex:1}.commerce-hub .commerce-timeline{display:grid;gap:5px;margin-top:8px}.commerce-hub .commerce-timeline div{display:flex;gap:8px;align-items:baseline;color:var(--color-text-muted);font-size:12px}.commerce-hub .commerce-timeline span{font-weight:700;color:var(--color-text)}.commerce-hub .commerce-timeline small{font-size:12px}.commerce-hub .commerce-list-main strong{display:block;font-size:14px}.commerce-hub .commerce-list-main span{display:block;color:var(--color-text-muted);font-size:12px;margin-top:4px}
+ .commerce-hub .commerce-progress{margin-top:10px;padding-top:10px;border-top:1px solid var(--color-border)}.commerce-hub .commerce-progress small{color:var(--color-text-muted)}.commerce-hub .commerce-progress select,.commerce-hub .commerce-progress input{max-width:210px}\n        .commerce-hub .commerce-status{display:inline-flex;align-items:center;white-space:nowrap;border-radius:999px;padding:5px 9px;font-size:12px;font-weight:700}
+        .commerce-hub .commerce-status.is-info{background:var(--color-surface-muted);color:#2364a0}.commerce-hub .commerce-status.is-warning{background:#fff5df;color:#98650c}.commerce-hub .commerce-status.is-success{background:var(--color-surface-muted);color:var(--color-brand)}.commerce-hub .commerce-status.is-muted{background:var(--color-surface-muted);color:var(--color-text-muted)}
         .commerce-hub .commerce-offer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-        .commerce-hub .commerce-offer{display:grid;grid-template-columns:110px minmax(0,1fr);border:1px solid #e4e7ea;border-radius:16px;overflow:hidden;background:#fff}
+        .commerce-hub .commerce-offer{display:grid;grid-template-columns:110px minmax(0,1fr);border:1px solid var(--color-border);border-radius:16px;overflow:hidden;background:var(--color-surface)}
         .commerce-hub .commerce-offer-art{min-height:150px;background:linear-gradient(145deg,#eef1f3,#dfe4e8);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;overflow:hidden}.commerce-hub .commerce-offer-art img{width:100%;height:100%;min-height:150px;object-fit:cover}
-        .commerce-hub .commerce-offer-art span{font-size:38px;font-weight:900;letter-spacing:-.06em;color:#333b43}.commerce-hub .commerce-offer-art small{font-size:9px;font-weight:900;letter-spacing:.08em;color:#68727d}
-        .commerce-hub .commerce-offer-body{padding:16px;min-width:0}.commerce-hub .commerce-offer-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:#7a838e;font-size:11px}
-        .commerce-hub .commerce-chip{border-radius:999px;padding:4px 8px;font-weight:800}.commerce-hub .chip-product{background:#eef5ff;color:#32679b}.commerce-hub .chip-service{background:#f3f0ff;color:#6750a0}
-        .commerce-hub .commerce-offer h3{font-size:16px;margin:12px 0 7px;letter-spacing:-.015em}.commerce-hub .commerce-offer p{color:#737d88;font-size:12px;line-height:1.55;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-        .commerce-hub .commerce-offer-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}.commerce-hub .commerce-offer-bottom strong{font-size:14px}.commerce-hub .commerce-link{color:#1d5f8f;text-decoration:none;font-weight:800;font-size:12px}
+        .commerce-hub .commerce-offer-art span{font-size:38px;font-weight:700;letter-spacing:-.06em;color:var(--color-text)}.commerce-hub .commerce-offer-art small{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--color-text-muted)}
+        .commerce-hub .commerce-offer-body{padding:16px;min-width:0}.commerce-hub .commerce-offer-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--color-text-muted);font-size:12px}
+        
+        .commerce-hub .commerce-offer h3{margin:12px 0 7px}.commerce-hub .commerce-offer p{color:var(--color-text-muted);font-size:14px;line-height:1.55;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+        .commerce-hub .commerce-offer-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}.commerce-hub .commerce-offer-bottom strong{font-size:14px}.commerce-hub .commerce-link{color:var(--color-brand);text-decoration:none;font-weight:700;font-size:12px}
         .commerce-hub .commerce-split{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);gap:18px}
-        .commerce-hub .commerce-empty{border:1px dashed #d8dde2;border-radius:14px;padding:28px;text-align:center;color:#747e89}.commerce-hub .commerce-empty strong{display:block;color:#303741;margin-bottom:5px}.commerce-hub .commerce-empty p{font-size:13px;margin:0 0 14px}
-        .commerce-hub .commerce-flash{margin-bottom:18px;border-radius:12px;padding:12px 15px;background:#edf8f1;border:1px solid #cfe9d9;color:#28734a;font-size:13px;font-weight:650}
-        .commerce-hub .commerce-note{font-size:11px;color:#7b8490;line-height:1.55;margin-top:12px}
-        .commerce-hub .buyer-activity-panel{background:#fbfcfd}
-        .commerce-hub .buyer-interest-box{border:1px solid #dfe5ea;border-radius:15px;background:#fff;padding:18px;margin-bottom:18px;box-shadow:0 2px 8px rgba(31,41,55,.04)}
+        .commerce-hub .commerce-empty{border:1px dashed var(--color-border);border-radius:16px;padding:28px;text-align:center;color:var(--color-text-muted)}.commerce-hub .commerce-empty strong{display:block;color:var(--color-text);margin-bottom:5px}.commerce-hub .commerce-empty p{font-size:14px;margin:0 0 14px}
+        .commerce-hub .commerce-flash{margin-bottom:18px;border-radius:10px;padding:12px 15px;background:var(--color-surface-muted);border:1px solid var(--color-border);color:var(--color-brand);font-size:13px;font-weight:650}
+        .commerce-hub .commerce-note{font-size:12px;color:var(--color-text-muted);line-height:1.55;margin-top:12px}
+        .commerce-hub .buyer-activity-panel{background:var(--color-surface-soft)}
+        .commerce-hub .buyer-interest-box{border:1px solid var(--color-border);border-radius:16px;background:var(--color-surface);padding:18px;margin-bottom:18px;box-shadow:var(--shadow-sm)}
         .commerce-hub .buyer-interest-box .commerce-panel-head{margin-bottom:16px}
-        .commerce-hub .buyer-interest-box .commerce-panel-head h2{font-size:17px;margin-top:4px}
-        .commerce-hub .buyer-interest-list{display:grid;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid #edf0f2}
-        .commerce-hub .buyer-interest-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 11px;border:1px solid #edf0f2;border-radius:10px;background:#fafbfc;font-size:12px;color:#4e5863}
+        .commerce-hub .buyer-interest-box .commerce-panel-head h2{margin-top:4px}
+        .commerce-hub .buyer-interest-list{display:grid;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--color-border)}
+        .commerce-hub .buyer-interest-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 11px;border:1px solid var(--color-border);border-radius:10px;background:var(--color-surface-soft);font-size:12px;color:var(--color-text)}
         .commerce-hub .buyer-interest-item span{min-width:0;line-height:1.4}
         .commerce-hub .buyer-interest-item form{flex:0 0 auto}
-        .commerce-hub .text-link{border:0;background:none;padding:4px;color:#6f7780;font:inherit;font-size:11px;font-weight:750;cursor:pointer}
+        .commerce-hub .text-link{border:0;background:none;padding:4px;color:var(--color-text-muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
         @media(max-width:1050px){
           .commerce-hub .commerce-grid,.commerce-hub .commerce-split{grid-template-columns:1fr}
           .commerce-hub .commerce-kpis{grid-template-columns:repeat(2,1fr)}
@@ -323,18 +316,13 @@ export default async function MarketplaceWorkspace({
         @media(max-width:720px){
           .commerce-hub .commerce-hero{display:block}
           .commerce-hub .commerce-hero-actions{margin-top:18px}
-          .commerce-hub .commerce-kpis,.commerce-hub .commerce-action-grid,.commerce-hub .commerce-form-grid,.commerce-hub .commerce-offer-grid{grid-template-columns:1fr}
+          .commerce-hub .commerce-kpis,.commerce-hub .commerce-action-grid,.commerce-hub .commerce-offer-grid{grid-template-columns:1fr}
           .commerce-hub .commerce-offer{grid-template-columns:82px minmax(0,1fr)}
           .commerce-hub .commerce-offer-art{min-height:130px}
-          .commerce-hub .commerce-nav{overflow-x:auto}
-          .commerce-hub .commerce-nav a{white-space:nowrap}
           .commerce-hub .commerce-panel{padding:18px}
-          .commerce-hub .buyer-activity-panel{padding:14px;margin-bottom:14px;border-radius:16px;box-shadow:0 4px 16px rgba(31,41,55,.06)}
-          .commerce-hub .buyer-interest-box{padding:16px;border-radius:13px;margin-bottom:16px}
-          .commerce-hub .buyer-interest-box .commerce-form-grid{gap:11px}
-          .commerce-hub .buyer-interest-box .commerce-form-grid label{font-size:12px}
-          .commerce-hub .buyer-interest-box .commerce-form-grid input,.commerce-hub .buyer-interest-box .commerce-form-grid select{min-height:44px;padding:10px 12px}
-          .commerce-hub .buyer-interest-box .btn{width:100%;min-height:44px}
+          .commerce-hub .buyer-activity-panel{padding:14px;margin-bottom:14px;border-radius:16px;box-shadow:var(--shadow-sm)}
+          .commerce-hub .buyer-interest-box{padding:16px;border-radius:16px;margin-bottom:16px}
+          .commerce-hub .buyer-interest-box .btn{width:100%}
           .commerce-hub .buyer-interest-item{align-items:flex-start}
         }
       `}</style>
@@ -344,13 +332,13 @@ export default async function MarketplaceWorkspace({
         {businessDirectoryError ? <div className="notice" role="alert">Não foi possível carregar integralmente as empresas associadas à sua conta. As opções de publicação e gestão podem estar incompletas; actualize a página antes de efectuar alterações.</div> : null}
         {buyerCategoriesError ? <div className="notice" role="alert">Não foi possível carregar o catálogo de categorias. Pode continuar a consultar ofertas, mas as preferências e publicações podem ter opções incompletas.</div> : null}
 
-        <header className="commerce-hero">
+        <header className="dashboard-topbar">
           <div>
-            <span className="commerce-eyebrow">Área comercial</span>
+            <span className="dashboard-kicker">Área comercial</span>
             <h1>Comprar e vender</h1>
             <p>Um espaço único para descobrir ofertas, publicar o que a sua empresa vende e acompanhar relações comerciais.</p>
           </div>
-          <div className="commerce-hero-actions">
+          <div className="dashboard-actions">
             <Link href="/dashboard/marketplace?tab=comprar" className="btn">Explorar ofertas</Link>
             <Link href="/dashboard/marketplace?tab=vender" className="btn primary">Publicar oferta →</Link>
           </div>
@@ -377,7 +365,7 @@ export default async function MarketplaceWorkspace({
               <div className="commerce-panel-head"><div><span className="commerce-eyebrow">Actividade de compra</span><h2>Os seus interesses</h2><p>Acompanhe e defina rapidamente o que a sua empresa procura.</p></div></div>
               <section className="buyer-interest-box">
                 <div className="commerce-panel-head"><div><span className="commerce-eyebrow">Preferências de compra</span><h2>O que procura?</h2><p>Escolha interesses da empresa para que ofertas patrocinadas relevantes apareçam primeiro.</p></div></div>
-                <form action={saveBuyerInterest} className="commerce-form-grid">
+                <form action={saveBuyerInterest} className="commerce-form-grid stacked">
                   <label>Empresa<select name="business_id" required><option value="">Seleccione a empresa</option>{businesses.map((b) => <option value={b.id} key={b.id}>{b.name}</option>)}</select></label>
                   <label>Categoria<select name="category_id"><option value="">Qualquer categoria</option>{(buyerCategories ?? []).map((cat) => <option value={cat.id} key={cat.id}>{cat.name}</option>)}</select></label>
                   <label>Tipo<select name="listing_type"><option value="">Produto ou serviço</option><option value="PRODUCT">Produto</option><option value="SERVICE">Serviço</option></select></label>
@@ -414,7 +402,7 @@ export default async function MarketplaceWorkspace({
 
             <div className="commerce-panel">
               <div className="commerce-panel-head"><div><span className="commerce-eyebrow">A sua montra</span><h2>Ofertas publicadas</h2><p>Gerencie visualmente o que está disponível.</p></div></div>
-              {myListingsError ? <p className="notice" role="alert">Não foi possível carregar as ofertas da sua empresa. O histórico não foi apresentado como vazio.</p> : listings.length ? <div className="commerce-list">{listings.map((item) => <div className="commerce-list-row" key={item.id}><div className="commerce-list-main"><strong>{item.title}</strong><span>{businessNames.get(item.business_id || "") || "Empresa"} · {item.type === "PRODUCT" ? "Produto" : "Serviço"} · {item.status || "PUBLISHED"}</span></div><strong>{item.price != null ? item.price.toLocaleString("pt-MZ") + " MZN" : "Sob consulta"}</strong><div style={{display:"flex",gap:10,alignItems:"center"}}><Link href={"/marketplace/" + item.id} className="commerce-link">Abrir →</Link><Link href={"/dashboard/marketplace/" + item.id} className="commerce-link">Gerir →</Link></div></div>)}</div> : <div className="commerce-empty"><strong>A sua montra está vazia.</strong><p>Publique a primeira oferta para começar a aparecer no marketplace.</p></div>}
+              {myListingsError ? <p className="notice" role="alert">Não foi possível carregar as ofertas da sua empresa. O histórico não foi apresentado como vazio.</p> : listings.length ? <div className="commerce-list">{listings.map((item) => <div className="commerce-list-row" key={item.id}><div className="commerce-list-main"><strong>{item.title}</strong><span>{businessNames.get(item.business_id || "") || "Empresa"} · {item.type === "PRODUCT" ? "Produto" : "Serviço"} · {{ DRAFT: "Rascunho", PUBLISHED: "Publicada", PAUSED: "Pausada", SOLD_OUT: "Esgotada", ARCHIVED: "Arquivada" }[item.status || "PUBLISHED"] ?? codeLabel(item.status)}</span></div><strong>{item.price != null ? item.price.toLocaleString("pt-MZ") + " MZN" : "Sob consulta"}</strong><div style={{display:"flex",gap:10,alignItems:"center"}}><Link href={"/marketplace/" + item.id} className="commerce-link">Abrir →</Link><Link href={"/dashboard/marketplace/" + item.id} className="commerce-link">Gerir →</Link></div></div>)}</div> : <div className="commerce-empty"><strong>A sua montra está vazia.</strong><p>Publique a primeira oferta para começar a aparecer no marketplace.</p></div>}
               {!myListingsError && myListingsCount > listingPageSize ? <nav className="admin-request-form" aria-label="Paginação das ofertas da empresa"><span className="muted">Página {listingPage} de {listingPageCount} · {myListingsCount.toLocaleString("pt-MZ")} ofertas</span>{listingPage > 1 ? <Link className="btn" href={listingsPageHref(listingPage - 1)}>Anterior</Link> : null}{listingPage < listingPageCount ? <Link className="btn" href={listingsPageHref(listingPage + 1)}>Seguinte</Link> : null}</nav> : null}
             </div>
           </section>

@@ -78,9 +78,12 @@ function billingLabel(service: Service) {
 
 export default async function ServiceDetail({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ empresa?: string }>;
 }) {
+  const { empresa } = await searchParams;
   const { slug } = await params;
   const supabase = await createClient();
   const {
@@ -125,6 +128,13 @@ export default async function ServiceDetail({
     ],
   };
 
+  const { data: running } = managedBusinessIds.length
+    ? await supabase.from("platform_service_subscriptions").select("business_id,ends_at").eq("service_id", service.id).eq("status", "ACTIVE").in("business_id", managedBusinessIds)
+    : { data: [] as { business_id: string; ends_at: string }[] };
+  const currentTime = new Date().toISOString();
+  const activeUntil = Object.fromEntries((running ?? []).filter((item) => item.ends_at > currentTime)
+    .map((item) => [item.business_id, new Date(item.ends_at).toLocaleDateString("pt-MZ", { timeZone: "Africa/Maputo" })]));
+
   const mpesa = await getMpesaAvailability();
   return (
     <main className="dashboard-main">
@@ -137,20 +147,20 @@ export default async function ServiceDetail({
           <span>{service.category}</span>
         </div>
 
-        <section className="service-detail-hero">
-          <div className="service-detail-hero-copy">
-            <span className="service-detail-eyebrow">{service.category}</span>
+        <header className="dashboard-topbar">
+          <div className="dashboard-welcome">
+            <span className="dashboard-kicker">{service.category}</span>
             <h1>{service.name}</h1>
-            <p className="service-detail-lead">
+            <p>
               {service.description || categoryIntro[service.category] || "Serviço especializado da plataforma MozEmpresas."}
             </p>
-            <div className="service-detail-hero-actions">
+            <div className="dashboard-actions">
               <a href="#contratar" className="btn primary">Contratar serviço →</a>
               <Link href="/dashboard/servicos" className="btn">Ver outros serviços</Link>
             </div>
           </div>
 
-          <aside className="service-detail-offer">
+          <aside className="page-summary">
             <span className="dashboard-kicker">Condições de contratação</span>
             <strong>{priceLabel(service)}</strong>
             <p>{billingLabel(service)}</p>
@@ -161,7 +171,7 @@ export default async function ServiceDetail({
                 : "O valor apresentado corresponde à configuração actualmente disponível na plataforma."}
             </div>
           </aside>
-        </section>
+        </header>
 
         <section className="service-detail-grid">
           <div className="service-detail-content">
@@ -221,7 +231,7 @@ export default async function ServiceDetail({
             ) : (
               <>
                 {freeBusinesses.length ? <FreeConfigurationForm serviceId={service.id} businesses={freeBusinesses} /> : null}
-                {!freeBusinesses.length || payingBusinesses.length ? <PlatformServiceRequestForm serviceId={service.id} businesses={payingBusinesses} price={service.price} billing={service.billing} defaultTermDays={service.default_term_days} savedMsisdn={profile?.mpesa_msisdn || ""} mpesaAvailable={mpesa.services} mpesaTestMode={mpesa.testMode} /> : null}
+                {!freeBusinesses.length || payingBusinesses.length ? <PlatformServiceRequestForm serviceId={service.id} businesses={payingBusinesses} price={service.price} billing={service.billing} defaultTermDays={service.default_term_days} savedMsisdn={profile?.mpesa_msisdn || ""} mpesaAvailable={mpesa.services} mpesaTestMode={mpesa.testMode} defaultBusinessId={empresa} activeUntil={activeUntil} /> : null}
               </>
             )}
           </aside>

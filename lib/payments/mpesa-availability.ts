@@ -13,7 +13,7 @@ export type MpesaAvailability = { services: boolean; credits: boolean; testMode:
  */
 export function mpesaAvailability(state: MpesaGatewayState | null): MpesaAvailability {
   if (!state) return { services: false, credits: false, testMode: false };
-  if (state.environment === "production") return { services: true, credits: false, testMode: false };
+  if (state.environment === "production") return { services: true, credits: true, testMode: false };
   const ready = state.testEnabled && state.testMsisdn !== "";
   return { services: ready, credits: ready, testMode: ready };
 }

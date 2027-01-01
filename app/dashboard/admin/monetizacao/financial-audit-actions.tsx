@@ -1,4 +1,5 @@
 "use client";
+import { codeLabel } from "@/lib/ui/labels";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "./audit-actions.module.css";
@@ -38,7 +39,7 @@ export default function FinancialAuditActions({issues}:{issues:AuditIssue[]}) {
   finally{setBusy(null);}
  };
  return <div className={styles.list}>{issues.map(issue=>{const v=value(issue);return <article className={styles.item} key={issue.issue_key}>
-  <header><div><span className={styles.meta}>{issue.module} · {issue.severity} · {labels[issue.status]||issue.status}</span><h3>{issue.issue_code}</h3><p>{issue.summary}</p><small>ID: {issue.record_id}</small></div></header>
+  <header><div><span className={styles.meta}>{codeLabel(issue.module)} · {codeLabel(issue.severity)} · {labels[issue.status]||issue.status}</span><h3>{issue.issue_code}</h3><p>{issue.summary}</p><small>ID: {issue.record_id}</small></div></header>
   <div className={styles.controls}>
    <label>Estado<select value={v.status} onChange={e=>patch(issue,"status",e.target.value)}>{Object.entries(labels).map(([k,l])=><option value={k} key={k}>{l}</option>)}</select></label>
    <label>Responsável (UUID)<input value={v.assigned_to} onChange={e=>patch(issue,"assigned_to",e.target.value)} placeholder="UUID do membro responsável"/></label>

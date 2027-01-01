@@ -95,16 +95,15 @@ export default async function AdminSupport({ searchParams }: { searchParams?: Se
   return (
     <main className={`dashboard-main admin-workspace ${styles.page}`}>
       <div className={`dashboard-content ${styles.content}`}>
-        <header className={styles.hero}>
-          <div className={styles.heroCopy}><span className={styles.eyebrow}>Operação interna</span><h1>Central de suporte</h1><p>Organize os pedidos de assistência, acompanhe o histórico de conversas e responda aos utilizadores num único espaço.</p></div>
-          <div className={styles.heroSummary}><span>Registos carregados</span><strong>{error ? "—" : totalTickets}</strong><small>{error ? "Total indisponível" : `${pageSize} registos por página`}</small></div>
-          <span className={styles.heroMark} aria-hidden="true">?</span>
+        <header className="dashboard-topbar">
+          <div className="dashboard-welcome"><span className="dashboard-kicker">Operação interna</span><h1>Central de suporte</h1><p>Organize os pedidos de assistência, acompanhe o histórico de conversas e responda aos utilizadores num único espaço.</p></div>
+          <div className="page-summary"><span>Registos carregados</span><strong>{error ? "—" : totalTickets}</strong><small>{error ? "Total indisponível" : `${pageSize} registos por página`}</small></div>
         </header>
 
         {result ? <div className={`${styles.notice} ${result === "error" ? styles.noticeError : ""}`} role={result === "error" ? "alert" : "status"}>{result === "success" ? "Operação concluída com sucesso." : result === "stale" ? "O atendimento foi actualizado por outra operação. Actualize a página e reveja o estado antes de repetir." : result === "partial" ? "A resposta foi registada, mas o estado mudou em simultâneo. Consulte o histórico; não envie a mesma resposta novamente." : "Não foi possível concluir a operação. Confirme o histórico antes de tentar novamente."}</div> : null}
 
         {supportDataError ? <div className={styles.notice} role="alert">Uma ou mais consultas do suporte falharam. Os indicadores podem estar incompletos e não são apresentados como totais fiáveis.</div> : null}
-        <section className={styles.metrics} aria-label="Resumo da fila">
+        <section className="metric-cards" aria-label="Resumo da fila">
           <article><span>Em aberto</span><strong>{supportDataError ? "—" : openCount}</strong><small>Precisam de triagem</small></article>
           <article><span>Em atendimento</span><strong>{supportDataError ? "—" : activeCount}</strong><small>Em acompanhamento pelo backoffice</small></article>
           <article><span>A aguardar utilizador</span><strong>{supportDataError ? "—" : waitingCount}</strong><small>Resposta externa pendente</small></article>
@@ -114,14 +113,14 @@ export default async function AdminSupport({ searchParams }: { searchParams?: Se
 
         <section className={styles.panel} aria-labelledby="support-filters-title">
           <div className={styles.panelHead}><div><span className={styles.kicker}>Pesquisa e triagem</span><h2 id="support-filters-title">Filtrar atendimentos</h2></div><span className={styles.muted}>Localize um pedido por área, estado, empresa ou assunto.</span></div>
-          <form className={styles.filters} method="get">
+          <form className="filter-bar inset" method="get">
             <label>Área<Select name="area" defaultValue={area}>{areas.map(a => <option key={a} value={a}>{a || "Todas as áreas"}</option>)}</Select></label>
             <label>Estado<Select name="status" defaultValue={status}>{statuses.map(s => <option key={s} value={s}>{s ? statusLabels[s] : "Todos os estados"}</option>)}</Select></label>
             <label>Empresa (nome)<Input name="business" defaultValue={businessSearch} maxLength={120} placeholder="Pesquisar pelo nome da empresa" /></label>
             <label>Assunto<Input name="subject" defaultValue={subject} maxLength={100} placeholder="Pesquisar por assunto" /></label>
             <label>Prioridade<Select name="priority" defaultValue={priority}><option value="">Todas as prioridades</option><option value="LOW">Baixa</option><option value="NORMAL">Normal</option><option value="MEDIUM">Média</option><option value="HIGH">Alta</option><option value="URGENT">Urgente</option></Select></label>
             <label>Responsável<Select name="assigned" defaultValue={assigned}><option value="">Todos os responsáveis</option><option value="mine">Atribuídos a mim</option><option value="unassigned">Sem responsável</option></Select></label>
-            <div className={styles.filterActions}><button className="btn primary" type="submit">Aplicar filtros</button><a className={styles.clear} href="/dashboard/admin/suporte">Limpar</a></div>
+            <div className="filter-actions"><button className="btn primary" type="submit">Aplicar filtros</button><a className={styles.clear} href="/dashboard/admin/suporte">Limpar</a></div>
           </form>
         </section>
 

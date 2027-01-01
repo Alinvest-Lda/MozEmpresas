@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { requireCompletedSecondFactor, requireStaffSecondFactor, secondFactorState } from "@/lib/auth/second-factor";
 
 export const PLATFORM_PERMISSION_KEYS = [
   "platform.dashboard.view",
@@ -78,7 +79,7 @@ export async function getPlatformPermissionContext(permission: PlatformPermissio
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) return { supabase, user: null, authorized: false };
   const { data, error } = await supabase.rpc("has_platform_permission", { p_permission: permission });
-  return { supabase, user, authorized: !error && data === true };
+  return { supabase, user, authorized: !error && data === true && await secondFactorState(supabase, user) === "DONE" };
 }
 
 /** Role of the current internal member, for navigation only. Access is always checked per permission. */
@@ -98,7 +99,7 @@ export async function hasCurrentPlatformPermission(permission: PlatformPermissio
   const { data, error } = await supabase.rpc("has_platform_permission", {
     p_permission: permission,
   });
-  return !error && data === true;
+  return !error && data === true && await secondFactorState(supabase, user) === "DONE";
 }
 
 export async function requirePlatformPermission(
@@ -109,10 +110,12 @@ export async function requirePlatformPermission(
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
 
+  await requireCompletedSecondFactor(supabase, user, nextPath);
   const { data, error } = await supabase.rpc("has_platform_permission", {
     p_permission: permission,
   });
   // The internal area itself sends everyone else to their own dashboard.
   if (error || data !== true) redirect(permission === "platform.dashboard.view" ? "/dashboard" : "/dashboard/admin");
+  await requireStaffSecondFactor(supabase, user, nextPath);
   return user;
 }

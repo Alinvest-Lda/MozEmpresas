@@ -34,7 +34,7 @@ export default async function TrustPage({ searchParams }: { searchParams?: Promi
 
   return <main className="dashboard-main"><div className="dashboard-content">
     <header className="dashboard-topbar"><div><span className="dashboard-kicker">Confiança empresarial</span><h1>Verificação e dossiers</h1><p>Peça a verificação ou a certificação de {business.name}, envie os documentos em privado e acompanhe cada decisão.</p></div><Link className="btn" href={"/dashboard/confianca/recomendacoes?empresa=" + business.id}>Cartas de recomendação</Link></header>
-    {(businesses ?? []).length > 1 ? <nav className={styles.tabs} aria-label="Empresa">{businesses!.map((item) => <Link key={item.id} href={"?empresa=" + item.id} aria-current={item.id === business.id ? "page" : undefined}>{item.name}</Link>)}</nav> : null}
+    {(businesses ?? []).length > 1 ? <nav className="commerce-nav" aria-label="Empresa">{businesses!.map((item) => <Link key={item.id} href={"?empresa=" + item.id} aria-current={item.id === business.id ? "page" : undefined}>{item.name}</Link>)}</nav> : null}
     {params.erro ? <p role="alert" className="form-error">{trustErrorMessage(params.erro)}</p> : null}
     {settingsError ? <p role="alert" className="notice">Não foi possível carregar os serviços de confiança. Tente novamente.</p> : null}
 

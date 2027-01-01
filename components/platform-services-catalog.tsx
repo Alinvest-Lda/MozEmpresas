@@ -65,7 +65,7 @@ export function PlatformServicesCatalog({ services }: { services: Service[] }) {
           <h2>{category}</h2>
           <p>{categoryCopy[category] || "Serviços da plataforma para apoiar operações específicas da sua empresa."}</p>
         </div>
-        <span className="service-category-count">{visible.length} opções</span>
+        <span className="service-category-count">{visible.length} {visible.length === 1 ? "opção" : "opções"}</span>
       </div>
 
       <div className="service-catalog-list">

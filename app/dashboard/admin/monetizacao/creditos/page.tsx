@@ -1,3 +1,4 @@
+import { codeLabel } from "@/lib/ui/labels";
 export const dynamic = "force-dynamic";
 
 import { redirect } from "next/navigation";
@@ -128,9 +129,9 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
   return (
     <main className={`dashboard-main admin-workspace ${styles.page}`}>
       <div className={`dashboard-content ${styles.content}`}>
-        <header className={styles.header}>
-          <div><span className={styles.eyebrow}>Monetização · Gestão de créditos</span><h1>Créditos da plataforma</h1><p>Consulta dos pacotes comerciais, pedidos de compra, saldos empresariais e movimentos registados.</p></div>
-          <a className={styles.backLink} href="/dashboard/admin/monetizacao">Voltar à monetização</a>
+        <header className="dashboard-topbar">
+          <div><span className="dashboard-kicker">Monetização · Gestão de créditos</span><h1>Créditos da plataforma</h1><p>Consulta dos pacotes comerciais, pedidos de compra, saldos empresariais e movimentos registados.</p></div>
+          <a className="btn" href="/dashboard/admin/monetizacao">Voltar à monetização</a>
         </header>
 
         {queryErrors > 0 ? <div className={styles.notice} role="status">Algumas consultas não puderam ser concluídas. Os dados apresentados podem estar incompletos.</div> : null}
@@ -156,7 +157,7 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
           "unsupported-payment-method": "O método de pagamento deste pedido não é suportado para aprovação manual.",
         } as Record<string, string>)[params.decision] || "Operação concluída."}</div> : null}
 
-        <section className={styles.metrics} aria-label="Indicadores de créditos">
+        <section className="metric-cards" aria-label="Indicadores de créditos">
           <article><span>Pacotes activos</span><strong>{packageRows.filter((item) => item.active).length}</strong><small>{packageRows.length} no catálogo</small></article>
           <article><span>Pedidos por validar</span><strong>{pendingCount}</strong><small>Nos últimos 50 pedidos carregados</small></article>
           <article><span>Valor em análise</span><strong>{money(pendingAmount)}</strong><small>{pendingCredits.toLocaleString("pt-MZ")} créditos · pedidos pendentes</small></article>
@@ -167,16 +168,16 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
 
         <section className={styles.panel} aria-labelledby="financial-report-title">
           <div className={styles.panelHeading}>
-            <div><span className={styles.kicker}>00 · Relatório consolidado</span><h2 id="financial-report-title">Reconciliação do ledger e indicadores financeiros</h2><p>Valores completos calculados na base de dados, sem limitar a análise aos últimos registos apresentados nas listas.</p></div>
+            <div><span className={styles.kicker}>Relatório consolidado</span><h2 id="financial-report-title">Reconciliação do ledger e indicadores financeiros</h2><p>Valores completos calculados na base de dados, sem limitar a análise aos últimos registos apresentados nas listas.</p></div>
             <span className={styles.counter}>{reportFrom} → {reportTo}</span>
           </div>
-          <form method="get" className={styles.reportFilters}>
-            <label>De <input type="date" name="from" value={reportFrom} required /></label>
-            <label>Até <input type="date" name="to" value={reportTo} required /></label>
-            <button className={styles.approveButton} type="submit">Actualizar relatório</button>
+          <form method="get" className="filter-bar inset">
+            <label>De <input type="date" name="from" defaultValue={reportFrom} required /></label>
+            <label>Até <input type="date" name="to" defaultValue={reportTo} required /></label>
+            <button className="btn" type="submit">Actualizar relatório</button>
           </form>
           {financialReportError || !financialReport ? <div className={styles.empty}><strong>Relatório indisponível.</strong><p>Verifique o intervalo (máximo 366 dias) e as permissões de acesso. Os restantes módulos continuam disponíveis.</p></div> : <>
-            <div className={styles.reportMetrics}>
+            <div className="metric-cards inset">
               <article><span>Carteiras</span><strong>{Number(financialReport.wallets?.wallet_count || 0).toLocaleString("pt-MZ")}</strong><small>Saldo total: {Number(financialReport.wallets?.current_balance || 0).toLocaleString("pt-MZ")} cr</small></article>
               <article><span>Créditos no ledger</span><strong>{Number(financialReport.wallets?.ledger_balance || 0).toLocaleString("pt-MZ")}</strong><small>Diferença: {(Number(financialReport.wallets?.current_balance || 0) - Number(financialReport.wallets?.ledger_balance || 0)).toLocaleString("pt-MZ")} cr</small></article>
               <article><span>Compras pagas</span><strong>{money(financialReport.purchases?.received_mzn ?? 0)}</strong><small>{Number(financialReport.purchases?.purchase_count || 0)} compras · {Number(financialReport.purchases?.credits_sold || 0).toLocaleString("pt-MZ")} cr vendidos</small></article>
@@ -191,7 +192,7 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
               </div>
               <div className={styles.reportBlock}>
                 <h3>Movimentos por natureza</h3>
-                {financialReport.ledger_movements?.length ? financialReport.ledger_movements.map((item) => <div className={styles.reportRow} key={item.type + item.reference_type}><div><strong>{item.type}</strong><small>{item.reference_type} · {item.transaction_count} movimentos</small></div><strong className={item.credits_delta >= 0 ? styles.positive : styles.negative}>{item.credits_delta > 0 ? "+" : ""}{item.credits_delta.toLocaleString("pt-MZ")} cr</strong></div>) : <p className={styles.reportEmpty}>Sem movimentos no período seleccionado.</p>}
+                {financialReport.ledger_movements?.length ? financialReport.ledger_movements.map((item) => <div className={styles.reportRow} key={item.type + item.reference_type}><div><strong>{codeLabel(item.type)}</strong><small>{codeLabel(item.reference_type)} · {item.transaction_count} movimentos</small></div><strong className={item.credits_delta >= 0 ? styles.positive : styles.negative}>{item.credits_delta > 0 ? "+" : ""}{item.credits_delta.toLocaleString("pt-MZ")} cr</strong></div>) : <p className={styles.reportEmpty}>Sem movimentos no período seleccionado.</p>}
               </div>
             </div>
             <p className={styles.readOnlyNote}>O saldo de cada carteira é comparado com a soma histórica de todos os movimentos. Compras pagas são reportadas separadamente dos consumos de créditos; o valor MZN dos movimentos não representa receita líquida contabilística.</p>
@@ -199,7 +200,7 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
         </section>
 
         <section className={styles.panel} aria-labelledby="requests-title">
-          <div className={styles.panelHeading}><div><span className={styles.kicker}>01 · Operações</span><h2 id="requests-title">Pedidos de compra</h2><p>Pedidos mais recentes submetidos pelas empresas.</p></div><span className={styles.counter}>{requestRows.length} registos · máximo 50</span></div>
+          <div className={styles.panelHeading}><div><span className={styles.kicker}>Operações</span><h2 id="requests-title">Pedidos de compra</h2><p>Pedidos mais recentes submetidos pelas empresas.</p></div><span className={styles.counter}>{requestRows.length} registos · máximo 50</span></div>
           {requestRows.length ? <div className={styles.statusSummary} aria-label="Distribuição dos estados dos pedidos">{[["REQUESTED", "Por validar"], ["PAYMENT_PENDING", "A aguardar pagamento"], ["PENDING", "Pendente"], ["APPROVED", "Aprovado"], ["PAID", "Pago"], ["REJECTED", "Recusado"], ["CANCELLED", "Cancelado"]].filter(([status]) => (statusCounts[status] || 0) > 0).map(([status, label]) => <span key={status}>{label}<strong>{statusCounts[status]}</strong></span>)}</div> : null}
           {requestRows.length ? <div className={styles.list}>{requestRows.map((request) => {
             const status = String(request.status || "").toUpperCase();
@@ -218,14 +219,14 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
                     <input type="hidden" name="request_id" value={request.id} />
                     <input type="hidden" name="decision" value="APPROVE" />
                     <input className={styles.decisionNotes} name="notes" maxLength={2000} placeholder="Nota interna (opcional)" aria-label="Nota interna para aprovação" />
-                    <button className={styles.approveButton} type="submit">Confirmar transferência e creditar</button>
+                    <button className="btn primary" type="submit">Confirmar transferência e creditar</button>
                   </form>
                   : <p className={styles.notice}>Comprovativo de transferência em falta. A aprovação está bloqueada.</p>}
                 <form action={decideCreditPurchase} className={styles.decisionForm}>
                   <input type="hidden" name="request_id" value={request.id} />
                   <input type="hidden" name="decision" value="REJECT" />
                   <input className={styles.decisionNotes} name="notes" maxLength={2000} placeholder="Motivo da recusa (opcional)" aria-label="Motivo da recusa" />
-                  <button className={styles.rejectButton} type="submit">Recusar pedido</button>
+                  <button className="btn danger" type="submit">Recusar pedido</button>
                 </form>
               </div> : null}
             </article>;
@@ -234,7 +235,7 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
         </section>
 
         <section className={styles.panel} aria-labelledby="reconciliation-title">
-          <div className={styles.panelHeading}><div><span className={styles.kicker}>02 · Controlo financeiro</span><h2 id="reconciliation-title">Reconciliação de pagamentos</h2><p>Verificação cruzada entre pedidos, referências e eventos confirmados pelo callback.</p></div><span className={styles.counter}>{paymentEventRows.length} eventos · {reconciliationIssues.length} alertas</span></div>
+          <div className={styles.panelHeading}><div><span className={styles.kicker}>Controlo financeiro</span><h2 id="reconciliation-title">Reconciliação de pagamentos</h2><p>Verificação cruzada entre pedidos, referências e eventos confirmados pelo callback.</p></div><span className={styles.counter}>{paymentEventRows.length} eventos · {reconciliationIssues.length} alertas</span></div>
           {reconciliationIssues.length ? <div className={styles.list}>{reconciliationIssues.map((item) => <article className={styles.row} key={item.id}>
             <div className={styles.primary}><strong>{businessNames.get(item.business_id) || "Empresa não identificada"}</strong><span>{item.payment_reference || "Sem referência"} · {money(item.amount_mzn)}</span><small>{String(item.status).toUpperCase() === "PAID" ? "Pedido marcado como pago, mas o registo do evento não coincide ou está ausente." : "Existe evento de pagamento associado a um pedido que não está marcado como pago."}</small></div>
             <span className={styles.status + " " + styles.pending}>Verificar</span>
@@ -243,17 +244,17 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
         </section>
 
         <section className={styles.panel} aria-labelledby="callback-audit-title">
-          <div className={styles.panelHeading}><div><span className={styles.kicker}>03 · Auditoria do operador</span><h2 id="callback-audit-title">Eventos de pagamento recebidos</h2><p>Notificações recebidas do operador. A recepção não autentica o pagamento nem autoriza a creditação.</p></div><span className={styles.counter}>{callbackRows.length} eventos · máximo 100</span></div>
+          <div className={styles.panelHeading}><div><span className={styles.kicker}>Auditoria do operador</span><h2 id="callback-audit-title">Eventos de pagamento recebidos</h2><p>Notificações recebidas do operador. A recepção não autentica o pagamento nem autoriza a creditação.</p></div><span className={styles.counter}>{callbackRows.length} eventos · máximo 100</span></div>
           <div className={styles.statusSummary}>{["RECEIVED","PROCESSED","IGNORED","REJECTED","RETRY"].filter((status) => (callbackStatusCounts[status] || 0) > 0).map((status) => <span key={status}>{status}<strong>{callbackStatusCounts[status]}</strong></span>)}</div>
           {callbackRows.length ? <div className={styles.list}>{callbackRows.map((event) => <article className={styles.row} key={event.id}>
             <div className={styles.primary}><strong>{event.payment_reference} · {money(event.amount_mzn)}</strong><span>{event.provider_transaction_id} · {event.callback_status}</span><small>{dateTime(event.last_received_at)} · {event.delivery_count} entrega(s){event.processed_at ? " · Processado " + dateTime(event.processed_at) : ""}</small>{event.processing_error_code ? <small>Ocorrência: {event.processing_error_code}</small> : null}</div>
-            <span className={styles.status + " " + (["REJECTED","RETRY"].includes(event.processing_status) ? styles.pending : event.processing_status === "PROCESSED" ? styles.approved : styles.neutral)}>{event.processing_status}</span>
+            <span className={styles.status + " " + (["REJECTED","RETRY"].includes(event.processing_status) ? styles.pending : event.processing_status === "PROCESSED" ? styles.approved : styles.neutral)}>{codeLabel(event.processing_status)}</span>
           </article>)}</div> : <div className={styles.empty}><strong>Sem callbacks registados.</strong><p>Os eventos autenticados recebidos do gateway serão apresentados aqui.</p></div>}
           <p className={styles.readOnlyNote}>São guardados apenas metadados necessários à auditoria. O corpo original, assinatura e segredo do callback não são persistidos. Eventos REJECTED e RETRY exigem análise operacional.</p>
         </section>
         <section className={styles.panel} aria-labelledby="mpesa-credit-callbacks-title">
           <div className={styles.panelHeading}>
-            <div><span className={styles.kicker}>03 · Auditoria C2B</span><h2 id="mpesa-credit-callbacks-title">Notificações M-Pesa das compras de créditos</h2><p>Recepção e correlação de notificações por referência e conversa. A notificação não confirma o pagamento; a liquidação depende da consulta autenticada ao operador.</p></div>
+            <div><span className={styles.kicker}>Auditoria C2B</span><h2 id="mpesa-credit-callbacks-title">Notificações M-Pesa das compras de créditos</h2><p>Recepção e correlação de notificações por referência e conversa. A notificação não confirma o pagamento; a liquidação depende da consulta autenticada ao operador.</p></div>
             <span className={styles.counter}>{mpesaGatewayCallbackRows.length} eventos · máximo 100</span>
           </div>
           {mpesaGatewayCallbackRows.length ? <div className={styles.list}>{mpesaGatewayCallbackRows.map((event) => <article className={styles.row} key={event.id}>
@@ -263,13 +264,13 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
               <small>{dateTime(event.last_received_at)} · Conversa {event.original_conversation_id}{event.reconciled_at ? " · Reconciliado " + dateTime(event.reconciled_at) : ""}</small>
               {event.result_description ? <small>{event.result_description}</small> : null}
             </div>
-            <span className={styles.status + " " + (event.processing_status === "RECONCILED" ? styles.approved : styles.neutral)}>{event.processing_status}</span>
+            <span className={styles.status + " " + (event.processing_status === "RECONCILED" ? styles.approved : styles.neutral)}>{codeLabel(event.processing_status)}</span>
           </article>)}</div> : <div className={styles.empty}><strong>Sem notificações C2B registadas.</strong><p>Quando o gateway entregar uma notificação correlacionada, os metadados serão apresentados aqui.</p></div>}
           <p className={styles.readOnlyNote}>As notificações são tratadas como dados não autenticados. Só uma consulta de estado autenticada, com referência exacta e estado Completed, pode activar a operação transaccional de creditação.</p>
         </section>
 
         <section className={styles.panel} aria-labelledby="packages-title">
-          <div className={styles.panelHeading}><div><span className={styles.kicker}>04 · Catálogo</span><h2 id="packages-title">Pacotes de créditos</h2><p>Volumes e preços actualmente configurados.</p></div><span className={styles.counter}>{packageRows.length} pacotes</span></div>
+          <div className={styles.panelHeading}><div><span className={styles.kicker}>Catálogo</span><h2 id="packages-title">Pacotes de créditos</h2><p>Volumes e preços actualmente configurados.</p></div><span className={styles.counter}>{packageRows.length} pacotes</span></div>
           {packageRows.length ? <div className={styles.packageGrid}>{packageRows.map((item) => <article className={styles.package} key={item.id}>
             <div><span className={styles.code}>{item.code}</span><span className={`${styles.status} ${item.active ? styles.approved : styles.neutral}`}>{item.active ? "Activo" : "Inactivo"}</span></div>
             <h3>{item.name}</h3><strong>{Number(item.credit_volume).toLocaleString("pt-MZ")} créditos</strong><span>{money(item.price_mzn)}</span>
@@ -278,7 +279,7 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
         </section>
 
         <section className={styles.panel} aria-labelledby="wallets-title">
-          <div className={styles.panelHeading}><div><span className={styles.kicker}>05 · Saldos</span><h2 id="wallets-title">Carteiras empresariais</h2><p>Saldos por empresa, ordenados pelo volume disponível.</p></div><span className={styles.counter}>{walletRows.length} carteiras · máximo 100</span></div>
+          <div className={styles.panelHeading}><div><span className={styles.kicker}>Saldos</span><h2 id="wallets-title">Carteiras empresariais</h2><p>Saldos por empresa, ordenados pelo volume disponível.</p></div><span className={styles.counter}>{walletRows.length} carteiras · máximo 100</span></div>
           {walletRows.length ? <div className={styles.list}>{walletRows.map((wallet) => <article className={styles.row} key={wallet.id}>
             <div className={styles.primary}><strong>{businessNames.get(wallet.business_id) || "Empresa não identificada"}</strong><small>Carteira empresarial</small></div>
             <div className={styles.decisionArea}>
@@ -288,14 +289,14 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
                 <input type="hidden" name="idempotency_key" value={randomUUID()} />
                 <input className={styles.decisionNotes} name="delta_credits" type="number" step="1" min="-1000000" max="1000000" placeholder="+/- créditos" aria-label="Variação de créditos" required />
                 <input className={styles.decisionNotes} name="reason" minLength={10} maxLength={500} placeholder="Justificação obrigatória" aria-label="Justificação do ajuste" required />
-                <button className={styles.approveButton} type="submit">Registar ajuste</button>
+                <button className="btn primary" type="submit">Registar ajuste</button>
               </form>
             </div>
           </article>)}</div> : <div className={styles.empty}><strong>Sem carteiras para apresentar.</strong><p>As carteiras empresariais serão listadas quando existirem.</p></div>}
         </section>
 
         <section className={styles.panel} aria-labelledby="adjustments-title">
-          <div className={styles.panelHeading}><div><span className={styles.kicker}>06 · Correcções auditáveis</span><h2 id="adjustments-title">Ajustes de carteiras</h2><p>Correcções positivas ou negativas registadas no ledger, sem apagar movimentos anteriores.</p></div><span className={styles.counter}>{adjustmentRows.length} registos · máximo 50</span></div>
+          <div className={styles.panelHeading}><div><span className={styles.kicker}>Correcções auditáveis</span><h2 id="adjustments-title">Ajustes de carteiras</h2><p>Correcções positivas ou negativas registadas no ledger, sem apagar movimentos anteriores.</p></div><span className={styles.counter}>{adjustmentRows.length} registos · máximo 50</span></div>
           {adjustmentRows.length ? <div className={styles.list}>{adjustmentRows.map((event) => <article className={styles.row} key={event.id}>
             <div className={styles.primary}><strong>{businessNames.get(event.business_id) || "Empresa não identificada"}</strong><span>{event.reason}</span><small>{dateTime(event.created_at)} · Saldo {Number(event.balance_before).toLocaleString("pt-MZ")} → {Number(event.balance_after).toLocaleString("pt-MZ")} · {event.transaction_id ? "Movimento registado" : "Movimento sem referência"}</small></div>
             <strong className={Number(event.delta_credits) >= 0 ? styles.positive : styles.negative}>{Number(event.delta_credits) > 0 ? "+" : ""}{Number(event.delta_credits).toLocaleString("pt-MZ")} cr</strong>
@@ -303,12 +304,12 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
           <p className={styles.readOnlyNote}>Cada ajuste exige justificação, validação Super Admin, bloqueio da carteira, chave de idempotência e registo simultâneo no saldo e no ledger. Não permite saldo negativo.</p>
         </section>
         <section className={styles.panel} aria-labelledby="transactions-title">
-          <div className={styles.panelHeading}><div><span className={styles.kicker}>07 · Rastreabilidade</span><h2 id="transactions-title">Movimentos recentes</h2><p>Últimos movimentos das carteiras empresariais listadas.</p></div><span className={styles.counter}>{recentTransactions.length} movimentos · máximo 20</span></div>
+          <div className={styles.panelHeading}><div><span className={styles.kicker}>Rastreabilidade</span><h2 id="transactions-title">Movimentos recentes</h2><p>Últimos movimentos das carteiras empresariais listadas.</p></div><span className={styles.counter}>{recentTransactions.length} movimentos · máximo 20</span></div>
           {recentTransactions.length ? <div className={styles.list}>{recentTransactions.map((item) => {
             const wallet = walletRows.find((candidate) => candidate.id === item.wallet_id);
             const credits = Number(item.credits || 0);
             return <article className={styles.row} key={item.id}>
-              <div className={styles.primary}><strong>{businessNames.get(wallet?.business_id || "") || "Empresa não identificada"}</strong><span>{item.description || item.type || "Movimento de créditos"}</span><small>{dateTime(item.created_at)} · {item.type}</small></div>
+              <div className={styles.primary}><strong>{businessNames.get(wallet?.business_id || "") || "Empresa não identificada"}</strong><span>{item.description || item.type || "Movimento de créditos"}</span><small>{dateTime(item.created_at)} · {codeLabel(item.type)}</small></div>
               <strong className={credits >= 0 ? styles.positive : styles.negative}>{credits > 0 ? "+" : ""}{credits.toLocaleString("pt-MZ")} cr</strong>
             </article>;
           })}</div> : <div className={styles.empty}><strong>Sem movimentos.</strong><p>Os movimentos de crédito registados serão apresentados aqui.</p></div>}
