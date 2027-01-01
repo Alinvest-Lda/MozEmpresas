@@ -34,6 +34,17 @@ begin
   v:=public.get_mpesa_gateway_runtime_config();
   if v->>'public_key'<>v_key or v->>'sandbox_test_msisdn'<>'258841234567' then raise exception 'TEST: PEM key was not normalised'; end if;
   perform public.admin_save_mpesa_gateway_config(v_production,repeat('p',32),v_key,'Passagem a produção');
+  if to_regprocedure('public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text,text)') is null then
+    raise exception 'TEST: six-argument M-Pesa finish RPC is missing';
+  end if;
+  if has_function_privilege('anon','public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text,text)','EXECUTE')
+     or has_function_privilege('authenticated','public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text,text)','EXECUTE')
+     or not has_function_privilege('service_role','public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text,text)','EXECUTE') then
+    raise exception 'TEST: M-Pesa finish RPC grants are not restricted to service_role';
+  end if;
+  if position('provider_transaction_id=v_tx' in replace(pg_get_functiondef('public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text,text)'::regprocedure),' ',''))=0 then
+    raise exception 'TEST: successful C2B TransactionID is not persisted';
+  end if;
   raise notice 'PRODUCTION_RELEASE_MPESA_OK';
 end $t$;
 rollback;
