@@ -16,6 +16,9 @@ test("renovação: o segundo período soma-se, a factura tem NUIT e a exportaç�
     await expect(page.getByText("Serviço contratado.")).toBeVisible();
   };
   await page.goto("/dashboard/servicos/acompanhamento-ensaio");
+  // The configured 3% is in the money price and not in the credits.
+  await expect(page.getByText("206 MZN").first()).toBeVisible();
+  await expect(page.locator(".service-checkout-price")).toContainText("200 créditos");
   await buy();
   await page.goto("/dashboard/servicos");
   const renewals = page.locator("#renovacoes");
@@ -48,6 +51,14 @@ test("renovação: o segundo período soma-se, a factura tem NUIT e a exportaç�
   await staff.goto("/dashboard/admin/monetizacao/recorrentes");
   await expect(staff.getByText("Assinante Ensaio, Lda.")).toBeVisible();
   await expectHealthy(staff);
+
+  const admin = await sessionFor(browser, "superAdmin");
+  await admin.goto("/dashboard/admin/monetizacao/documentos");
+  const rate = admin.getByLabel("Taxa acrescida aos preços (%)");
+  await rate.fill("3,00");
+  await admin.getByRole("button", { name: "Guardar dados" }).click();
+  await expect(admin.getByText(/^Dados guardados/)).toBeVisible();
+  await expect(rate).toHaveValue("3");
 });
 
 test("dois passos: a equipa activa, a password sozinha não chega e o Super Admin retira", async ({ page, browser, request }) => {

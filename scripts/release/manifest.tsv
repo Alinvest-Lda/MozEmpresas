@@ -134,3 +134,4 @@ file	action	reason
 20270101100000_renewals_documents_and_deadline_notices.sql	APPLY	
 20270101110000_notification_email_delivery.sql	APPLY	
 20270101120000_second_factor_enforcement.sql	APPLY	
+20270101130000_configurable_price_surcharge.sql	APPLY	

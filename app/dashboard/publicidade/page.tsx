@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { loadPriceSurcharge } from "@/lib/finance/surcharge";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { purchaseAdCredits, requestAdMpesaPayment } from "@/lib/advertising/actions";
@@ -43,6 +44,7 @@ export default async function PublicidadePage({ searchParams }: { searchParams: 
     : {data:[] as {id:string;title:string;business_id:string}[],error:null};
   const {data:wallets,error:walletsError}=businesses.length ? await supabase.from("business_credit_wallets").select("business_id,balance_credits").in("business_id",businesses.map(b=>b.id)) : {data:[] as {business_id:string;balance_credits:number}[],error:null};
   const walletMap=Object.fromEntries((wallets??[]).map(w=>[w.business_id,w.balance_credits]));
+  const surcharge=await loadPriceSurcharge(supabase);
   const paidProducts=(products??[]).filter(p=>p.access_type==="PAID" && isValidAdSurfaceSlot(p.placement,p.slot) && Number.isFinite(Number(p.direct_price_mzn)) && Number(p.direct_price_mzn)>0 && Number.isInteger(Number(p.duration_days)) && Number(p.duration_days)>0 && Number.isInteger(Number(p.capacity)) && Number(p.capacity)>0 && Number.isFinite(Number(p.credit_price)) && Number(p.credit_price)>=0);
   const source=params.repetir?(promotions??[]).find(p=>p.id===params.repetir):undefined;
   const repeated=source&&paidProducts.some(p=>p.id===source.ad_product_id)?source:undefined;
@@ -76,7 +78,7 @@ export default async function PublicidadePage({ searchParams }: { searchParams: 
     <section className="dashboard-section" id="contratar" style={{marginTop:18}}>
       {params.repetir?<p className="notice" role="status">{repeated?`A repetir "${repeated.title}". Escolha a nova data de início e confirme os preços de hoje.`:"O formato desta campanha já não está à venda. Escolha outro abaixo."}</p>:null}
       <div className="dashboard-section-head"><div><span className="dashboard-kicker">Nova campanha</span><h2>Contratar publicidade</h2><p className="muted">Indique o espaço, a duração e a audiência. O valor final é calculado à medida que escolhe.</p></div></div>
-      {productsError||categoriesError||ownedError||membersError||managedError||walletsError ? <div className="notice" role="alert">O formulário não pode ser apresentado com segurança porque falhou o carregamento do catálogo, das empresas, das categorias ou das carteiras. Actualize a página ou tente mais tarde.</div> : <AdvertisingPurchaseForm key={repeated?.id??"nova"} initial={repeated?{businessId:repeated.business_id,productId:repeated.ad_product_id!,listingId:repeated.listing_id??"",title:repeated.title??"",locations:targets("LOCATION"),categories:targets("CATEGORY")}:undefined} businesses={businesses} listings={listings??[]} products={paidProducts} categories={categories??[]} wallets={walletMap} creditAction={purchaseAdCredits} mpesaAction={requestAdMpesaPayment}/>}
+      {productsError||categoriesError||ownedError||membersError||managedError||walletsError ? <div className="notice" role="alert">O formulário não pode ser apresentado com segurança porque falhou o carregamento do catálogo, das empresas, das categorias ou das carteiras. Actualize a página ou tente mais tarde.</div> : <AdvertisingPurchaseForm surcharge={surcharge} key={repeated?.id??"nova"} initial={repeated?{businessId:repeated.business_id,productId:repeated.ad_product_id!,listingId:repeated.listing_id??"",title:repeated.title??"",locations:targets("LOCATION"),categories:targets("CATEGORY")}:undefined} businesses={businesses} listings={listings??[]} products={paidProducts} categories={categories??[]} wallets={walletMap} creditAction={purchaseAdCredits} mpesaAction={requestAdMpesaPayment}/>}
     </section>
 
     <section className="dashboard-section" style={{marginTop:18}}>

@@ -13,3 +13,6 @@ alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql immutable as $$select (string_to_array(name,'/'))[1:array_length(string_to_array(name,'/'),1)-1]$$;
 create function storage.filename(name text) returns text language sql immutable as $$select split_part(name,'/',-1)$$;
 create function storage.extension(name text) returns text language sql immutable as $$select split_part(name,'.',-1)$$;
+-- Granted by the hosted platform; policies on other tables read uploaded files as the signed-in person.
+grant usage on schema storage to authenticated;
+grant select on storage.objects to authenticated;

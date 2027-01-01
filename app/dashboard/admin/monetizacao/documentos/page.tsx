@@ -8,8 +8,8 @@ import { documentStatusLabel, documentTypeLabel, maputoDay, metical, type Docume
 
 const PAGE = 30;
 const messages: Record<string, string> = {
-  guardados: "Dados de facturação guardados. Passam a constar nos próximos documentos.",
-  invalidos: "Indique o nome legal e um NUIT com 9 algarismos.",
+  guardados: "Dados guardados. Valem para os próximos documentos e compras.",
+  invalidos: "Indique o nome legal, um NUIT com 9 algarismos e uma taxa entre 0 e 30%.",
   erro: "Não foi possível guardar. Tente novamente.",
 };
 
@@ -24,7 +24,7 @@ export default async function IssuedDocumentsPage({ searchParams }: { searchPara
   if (number) query = query.ilike("document_number", `%${number.replace(/[%_\\]/g, "\\$&")}%`);
   const [{ data: documents, count, error }, { data: issuer }, role] = await Promise.all([
     query.range((page - 1) * PAGE, page * PAGE - 1),
-    supabase.from("platform_billing_settings").select("legal_name,nuit,address,email,phone,tax_note").maybeSingle(),
+    supabase.from("platform_billing_settings").select("legal_name,nuit,address,email,phone,tax_note,price_surcharge_percent").maybeSingle(),
     getCurrentPlatformRole(),
   ]);
   const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE));
@@ -34,21 +34,22 @@ export default async function IssuedDocumentsPage({ searchParams }: { searchPara
     <header className="dashboard-topbar"><div><span className="dashboard-kicker">Comércio · Facturação</span><h1>Facturas e exportação</h1><p>Documentos emitidos a empresas e parceiros, dados que neles constam e ficheiros para a contabilidade.</p></div><div className="page-summary"><strong>{error ? "—" : (count ?? 0).toLocaleString("pt-MZ")}</strong><span>documentos</span></div></header>
     {params.dados && messages[params.dados] ? <div className="notice" role={params.dados === "guardados" ? "status" : "alert"}>{messages[params.dados]}</div> : null}
     {params.exportacao ? <div className="notice" role="alert">{params.exportacao === "invalida" ? "Período de exportação inválido." : "Não foi possível exportar. Escolha um período mais curto e tente novamente."}</div> : null}
-    <section className="dashboard-section"><div className="dashboard-section-head"><div><span className="dashboard-kicker">Contabilidade</span><h2>Exportar para Excel</h2><p>Sem datas, exporta desde o início do ano até hoje.</p></div></div>
+    <section className="dashboard-section"><div className="dashboard-section-head"><div><span className="dashboard-kicker">Contabilidade</span><h2>Exportar para Excel</h2><p>Sem datas, exporta desde o início do ano até hoje. Para apurar a receita use a coluna “Recebido”: uma compra com créditos já conta quando os créditos foram pagos.</p></div></div>
       <form className="filter-bar inset" method="get" action="/dashboard/admin/monetizacao/exportar">
         <label><span>Conteúdo</span><select name="tipo" defaultValue="documentos"><option value="documentos">Documentos emitidos</option><option value="pagamentos">Pagamentos</option></select></label>
         <label><span>De</span><input type="date" name="de" /></label><label><span>Até</span><input type="date" name="ate" /></label>
         <div className="filter-actions"><button className="btn primary" type="submit">Exportar CSV</button></div>
       </form></section>
     {!issuer ? <div className="notice" role="status">Os documentos ainda saem sem o nome legal e o NUIT da ALINVEST. {role === "super_admin" ? "Preencha os dados abaixo." : "Peça a um Super Admin para os preencher."}</div> : null}
-    {role === "super_admin" ? <section className="dashboard-section"><div className="dashboard-section-head"><div><span className="dashboard-kicker">Emissor</span><h2>Dados que constam nas facturas</h2><p>Confirme com o contabilista o texto sobre IVA. O sistema não calcula nem presume nenhuma taxa. As alterações não mudam documentos já emitidos.</p></div></div>
+    {role === "super_admin" ? <section className="dashboard-section"><div className="dashboard-section-head"><div><span className="dashboard-kicker">Emissor</span><h2>Dados das facturas e taxa nos preços</h2><p>A taxa soma-se aos preços pagos em dinheiro: serviços, pacotes de créditos e publicidade. O cliente vê e paga o preço final. Compras com créditos não a pagam outra vez e os valores acordados com parceiros não mudam. Documentos e pedidos já criados ficam como estão.</p></div></div>
       <form action={savePlatformBilling} className="commerce-form-grid">
         <label><span>Nome legal</span><input name="legal_name" required minLength={2} maxLength={200} defaultValue={issuer?.legal_name ?? ""} /></label>
         <label><span>NUIT</span><input name="nuit" required inputMode="numeric" pattern="[0-9 ]{9,11}" defaultValue={issuer?.nuit ?? ""} /></label>
         <label><span>Morada</span><input name="address" maxLength={300} defaultValue={issuer?.address ?? ""} /></label>
         <label><span>Email</span><input name="email" type="email" maxLength={200} defaultValue={issuer?.email ?? ""} /></label>
         <label><span>Telefone</span><input name="phone" maxLength={40} defaultValue={issuer?.phone ?? ""} /></label>
-        <label><span>Texto sobre IVA</span><textarea name="tax_note" maxLength={500} rows={2} defaultValue={issuer?.tax_note ?? ""} /></label>
+        <label><span>Nota fiscal na factura</span><textarea name="tax_note" maxLength={500} rows={2} defaultValue={issuer ? issuer.tax_note ?? "" : "Regime ISPC. Não há cobrança de IVA."} /></label>
+        <label><span>Taxa acrescida aos preços (%)</span><input name="price_surcharge_percent" inputMode="decimal" pattern="[0-9]{1,2}([.,][0-9]{1,2})?" title="Entre 0 e 30, com até duas casas decimais" defaultValue={String(issuer?.price_surcharge_percent ?? 0).replace(".", ",")} /></label>
         <div><button className="btn primary" type="submit">Guardar dados</button></div>
       </form></section> : null}
     <section className="dashboard-section"><div className="dashboard-section-head"><div><span className="dashboard-kicker">Arquivo</span><h2>Documentos emitidos</h2></div></div>

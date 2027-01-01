@@ -6,7 +6,7 @@ Substitui o pacote de 20 migrações descrito em `b6-b8t05-integrated-release-ru
 
 ## O que será aplicado
 
-- A lista exacta está em `scripts/release/manifest.tsv`: 76 migrações a aplicar e 57 a não aplicar, cada uma destas com o motivo. Uma migração nova que não esteja classificada faz falhar o CI.
+- A lista exacta está em `scripts/release/manifest.tsv`: 77 migrações a aplicar e 57 a não aplicar, cada uma destas com o motivo. Uma migração nova que não esteja classificada faz falhar o CI.
 - As migrações anteriores a 25/10/2026 não são repetidas: voltariam a pôr regras antigas sobre as actuais.
 - `20261231200000_advertising_refund_and_inventory_forward.sql` entrega de forma segura o que quatro migrações de Novembro não conseguem entregar em produção: cancelamento de campanhas com prova de estorno, capacidade ocupada por campanhas pausadas, posição gravada nas compras com créditos, activação de campanhas de parceiros já aprovadas e pagas, e recusa de posições que o portal não apresenta.
 - `20261231210000_request_role_from_current_claims.sql` corrige as funções que recusavam o próprio servidor por lerem a sessão num formato que a API já não envia. Sem ela, a configuração M-Pesa não pode ser lida.
@@ -15,6 +15,7 @@ Substitui o pacote de 20 migrações descrito em `b6-b8t05-integrated-release-ru
 - `20270101100000_renewals_documents_and_deadline_notices.sql` faz a renovação de um serviço somar-se ao período em curso, avisa antes do fim de serviços, campanhas, verificações e certificações, emite documento para compras de créditos e campanhas pagas em dinheiro e guarda nos documentos os dados fiscais do momento.
 - `20270101110000_notification_email_delivery.sql` cria a fila de avisos por email. Nada é enviado até a entrega ser activada no ecrã (ver abaixo).
 - `20270101120000_second_factor_enforcement.sql` faz a API recusar uma sessão só com password quando a conta tem verificação em dois passos. Altera uma definição do papel `authenticator` (`pgrst.db_pre_request`).
+- `20270101130000_configurable_price_surcharge.sql` permite somar uma taxa, definida no ecrã, aos preços pagos em dinheiro. Começa em 0%.
 - As três Edge Functions de pagamento são publicadas do mesmo commit, porque a assinatura de uma RPC que elas usam muda.
 
 Nunca usar `supabase db push` sobre a pasta completa do repositório, nem `migration repair`, nem editar `supabase_migrations.schema_migrations`.
@@ -45,12 +46,15 @@ No Vercel, em **Settings → Environment Variables → Production**, para os avi
 
 | Nome | Valor |
 | --- | --- |
-| `RESEND_API_KEY` e `RESEND_FROM_EMAIL` | conta de envio de email e remetente de um domínio confirmado |
+| `SMTP_USER` | endereço Gmail que envia os avisos |
+| `SMTP_PASSWORD` | palavra-passe de aplicação dessa conta (Conta Google → Segurança → Verificação em dois passos → Palavras-passe de aplicações); nunca a palavra-passe da conta |
 | `CRON_SECRET` | texto aleatório com pelo menos 24 caracteres |
+
+O Gmail limita o número de mensagens por dia e não permite um remetente próprio. Com um domínio confirmado, definir `RESEND_API_KEY` e `RESEND_FROM_EMAIL`, que passam a ter prioridade.
 
 Depois da publicação, um Super Admin abre **Notificações → Entrega por email** e escolhe *Activar entrega automática*. Se `CRON_SECRET` mudar, repetir com *Actualizar ligação*. Nos avisos já em fila só seguem os recentes.
 
-Em **Facturas e exportação**, preencher nome legal, NUIT e o texto sobre IVA indicado pelo contabilista antes de vender: os documentos já emitidos não mudam.
+Em **Facturas e exportação**, preencher nome legal, NUIT, nota fiscal e taxa acrescida aos preços antes de vender: os documentos já emitidos não mudam.
 
 ## Sequência
 
