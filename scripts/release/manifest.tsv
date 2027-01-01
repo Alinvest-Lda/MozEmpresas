@@ -1,5 +1,6 @@
-# APPLY = entra na libertação; SKIP = não aplicar, com o motivo.
 # Migrações locais ausentes do registo de produção de 24/12/2026.
+# APPLY = entra na libertação; SKIP = não aplicar, com o motivo.
+file	action	reason
 0001_mozempresas_core.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
 0002_commerce_contests_repository_monetization.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
 0003_auth_profile_trigger.sql	SKIP	Anterior à fotografia do esquema de 25/10/2026; efeito consolidado ou substituído.
@@ -131,8 +132,7 @@
 20261231220000_retire_partner_portal_flag_from_functions.sql	SKIP	Já reconciliada em produção sob versão de ledger alternativa; manter fora do replay automático.
 20261231230000_partner_cycle_functions_and_roles.sql	APPLY	
 20270101090000_mpesa_credit_purchase_finish_transaction_id.sql	APPLY	Compatibilidade com a Edge Function e persistência do TransactionID C2B.
-20270101100000_mpesa_credit_purchase_and_config_forward.sql	APPLY	Alinha defaults e validação da iniciação após reconciliação manual.
 20270101100000_renewals_documents_and_deadline_notices.sql	APPLY	
 20270101110000_notification_email_delivery.sql	APPLY	
 20270101120000_second_factor_enforcement.sql	APPLY
-file	action	reason
+20270101130000_mpesa_credit_purchase_and_config_forward.sql	APPLY	Alinha defaults e validação da iniciação após reconciliação manual.
