@@ -1521,6 +1521,12 @@ jobs:
         run: |
           bash scripts/release/build-production-rehearsal.sh
           psql "$REHEARSAL_URL" -q -f scripts/ci/setup-production-release-mpesa.sql
+      - name: Rebuild manually reconciled M-Pesa changes before the release manifest
+        run: |
+          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261231190000_mpesa_align_alinvest_guide_and_sync_settlement.sql
+          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261231191000_mpesa_sandbox_transaction_id.sql
+          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261231192000_mpesa_service_sync_settlement_and_retry.sql
+
       - name: Apply the release manifest as production will
         run: bash scripts/release/release-migrations.sh apply "$REHEARSAL_URL"
       - name: Verify behaviour and repeatability
