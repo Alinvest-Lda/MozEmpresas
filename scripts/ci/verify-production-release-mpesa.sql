@@ -45,6 +45,13 @@ begin
   if position('provider_transaction_id=v_tx' in replace(pg_get_functiondef('public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text,text)'::regprocedure),' ',''))=0 then
     raise exception 'TEST: successful C2B TransactionID is not persisted';
   end if;
+  if position('^2588[45][0-9]{7}
+end $t$;
+rollback;
+ in pg_get_functiondef('public.begin_mpesa_credit_purchase(uuid,text,text)'::regprocedure))=0
+     or position('''NOT_STARTED'',''UNKNOWN''' in replace(pg_get_functiondef('public.begin_mpesa_credit_purchase(uuid,text,text)'::regprocedure),' ',''))=0 then
+    raise exception 'TEST: M-Pesa credit initiation does not enforce 84/85 MSISDN and safe UNKNOWN retry';
+  end if;
   raise notice 'PRODUCTION_RELEASE_MPESA_OK';
 end $t$;
 rollback;
