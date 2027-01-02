@@ -20,8 +20,19 @@ begin
       raise exception 'PARTNER_BACKOFFICE_RPC_MISSING: %', v_name;
     end if;
     v_definition := pg_get_functiondef(v_signature);
-    v_definition := replace(v_definition, 'public.is_super_admin()', 'public.has_platform_permission(''partners.manage'')');
-    if position('public.has_platform_permission(''partners.manage'')' in v_definition) = 0 then
+    -- pg_get_functiondef may preserve qualification/spacing differently across
+    -- production ledger variants. Replace the actual zero-argument predicate
+    -- independent of whitespace and schema qualification.
+    if v_definition !~* '(public[[:space:]]*\\.[[:space:]]*)?is_super_admin[[:space:]]*\\([[:space:]]*\\)' then
+      raise exception 'PARTNER_BACKOFFICE_RBAC_UNRECOGNISED_GUARD: %; definition=%', v_name, left(v_definition, 1200);
+    end if;
+    v_definition := regexp_replace(
+      v_definition,
+      '(public[[:space:]]*\\.[[:space:]]*)?is_super_admin[[:space:]]*\\([[:space:]]*\\)',
+      'public.has_platform_permission(''partners.manage'')',
+      'gi'
+    );
+    if v_definition !~* 'has_platform_permission[[:space:]]*\\([[:space:]]*''partners[.]manage''[[:space:]]*\\)' then
       raise exception 'PARTNER_BACKOFFICE_RBAC_REWRITE_FAILED: %', v_name;
     end if;
     execute v_definition;
