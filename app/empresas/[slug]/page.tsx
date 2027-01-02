@@ -6,6 +6,9 @@ import { publicTagKeys, publicTagLabels } from "@/lib/businesses/trust";
 import type { Metadata } from "next";
 import { FavoriteButton } from "@/components/save-to-mozempresas";
 import { TrackedLink, TrackPageView } from "@/components/platform-tracking";
+import { ProfessionalCard } from "@/components/professional-card";
+import professionals from "@/components/professionals.module.css";
+import { findPublicProfessionals } from "@/lib/network/public-professionals";
 import { safeHref } from "@/lib/security/safe-href";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -77,6 +80,7 @@ export default async function BusinessDetail({ params }: { params: Promise<{ slu
     .order("created_at", { ascending: false })
     .limit(6);
 
+  const { people } = await findPublicProfessionals(supabase, { businessId: business.id, limit: 6 });
   const { data: portfolio } = await supabase.from("business_portfolio_media").select("id,image_url,title,sort_order").eq("business_id",business.id).order("sort_order").limit(5);
   const { data: reviews } = await supabase.from("reviews").select("rating,body,created_at").eq("resource_type","BUSINESS").eq("resource_id",business.id).is("hidden_at",null).order("created_at",{ascending:false}).limit(1000);
   const safePortfolio = (portfolio ?? []).filter(item => safeHref(item.image_url));
@@ -188,12 +192,16 @@ export default async function BusinessDetail({ params }: { params: Promise<{ slu
             </div>
           )}
         </section>
+        {people.length ? <section className="detail-section">
+          <div className="section-head"><div><span className="eyebrow">Pessoas</span><h2>Profissionais da empresa</h2></div></div>
+          <div className={professionals.grid}>{people.map((person) => <ProfessionalCard person={person} key={person.user_id} />)}</div>
+        </section> : null}
         {ratingCount ? <section className="detail-section">
           <div className="section-head"><div><span className="eyebrow">Compradores</span><h2>Avaliações</h2></div></div>
           <div className={operations.list}>{(reviews ?? []).filter((review) => review.body).slice(0, 10).map((review) => <article className={operations.item} key={review.created_at}><div className={operations.itemHead}><strong>{review.rating} em 5</strong><small>{new Date(review.created_at).toLocaleDateString("pt-MZ")}</small></div><p className={operations.text}>{review.body}</p></article>)}</div>
         </section> : null}
         <section className="business-profile-next">
-          <div><span className="eyebrow">Continue a descoberta</span><h2>Compare, contacte e encontre outras opções.</h2><p>O perfil é o ponto de entrada. O Marketplace permite explorar ofertas, enquanto o Directório ajuda a descobrir outras empresas e parceiros.</p></div>
+          <div><span className="eyebrow">Continue a descoberta</span><h2>Compare, contacte e encontre outras opções.</h2><p>O perfil é o ponto de entrada. O Marketplace permite explorar ofertas, enquanto o Directório ajuda a descobrir outras empresas.</p></div>
           <div className="business-profile-next-actions"><Link href="/marketplace" className="btn primary">Explorar ofertas</Link><Link href="/empresas" className="btn">Ver directório</Link></div>
         </section>
       </div>

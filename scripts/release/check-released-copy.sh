@@ -16,7 +16,7 @@ run=(psql "$url" -q -v ON_ERROR_STOP=1)
 contract() { python3 scripts/release/app-database-contract.py | "${run[@]}"; }
 check "release assertions" "${run[@]}" -f scripts/release/verify-release.sql
 check "what the application calls" contract
-for script in production-release-rehearsal production-release-functions production-release-partner-cycle renewals-documents-and-second-factor; do
+for script in production-release-rehearsal production-release-functions production-release-partner-cycle renewals-documents-and-second-factor ecosystem-realignment; do
   check "$script" "${run[@]}" -f "scripts/ci/verify-$script.sql"
 done
 [[ "$failures" == 0 ]]

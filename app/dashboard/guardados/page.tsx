@@ -33,7 +33,7 @@ export default async function SavedItemsPage() {
         <div className="dashboard-welcome">
           <span className="dashboard-kicker">A sua área · Preferências</span>
           <h1>Guardados e alertas</h1>
-          <p>Regresse a empresas, ofertas e oportunidades importantes. As pesquisas guardadas geram notificações quando uma nova publicação corresponde aos filtros básicos.</p>
+          <p>Regresse a empresas, pessoas, ofertas e oportunidades importantes. As pesquisas guardadas geram notificações quando uma nova publicação corresponde aos filtros básicos.</p>
         </div>
         <div className="page-summary">
           <span>Resumo</span><strong>{(favorites??[]).length + (searches??[]).length} itens guardados</strong>
@@ -51,8 +51,8 @@ export default async function SavedItemsPage() {
 
       <section className="dashboard-section-pair">
         <article className="workspace-panel">
-          <div className="workspace-panel-head"><div><span className="dashboard-kicker">Favoritos</span><h2>Itens guardados</h2><p>Empresas e publicações que quer consultar novamente.</p></div></div>
-          {(favorites??[]).length ? <div className="workspace-entity-list">{(favorites??[]).map(item=><div key={item.id} className="saved-item-row"><Link href={item.href}><span>{item.entity_type==="business"?"EMPRESA":item.entity_type==="listing"?"PRODUTO OU SERVIÇO":"OPORTUNIDADE"}</span><strong>{item.title}</strong><small>Guardado {dateLabel(item.created_at)}</small></Link><RemoveSavedItem kind="favorite" id={item.id}/></div>)}</div> : <div className="workspace-empty"><strong>Ainda não guardou itens.</strong><p>Abra um perfil empresarial ou uma oportunidade e seleccione “Guardar nos favoritos”.</p><Link href="/empresas" className="btn primary">Explorar empresas</Link></div>}
+          <div className="workspace-panel-head"><div><span className="dashboard-kicker">Favoritos</span><h2>Itens guardados</h2><p>Empresas, pessoas e publicações que quer consultar novamente.</p></div></div>
+          {(favorites??[]).length ? <div className="workspace-entity-list">{(favorites??[]).map(item=><div key={item.id} className="saved-item-row"><Link href={item.href}><span>{item.entity_type==="business"?"EMPRESA":item.entity_type==="listing"?"PRODUTO OU SERVIÇO":item.entity_type==="professional"?"PESSOA":"OPORTUNIDADE"}</span><strong>{item.title}</strong><small>Guardado {dateLabel(item.created_at)}</small></Link><RemoveSavedItem kind="favorite" id={item.id}/></div>)}</div> : <div className="workspace-empty"><strong>Ainda não guardou itens.</strong><p>Abra um perfil empresarial ou uma oportunidade e seleccione “Guardar nos favoritos”.</p><Link href="/empresas" className="btn primary">Explorar empresas</Link></div>}
         </article>
         <article className="workspace-panel">
           <div className="workspace-panel-head"><div><span className="dashboard-kicker">Pesquisas guardadas</span><h2>As suas pesquisas</h2><p>Os alertas estão activos por defeito para novas correspondências.</p></div></div>

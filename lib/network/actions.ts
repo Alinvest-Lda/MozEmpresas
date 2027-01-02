@@ -1,5 +1,6 @@
 "use server";
 
+import { parseSkills } from "@/lib/network/skills";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -11,7 +12,7 @@ const profileSchema=z.object({
   skills:z.string().max(1000).optional(),
   experience:z.string().trim().max(2000).optional(),
   businessId:z.string().uuid().optional().or(z.literal("")),
-  visibility:z.enum(["PUBLIC","NETWORK","PRIVATE"]),
+  visibility:z.enum(["WEB","PUBLIC","NETWORK","PRIVATE"]),
   allowRequests:z.enum(["true","false"]),
 });
 
@@ -33,7 +34,7 @@ export async function saveProfessionalProfile(formData:FormData){
   });
   if(!parsed.success) redirect("/dashboard/rede?error=profile");
   const {supabase,user}=await currentUser();
-  const skills=[...new Set((parsed.data.skills||"").split(",").map(s=>s.trim()).filter(Boolean))].slice(0,20);
+  const skills=parseSkills(parsed.data.skills||"");
   const {error}=await supabase.from("professional_profiles").upsert({
     user_id:user.id,headline:parsed.data.headline||null,about:parsed.data.about||null,skills,
     experience_summary:parsed.data.experience||null,business_id:parsed.data.businessId||null,
@@ -41,6 +42,7 @@ export async function saveProfessionalProfile(formData:FormData){
   },{onConflict:"user_id"});
   if(error) redirect("/dashboard/rede?error=profile-save");
   revalidatePath("/dashboard/rede");
+  revalidatePath("/profissionais","layout");
   redirect("/dashboard/rede?saved=1");
 }
 
@@ -79,6 +81,16 @@ export async function cancelProfessionalConnection(formData:FormData){
     status:"CANCELLED",updated_at:new Date().toISOString(),
   }).eq("id",id).eq("requester_id",user.id).eq("status","PENDING").select("id").maybeSingle();
   if(error||!data) redirect("/dashboard/rede?error=cancel");
+  revalidatePath("/dashboard/rede");
+  redirect("/dashboard/rede?updated=1");
+}
+
+export async function endProfessionalConnection(formData:FormData){
+  const id=String(formData.get("connectionId")||"");
+  if(!z.string().uuid().safeParse(id).success) redirect("/dashboard/rede?error=end");
+  const {supabase}=await currentUser();
+  const {error}=await supabase.rpc("end_professional_connection",{p_connection_id:id});
+  if(error) redirect("/dashboard/rede?error=end");
   revalidatePath("/dashboard/rede");
   redirect("/dashboard/rede?updated=1");
 }

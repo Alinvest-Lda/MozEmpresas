@@ -1,5 +1,6 @@
 "use server";
 
+import { parseSkills } from "@/lib/network/skills";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireNormalAccount } from "@/lib/auth/access";
@@ -65,6 +66,7 @@ export async function createOpportunity(formData: FormData) {
   const organization = text(formData.get("organization")) || null;
   const location = text(formData.get("location")) || null;
   const requirements = text(formData.get("requirements")) || null;
+  const skills = parseSkills(text(formData.get("skills")));
   const opensAt = text(formData.get("opens_at")) || null;
   const closesAt = text(formData.get("closes_at")) || null;
 
@@ -100,6 +102,7 @@ export async function createOpportunity(formData: FormData) {
     organization,
     location,
     requirements,
+    skills,
     opens_at: opensDate?.toISOString() ?? null,
     closes_at: closesDate?.toISOString() ?? null,
     status: "DRAFT",
@@ -135,6 +138,7 @@ export async function updateOpportunity(formData: FormData) {
   const organization = text(formData.get("organization")) || null;
   const location = text(formData.get("location")) || null;
   const requirements = text(formData.get("requirements")) || null;
+  const skills = parseSkills(text(formData.get("skills")));
   const opensDate = parseMaputoDate(text(formData.get("opens_at")) || null);
   const closesDate = parseMaputoDate(text(formData.get("closes_at")) || null);
 
@@ -162,7 +166,7 @@ export async function updateOpportunity(formData: FormData) {
   if (!canSaveOpportunityType(type, existing.type)) redirect("/dashboard/oportunidades?edit=error");
 
   const { data: updated, error } = await supabase.from("opportunities").update({
-    title, type, description, organization, location, requirements,
+    title, type, description, organization, location, requirements, skills,
     opens_at: opensDate?.toISOString() ?? null,
     closes_at: closesDate?.toISOString() ?? null,
     updated_at: new Date().toISOString(),

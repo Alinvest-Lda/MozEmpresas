@@ -59,13 +59,3 @@ export async function requireNormalAccount() {
   if (context.accountStatus !== "ACTIVE") redirect("/login?inactive=1");
   return context;
 }
-
-export async function requirePartnerAccount(): Promise<
-  Awaited<ReturnType<typeof getCurrentAccountContext>> & {
-    partnerContext: { account_id: string; member_role: string; account_status: string };
-  }
-> {
-  // External Partner SaaS access has been retired. Keep this guard central so
-  // pages and server actions fail closed even when called outside the UI.
-  redirect("/?partner_portal=retired");
-}

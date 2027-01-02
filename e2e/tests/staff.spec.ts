@@ -47,7 +47,7 @@ test("créditos: o relatório financeiro aceita outro período", async ({ page }
 });
 
 const personal: [Person, string[]][] = [
-  ["seller", ["", "/marketplace", "/empresas", "/oportunidades", "/publicidade", "/financeiro", "/monetizacao", "/monetizacao/creditos", "/servicos", "/rede", "/contactos", "/guardados", "/suporte", "/conta", "/conta/dois-passos", "/acessos", "/confianca", "/notificacoes"]],
+  ["seller", ["", "/marketplace", "/empresas", "/oportunidades", "/publicidade", "/financeiro", "/monetizacao", "/monetizacao/creditos", "/servicos", "/rede", "/rede/empresa", "/guardados", "/suporte", "/conta", "/conta/dois-passos", "/acessos", "/confianca", "/notificacoes"]],
   ["superAdmin", ["/admin", ...screens.map(([path]) => "/admin/" + path)]],
 ];
 for (const [person, paths] of personal) {

@@ -9,15 +9,18 @@ const publicLinks = [
   ["/empresas", "Empresas"],
   ["/marketplace", "Produtos e serviços"],
   ["/oportunidades", "Oportunidades"],
+  ["/profissionais", "Profissionais"],
   ["/parceiros", "Parceiros"],
+  ["/contactos", "Contactos"],
 ] as const;
 
 const appLinks = [
   ["/dashboard", "Painel"],
-  ["/dashboard/marketplace", "Comprar e vender"],
-  ["/dashboard/empresas", "Empresas"],
-  ["/dashboard/acessos", "Acessos"],
-  ["/dashboard/servicos", "Serviços"],
+  ["/empresas", "Empresas"],
+  ["/marketplace", "Produtos e serviços"],
+  ["/oportunidades", "Oportunidades"],
+  ["/profissionais", "Profissionais"],
+  ["/dashboard/rede", "Rede"],
 ] as const;
 
 export function Header({ initialSignedIn = false }: { initialSignedIn?: boolean }) {
