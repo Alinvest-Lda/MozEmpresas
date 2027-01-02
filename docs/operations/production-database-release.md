@@ -19,6 +19,8 @@ Substitui o pacote de 20 migrações descrito em `b6-b8t05-integrated-release-ru
 - `20270101130000_configurable_price_surcharge.sql` permite somar uma taxa, definida no ecrã, aos preços pagos em dinheiro. Começa em 0%.
 - A auditoria compara a cópia com o que o histórico registado deveria ter produzido e lista as diferenças (`DRIFT`); se o ensaio falhar, tenta cada migração em separado para mostrar todos os problemas de uma vez (`FAILS`). Como os registos são públicos, o que só existe em produção aparece apenas pelo nome ou por um código.
 - `20261228105000_align_functions_before_rewrites.sql` repõe o texto do repositório em 19 funções antes de as migrações seguintes as alterarem por partes. Produção tem pelo menos uma com texto diferente; **rever a lista `DRIFT` da auditoria antes de aplicar**, porque uma alteração feita à mão nessas funções é substituída.
+- Auditoria de 02/01/2027: as 56 migrações passam numa cópia da estrutura real. Produção tem ainda uma lista fechada de acções e gatilhos próprios no histórico operacional de parceiros; `20261231230000` aceita as acções que as funções novas gravam e evita registos em duplicado. A leitura de `contact_messages` é aberta de propósito, limitada pela política a quem tem `support.manage`.
+- `check-released-copy.sh` corre todas as verificações na cópia actualizada e mostra todas as falhas de uma vez.
 - `20270101140000_converge_reconciled_production.sql` repõe a permissão da equipa de Parcerias para criar contactos, que se perderia se parte do pacote já tivesse sido aplicada à mão.
 - As três Edge Functions de pagamento são publicadas do mesmo commit, porque a assinatura de uma RPC que elas usam muda.
 

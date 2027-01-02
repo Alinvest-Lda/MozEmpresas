@@ -172,8 +172,9 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/release/release-migrations.sh apply "$REHEARSAL_URL" || { bash scripts/release/list-release-failures.sh untouched; exit 1; }
-          psql "$REHEARSAL_URL" -q -f scripts/ci/verify-production-release-rehearsal.sql
-          psql "$REHEARSAL_URL" -q -f scripts/ci/verify-renewals-documents-and-second-factor.sql
+      - name: Check the released copy
+        if: success() || failure()
+        run: bash scripts/release/check-released-copy.sh "$REHEARSAL_URL"
 
   apply:
     name: Apply the reviewed release after approval
