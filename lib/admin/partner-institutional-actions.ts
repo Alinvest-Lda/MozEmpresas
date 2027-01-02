@@ -129,7 +129,12 @@ export async function createInstitutionalPartner(formData: FormData) {
     operating_model: parsed.data.operating_model,
     description: parsed.data.description ?? null, business_id: null, status: "ACTIVE",
   });
-  if (error) redirect("/dashboard/admin/parceiros/gestao?error=partner-save");
+  if (error) {
+    console.error("[partner-create] partner_accounts insert failed", {
+      code: error.code, message: error.message, details: error.details, hint: error.hint,
+    });
+    redirect("/dashboard/admin/parceiros/gestao?error=partner-save");
+  }
   revalidatePath("/dashboard/admin/parceiros/gestao");
   revalidatePath("/dashboard/admin/parceiros");
   redirect("/dashboard/admin/parceiros/gestao?saved=partner");
