@@ -20,19 +20,28 @@ begin
       raise exception 'PARTNER_BACKOFFICE_RPC_MISSING: %', v_name;
     end if;
     v_definition := pg_get_functiondef(v_signature);
-    -- Match the function call independent of schema qualification and whitespace.
-    -- Bracket expressions avoid backslash-escaping differences in SQL string literals.
-    if v_definition !~* 'is_super_admin[[:space:]]*[(][[:space:]]*[)]' then
+    -- Accept functions already aligned by earlier migrations; rewrite only legacy guards.
+    if v_definition ~* 'has_platform_permission[[:space:]]*[(][[:space:]]*''partners[.]manage''[[:space:]]*[)]' then
+      null;
+    elsif v_definition ~* 'is_super_admin[[:space:]]*[(][[:space:]]*[)]' then
+      v_definition := regexp_replace(
+        v_definition,
+        'is_super_admin[[:space:]]*[(][[:space:]]*[)]',
+        'public.has_platform_permission(''partners.manage'')',
+        'gi'
+      );
+    else
       raise exception 'PARTNER_BACKOFFICE_RBAC_UNRECOGNISED_GUARD: %; definition=%', v_name, left(v_definition, 1200);
     end if;
-    v_definition := regexp_replace(
-      v_definition,
-      'is_super_admin[[:space:]]*[(][[:space:]]*[)]',
-      'public.has_platform_permission(''partners.manage'')',
-      'gi'
-    );
-    if v_definition !~* 'has_platform_permission[[:space:]]*[(][[:space:]]*''partners[.]manage''[[:space:]]*[)]' then
-      raise exception 'PARTNER_BACKOFFICE_RBAC_REWRITE_FAILED: %', v_name;
+
+    -- F3.64 predates retirement of the external portal and still selects the
+    -- removed portal_enabled column. Remove both stale references before execution.
+    if v_name = 'public.admin_partner_relationship_performance_f364()' then
+      v_definition := replace(v_definition, ',a.portal_enabled', '');
+      v_definition := replace(v_definition, '''portal_enabled'',portal_enabled,', '');
+      if position('portal_enabled' in v_definition) > 0 then
+        raise exception 'PARTNER_BACKOFFICE_STALE_PORTAL_COLUMN: %', v_name;
+      end if;
     end if;
     execute v_definition;
   end loop;
