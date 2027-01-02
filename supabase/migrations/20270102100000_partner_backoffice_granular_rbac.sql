@@ -25,6 +25,10 @@ begin
        and v_definition ~* 'has_platform_permission[[:space:]]*[(][[:space:]]*''partners[.]contracts[.]manage''[[:space:]]*[)]' then
       -- Contract renewal is intentionally protected by the narrower contract permission.
       null;
+    elsif v_name = 'public.admin_partner_relationship_performance_f364()'
+       and v_definition ~* 'has_platform_permission[[:space:]]*[(][[:space:]]*''partners[.]view''[[:space:]]*[)]' then
+      -- Performance dashboard is read-only and must retain view-only access.
+      null;
     elsif v_definition ~* 'has_platform_permission[[:space:]]*[(][[:space:]]*''partners[.]manage''[[:space:]]*[)]' then
       null;
     elsif v_definition ~* 'is_super_admin[[:space:]]*[(][[:space:]]*[)]' then
