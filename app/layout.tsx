@@ -5,6 +5,7 @@ import "./styles/standards.css";
 import "./globals.css";
 import "./styles/components.css";
 import "./dashboard/dashboard-ux.css";
+import "./styles/workspace.css";
 import { PublicShell } from "@/components/shells/public-shell";
 import { getCurrentAccountContext } from "@/lib/auth/access";
 

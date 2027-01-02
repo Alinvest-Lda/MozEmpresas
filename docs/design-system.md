@@ -63,7 +63,7 @@ The sidebar is navigation, not page content. Its structure must remain stable be
 | Element | Use | Rule |
 |---|---|---|
 | Page header (private area) | `<header className="dashboard-topbar">` with `dashboard-welcome`, `dashboard-kicker`, `h1`, `p`; side box `page-summary` | One per page. Only the company overview keeps the dark banner. |
-| Buttons | `.btn`, `.btn.primary`, `.btn.danger` (or `Button` from the component library) | 42px, 44px on phones. No button without a class. |
+| Buttons | `.btn`, `.btn.primary`, `.btn.danger` (or `Button` from the component library) | Height from `--control-height`: 36px, 38px on large monitors, 40px on phones and touch screens. No button without a class. |
 | Fields | plain `input`, `select`, `textarea` inside `.field`, `.commerce-form-grid` or `.filter-bar` | Size, border and focus come from the element. 16px text on phones. |
 | Labels above titles | `.eyebrow` (public), `.dashboard-kicker` (private) | 12px, uppercase, brand colour, no box. |
 | Statuses | `.tag` or `.status-pill` with `data-tone="success|warning|danger"` | One pill shape; colour only carries meaning. |
@@ -77,6 +77,23 @@ The sidebar is navigation, not page content. Its structure must remain stable be
 | Many actions in a table row or page | `<details>` | Rows stay readable; forms open on demand. |
 
 Codes stored in the database are shown through `codeLabel()` in `lib/ui/labels.ts`. Never print a status, role or type directly.
+
+## Sizes that follow the screen (2027-01-02)
+`app/styles/tokens.css` holds the only sizes of text, controls and spacing. Page styles use the tokens, never a fixed heading size or a button height.
+
+| Token | Use | From phone to large monitor |
+|---|---|---|
+| `--text-display` | Home and advertising headline | 26px to 42px |
+| `--text-title` | `h1` of public pages | 23px to 32px |
+| `--text-page` | `h1` of private pages | 20px to 24px |
+| `--text-section` | `h2` of public pages | 18px to 23px |
+| `--text-card` | Card and panel titles | 15px to 17px |
+| `--text-figure` | Numbers of indicators and prices | 18px to 22px |
+| `--font-size-sm` | Body of private pages, buttons, fields | 14px on phones, 13px on laptops, 14px from 1680px |
+| `--control-height` | Buttons and fields | 40px on touch, 36px on laptops, 38px from 1680px |
+| `--panel-space`, `--section-space` | Inside panels; between public sections | fluid |
+
+`app/styles/workspace.css` is the only file that positions the header navigation, the side navigation and the content column. The current page is underlined right below its name in the header.
 
 ## Stabilization decision
 The global stylesheet is historically accumulated and contains multiple generations of page-specific rules. Stabilization therefore starts with centralized foundations instead of another wholesale visual redesign. Future visual changes must be surgical and tied to a specific component or page.

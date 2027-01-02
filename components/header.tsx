@@ -61,7 +61,7 @@ export function Header({ initialSignedIn = false }: { initialSignedIn?: boolean 
       <div className="container topbar-inner">
         <Link href={signedIn ? panelHref : "/"} className="brand" aria-label="MozEmpresas">Moz<span>Empresas</span></Link>
         <nav className="nav" aria-label={signedIn ? "Navegação do sistema" : "Navegação principal"}>
-          {(!insideApp || !signedIn) && links.map(([href, label]) => {
+          {links.filter(([href]) => !(insideApp && signedIn) || !href.startsWith("/dashboard")).map(([href, label]) => {
             const active = pathname === href || pathname.startsWith(href + "/");
             return <Link key={href} href={href} className={active ? "active" : ""} aria-current={active ? "page" : undefined}>{label}</Link>;
           })}

@@ -260,42 +260,42 @@ export default async function MarketplaceWorkspace({
         .commerce-hub .dashboard-content{max-width:1480px}
         .commerce-hub .commerce-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;padding:8px 0 30px}
         .commerce-hub .commerce-hero h1{margin:6px 0 10px}
-        .commerce-hub .commerce-hero p{max-width:720px;margin:0;color:var(--muted);font-size:15px;line-height:1.7}
+        .commerce-hub .commerce-hero p{max-width:720px;margin:0;color:var(--muted);font-size:var(--font-size-sm);line-height:1.7}
         .commerce-hub .commerce-hero-actions{display:flex;gap:10px;flex-wrap:wrap}
         .commerce-hub .commerce-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:24px}
-        .commerce-hub .commerce-kpi{background:var(--color-surface);border:1px solid var(--color-border);border-radius:16px;padding:20px;min-height:120px}
+        .commerce-hub .commerce-kpi{background:var(--color-surface);border:1px solid var(--color-border);border-radius:16px;padding:var(--panel-space);min-height:120px}
         .commerce-hub .commerce-kpi small{display:block;color:var(--color-text-muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
-        .commerce-hub .commerce-kpi strong{display:block;font-size:30px;letter-spacing:-.03em;margin:12px 0 5px}
+        .commerce-hub .commerce-kpi strong{display:block;font-size:var(--text-figure);letter-spacing:-.02em;margin:12px 0 5px}
         .commerce-hub .commerce-kpi span{color:var(--color-text-muted);font-size:12px}
         .commerce-hub .commerce-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(320px,.75fr);gap:18px}
-        .commerce-hub .commerce-panel{background:var(--color-surface);border:1px solid var(--color-border);border-radius:16px;padding:24px}
+        .commerce-hub .commerce-panel{background:var(--color-surface);border:1px solid var(--color-border);border-radius:16px;padding:var(--panel-space)}
         .commerce-hub .commerce-panel-head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:20px}
         .commerce-hub .commerce-panel-head h2{margin:3px 0 5px}
-        .commerce-hub .commerce-panel-head p{margin:0;color:var(--color-text-muted);font-size:14px;line-height:1.55}
+        .commerce-hub .commerce-panel-head p{margin:0;color:var(--color-text-muted);font-size:var(--font-size-sm);line-height:1.55}
         .commerce-hub .commerce-eyebrow{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--color-text-muted)}
         .commerce-hub .commerce-action-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
         .commerce-hub .commerce-action{display:flex;align-items:center;gap:14px;padding:17px;border:1px solid var(--color-border);border-radius:16px;text-decoration:none;color:inherit;transition:.18s ease}
         .commerce-hub .commerce-action:hover{transform:translateY(-1px);border-color:var(--color-border-strong);background:var(--color-surface-soft)}
         .commerce-hub .commerce-action-icon{width:40px;height:40px;border-radius:10px;background:var(--color-surface-muted);display:grid;place-items:center;font-weight:700}
-        .commerce-hub .commerce-action strong{display:block;font-size:14px}.commerce-hub .commerce-action small{display:block;color:var(--color-text-muted);margin-top:3px;font-size:12px;line-height:1.45}
+        .commerce-hub .commerce-action strong{display:block;font-size:var(--font-size-sm)}.commerce-hub .commerce-action small{display:block;color:var(--color-text-muted);margin-top:3px;font-size:12px;line-height:1.45}
         .commerce-hub .commerce-action b{margin-left:auto}
         .commerce-hub .commerce-list{display:grid;gap:0}
         .commerce-hub .commerce-list-row{display:flex;align-items:center;gap:14px;padding:15px 0;border-top:1px solid var(--color-border)}
         .commerce-hub .commerce-list-row:first-child{border-top:0;padding-top:0}
-        .commerce-hub .commerce-list-main{min-width:0;flex:1}.commerce-hub .commerce-timeline{display:grid;gap:5px;margin-top:8px}.commerce-hub .commerce-timeline div{display:flex;gap:8px;align-items:baseline;color:var(--color-text-muted);font-size:12px}.commerce-hub .commerce-timeline span{font-weight:700;color:var(--color-text)}.commerce-hub .commerce-timeline small{font-size:12px}.commerce-hub .commerce-list-main strong{display:block;font-size:14px}.commerce-hub .commerce-list-main span{display:block;color:var(--color-text-muted);font-size:12px;margin-top:4px}
+        .commerce-hub .commerce-list-main{min-width:0;flex:1}.commerce-hub .commerce-timeline{display:grid;gap:5px;margin-top:8px}.commerce-hub .commerce-timeline div{display:flex;gap:8px;align-items:baseline;color:var(--color-text-muted);font-size:12px}.commerce-hub .commerce-timeline span{font-weight:700;color:var(--color-text)}.commerce-hub .commerce-timeline small{font-size:12px}.commerce-hub .commerce-list-main strong{display:block;font-size:var(--font-size-sm)}.commerce-hub .commerce-list-main span{display:block;color:var(--color-text-muted);font-size:12px;margin-top:4px}
  .commerce-hub .commerce-progress{margin-top:10px;padding-top:10px;border-top:1px solid var(--color-border)}.commerce-hub .commerce-progress small{color:var(--color-text-muted)}.commerce-hub .commerce-progress select,.commerce-hub .commerce-progress input{max-width:210px}\n        .commerce-hub .commerce-status{display:inline-flex;align-items:center;white-space:nowrap;border-radius:999px;padding:5px 9px;font-size:12px;font-weight:700}
         .commerce-hub .commerce-status.is-info{background:var(--color-surface-muted);color:#2364a0}.commerce-hub .commerce-status.is-warning{background:#fff5df;color:#98650c}.commerce-hub .commerce-status.is-success{background:var(--color-surface-muted);color:var(--color-brand)}.commerce-hub .commerce-status.is-muted{background:var(--color-surface-muted);color:var(--color-text-muted)}
         .commerce-hub .commerce-offer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
         .commerce-hub .commerce-offer{display:grid;grid-template-columns:110px minmax(0,1fr);border:1px solid var(--color-border);border-radius:16px;overflow:hidden;background:var(--color-surface)}
         .commerce-hub .commerce-offer-art{min-height:150px;background:linear-gradient(145deg,#eef1f3,#dfe4e8);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;overflow:hidden}.commerce-hub .commerce-offer-art img{width:100%;height:100%;min-height:150px;object-fit:cover}
-        .commerce-hub .commerce-offer-art span{font-size:38px;font-weight:700;letter-spacing:-.06em;color:var(--color-text)}.commerce-hub .commerce-offer-art small{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--color-text-muted)}
+        .commerce-hub .commerce-offer-art span{font-size:24px;font-weight:700;letter-spacing:-.06em;color:var(--color-text)}.commerce-hub .commerce-offer-art small{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--color-text-muted)}
         .commerce-hub .commerce-offer-body{padding:16px;min-width:0}.commerce-hub .commerce-offer-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--color-text-muted);font-size:12px}
         
-        .commerce-hub .commerce-offer h3{margin:12px 0 7px}.commerce-hub .commerce-offer p{color:var(--color-text-muted);font-size:14px;line-height:1.55;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-        .commerce-hub .commerce-offer-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}.commerce-hub .commerce-offer-bottom strong{font-size:14px}.commerce-hub .commerce-link{color:var(--color-brand);text-decoration:none;font-weight:700;font-size:12px}
+        .commerce-hub .commerce-offer h3{margin:12px 0 7px}.commerce-hub .commerce-offer p{color:var(--color-text-muted);font-size:var(--font-size-sm);line-height:1.55;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+        .commerce-hub .commerce-offer-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}.commerce-hub .commerce-offer-bottom strong{font-size:var(--font-size-sm)}.commerce-hub .commerce-link{color:var(--color-brand);text-decoration:none;font-weight:700;font-size:12px}
         .commerce-hub .commerce-split{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);gap:18px}
-        .commerce-hub .commerce-empty{border:1px dashed var(--color-border);border-radius:16px;padding:28px;text-align:center;color:var(--color-text-muted)}.commerce-hub .commerce-empty strong{display:block;color:var(--color-text);margin-bottom:5px}.commerce-hub .commerce-empty p{font-size:14px;margin:0 0 14px}
-        .commerce-hub .commerce-flash{margin-bottom:18px;border-radius:10px;padding:12px 15px;background:var(--color-surface-muted);border:1px solid var(--color-border);color:var(--color-brand);font-size:13px;font-weight:650}
+        .commerce-hub .commerce-empty{border:1px dashed var(--color-border);border-radius:16px;padding:var(--panel-space);text-align:center;color:var(--color-text-muted)}.commerce-hub .commerce-empty strong{display:block;color:var(--color-text);margin-bottom:5px}.commerce-hub .commerce-empty p{font-size:var(--font-size-sm);margin:0 0 14px}
+        .commerce-hub .commerce-flash{margin-bottom:18px;border-radius:10px;padding:12px 15px;background:var(--color-surface-muted);border:1px solid var(--color-border);color:var(--color-brand);font-size:var(--font-size-sm);font-weight:650}
         .commerce-hub .commerce-note{font-size:12px;color:var(--color-text-muted);line-height:1.55;margin-top:12px}
         .commerce-hub .buyer-activity-panel{background:var(--color-surface-soft)}
         .commerce-hub .buyer-interest-box{border:1px solid var(--color-border);border-radius:16px;background:var(--color-surface);padding:18px;margin-bottom:18px;box-shadow:var(--shadow-sm)}
@@ -310,7 +310,7 @@ export default async function MarketplaceWorkspace({
           .commerce-hub .commerce-grid,.commerce-hub .commerce-split{grid-template-columns:1fr}
           .commerce-hub .commerce-kpis{grid-template-columns:repeat(2,1fr)}
           .commerce-hub .buyer-activity-panel{order:-1}
-          .commerce-hub .buyer-interest-box{padding:20px}
+          .commerce-hub .buyer-interest-box{padding:var(--panel-space)}
           .commerce-hub .buyer-activity-panel .commerce-panel-head{margin-bottom:14px}
         }
         @media(max-width:720px){

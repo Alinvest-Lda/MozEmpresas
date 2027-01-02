@@ -1,5 +1,5 @@
 "use client";
-import {useState,type ReactNode} from "react";
+import {useEffect,useState,type ReactNode} from "react";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {signOut} from "@/lib/auth/actions";
@@ -21,6 +21,8 @@ export function AdminShell({children,isSuperAdmin,permissions}:{children:ReactNo
   const visibleGroups=groups.map(group=>({...group,links:group.links.filter(link=>isSuperAdmin||(link.permission&&permissions.includes(link.permission)))})).filter(group=>group.links.length>0);
   const pathname=usePathname();
   const [mobileOpen,setMobileOpen]=useState(false);
+  // On short screens the current page may sit below the fold of the navigation.
+  useEffect(()=>{document.querySelector(".admin-sidebar .admin-nav-active")?.scrollIntoView({block:"nearest"});},[pathname]);
   const activeHref=groups.flatMap(group=>group.links)
     .filter(link=>pathname===link.href||pathname.startsWith(`${link.href}/`))
     .sort((a,b)=>b.href.length-a.href.length)[0]?.href;

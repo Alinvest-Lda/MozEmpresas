@@ -1,12 +1,14 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { dashboardNavGroups, isDashboardNavActive, type DashboardNavLink } from "@/lib/navigation/dashboard";
-import styles from "@/components/dashboard-sidebar-nav.module.css";
 
 export function DashboardSidebarNav({ platformAccess, canViewPlatformDashboard = false, canViewPartners = false, canManagePartners = false, canManageCommercial = false, unreadNotifications = 0 }: { platformAccess?: string | null; canViewPlatformDashboard?: boolean; canViewPartners?: boolean; canManagePartners?: boolean; canManageCommercial?: boolean; unreadNotifications?: number }) {
   const pathname = usePathname() || "/dashboard";
+  // On short screens the current page may sit below the fold of the navigation.
+  useEffect(() => { document.querySelector(".dashboard-sidebar .dashboard-nav-link.active")?.scrollIntoView({ block: "nearest" }); }, [pathname]);
   if (platformAccess === "super_admin") {
     const adminLinks: DashboardNavLink[] = [
       ["/dashboard/admin", "Visão geral da plataforma"],
@@ -25,7 +27,7 @@ export function DashboardSidebarNav({ platformAccess, canViewPlatformDashboard =
       ["/dashboard/conta", "Conta e segurança"],
     ];
     return (
-      <nav className={`dashboard-sidebar-nav ${styles.standardNav}`} aria-label="Navegação do Super Admin">
+      <nav className="dashboard-sidebar-nav" aria-label="Navegação do Super Admin">
         <div className="dashboard-nav-group">
           <span>Administração global</span>
           {adminLinks.map(([href, label]) => {
@@ -39,7 +41,7 @@ export function DashboardSidebarNav({ platformAccess, canViewPlatformDashboard =
     );
   }
   return (
-    <nav className={`dashboard-sidebar-nav ${styles.standardNav}`} aria-label="Navegação da área empresarial">
+    <nav className="dashboard-sidebar-nav" aria-label="Navegação da área empresarial">
       {dashboardNavGroups.map((group) => (
         <div className="dashboard-nav-group" key={group.label}>
           <span>{group.label}</span>

@@ -133,7 +133,7 @@ export default async function ServicesPage({
   return (
     <main className="dashboard-main">
       <div className="dashboard-content">
-        <header className="dashboard-topbar services-page-hero">
+        <header className="dashboard-topbar">
           <div>
             <span className="dashboard-kicker">Gestão · {services.length} {services.length === 1 ? "serviço" : "serviços"}</span>
             <h1>Serviços</h1>
