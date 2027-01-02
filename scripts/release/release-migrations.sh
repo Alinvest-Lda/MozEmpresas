@@ -19,6 +19,17 @@ printf 'project_id = "mozempresas-release"\n[db]\nmajor_version = %s\n[db.migrat
 psql "$url" -v ON_ERROR_STOP=1 -At -F $'\t' -c "select version,coalesce(name,'') from supabase_migrations.schema_migrations order by version" > "$work/remote"
 [[ -s "$work/remote" ]] || { echo "::error::The remote migration history is empty or unreadable." >&2; exit 1; }
 
+# Entries nobody reviewed do not stop the release, but the audit must show them.
+python3 - "$work/remote" <<'PY'
+import csv, sys
+known = {r["remote_name"] for r in csv.DictReader(open("docs/migration-history-reconciliation-20261224.csv", encoding="utf-8")) if r["remote_version"]}
+known |= {line.split("\t")[0][15:-4] for line in open("scripts/release/manifest.tsv", encoding="utf-8") if not line.startswith("#")}
+for line in open(sys.argv[1], encoding="utf-8"):
+    version, name = line.rstrip("\n").split("\t")
+    if name not in known:
+        print(f"RECORDED OUTSIDE THE REPOSITORY: {version} {name}")
+PY
+
 # Placeholders are enough: the CLI compares versions and never re-runs these.
 while IFS=$'\t' read -r version name; do
   printf -- '-- already in the remote history\n' > "$work/supabase/migrations/${version}_$(printf '%s' "${name:-applied}" | tr -c 'A-Za-z0-9_\n' '_').sql"
@@ -34,6 +45,7 @@ while IFS=$'\t' read -r file action _; do
   fi
   other="$(awk -F'\t' -v n="$name" '$2==n{print $1; exit}' "$work/remote")"
   if [[ -n "$other" && "$action" == ONCE ]]; then echo "ALREADY RECORDED: $name as $other"; continue; fi
+  if [[ -n "$other" && "$action" == REPEAT ]]; then echo "RECORDED, RUNS AGAIN: $name as $other"; fi
   if [[ -n "$other" && "$action" == APPLY ]]; then
     echo "::error::$name is already recorded remotely under another version; review the manifest." >&2; exit 1
   fi
