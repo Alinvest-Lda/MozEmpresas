@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Rehearse the production audit itself: copy a database laid out like the hosted
+# one (platform extensions, part of the release already applied) and release on the copy.
+#   rehearse-hosted-copy.sh <source container> <source port> <target port>
+# PGDATABASE is a rebuilt production database in the source container. Local only.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+container="${1:?source container}"; source_port="${2:?source port}"; target_port="${3:?target port}"
+export PGHOST=127.0.0.1 PGUSER=postgres PGPASSWORD=rehearsal
+source_url="postgresql://postgres:rehearsal@127.0.0.1:$source_port/${PGDATABASE:?}?sslmode=disable"
+target_url="postgresql://postgres:rehearsal@127.0.0.1:$target_port/rehearsal?sslmode=disable"
+work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
+
+# Extensions the disposable server lacks, in the schemas the platform uses.
+for item in pg_cron:pg_catalog supabase_vault:vault pg_graphql:graphql pg_net:extensions; do
+  name="${item%:*}"
+  printf "comment = 'stand-in'\ndefault_version = '1.0'\nrelocatable = false\nschema = %s\n" "${item#*:}" > "$work/$name.control"
+  echo 'select 1;' > "$work/$name--1.0.sql"
+  for file in "$work/$name.control" "$work/$name--1.0.sql"; do
+    docker exec -i "$container" sh -c "cat > /usr/share/postgresql/17/extension/$(basename "$file")" < "$file"
+  done
+done
+export PGPORT="$source_port"
+bash scripts/release/simulate-manual-reconciliation.sh
+psql -q -v ON_ERROR_STOP=1 -c "create schema if not exists graphql" -c "create extension pg_cron" -c "create extension supabase_vault" \
+  -c "create extension pg_graphql" -c "create extension pg_net" -c "create extension pg_stat_statements with schema extensions" \
+  -c "alter extension citext set schema extensions"
+
+# The client must not be older than the server.
+mkdir "$work/bin"; printf '#!/bin/sh\nexec docker exec -i %s pg_dump "$@"\n' "$container" > "$work/bin/pg_dump"; chmod +x "$work/bin/pg_dump"
+export PGPORT="$target_port" PGDATABASE=rehearsal
+PATH="$work/bin:$PATH" bash scripts/release/copy-production-schema.sh "$source_url"
+bash scripts/release/release-migrations.sh apply "$target_url"
+psql -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-production-release-rehearsal.sql
+psql -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-renewals-documents-and-second-factor.sql
+echo "PASS: the audit works on a database laid out like the hosted one."
