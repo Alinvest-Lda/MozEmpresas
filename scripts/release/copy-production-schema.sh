@@ -16,8 +16,15 @@ psql -q -v ON_ERROR_STOP=1 -c "drop schema auth cascade" -c "drop schema storage
 # Extensions live where production has them: their functions count as public objects.
 # The ones this server lacks (scheduler, vault, ...) keep the stand-ins.
 psql -q -v ON_ERROR_STOP=1 -c "drop extension if exists pgcrypto,pg_trgm,\"uuid-ossp\",unaccent,citext cascade"
-psql "$source_url" -v ON_ERROR_STOP=1 -Atc "select format('create schema if not exists %I; select format(''create extension if not exists %%I with schema %%I'',%L,%L) where exists(select 1 from pg_available_extensions where name=%L) \gexec',n.nspname,e.extname,n.nspname,e.extname) from pg_extension e join pg_namespace n on n.oid=e.extnamespace where e.extname<>'plpgsql' and n.nspname not in ('auth','storage','private') order by 1" > "$work/extensions.sql"
-psql -q -v ON_ERROR_STOP=1 -f "$work/extensions.sql" >/dev/null
+psql "$source_url" -v ON_ERROR_STOP=1 -At -F $'\t' -c "select e.extname,n.nspname from pg_extension e join pg_namespace n on n.oid=e.extnamespace where n.nspname !~ '^pg_' order by 1" > "$work/extensions"
+psql -v ON_ERROR_STOP=1 -Atc "select name from pg_available_extensions" > "$work/available"
+while IFS=$'\t' read -r extension schema; do
+  grep -qxF "$extension" "$work/available" || continue
+  psql -q -v ON_ERROR_STOP=1 -v e="$extension" -v s="$schema" >/dev/null <<'SQL'
+create schema if not exists :"s";
+create extension if not exists :"e" with schema :"s";
+SQL
+done < "$work/extensions"
 # pg_dump writes grants relative to PostgreSQL's own defaults, so the stand-in ones must go first.
 psql -q -v ON_ERROR_STOP=1 -c "alter default privileges in schema public revoke all on tables from anon,authenticated,service_role" -c "alter default privileges in schema public revoke all on functions from anon,authenticated,service_role" -c "alter default privileges in schema public revoke all on sequences from anon,authenticated,service_role"
 pg_dump "$source_url" --schema-only --no-owner --no-publications --no-subscriptions \
