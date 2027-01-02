@@ -15,6 +15,12 @@
 --    attached by the commercial staff member who confirms the transfer.
 begin;
 
+-- The hosted history accepts a closed list of actions, older than the ones written
+-- below and by the document and renewal functions. Accept any named action.
+alter table public.partner_operational_audit drop constraint if exists partner_operational_audit_action_check;
+alter table public.partner_operational_audit add constraint partner_operational_audit_action_check
+  check (length(btrim(action)) between 2 and 80) not valid;
+
 -- The hosted versions may differ in return type, which "create or replace" refuses.
 do $block$
 declare v_function record;
@@ -34,6 +40,7 @@ create function public.admin_transition_partner_contract(
 ) returns jsonb language plpgsql security definer set search_path=pg_catalog,public,auth,pg_temp as $$
 declare
   v_actor uuid:=auth.uid();
+  v_history bigint;
   v_before public.partner_contracts%rowtype;
   v_after public.partner_contracts%rowtype;
 begin
@@ -49,6 +56,7 @@ begin
     raise exception 'INVALID_CONTRACT_TRANSITION' using errcode='23514';
   end if;
 
+  select count(*) into v_history from public.partner_operational_audit where entity_id=p_contract_id;
   perform set_config('app.partner_change_reason',trim(p_reason),true);
   update public.partner_contracts set
     status=p_status,
@@ -59,8 +67,11 @@ begin
     updated_at=now()
   where id=p_contract_id returning * into v_after;
 
-  insert into public.partner_operational_audit(account_id,entity_type,entity_id,action,actor_user_id,before_state,after_state,reason)
-  values(v_after.account_id,'PARTNER_CONTRACT',v_after.id,'CONTRACT_STATUS_UPDATED',v_actor,to_jsonb(v_before),to_jsonb(v_after),trim(p_reason));
+  -- The hosted database may already have recorded the change through a trigger.
+  if (select count(*) from public.partner_operational_audit where entity_id=p_contract_id)=v_history then
+    insert into public.partner_operational_audit(account_id,entity_type,entity_id,action,actor_user_id,before_state,after_state,reason)
+    values(v_after.account_id,'PARTNER_CONTRACT',v_after.id,'CONTRACT_STATUS_UPDATED',v_actor,to_jsonb(v_before),to_jsonb(v_after),trim(p_reason));
+  end if;
   return jsonb_build_object('id',v_after.id,'status_from',v_before.status,'status_to',v_after.status);
 end;
 $$;
@@ -71,6 +82,7 @@ create function public.admin_update_partner_engagement(
 ) returns jsonb language plpgsql security definer set search_path=pg_catalog,public,auth,pg_temp as $$
 declare
   v_actor uuid:=auth.uid();
+  v_history bigint;
   v_before public.partner_service_engagements%rowtype;
   v_after public.partner_service_engagements%rowtype;
 begin
@@ -83,6 +95,7 @@ begin
   select * into v_before from public.partner_service_engagements where id=p_engagement_id for update;
   if not found then raise exception 'ENGAGEMENT_NOT_FOUND' using errcode='P0002'; end if;
 
+  select count(*) into v_history from public.partner_operational_audit where entity_id=p_engagement_id;
   perform set_config('app.partner_change_reason',trim(p_reason),true);
   update public.partner_service_engagements set
     status=coalesce(p_status,status),
@@ -96,10 +109,13 @@ begin
     updated_at=now()
   where id=p_engagement_id returning * into v_after;
 
-  insert into public.partner_operational_audit(account_id,entity_type,entity_id,action,actor_user_id,before_state,after_state,reason)
-  values(v_after.account_id,'SERVICE_ENGAGEMENT',v_after.id,
-    case when v_before.status is distinct from v_after.status then 'ENGAGEMENT_STATUS_UPDATED' else 'ENGAGEMENT_UPDATED' end,
-    v_actor,to_jsonb(v_before),to_jsonb(v_after),trim(p_reason));
+  -- The hosted database may already have recorded the change through a trigger.
+  if (select count(*) from public.partner_operational_audit where entity_id=p_engagement_id)=v_history then
+    insert into public.partner_operational_audit(account_id,entity_type,entity_id,action,actor_user_id,before_state,after_state,reason)
+    values(v_after.account_id,'SERVICE_ENGAGEMENT',v_after.id,
+      case when v_before.status is distinct from v_after.status then 'ENGAGEMENT_STATUS_UPDATED' else 'ENGAGEMENT_UPDATED' end,
+      v_actor,to_jsonb(v_before),to_jsonb(v_after),trim(p_reason));
+  end if;
   return jsonb_build_object('id',v_after.id,'status_from',v_before.status,'status_to',v_after.status);
 end;
 $$;
@@ -109,6 +125,7 @@ create function public.admin_update_partner_report_delivery(
 ) returns jsonb language plpgsql security definer set search_path=pg_catalog,public,auth,pg_temp as $$
 declare
   v_actor uuid:=auth.uid();
+  v_history bigint;
   v_before public.partner_report_deliveries%rowtype;
   v_after public.partner_report_deliveries%rowtype;
 begin
@@ -124,6 +141,7 @@ begin
     raise exception 'INVALID_REPORT_TRANSITION' using errcode='23514';
   end if;
 
+  select count(*) into v_history from public.partner_operational_audit where entity_id=p_report_id;
   perform set_config('app.partner_change_reason',trim(p_reason),true);
   update public.partner_report_deliveries set
     status=p_status,
@@ -132,8 +150,11 @@ begin
     delivered_by=case when p_status='DELIVERED' then v_actor else delivered_by end
   where id=p_report_id returning * into v_after;
 
-  insert into public.partner_operational_audit(account_id,entity_type,entity_id,action,actor_user_id,before_state,after_state,reason)
-  values(v_after.account_id,'REPORT_DELIVERY',v_after.id,'REPORT_STATUS_UPDATED',v_actor,to_jsonb(v_before),to_jsonb(v_after),trim(p_reason));
+  -- The hosted database may already have recorded the change through a trigger.
+  if (select count(*) from public.partner_operational_audit where entity_id=p_report_id)=v_history then
+    insert into public.partner_operational_audit(account_id,entity_type,entity_id,action,actor_user_id,before_state,after_state,reason)
+    values(v_after.account_id,'REPORT_DELIVERY',v_after.id,'REPORT_STATUS_UPDATED',v_actor,to_jsonb(v_before),to_jsonb(v_after),trim(p_reason));
+  end if;
   return jsonb_build_object('id',v_after.id,'status_from',v_before.status,'status_to',v_after.status);
 end;
 $$;
@@ -180,7 +201,15 @@ begin
   end loop;
 
   v_definition:=pg_get_functiondef('public.admin_update_partner_contract_renewal_f363(uuid,text,date,uuid,text)'::regprocedure);
-  execute replace(v_definition,'''CONTRACT'',v_after.id','''PARTNER_CONTRACT'',v_after.id');
+  v_definition:=replace(v_definition,'''CONTRACT'',v_after.id','''PARTNER_CONTRACT'',v_after.id');
+  if position('v_history' in v_definition)=0 then
+    v_definition:=replace(v_definition,'  v_actor uuid := auth.uid();',E'  v_actor uuid := auth.uid();\n  v_history bigint;');
+    v_definition:=replace(v_definition,'  perform set_config(''app.partner_change_reason''',
+      E'  select count(*) into v_history from public.partner_operational_audit where entity_id=p_contract_id;\n  perform set_config(''app.partner_change_reason''');
+    v_definition:=replace(v_definition,'  insert into public.partner_operational_audit(',
+      E'  if (select count(*) from public.partner_operational_audit where entity_id=p_contract_id)<>v_history then return; end if;\n  insert into public.partner_operational_audit(');
+  end if;
+  execute v_definition;
 end;
 $block$;
 

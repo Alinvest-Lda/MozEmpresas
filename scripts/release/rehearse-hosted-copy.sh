@@ -39,6 +39,20 @@ begin
 end $drift$;
 SQL
 
+# Objects that exist only in the hosted database.
+psql -q -v ON_ERROR_STOP=1 <<'SQL'
+revoke select on public.contact_messages from authenticated;
+alter table public.partner_operational_audit add constraint partner_operational_audit_action_check check(action in ('CREATED','UPDATED','STATUS_CHANGED'));
+create function public.capture_partner_operational_audit() returns trigger language plpgsql security definer set search_path=pg_catalog,public,auth,pg_temp as $$
+begin
+  insert into public.partner_operational_audit(account_id,entity_type,entity_id,action,actor_user_id,before_state,after_state,reason)
+  values(new.account_id,tg_argv[0],new.id,'UPDATED',auth.uid(),to_jsonb(old),to_jsonb(new),current_setting('app.partner_change_reason',true));
+  return new;
+end $$;
+revoke all on function public.capture_partner_operational_audit() from public,anon,authenticated;
+create trigger partner_contracts_operational_audit after update on public.partner_contracts for each row execute function public.capture_partner_operational_audit('PARTNER_CONTRACT');
+SQL
+
 # The client must not be older than the server.
 mkdir "$work/bin"; printf '#!/bin/sh\nexec docker exec -i %s pg_dump "$@"\n' "$container" > "$work/bin/pg_dump"; chmod +x "$work/bin/pg_dump"
 export PGPORT="$target_port" PGDATABASE=rehearsal
@@ -46,10 +60,9 @@ PATH="$work/bin:$PATH" bash scripts/release/copy-production-schema.sh "$source_u
 psql -q -d postgres -c 'create database untouched template rehearsal' -c 'alter database untouched set search_path=public,extensions'
 bash scripts/release/report-drift.sh untouched expected | tee "$work/drift"
 grep -q '^DRIFT spacing only: function admin_cancel_partner_ad_campaign' "$work/drift"
-[[ "$(grep -c '^DRIFT' "$work/drift")" == 7 ]] || { echo "Unexpected differences." >&2; exit 1; }
+[[ "$(grep -c '^DRIFT' "$work/drift")" == 10 ]] || { echo "Unexpected differences." >&2; exit 1; }
 bash scripts/release/list-release-failures.sh untouched | tee "$work/failures"
 grep -q '^0 planned' "$work/failures"
 bash scripts/release/release-migrations.sh apply "$target_url"
-psql -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-production-release-rehearsal.sql
-psql -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-renewals-documents-and-second-factor.sql
+bash scripts/release/check-released-copy.sh "$target_url"
 echo "PASS: the audit works on a database laid out like the hosted one."

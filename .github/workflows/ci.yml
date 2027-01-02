@@ -1554,6 +1554,7 @@ jobs:
           psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261231220000_retire_partner_portal_flag_from_functions.sql
           psql "$REHEARSAL_URL" -q -v ON_ERROR_STOP=1 -f supabase/migrations/20261231230000_partner_cycle_functions_and_roles.sql
           psql "$REHEARSAL_URL" -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-production-release-functions.sql
+          psql "$REHEARSAL_URL" -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-production-release-partner-cycle.sql
           psql "$REHEARSAL_URL" -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-production-release-mpesa.sql
           psql "$REHEARSAL_URL" -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-renewals-documents-and-second-factor.sql
 
