@@ -5,3 +5,7 @@
 .grid>.panel{margin-bottom:0}
 .inline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:10px}.inline>*{width:100%;min-width:0}
 @media(max-width:680px){.inline{grid-template-columns:minmax(0,1fr)}}
+
+/* An open form takes the whole line; the closed ones stay side by side. */
+.grid>details[open]{grid-column:1/-1}
+.grid{grid-auto-flow:dense}

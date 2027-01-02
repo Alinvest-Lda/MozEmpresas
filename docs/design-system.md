@@ -99,3 +99,12 @@ Codes stored in the database are shown through `codeLabel()` in `lib/ui/labels.t
 The global stylesheet is historically accumulated and contains multiple generations of page-specific rules. Stabilization therefore starts with centralized foundations instead of another wholesale visual redesign. Future visual changes must be surgical and tied to a specific component or page.
 
 This establishes the visual contract so functional development can continue without treating each feature as a redesign.
+
+## Navigation and forms of the private areas (2027-01-02)
+
+- The business area and the administration share one side navigation: a line icon and a name per link
+  (`components/nav-icon.tsx`), the links scroll and the account with **Sair** stays fixed below them (`components/account-foot.tsx`).
+- The links come from `workspaceNavGroups` for the fixed bar and for the drawer, so both always show the same.
+- The drawer opens below 1024px in both areas, has a single close button, closes with Esc and cannot be reached with Tab while closed.
+- Files are chosen with `FileInput` (or `AttachmentInput`, which also limits the total size); never with a bare `type="file"`.
+- Help under a field is a `<small>` inside the label: regular weight, one size. A table without rows says "Ainda sem registos.".

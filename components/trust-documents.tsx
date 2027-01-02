@@ -1,5 +1,6 @@
 "use client";
 
+import { FileInput } from "@/components/file-input";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { attachTrustDocument, removeTrustDocument, type TrustCertificate } from "@/lib/businesses/trust-actions";
@@ -55,7 +56,7 @@ export function TrustDocumentUpload({ requestId, businessId, items = [], archive
 
   return <form className={styles.form} onSubmit={(event) => { event.preventDefault(); void submit(event.currentTarget); }}>
     {archive.length ? <label className={styles.wide}>Origem<select value={reuse} onChange={(event) => setReuse(event.target.value)}><option value="">Carregar um ficheiro novo</option>{archive.map((item) => <option key={item.storage_path} value={item.storage_path}>Já enviado: {item.file_name}</option>)}</select></label> : null}
-    {reuse ? null : <label className={items.length ? undefined : styles.wide}>Ficheiro (até 20 MB)<input type="file" name="file" accept={trustFileAccept} required /></label>}
+    {reuse ? null : <label className={items.length ? undefined : styles.wide}>Ficheiro (até 20 MB)<FileInput name="file" accept={trustFileAccept} required /></label>}
     {items.length ? <label>Documento da lista<select name="itemId" defaultValue=""><option value="">Outro documento</option>{items.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label> : null}
     {certificates ? <label className={styles.wide}>Tipo<select value={isCertificate ? "certificate" : "document"} onChange={(event) => setIsCertificate(event.target.value === "certificate")}><option value="document">Documento legal ou outro</option><option value="certificate">Certificado de mercado (ex.: ISO)</option></select></label> : null}
     {isCertificate ? <>

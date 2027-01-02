@@ -91,17 +91,14 @@ export function CreditPurchaseForm({
             </label>
           ) : null}
           <label>
-            Observação <span>(opcional)</span>
+            <span>Observação (opcional)</span>
             <input name="notes" placeholder="Referência ou instrução adicional" />
           </label>
           {paymentMethod === "BANK_TRANSFER" ? (
-            <label className="credit-proof-field">
-              <span>Comprovativo <span>(obrigatório na transferência)</span></span>
-              <div className="credit-upload-zone">
+            <label>
+              <span>Comprovativo (obrigatório na transferência)</span>
                 <AttachmentInput name="proof" accept="image/jpeg,image/png,image/webp,application/pdf" required />
-                <strong>Carregar comprovativo</strong>
-                <small>PDF, JPG, PNG ou WEBP · máximo 4 MB</small>
-              </div>
+                <small>PDF, JPG, PNG ou WEBP, até 4 MB.</small>
             </label>
           ) : null}
         </div>

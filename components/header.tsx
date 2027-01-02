@@ -1,5 +1,6 @@
 "use client";
 
+import { NavIcon } from "@/components/nav-icon";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -67,7 +68,7 @@ export function Header({ initialSignedIn = false }: { initialSignedIn?: boolean 
           })}
         </nav>
         <div className="header-actions">
-          <Link href="/pesquisa" className={"header-search-link" + (searchActive ? " active" : "")} aria-label="Pesquisar no MozEmpresas" title="Pesquisar no MozEmpresas">⌕<span>Pesquisar</span></Link>
+          <Link href="/pesquisa" className={"header-search-link" + (searchActive ? " active" : "")} aria-label="Pesquisar no MozEmpresas" title="Pesquisar no MozEmpresas"><NavIcon name="search" /><span>Pesquisar</span></Link>
           {!signedIn ? (
             <><Link className="btn ghost desktop-only" href="/login">Entrar</Link><Link className="btn primary desktop-register" href="/registo">Criar conta</Link></>
           ) : (insideApp ? null : <div className="header-account-actions"><Link className="btn primary header-panel-btn" href={panelHref}>{panelLabel}</Link></div>)}

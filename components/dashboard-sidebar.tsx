@@ -1,6 +1,6 @@
-import { signOut } from "@/lib/auth/actions";
 import { createClient } from "@/lib/supabase/server";
 import { DashboardSidebarNav } from "@/components/dashboard-sidebar-nav";
+import { AccountFoot } from "@/components/account-foot";
 import { DashboardMobileMenu } from "@/components/dashboard-mobile-menu";
 
 export async function DashboardSidebar() {
@@ -26,19 +26,21 @@ export async function DashboardSidebar() {
     canManagePartners = partnerManagePermission.data === true;
     canManageCommercial = commercialPermission.data === true;
   }
-  const { count: unreadNotifications } = user
-    ? await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null)
-    : { count: 0 };
+  const [{ count: unreadNotifications }, { data: profile }] = user
+    ? await Promise.all([
+      supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null),
+      supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
+    ])
+    : [{ count: 0 }, { data: null }];
+  const access = { platformAccess, canViewPlatformDashboard, canViewPartners, canManagePartners, canManageCommercial, unreadNotifications: unreadNotifications ?? 0 };
+  const accountName = profile?.full_name?.trim() || "A minha conta";
 
   return (
     <>
-      <DashboardMobileMenu platformAccess={platformAccess} canViewPlatformDashboard={canViewPlatformDashboard} canViewPartners={canViewPartners} canManagePartners={canManagePartners} canManageCommercial={canManageCommercial} unreadNotifications={unreadNotifications ?? 0} />
+      <DashboardMobileMenu {...access} accountName={accountName} accountDetail={user?.email} />
       <aside className="dashboard-sidebar">
-      <div className="dashboard-brand"><small>{platformAccess === "super_admin" ? "Administração global" : "Área empresarial"}</small><strong>MozEmpresas</strong></div>
-      <DashboardSidebarNav platformAccess={platformAccess} canViewPlatformDashboard={canViewPlatformDashboard} canViewPartners={canViewPartners} canManagePartners={canManagePartners} canManageCommercial={canManageCommercial} unreadNotifications={unreadNotifications ?? 0} />
-      <div className="dashboard-user">
-        <form action={signOut} className="dashboard-signout-form"><button className="btn full" type="submit">Sair</button></form>
-      </div>
+        <DashboardSidebarNav {...access} label="Navegação da área privada" />
+        <AccountFoot name={accountName} detail={user?.email} />
       </aside>
     </>
   );

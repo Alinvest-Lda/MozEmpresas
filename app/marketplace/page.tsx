@@ -1,3 +1,4 @@
+import { NavIcon } from "@/components/nav-icon";
 export const dynamic = "force-dynamic";
 
 import professionals from "@/components/professionals.module.css";
@@ -203,7 +204,7 @@ export default async function Marketplace({
                         <div className="directory-marketplace-name">
                           <h3>{item.title}</h3>
                           {item.business_name && <span>Fornecedor: {item.business_name}</span>}
-                          {item.location && <span>⌖ {item.location}</span>}
+                          {item.location && <span><NavIcon name="pin" /> {item.location}</span>}
                         </div>
                       </div>
                       <p>{item.description || "Consulte os detalhes desta oferta."}</p>

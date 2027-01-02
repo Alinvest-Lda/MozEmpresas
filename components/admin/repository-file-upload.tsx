@@ -1,5 +1,6 @@
 "use client";
 
+import { FileInput } from "@/components/file-input";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { attachRepositoryFile } from "@/lib/repository/actions";
@@ -36,7 +37,7 @@ export function RepositoryFileUpload({ itemId }: { itemId: string }) {
   }
 
   return <div className={styles.upload}>
-    <label className={styles.hint}>Adicionar ficheiro (até 20 MB)<input type="file" disabled={busy} accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp" onChange={(event) => void upload(event.currentTarget)} /></label>
+    <label className={styles.hint}>Adicionar ficheiro (até 20 MB)<FileInput immediate disabled={busy} accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp" onChange={(event) => void upload(event.currentTarget)} /></label>
     {busy ? <span role="status" className={styles.hint}>A carregar…</span> : null}
     {error ? <span role="alert" className={styles.error}>{error}</span> : null}
   </div>;

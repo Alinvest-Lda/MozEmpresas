@@ -1,3 +1,4 @@
+import { NavIcon } from "@/components/nav-icon";
 import Link from "next/link";
 import { PublicAd } from "@/components/public-ad";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
@@ -79,8 +80,8 @@ export default async function Home() {
               <p>Descubra empresas, produtos, serviços e oportunidades em Moçambique. Pesquise, compare e encontre quem pode fazer negócio consigo.</p>
 
               <form action="/empresas" className="home-v2-search">
-                <div><span>⌕</span><input name="q" aria-label="O que procura" placeholder="Empresa, produto, serviço ou actividade" /></div>
-                <div><span>⌖</span><input name="location" aria-label="Localização" placeholder="Província ou localização" /></div>
+                <div><span><NavIcon name="search" /></span><input name="q" aria-label="O que procura" placeholder="Empresa, produto, serviço ou actividade" /></div>
+                <div><span><NavIcon name="pin" /></span><input name="location" aria-label="Localização" placeholder="Província ou localização" /></div>
                 <button className="btn primary">Pesquisar</button>
               </form>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { NavIcon } from "@/components/nav-icon";
 import { recordConversionEvent } from "@/components/platform-tracking";
 
 export function TrackedSearchForm({ query, type, location }: { query: string; type: string; location: string }) {
@@ -25,7 +26,7 @@ export function TrackedSearchForm({ query, type, location }: { query: string; ty
       <label className="global-search-query">
         <span>O que procura?</span>
         <div className="global-search-input">
-          <b aria-hidden="true">⌕</b>
+          <b aria-hidden="true"><NavIcon name="search" /></b>
           <input name="q" defaultValue={query} placeholder="Empresa, pessoa, serviço, oportunidade..." autoFocus />
           <kbd>⌘ K</kbd>
         </div>

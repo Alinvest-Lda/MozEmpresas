@@ -11,7 +11,7 @@ export function ProfileForm({ initial }: { initial: { fullName: string; location
     <div className="account-form-grid">
       <label><span>Nome</span><input name="fullName" defaultValue={initial.fullName} required /></label>
       <label><span>Localização</span><input name="location" defaultValue={initial.location} placeholder="Maputo, Moçambique" /></label>
-      <label><span>Website</span><input name="website" type="url" defaultValue={initial.website} placeholder="https://..." /></label>
+      <label className="account-field-wide"><span>Website</span><input name="website" type="url" defaultValue={initial.website} placeholder="https://..." /></label>
     </div>
     <label><span>Apresentação</span><textarea name="bio" rows={4} defaultValue={initial.bio} placeholder="Uma breve apresentação sobre si." /></label>
     <div className="account-form-grid">
