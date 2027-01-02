@@ -1528,6 +1528,10 @@ jobs:
           psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261125120000_f356_admin_platform_staff_governance.sql
           psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261125120500_f357_admin_platform_staff_governance_directory.sql
           psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261224050000_admin_platform_staff_role_assignment.sql
+          # Restore partner execution, performance and immutable action dashboards that
+          # production records under alternate ledger versions but the October snapshot lacks.
+          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261124190000_f362_execution_accountability_f363_contract_renewal.sql
+          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261124200000_f364_partner_relationship_performance.sql
           # The October snapshot may already contain this feature through a differently-numbered
           # production ledger entry. Replay only when its complete schema footprint is absent.
           if ! psql "$REHEARSAL_URL" -Atqc "select to_regclass('public.partner_relationship_action_plans') is not null and to_regclass('public.partner_relationship_action_history') is not null and to_regprocedure('public.admin_partner_relationship_action_dashboard_f365()') is not null and exists (select 1 from pg_policies where schemaname='public' and tablename='partner_relationship_action_plans' and policyname='partner_rel_action_superadmin_manage') and exists (select 1 from pg_trigger where tgname='partner_relationship_action_history_capture_f365' and not tgisinternal) and exists (select 1 from pg_trigger where tgname='partner_relationship_action_history_immutable_f365' and not tgisinternal)" | grep -qx t; then
