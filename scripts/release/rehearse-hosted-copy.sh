@@ -26,10 +26,29 @@ psql -q -v ON_ERROR_STOP=1 -c "create schema if not exists graphql" -c "create e
   -c "create extension pg_graphql" -c "create extension pg_net" -c "create extension pg_stat_statements with schema extensions" \
   -c "alter extension citext set schema extensions"
 
+# Functions edited by hand: same behaviour, other text. Later migrations edit them by exact fragments.
+psql -q -v ON_ERROR_STOP=1 <<'SQL'
+do $drift$
+declare v record;
+begin
+  for v in select oid from pg_proc where pronamespace in ('public'::regnamespace,'private'::regnamespace) and proname in (
+    'admin_cancel_partner_ad_campaign','admin_get_mpesa_gateway_config','admin_save_mpesa_gateway_config_internal','request_promotion_with_mpesa',
+    'admin_create_partner_ad_campaign_bank_transfer','admin_issue_partner_invoice','admin_update_partner_contract_renewal_f363') loop
+    execute replace(pg_get_functiondef(v.oid),';',' ;');
+  end loop;
+end $drift$;
+SQL
+
 # The client must not be older than the server.
 mkdir "$work/bin"; printf '#!/bin/sh\nexec docker exec -i %s pg_dump "$@"\n' "$container" > "$work/bin/pg_dump"; chmod +x "$work/bin/pg_dump"
 export PGPORT="$target_port" PGDATABASE=rehearsal
 PATH="$work/bin:$PATH" bash scripts/release/copy-production-schema.sh "$source_url"
+psql -q -d postgres -c 'create database untouched template rehearsal' -c 'alter database untouched set search_path=public,extensions'
+bash scripts/release/report-drift.sh untouched expected | tee "$work/drift"
+grep -q '^DRIFT spacing only: function admin_cancel_partner_ad_campaign' "$work/drift"
+[[ "$(grep -c '^DRIFT' "$work/drift")" == 7 ]] || { echo "Unexpected differences." >&2; exit 1; }
+bash scripts/release/list-release-failures.sh untouched | tee "$work/failures"
+grep -q '^0 planned' "$work/failures"
 bash scripts/release/release-migrations.sh apply "$target_url"
 psql -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-production-release-rehearsal.sql
 psql -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-renewals-documents-and-second-factor.sql
