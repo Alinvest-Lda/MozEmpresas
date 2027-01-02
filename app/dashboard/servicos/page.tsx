@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { loadPriceSurcharge, withSurcharge } from "@/lib/finance/surcharge";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -115,7 +116,8 @@ export default async function ServicesPage({
   // The latest period of each service: an old one already followed by another needs no action.
   const recurring = [...new Map([...(subscriptions ?? [])].reverse().map((item) => [item.business_id + item.service_id, item])).values()].reverse();
 
-  const services = serviceRows ?? [];
+  const surcharge = await loadPriceSurcharge(supabase);
+  const services = (serviceRows ?? []).map((service) => ({ ...service, price: service.price == null ? null : withSurcharge(service.price, surcharge) }));
   const serviceNames = new Map(services.map((service) => [service.id, service.name]));
   const categories = [...new Set(services.map((service) => service.category))];
   const requestStatusLabels: Record<string, string> = {

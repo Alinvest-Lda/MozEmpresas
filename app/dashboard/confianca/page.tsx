@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { loadPriceSurcharge, withSurcharge } from "@/lib/finance/surcharge";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import styles from "@/components/operations.module.css";
@@ -29,6 +30,7 @@ export default async function TrustPage({ searchParams }: { searchParams?: Promi
   ]);
   const serviceIds = (settings ?? []).map((item) => item.service_id).filter((id): id is string => Boolean(id));
   const { data: services } = serviceIds.length ? await supabase.from("platform_services").select("id,price,active").in("id", serviceIds).eq("active", true) : { data: [] as Service[] };
+  const surcharge = await loadPriceSurcharge(supabase);
   const tagOf = (key: string) => (tags as Tag[] | null)?.find((tag) => tag.tag_key === key);
   const hasStatus = ((tags ?? []) as Tag[]).some((tag) => isTagActive(tag));
 
@@ -48,7 +50,7 @@ export default async function TrustPage({ searchParams }: { searchParams?: Promi
       return <section className={styles.panel} key={kind} aria-labelledby={"trust-" + kind}>
         <div className={styles.itemHead}><div><h2 id={"trust-" + kind}>{info.request}</h2></div>{tag ? <span className={styles.status} data-tone={active ? "success" : "warning"}>{active ? `Activa${tag.expires_at ? " até " + dateLabel(new Date(new Date(tag.expires_at).getTime() - 1000).toISOString()) : ""}` : tag.status === "active" ? "Expirada" : tag.status === "suspended" ? "Suspensa" : "Revogada"}</span> : null}</div>
         <p>{info.description}</p>
-        {service ? <p className={styles.meta}><span>Preço: <strong>{priceLabel(service.price)}</strong></span>{setting?.validity_days ? <span>Validade: {setting.validity_days} dias</span> : null}</p> : null}
+        {service ? <p className={styles.meta}><span>Preço: <strong>{priceLabel(withSurcharge(service.price!, surcharge))}</strong></span>{setting?.validity_days ? <span>Validade: {setting.validity_days} dias</span> : null}</p> : null}
         {setting?.checklist.length ? <details className={styles.details}><summary>Documentos pedidos</summary><ul className={styles.history}>{setting.checklist.map((item: string) => <li key={item}>{item}</li>)}</ul></details> : null}
         {!service ? <p className={styles.hint}>Este serviço ainda não está disponível para pedidos.</p>
           : kind === "DOSSIER" ? !hasStatus ? <p className={styles.hint}>Para pedir um dossier, a empresa tem de estar verificada ou certificada.</p>

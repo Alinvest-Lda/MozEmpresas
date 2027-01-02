@@ -33,8 +33,8 @@ export async function savePlatformBilling(formData: FormData) {
   const page = "/dashboard/admin/monetizacao/documentos?dados=";
   const { supabase, user, authorized } = await getSuperAdminContext();
   if (!user || !authorized) redirect("/dashboard/admin");
-  const parsed = party.extend({ phone: optional(40), tax_note: optional(500) }).safeParse({
-    ...partyFields(formData), phone: field(formData, "phone"), tax_note: field(formData, "tax_note"),
+  const parsed = party.extend({ phone: optional(40), tax_note: optional(500), price_surcharge_percent: z.string().trim().transform((value) => Number((value || "0").replace(",", "."))).pipe(z.number().min(0).max(30).multipleOf(0.01)) }).safeParse({
+    ...partyFields(formData), phone: field(formData, "phone"), tax_note: field(formData, "tax_note"), price_surcharge_percent: field(formData, "price_surcharge_percent"),
   });
   if (!parsed.success) redirect(page + "invalidos");
   const { error } = await supabase.from("platform_billing_settings").upsert(

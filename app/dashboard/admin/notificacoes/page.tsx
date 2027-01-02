@@ -20,7 +20,7 @@ function dateLabel(value: string) {
 
 const emailMessages: Record<string, string> = {
   activo: "Entrega automática activada. A base de dados inicia o envio de cinco em cinco minutos.",
-  configurar: "Faltam dados no alojamento: RESEND_API_KEY, RESEND_FROM_EMAIL e CRON_SECRET (mínimo 24 caracteres).",
+  configurar: "Faltam dados no alojamento: SMTP_USER e SMTP_PASSWORD (ou RESEND_API_KEY e RESEND_FROM_EMAIL) e CRON_SECRET (mínimo 24 caracteres).",
   repetir: "As mensagens falhadas voltaram à fila.",
   erro: "Não foi possível concluir a operação. Tente novamente.",
 };

@@ -20,8 +20,8 @@ Esta secção prevalece sobre as tabelas mais antigas deste documento. Base: `ma
 | Parceiros (gestão interna) | Concluído | Ensaiado na réplica, por cargo: contrato, execução, factura, transferência com comprovativo, campanha no ar, relatório e renovação | Aplicar a base de dados em produção; dados reais |
 | Administração por cargo | Concluído | Provado para todos os cargos | Passagem a produção |
 | Suporte e mensagens de contacto | Concluído | Provado | Conta de email configurada para respostas directas |
-| Renovações, facturas e exportação | Concluído | Provado: renovação somada, NUIT na factura, CSV e receita recorrente | NUIT e nome legal da ALINVEST; contabilista confirmar IVA e validade das facturas |
-| Avisos por email | Concluído | Fila e repetição provadas; nenhum email real enviado | `CRON_SECRET` e conta de envio; activar no ecrã |
+| Renovações, facturas e exportação | Concluído | Provado: renovação somada, NUIT na factura, CSV e receita recorrente | Preencher NUIT, nome legal e taxa no ecrã; contabilista confirmar a validade das facturas |
+| Avisos por email | Concluído | Fila e repetição provadas; nenhum email real enviado | `CRON_SECRET`, `SMTP_USER` e `SMTP_PASSWORD`; activar no ecrã |
 | Verificação em dois passos | Concluído | Provado, incluindo acesso directo à API só com password | Cada membro da equipa activa na primeira entrada |
 | Termos e privacidade | Texto preliminar | — | Aprovação da ALINVEST |
 | Coerência visual | Concluída | 77 páginas revistas a 1280 e 390 px | Passagem a produção |

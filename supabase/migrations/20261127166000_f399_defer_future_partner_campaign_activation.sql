@@ -5,6 +5,8 @@ declare
   v_old text;
   v_new text;
 begin
+  -- The external partner portal, and this function with it, may already be retired.
+  if to_regprocedure('public.admin_issue_partner_ad_payment(uuid,text,numeric)') is null then return; end if;
   select pg_get_functiondef('public.admin_issue_partner_ad_payment(uuid,text,numeric)'::regprocedure)
     into v_definition;
 
@@ -29,8 +31,7 @@ $new$;
     raise exception 'F399_REWRITE_INCOMPLETE';
   end if;
   execute v_definition;
+  revoke all on function public.admin_issue_partner_ad_payment(uuid,text,numeric) from public,anon,authenticated;
+  grant execute on function public.admin_issue_partner_ad_payment(uuid,text,numeric) to authenticated;
 end
 $migration$;
-
-revoke all on function public.admin_issue_partner_ad_payment(uuid,text,numeric) from public,anon,authenticated;
-grant execute on function public.admin_issue_partner_ad_payment(uuid,text,numeric) to authenticated;

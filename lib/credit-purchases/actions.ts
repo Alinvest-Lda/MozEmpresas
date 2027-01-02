@@ -6,6 +6,7 @@ import { requireNormalAccount } from "@/lib/auth/access";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { loadMpesaConfig } from "@/lib/payments/mpesa-config";
 import { mpesaAvailability, mpesaNumberAllowed } from "@/lib/payments/mpesa-availability";
+import { loadPriceSurcharge, withSurcharge } from "@/lib/finance/surcharge";
 import { canManageBusiness } from "@/lib/businesses/permissions";
 import { hasValidAttachmentSignature, PAYMENT_PROOF_TYPES } from "@/lib/publications/attachment-validation";
 
@@ -83,6 +84,9 @@ export async function requestCreditPurchase(formData: FormData) {
     .maybeSingle();
   if (packageError || !pkg) redirect("/dashboard/monetizacao/creditos?error=purchase");
 
+  const surcharge = await loadPriceSurcharge(supabase).catch(() => null);
+  if (surcharge === null) redirect("/dashboard/monetizacao/creditos?error=purchase");
+
   let proofPath: string | null = null;
   if (proof) {
     const extension = PROOF_EXTENSIONS[proof.type];
@@ -98,7 +102,7 @@ export async function requestCreditPurchase(formData: FormData) {
     business_id: businessId,
     package_id: packageId,
     requester_user_id: user.id,
-    amount_mzn: pkg.price_mzn,
+    amount_mzn: withSurcharge(pkg.price_mzn, surcharge),
     credits: pkg.credit_volume,
     payment_method: paymentMethod,
     payment_reference: paymentReference,
