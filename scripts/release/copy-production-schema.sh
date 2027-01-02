@@ -13,6 +13,11 @@ psql -q -v ON_ERROR_STOP=1 -f scripts/release/rehearsal/platform-stub.sql >/dev/
 psql "$source_url" -v ON_ERROR_STOP=1 -Atc "select format('do \$r\$ begin if not exists(select 1 from pg_roles where rolname=%L) then create role %I nologin; end if; end \$r\$;',rolname,rolname) from pg_roles where rolname !~ '^pg_'" > "$work/roles.sql"
 psql -q -v ON_ERROR_STOP=1 -f "$work/roles.sql"
 psql -q -v ON_ERROR_STOP=1 -c "drop schema auth cascade" -c "drop schema storage cascade" -c "drop schema if exists private cascade" -c "alter database \"$PGDATABASE\" set search_path=public,extensions"
+# Extensions live where production has them: their functions count as public objects.
+# The ones this server lacks (scheduler, vault, ...) keep the stand-ins.
+psql -q -v ON_ERROR_STOP=1 -c "drop extension if exists pgcrypto,pg_trgm,\"uuid-ossp\",unaccent,citext cascade"
+psql "$source_url" -v ON_ERROR_STOP=1 -Atc "select format('create schema if not exists %I; select format(''create extension if not exists %%I with schema %%I'',%L,%L) where exists(select 1 from pg_available_extensions where name=%L) \gexec',n.nspname,e.extname,n.nspname,e.extname) from pg_extension e join pg_namespace n on n.oid=e.extnamespace where e.extname<>'plpgsql' and n.nspname not in ('auth','storage','private') order by 1" > "$work/extensions.sql"
+psql -q -v ON_ERROR_STOP=1 -f "$work/extensions.sql" >/dev/null
 # pg_dump writes grants relative to PostgreSQL's own defaults, so the stand-in ones must go first.
 psql -q -v ON_ERROR_STOP=1 -c "alter default privileges in schema public revoke all on tables from anon,authenticated,service_role" -c "alter default privileges in schema public revoke all on functions from anon,authenticated,service_role" -c "alter default privileges in schema public revoke all on sequences from anon,authenticated,service_role"
 pg_dump "$source_url" --schema-only --no-owner --no-publications --no-subscriptions \
@@ -25,5 +30,5 @@ psql "$source_url" -v ON_ERROR_STOP=1 -c "\copy (select version,name from supaba
 psql -q -v ON_ERROR_STOP=1 -c "\copy supabase_migrations.schema_migrations(version,name) from '$work/ledger'"
 psql "$source_url" -v ON_ERROR_STOP=1 -At -f scripts/release/privileges.sql > "$work/source"
 psql -v ON_ERROR_STOP=1 -At -f scripts/release/privileges.sql > "$work/copy"
-cmp -s "$work/source" "$work/copy" || { echo "::error::The copy does not carry the same privileges as production." >&2; diff "$work/source" "$work/copy" | head -20 >&2; exit 1; }
+cmp -s "$work/source" "$work/copy" || { echo "::error::The copy does not carry the same privileges as production." >&2; diff "$work/source" "$work/copy" | grep -c "^[<>]" >&2 || true; diff "$work/source" "$work/copy" | head -40 >&2 || true; exit 1; }
 echo "PASS: production schema copied without rows ($(wc -l < "$work/ledger") recorded migrations)."
