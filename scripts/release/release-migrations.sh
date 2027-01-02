@@ -26,13 +26,15 @@ done < "$work/remote"
 
 : > "$work/expected"
 while IFS=$'\t' read -r file action _; do
-  [[ "$action" == APPLY ]] || continue
+  [[ "$action" == APPLY || "$action" == ONCE || "$action" == REPEAT ]] || continue
   version="${file:0:14}"; name="${file:15:-4}"
   if cut -f1 "$work/remote" | grep -qx "$version"; then
     [[ "$(awk -F'\t' -v v="$version" '$1==v{print $2}' "$work/remote")" == "$name" ]] || { echo "::error::Version $version is recorded remotely under another name." >&2; exit 1; }
     continue
   fi
-  if cut -f2 "$work/remote" | grep -qxF "$name"; then
+  other="$(awk -F'\t' -v n="$name" '$2==n{print $1; exit}' "$work/remote")"
+  if [[ -n "$other" && "$action" == ONCE ]]; then echo "ALREADY RECORDED: $name as $other"; continue; fi
+  if [[ -n "$other" && "$action" == APPLY ]]; then
     echo "::error::$name is already recorded remotely under another version; review the manifest." >&2; exit 1
   fi
   cp "supabase/migrations/$file" "$work/supabase/migrations/$file"

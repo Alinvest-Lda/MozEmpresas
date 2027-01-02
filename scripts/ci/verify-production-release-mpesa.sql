@@ -35,19 +35,20 @@ begin
   if v->>'public_key'<>v_key or v->>'sandbox_test_msisdn'<>'258841234567' then raise exception 'TEST: PEM key was not normalised'; end if;
   perform public.admin_save_mpesa_gateway_config(v_production,repeat('p',32),v_key,'Passagem a produção');
   if to_regprocedure('public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text,text)') is null then
-    raise exception 'TEST: six-argument M-Pesa finish RPC is missing';
+    raise exception 'TEST: the six-argument finish function called by the Edge Function is missing';
   end if;
   if has_function_privilege('anon','public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text,text)','EXECUTE')
      or has_function_privilege('authenticated','public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text,text)','EXECUTE')
      or not has_function_privilege('service_role','public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text,text)','EXECUTE') then
-    raise exception 'TEST: M-Pesa finish RPC grants are not restricted to service_role';
+    raise exception 'TEST: the finish function is not restricted to the server';
   end if;
-  if position('provider_transaction_id=v_tx' in replace(pg_get_functiondef('public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text,text)'::regprocedure),' ',''))=0 then
-    raise exception 'TEST: successful C2B TransactionID is not persisted';
+  if position('provider_transaction_id=coalesce(v_tx' in replace(pg_get_functiondef('public.finish_mpesa_credit_purchase_initiation(uuid,text,text,text,text,text)'::regprocedure),' ',''))=0
+     or position('provider_transaction_id=v_tx' in replace((select string_agg(prosrc,'') from pg_proc where pronamespace='public'::regnamespace and proname='confirm_mpesa_credit_purchase'),' ',''))=0 then
+    raise exception 'TEST: the transaction number is not recorded';
   end if;
   if position('^2588[45][0-9]{7}' in pg_get_functiondef('public.begin_mpesa_credit_purchase(uuid,text,text)'::regprocedure))=0
      or position('''NOT_STARTED'',''UNKNOWN''' in replace(pg_get_functiondef('public.begin_mpesa_credit_purchase(uuid,text,text)'::regprocedure),' ',''))=0 then
-    raise exception 'TEST: M-Pesa credit initiation does not enforce 84/85 MSISDN and safe UNKNOWN retry';
+    raise exception 'TEST: credit purchases accept another network or refuse a safe retry';
   end if;
   raise notice 'PRODUCTION_RELEASE_MPESA_OK';
 end $t$;

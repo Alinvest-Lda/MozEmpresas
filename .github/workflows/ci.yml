@@ -1521,36 +1521,21 @@ jobs:
         run: |
           bash scripts/release/build-production-rehearsal.sh
           psql "$REHEARSAL_URL" -q -f scripts/ci/setup-production-release-mpesa.sql
-      - name: Rebuild manually reconciled governance, partner and advertising changes before the release manifest
-        run: |
-          # These effects exist in production under alternate migration-ledger versions.
-          # The October schema snapshot does not contain them, so restore them in dependency order.
-          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261125120000_f356_admin_platform_staff_governance.sql
-          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261125120500_f357_admin_platform_staff_governance_directory.sql
-          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261224050000_admin_platform_staff_role_assignment.sql
-          # Restore partner execution, performance and immutable action dashboards that
-          # production records under alternate ledger versions but the October snapshot lacks.
-          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261124190000_f362_execution_accountability_f363_contract_renewal.sql
-          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261124200000_f364_partner_relationship_performance.sql
-          # The October snapshot may already contain this feature through a differently-numbered
-          # production ledger entry. Replay only when its complete schema footprint is absent.
-          if ! psql "$REHEARSAL_URL" -Atqc "select to_regclass('public.partner_relationship_action_plans') is not null and to_regclass('public.partner_relationship_action_history') is not null and to_regprocedure('public.admin_partner_relationship_action_dashboard_f365()') is not null and exists (select 1 from pg_policies where schemaname='public' and tablename='partner_relationship_action_plans' and policyname='partner_rel_action_superadmin_manage') and exists (select 1 from pg_trigger where tgname='partner_relationship_action_history_capture_f365' and not tgisinternal) and exists (select 1 from pg_trigger where tgname='partner_relationship_action_history_immutable_f365' and not tgisinternal)" | grep -qx t; then
-            psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261124171603_f365_partner_relationship_action_plans_f366_immutable_history.sql
-          else
-            echo "F365_F366_ALREADY_PRESENT_IN_RECONSTRUCTED_SCHEMA"
-          fi
-          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261231190000_mpesa_align_alinvest_guide_and_sync_settlement.sql
-          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261231191000_mpesa_sandbox_transaction_id.sql
-          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261231192000_mpesa_service_sync_settlement_and_retry.sql
-          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261231210000_request_role_from_current_claims.sql
-          # Production records partner-portal retirement and ad-event repair under alternate ledger versions.
-          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261224060000_retire_external_partner_portal.sql
-          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261224070000_partner_backoffice_permission_policies.sql
-          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261224080000_partner_backoffice_rbac_alignment.sql
-          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261224090000_repair_ad_delivery_event_writer_forward.sql
-          psql "$REHEARSAL_URL" -q -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261231220000_retire_partner_portal_flag_from_functions.sql
+          psql -q -d postgres -c 'create database reconciled template rehearsal' -c 'alter database reconciled set search_path=public,extensions'
       - name: Apply the release manifest as production will
         run: bash scripts/release/release-migrations.sh apply "$REHEARSAL_URL"
+      - name: Reach the same schema when part of it was already applied by hand
+        env:
+          PGDATABASE: reconciled
+          RECONCILED_URL: postgresql://postgres:rehearsal@localhost:5432/reconciled?sslmode=disable
+        run: |
+          set -euo pipefail
+          bash scripts/release/simulate-manual-reconciliation.sh
+          bash scripts/release/release-migrations.sh apply "$RECONCILED_URL"
+          psql -v ON_ERROR_STOP=1 -At -f scripts/release/schema-fingerprint.sql > "$RUNNER_TEMP/reconciled"
+          psql "$REHEARSAL_URL" -v ON_ERROR_STOP=1 -At -f scripts/release/schema-fingerprint.sql > "$RUNNER_TEMP/clean"
+          test -s "$RUNNER_TEMP/clean"
+          diff "$RUNNER_TEMP/clean" "$RUNNER_TEMP/reconciled"
       - name: Verify behaviour and repeatability
         run: |
           psql "$REHEARSAL_URL" -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-production-release-rehearsal.sql

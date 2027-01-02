@@ -1,3 +1,4 @@
+import { loadPriceSurcharge, withSurcharge } from "@/lib/finance/surcharge";
 import { getMpesaAvailability } from "@/lib/payments/mpesa-config";
 import Link from "next/link";
 export const dynamic = "force-dynamic";
@@ -86,6 +87,8 @@ export default async function CreditosPage({
       .eq("active", true)
       .order("credit_volume"),
   ]);
+
+  const surcharge = await loadPriceSurcharge(supabase);
 
   const businesses = businessRows ?? [];
   const { data: wallets } = businesses.length
@@ -193,7 +196,7 @@ export default async function CreditosPage({
           </div>
           {businesses.length ? (
             packages?.length
-              ? <CreditPurchaseForm businesses={businesses} packages={packages} mpesaAvailable={mpesa.credits} mpesaTestMode={mpesa.testMode} />
+              ? <CreditPurchaseForm businesses={businesses} packages={packages.map((item) => ({ ...item, price_mzn: withSurcharge(item.price_mzn, surcharge) }))} mpesaAvailable={mpesa.credits} mpesaTestMode={mpesa.testMode} />
               : <div className="card"><strong>Não existem pacotes disponíveis.</strong><p className="muted">O catálogo de créditos não tem pacotes activos neste momento.</p></div>
           ) : null}
         </section>

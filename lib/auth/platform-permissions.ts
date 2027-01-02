@@ -39,7 +39,7 @@ export const PLATFORM_ROLE_PERMISSIONS: Readonly<Record<string, readonly Platfor
   system_admin: [
     "platform.dashboard.view", "platform.users.view", "platform.audit.view",
     "businesses.view", "businesses.manage", "listings.view", "listings.manage",
-    "opportunities.view", "opportunities.manage", "content.manage", "support.manage", "commercial.manage",
+    "opportunities.view", "opportunities.manage", "content.manage", "support.manage",
     "partners.view", "partners.manage", "partners.contracts.manage",
     "partners.exclusivity.manage", "partners.campaigns.manage", "partners.referrals.manage",
     "partners.intelligence.view", "partners.reports.manage", "analytics.view",

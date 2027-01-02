@@ -212,7 +212,7 @@ export async function purchasePlatformService(formData: FormData) {
     .eq("reference", String(pendingOrder.reference))
     .eq("method", "MPESA")
     .eq("status", "PENDING")
-    .select("id")
+    .select("id,amount_mzn")
     .maybeSingle();
 
   if (paymentUpdateError || !payment) {
@@ -222,7 +222,7 @@ export async function purchasePlatformService(formData: FormData) {
   const outcome = await submitMpesaServiceCharge({
     privileged, config: mpesaConfig, paymentId: payment.id,
     paymentReference: String(pendingOrder.reference), thirdPartyReference,
-    transactionReference, customerMsisdn, amount: Number(service.price),
+    transactionReference, customerMsisdn, amount: Number(payment.amount_mzn),
   });
   revalidatePath("/dashboard/servicos");
   revalidatePath("/dashboard/financeiro");

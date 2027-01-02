@@ -17,6 +17,7 @@ export function PlatformServiceRequestForm({
   savedMsisdn,
   mpesaAvailable,
   mpesaTestMode,
+  credits,
   defaultBusinessId,
   activeUntil = {},
 }: {
@@ -28,6 +29,7 @@ export function PlatformServiceRequestForm({
   savedMsisdn: string;
   mpesaAvailable: boolean;
   mpesaTestMode: boolean;
+  credits: number | null;
   defaultBusinessId?: string;
   activeUntil?: Record<string, string>;
 }) {
@@ -106,7 +108,7 @@ export function PlatformServiceRequestForm({
       {price != null ? <div className="service-checkout-price">
         <div>
           <span>Valor</span>
-          <strong>{price == null ? "Indisponível" : Number(price).toLocaleString("pt-MZ") + " MZN"}</strong>
+          <strong>{paymentMethod === "CREDITS" ? (credits ?? 0).toLocaleString("pt-MZ") + " créditos" : Number(price).toLocaleString("pt-MZ") + " MZN"}</strong>
         </div>
         <div>
           <span>Prazo / período</span>

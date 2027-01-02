@@ -38,6 +38,7 @@ export default async function seed() {
       values('verificacao-ensaio','Verificação de ensaio','Verificação documental da empresa.','Confiança',500,30) returning id`;
     await sql`insert into public.platform_services(slug,name,description,category,price,billing,renewal_period)
       values('acompanhamento-ensaio','Acompanhamento de ensaio','Acompanhamento mensal da empresa.','Presença',200,'MONTHLY','MONTHLY')`;
+    await sql`insert into public.platform_billing_settings(legal_name,nuit,tax_note,price_surcharge_percent) values('Operadora de Ensaio, Lda','400000001','Nota fiscal de ensaio.',3)`;
     await sql`update public.business_trust_settings set service_id=${service_.id},checklist=${["Alvará"]} where kind='VERIFIED'`;
     for (const [owner, name, slug] of [["seller", "Vendas Ensaio, Lda.", "vendas-ensaio"], ["applicant", "Candidata Ensaio, Lda.", "candidata-ensaio"], ["subscriber", "Assinante Ensaio, Lda.", "assinante-ensaio"]]) {
       const [business] = await sql`insert into public.businesses(owner_id,name,slug,is_public,location) values(${ids[owner]},${name},${slug},true,'Maputo') returning id`;

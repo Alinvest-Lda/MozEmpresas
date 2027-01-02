@@ -64,12 +64,4 @@ while IFS=$'\t' read -r version name file; do
   printf "insert into supabase_migrations.schema_migrations(version,name,statements) values('%s','%s','{}');\n" "$version" "$name" >> "$work/ledger.sql"
 done < "$work/ledger"
 psql -q -v ON_ERROR_STOP=1 -1 -f "$work/ledger.sql"
-
-# Production records this RBAC foundation under an alternate migration version.
-# The 2026-10-25 schema snapshot predates it, so the reconstructed schema must
-# restore the canonical migration before later migrations depend on its table.
-if [[ "$(psql -Atc "select to_regclass('public.platform_role_permissions') is null")" == "t" ]]; then
-  psql -q -v ON_ERROR_STOP=1 -f supabase/migrations/20261224040000_platform_admin_rbac_roles_and_permissions.sql
-fi
-
 echo "PASS: rebuilt production of 2026-12-24 ($applied migrations replayed, $(wc -l < "$work/ledger") ledger rows)."

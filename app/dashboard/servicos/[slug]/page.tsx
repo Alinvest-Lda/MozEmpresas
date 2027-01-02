@@ -1,3 +1,4 @@
+import { loadPriceSurcharge, withSurcharge } from "@/lib/finance/surcharge";
 import { getMpesaAvailability } from "@/lib/payments/mpesa-config";
 export const dynamic = "force-dynamic";
 
@@ -107,6 +108,7 @@ export default async function ServiceDetail({
   ]);
 
   if (!service) notFound();
+  const finalPrice = service.price == null ? null : withSurcharge(service.price, await loadPriceSurcharge(supabase));
   const { data: trustSetting } = await supabase.from("business_trust_settings").select("kind").eq("service_id", service.id).maybeSingle();
   const exempt = service.is_configuration
     ? await Promise.all((businesses ?? []).map(async (item) => ({ item, free: (await supabase.rpc("business_configuration_is_free", { p_business_id: item.id })).data === true })))
@@ -162,7 +164,7 @@ export default async function ServiceDetail({
 
           <aside className="page-summary">
             <span className="dashboard-kicker">Condições de contratação</span>
-            <strong>{priceLabel(service)}</strong>
+            <strong>{priceLabel({ ...service, price: finalPrice })}</strong>
             <p>{billingLabel(service)}</p>
             <div className="service-detail-term"><span>Prazo / período</span><strong>{service.billing === "MONTHLY" ? "1 mês · renovável" : service.billing === "ANNUAL" ? "1 ano · renovável" : service.default_term_days ? service.default_term_days + " dias para execução" : "Definido no contrato"}</strong></div>
             <div className="service-detail-offer-note">
@@ -231,7 +233,7 @@ export default async function ServiceDetail({
             ) : (
               <>
                 {freeBusinesses.length ? <FreeConfigurationForm serviceId={service.id} businesses={freeBusinesses} /> : null}
-                {!freeBusinesses.length || payingBusinesses.length ? <PlatformServiceRequestForm serviceId={service.id} businesses={payingBusinesses} price={service.price} billing={service.billing} defaultTermDays={service.default_term_days} savedMsisdn={profile?.mpesa_msisdn || ""} mpesaAvailable={mpesa.services} mpesaTestMode={mpesa.testMode} defaultBusinessId={empresa} activeUntil={activeUntil} /> : null}
+                {!freeBusinesses.length || payingBusinesses.length ? <PlatformServiceRequestForm serviceId={service.id} businesses={payingBusinesses} price={finalPrice} credits={service.price == null ? null : Math.ceil(Number(service.price))} billing={service.billing} defaultTermDays={service.default_term_days} savedMsisdn={profile?.mpesa_msisdn || ""} mpesaAvailable={mpesa.services} mpesaTestMode={mpesa.testMode} defaultBusinessId={empresa} activeUntil={activeUntil} /> : null}
               </>
             )}
           </aside>

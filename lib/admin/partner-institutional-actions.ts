@@ -130,9 +130,8 @@ export async function createInstitutionalPartner(formData: FormData) {
     description: parsed.data.description ?? null, business_id: null, status: "ACTIVE",
   });
   if (error) {
-    console.error("[partner-create] partner_accounts insert failed", {
-      code: error.code, message: error.message, details: error.details, hint: error.hint,
-    });
+    // Only the code and message: the details can carry the partner's own data.
+    console.error("[partner-create] partner_accounts insert failed", { code: error.code, message: error.message });
     redirect("/dashboard/admin/parceiros/gestao?error=partner-save");
   }
   revalidatePath("/dashboard/admin/parceiros/gestao");

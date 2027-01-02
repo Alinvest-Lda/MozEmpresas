@@ -1,3 +1,4 @@
+import { loadPriceSurcharge, withSurcharge } from "@/lib/finance/surcharge";
 import { getMpesaAvailability } from "@/lib/payments/mpesa-config";
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,7 @@ export default async function TrustRequestPage({ params, searchParams }: { param
     supabase.from("business_trust_documents").select("storage_path,file_name").eq("business_id", request.business_id).eq("deliverable", false).neq("request_id", id).order("created_at", { ascending: false }).limit(100),
     supabase.from("user_payment_settings").select("mpesa_msisdn").eq("user_id", user.id).maybeSingle(),
   ]);
+  const surcharge = await loadPriceSurcharge(supabase);
   const files = (documents ?? []) as TrustDocument[];
   const checklist = (items ?? []) as TrustItem[];
   const missing = checklist.filter((item) => itemState(item, files) === "Em falta");
@@ -55,7 +57,7 @@ export default async function TrustRequestPage({ params, searchParams }: { param
       {request.status === "APPROVED" && request.valid_until ? <p>Válido até {dateLabel(new Date(new Date(request.valid_until).getTime() - 1000).toISOString())}.</p> : null}
       {request.status === "AWAITING_PAYMENT" ? request.order_id
         ? <p>O pagamento foi pedido e aguarda confirmação. <Link className="text-link" href="/dashboard/financeiro">Consultar o estado do pagamento</Link></p>
-        : <><p>Valor: <strong>{priceLabel(service?.price ?? null)}</strong>. Os documentos só são pedidos depois do pagamento.</p>
+        : <><p>Valor: <strong>{priceLabel(service?.price == null ? null : withSurcharge(service.price, surcharge))}</strong>{service?.price ? <> ou <strong>{Math.ceil(Number(service.price)).toLocaleString("pt-MZ")} créditos</strong></> : null}. Os documentos só são pedidos depois do pagamento.</p>
           {service?.price ? <TrustPaymentForm serviceId={request.service_id} businessId={request.business_id} paymentKey={request.payment_key} savedMsisdn={settings?.mpesa_msisdn ?? ""} mpesaAvailable={mpesa.services} mpesaTestMode={mpesa.testMode} /> : <p role="alert" className="notice">O serviço está temporariamente indisponível para pagamento.</p>}
           <ConfirmForm action={cancelTrustRequest} message="Cancelar este pedido?"><input type="hidden" name="requestId" value={id} /><button className="btn" type="submit">Cancelar pedido</button></ConfirmForm></> : null}
       {request.status === "REJECTED" ? <p className={styles.hint}>Se tiver dúvidas sobre a decisão ou o pagamento, <Link className="text-link" href="/dashboard/suporte">contacte o suporte</Link>.</p> : null}

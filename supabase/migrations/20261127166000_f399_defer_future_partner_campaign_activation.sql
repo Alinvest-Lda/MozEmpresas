@@ -2,23 +2,13 @@
 do $migration$
 declare
   v_definition text;
-  v_signature regprocedure;
   v_old text;
   v_new text;
 begin
-  -- Production/rehearsal histories may retain either the negotiated-price
-  -- three-argument overload or the original two-argument routine.
-  v_signature:=coalesce(
-    to_regprocedure('public.admin_issue_partner_ad_payment(uuid,text,numeric)'),
-    to_regprocedure('public.admin_issue_partner_ad_payment(uuid,text)')
-  );
-  -- The legacy partner payment issuance RPC was retired in production.
-  -- Keep this historical forward migration harmless when neither overload exists.
-  if v_signature is null then
-    raise notice 'F399_SKIPPED_RETIRED_PARTNER_PAYMENT_ROUTINE';
-    return;
-  end if;
-  select pg_get_functiondef(v_signature) into v_definition;
+  -- The external partner portal, and this function with it, may already be retired.
+  if to_regprocedure('public.admin_issue_partner_ad_payment(uuid,text,numeric)') is null then return; end if;
+  select pg_get_functiondef('public.admin_issue_partner_ad_payment(uuid,text,numeric)'::regprocedure)
+    into v_definition;
 
   v_old:=$old$
     update public.partner_ad_campaigns set status='ACTIVE',updated_at=now() where id=p_campaign_id;
@@ -41,7 +31,7 @@ $new$;
     raise exception 'F399_REWRITE_INCOMPLETE';
   end if;
   execute v_definition;
-  execute format('revoke all on function %s from public,anon,authenticated',v_signature);
-  execute format('grant execute on function %s to authenticated',v_signature);
+  revoke all on function public.admin_issue_partner_ad_payment(uuid,text,numeric) from public,anon,authenticated;
+  grant execute on function public.admin_issue_partner_ad_payment(uuid,text,numeric) to authenticated;
 end
 $migration$;

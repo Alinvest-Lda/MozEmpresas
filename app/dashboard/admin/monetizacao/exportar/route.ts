@@ -24,10 +24,10 @@ export async function GET(request: NextRequest) {
       const rows = await allRows((first, last) => client.from("financial_documents")
         .select("document_number,document_type,status,amount_mzn,currency,issued_at,metadata,business:business_id(name),partner:partner_account_id(name)")
         .gte("issued_at", period.from).lte("issued_at", period.to).order("issued_at").order("id").range(first, last));
-      return csvResponse("documentos", ["Número", "Tipo", "Estado", "Emitido em", "Cliente", "NUIT", "Descrição", "Forma de pagamento", "Valor", "Moeda"], rows.map((row) => {
+      return csvResponse("documentos", ["Número", "Tipo", "Estado", "Emitido em", "Cliente", "NUIT", "Descrição", "Forma de pagamento", "Valor", "Recebido", "Moeda"], rows.map((row) => {
         const detail = (row.metadata ?? {}) as DocumentMetadata;
         return [row.document_number, documentTypeLabel(row.document_type), documentStatusLabel(row.status), csvDate(row.issued_at), detail.customer?.name || nameOf(row.business) || nameOf(row.partner),
-          detail.customer?.nuit, detail.description, detail.method ? paymentMethodLabel(detail.method) : "", Number(row.amount_mzn), row.currency];
+          detail.customer?.nuit, detail.description, detail.method ? paymentMethodLabel(detail.method) : "", Number(row.amount_mzn), row.status === "PAID" && detail.method !== "CREDITS" ? Number(row.amount_mzn) : 0, row.currency];
       }));
     }
     if (type === "pagamentos") {

@@ -17,10 +17,10 @@ errors += [f"unknown file: {n}" for n in names if n not in local]
 errors += [f"already recorded in production: {n}" for n in names if n in recorded]
 errors += [f"not classified: {n}" for n in sorted(local - recorded - set(names))]
 for row in rows:
-    if len(row) != 3 or row[1] not in ("APPLY", "SKIP") or (row[1] == "SKIP" and len(row[2]) < 10):
+    if len(row) != 3 or row[1] not in ("APPLY", "ONCE", "REPEAT", "SKIP") or (row[1] != "APPLY" and len(row[2]) < 10):
         errors.append(f"invalid row: {row[0]}")
 if names != sorted(names):
     errors.append("rows must follow file order")
 if errors:
     sys.exit("::error::Release manifest is incomplete\n" + "\n".join(errors))
-print(f"PASS: manifest covers every pending migration ({sum(r[1] == 'APPLY' for r in rows)} apply, {sum(r[1] == 'SKIP' for r in rows)} skip).")
+print(f"PASS: manifest covers every pending migration ({sum(r[1] != 'SKIP' for r in rows)} apply, {sum(r[1] == 'SKIP' for r in rows)} skip).")
