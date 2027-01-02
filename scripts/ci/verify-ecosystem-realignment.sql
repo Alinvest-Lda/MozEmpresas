@@ -54,6 +54,21 @@ select eco_test.expect('owner sees drafts',(select count(*) from public.opportun
 select eco_test.sign_in('e0000000-0000-4000-8000-000000000002');
 select eco_test.expect('applicant sees own application',(select count(*) from public.opportunity_applications where opportunity_id='e2000000-0000-4000-8000-000000000002'),1);
 
+-- Both people may end a connection; nobody else can, and it closes the profile again.
+reset role;
+insert into public.professional_connections(id,requester_id,recipient_id,status) values('e3000000-0000-4000-8000-000000000001','e0000000-0000-4000-8000-000000000002','e0000000-0000-4000-8000-000000000003','ACCEPTED');
+set local role authenticated;
+select eco_test.sign_in('e0000000-0000-4000-8000-000000000006');
+do $t$ begin perform public.end_professional_connection('e3000000-0000-4000-8000-000000000001'); raise exception 'TEST: an outsider ended a connection'; exception when no_data_found then null; end $t$;
+select eco_test.sign_in('e0000000-0000-4000-8000-000000000002');
+select eco_test.expect('connected profile is found',(select count(*) from public.search_professional_network_f377('Ligados')),1);
+select public.end_professional_connection('e3000000-0000-4000-8000-000000000001');
+select eco_test.expect('ended connection closes the profile',(select count(*) from public.search_professional_network_f377('Ligados')),0);
+do $t$ begin update public.professional_connections set status='ACCEPTED' where id='e3000000-0000-4000-8000-000000000001';
+  if found then raise exception 'TEST: an ended connection was reopened'; end if; exception when check_violation then null; end $t$;
+select eco_test.expect('people by place',(select count(*) from public.public_professionals(p_location=>'beira') where full_name like 'Pessoa%'),1);
+select eco_test.expect('no people elsewhere',(select count(*) from public.public_professionals(p_location=>'Lichinga') where full_name like 'Pessoa%'),0);
+
 -- Leaving the company removes the association from every result.
 reset role;
 delete from public.business_members where business_id='e1000000-0000-4000-8000-000000000001' and user_id='e0000000-0000-4000-8000-000000000001';

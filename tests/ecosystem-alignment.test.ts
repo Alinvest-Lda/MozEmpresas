@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { dashboardNavGroups } from "../lib/navigation/dashboard";
 import { isRelationState, readableHistory, relationState } from "../lib/network/relation-states";
+import { parseSkills } from "../lib/network/skills";
 import { cleanSearchText } from "../lib/search/text";
 
 const sources = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
@@ -30,6 +31,13 @@ describe("company relations", () => {
     expect(isRelationState("WON")).toBe(true);
     for (const value of ["NEW", "PROPOSAL", "toString", ""]) expect(isRelationState(value)).toBe(false);
     expect(readableHistory("Estado alterado de NEW para LOST.")).toBe("Estado alterado de Em aberto para Encerrada.");
+  });
+});
+
+describe("skills", () => {
+  it("are written alike in profiles and opportunities", () => {
+    expect(parseSkills(' logística ,Logística,, gestão  de frota,{"x"}')).toEqual(["Logística", "Gestão de frota", "X"]);
+    expect(parseSkills(Array.from({ length: 30 }, (_, i) => "c" + i).join(","))).toHaveLength(20);
   });
 });
 

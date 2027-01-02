@@ -41,10 +41,10 @@ Nada disto é acessível pelos ecrãs. Não se apaga sem confirmar os dados em p
 |---|---|---|
 | M1 Inventário | Rotas, menus, tabelas, funções e regras classificados | Decisão sobre o dossier de concurso e as tabelas sem uso |
 | M2 Remoção | Portal de parceiros, CRM autónomo, menus | Estruturas sem uso, depois da decisão |
-| M3 Navegação e pesquisa | Menus público e autenticado; pesquisa em cinco áreas; menu em tablets | Filtros por sector e localização dentro da pesquisa transversal |
-| M4 Rede e perfis | Perfil público por escolha, página do profissional, pesquisa por competência e localização | Filtros separados e recomendações de pessoas |
-| M5 Integração | Empresa ↔ profissionais; profissional → empresa, ofertas e oportunidades; pessoas nos guardados | Competências nas oportunidades; profissionais nas ofertas |
-| M6 Relações | Relações da empresa, ligações e notas com lugar próprio | Desligar contactos já aceites; histórico relacional |
+| M3 Navegação e pesquisa | Menus público e autenticado; pesquisa em cinco áreas, com filtro de localização; menu em tablets | Filtro por sector na pesquisa transversal (existe nos directórios) |
+| M4 Rede e perfis | Perfil público por escolha, página do profissional, pesquisa por competência e filtro de localização | Sugestões de pessoas |
+| M5 Integração | Empresa ↔ profissionais; oportunidades ↔ profissionais por competência; pessoas nos guardados | Profissionais nas ofertas |
+| M6 Relações | Relações da empresa, ligações e notas com lugar próprio; terminar uma ligação aceite | Histórico das ligações pessoais |
 | M7 Validação | Testes de percurso, permissões e isolamento dos pontos acima | Auditoria final e relatório de fecho |
 
 ## Regras de privacidade

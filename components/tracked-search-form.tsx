@@ -2,7 +2,7 @@
 
 import { recordConversionEvent } from "@/components/platform-tracking";
 
-export function TrackedSearchForm({ query, type }: { query: string; type: string }) {
+export function TrackedSearchForm({ query, type, location }: { query: string; type: string; location: string }) {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -41,6 +41,10 @@ export function TrackedSearchForm({ query, type }: { query: string; type: string
             <option value="professional">Profissionais</option>
             <option value="content">Conteúdos</option>
           </select>
+        </label>
+        <label>
+          <span>Localização</span>
+          <input name="local" defaultValue={location} maxLength={100} placeholder="Cidade ou província" />
         </label>
         <button className="btn primary" type="submit">Pesquisar →</button>
       </div>

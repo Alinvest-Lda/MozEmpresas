@@ -33,6 +33,24 @@ test("um profissional escolhe ser público, é encontrado e recebe uma ligação
   await visitor.getByRole("link", { name: "Entrar para pedir ligação" }).click();
   await expect(visitor).toHaveURL(/\/login\?next=/);
 
+  // An opportunity that asks for the skill leads to the person, and back.
+  await page.goto("/dashboard/oportunidades");
+  await page.getByLabel("Título").first().fill("Apoio a ensaios");
+  await page.getByLabel("Tipo").first().selectOption({ index: 1 });
+  await page.getByLabel("Localização").first().fill("Nampula");
+  await page.getByLabel("Descrição").first().fill("Procuramos apoio para um projecto.");
+  await page.getByLabel(/^Competências procuradas/).first().fill("ensaiologia");
+  await page.getByRole("button", { name: "Publicar oportunidade" }).click();
+  await expect(page).toHaveURL(/publish=success/);
+  await visitor.goto("/pesquisa?q=Ensaiologia&local=Nampula");
+  await visitor.getByRole("link", { name: /Apoio a ensaios/ }).click();
+  await visitor.getByRole("link", { name: "Ensaiologia" }).click();
+  await visitor.getByRole("link", { name: new RegExp(people.seller.name) }).click();
+  await visitor.getByRole("link", { name: /Apoio a ensaios/ }).click();
+  await expect(visitor.getByRole("heading", { level: 1, name: "Apoio a ensaios" })).toBeVisible();
+  await visitor.goto("/pesquisa?q=Ensaiologia&local=Lichinga");
+  await expect(visitor.getByText("Não encontrámos correspondências.")).toBeVisible();
+
   const buyer = await sessionFor(browser, "visitorBuyer", "/dashboard");
   await buyer.goto(profile);
   await buyer.getByRole("button", { name: /guardar/i }).click();
@@ -52,6 +70,10 @@ test("um profissional escolhe ser público, é encontrado e recebe uma ligação
   await expect(buyer.getByText("Nota de contacto guardada.")).toBeVisible();
   await page.goto("/dashboard/rede");
   await expect(page.getByText("Nota só minha")).toHaveCount(0);
+
+  await page.getByText("Terminar ligação").click();
+  await page.getByRole("button", { name: "Confirmar o fim da ligação" }).click();
+  await expect(page.getByText("A sua rede ainda está vazia", { exact: false })).toBeVisible();
 
   // Closing the profile takes effect at once, also for who has the address.
   await page.getByLabel("Visibilidade").selectOption("PRIVATE");

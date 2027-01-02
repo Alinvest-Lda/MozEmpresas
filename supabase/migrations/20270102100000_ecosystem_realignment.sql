@@ -98,12 +98,14 @@ using (
 -- Only what the person chose to publish: no email, phone or connections. The
 -- company is shown while the person still belongs to it.
 create or replace function public.public_professionals(
-  p_query text default null, p_business_id uuid default null, p_user_id uuid default null, p_limit integer default 24
+  p_query text default null, p_business_id uuid default null, p_user_id uuid default null, p_limit integer default 24,
+  p_location text default null
 ) returns table(user_id uuid, full_name text, location text, headline text, about text, skills text[],
   experience_summary text, business_name text, business_slug text)
 language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
   with input as (
-    select '%' || regexp_replace(trim(left(coalesce(p_query,''),100)), '([\\%_])', '\\\1', 'g') || '%' as pattern
+    select '%' || regexp_replace(trim(left(coalesce(p_query,''),100)), '([\\%_])', '\\\1', 'g') || '%' as pattern,
+      '%' || regexp_replace(trim(left(coalesce(p_location,''),100)), '([\\%_])', '\\\1', 'g') || '%' as place
   )
   select p.id, p.full_name, p.location, pp.headline, pp.about, pp.skills, pp.experience_summary, b.name, b.slug
   from public.professional_profiles pp
@@ -114,14 +116,15 @@ language sql stable security definer set search_path = pg_catalog, public, pg_te
   where pp.visibility = 'WEB' and length(trim(coalesce(p.full_name,''))) > 0
     and (p_user_id is null or p.id = p_user_id)
     and (p_business_id is null or b.id = p_business_id)
+    and (i.place = '%%' or p.location ilike i.place)
     and (i.pattern = '%%' or p.full_name ilike i.pattern or pp.headline ilike i.pattern or pp.about ilike i.pattern
       or p.location ilike i.pattern or b.name ilike i.pattern
       or exists (select 1 from unnest(pp.skills) s where s ilike i.pattern))
   order by pp.updated_at desc, p.id
   limit least(greatest(coalesce(p_limit,24),1),48)
 $$;
-revoke all on function public.public_professionals(text,uuid,uuid,integer) from public;
-grant execute on function public.public_professionals(text,uuid,uuid,integer) to anon, authenticated, service_role;
+revoke all on function public.public_professionals(text,uuid,uuid,integer,text) from public;
+grant execute on function public.public_professionals(text,uuid,uuid,integer,text) to anon, authenticated, service_role;
 
 create or replace function public.search_professional_network_f377(p_query text default null, p_limit integer default 30)
 returns table(user_id uuid, full_name text, location text, bio text, headline text, about text, skills text[],
@@ -166,4 +169,60 @@ grant execute on function public.search_professional_network_f377(text,integer) 
 alter table public.user_favorites drop constraint if exists user_favorites_entity_type_check;
 alter table public.user_favorites add constraint user_favorites_entity_type_check
   check (entity_type in ('business','listing','opportunity','professional'));
+
+-- 4. Ending a connection ------------------------------------------------------
+create or replace function public.guard_professional_connection_update_f377()
+returns trigger language plpgsql set search_path=pg_catalog,public,auth,pg_temp as $$
+begin
+  if new.requester_id is distinct from old.requester_id
+    or new.recipient_id is distinct from old.recipient_id
+    or new.message is distinct from old.message
+    or new.created_at is distinct from old.created_at then
+    raise exception 'PROFESSIONAL_CONNECTION_IDENTITY_IMMUTABLE' using errcode='23514';
+  end if;
+  -- Either person may end an accepted connection, and nothing else about it changes.
+  if old.status='ACCEPTED' and new.status='CANCELLED' and auth.uid() in (old.requester_id,old.recipient_id) then
+    new.responded_at:=old.responded_at;
+    new.updated_at:=now();
+    return new;
+  end if;
+  if old.status<>'PENDING' then
+    raise exception 'PROFESSIONAL_CONNECTION_TERMINAL_STATE' using errcode='23514';
+  end if;
+  if auth.uid()=old.recipient_id then
+    if new.status not in ('ACCEPTED','DECLINED') then
+      raise exception 'INVALID_PROFESSIONAL_CONNECTION_RESPONSE' using errcode='23514';
+    end if;
+    new.responded_at:=now();
+  elsif auth.uid()=old.requester_id then
+    if new.status<>'CANCELLED' then
+      raise exception 'INVALID_PROFESSIONAL_CONNECTION_CANCELLATION' using errcode='23514';
+    end if;
+    new.responded_at:=null;
+  else
+    raise exception 'FORBIDDEN' using errcode='42501';
+  end if;
+  new.updated_at:=now();
+  return new;
+end $$;
+revoke all on function public.guard_professional_connection_update_f377() from public,anon,authenticated;
+
+create or replace function public.end_professional_connection(p_connection_id uuid)
+returns void language plpgsql security definer set search_path=pg_catalog,public,auth,pg_temp as $$
+begin
+  if not exists(select 1 from public.profiles where id=auth.uid() and account_status='ACTIVE') then
+    raise exception 'AUTHENTICATED_ACTIVE_ACCOUNT_REQUIRED' using errcode='42501';
+  end if;
+  update public.professional_connections set status='CANCELLED'
+  where id=p_connection_id and status='ACCEPTED' and auth.uid() in (requester_id,recipient_id);
+  if not found then raise exception 'PROFESSIONAL_CONNECTION_NOT_FOUND' using errcode='P0002'; end if;
+end $$;
+revoke all on function public.end_professional_connection(uuid) from public, anon;
+grant execute on function public.end_professional_connection(uuid) to authenticated, service_role;
+
+-- 5. Skills an opportunity asks for -------------------------------------------
+alter table public.opportunities add column if not exists skills text[] not null default '{}';
+alter table public.opportunities drop constraint if exists opportunities_skills_size;
+alter table public.opportunities add constraint opportunities_skills_size check (cardinality(skills) <= 20);
+create index if not exists opportunities_skills_idx on public.opportunities using gin(skills);
 commit;

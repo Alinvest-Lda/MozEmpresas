@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { TrackedSearchForm } from "@/components/tracked-search-form";
 import { findPublicProfessionals } from "@/lib/network/public-professionals";
+import { parseSkills } from "@/lib/network/skills";
 import { cleanSearchText } from "@/lib/search/text";
 import { createClient } from "@/lib/supabase/server";
 
@@ -39,25 +40,29 @@ function resultLabel(type: SearchType) {
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; tipo?: string }>;
+  searchParams: Promise<{ q?: string; tipo?: string; local?: string }>;
 }) {
   const params = await searchParams;
   const q = cleanSearchText(params.q || "");
+  const location = cleanSearchText(params.local || "");
+  const place = `%${location}%`;
+  const searching = q.length >= 2 || location.length >= 2;
   const requestedType = params.tipo as SearchType | undefined;
   const type: SearchType = requestedType && searchTypes.includes(requestedType)
     ? requestedType
     : "all";
 
+  const [skill] = parseSkills(q);
   const results: Result[] = [];
   let error = false;
 
-  if (q.length >= 2) {
+  if (searching) {
     try {
       const supabase = await createClient();
 
       const searchBusinesses = async () => {
         if (type !== "all" && type !== "business") return;
-        const { data, error: queryError } = await supabase
+        let request = supabase
           .from("businesses")
           .select("id,name,slug,description,location")
           .eq("is_public", true)
@@ -65,6 +70,8 @@ export default async function SearchPage({
           .or(`name.ilike.%${q}%,description.ilike.%${q}%,location.ilike.%${q}%`)
           .order("name")
           .limit(12);
+        if (location) request = request.ilike("location", place);
+        const { data, error: queryError } = await request;
         if (queryError) error = true;
         for (const item of data ?? []) {
           results.push({
@@ -81,13 +88,15 @@ export default async function SearchPage({
 
       const searchListings = async () => {
         if (type !== "all" && type !== "listing") return;
-        const { data, error: queryError } = await supabase
+        let request = supabase
           .from("listings")
           .select("id,title,description,type,location")
           .eq("status", "PUBLISHED")
           .or(`title.ilike.%${q}%,description.ilike.%${q}%,location.ilike.%${q}%`)
           .order("created_at", { ascending: false })
           .limit(12);
+        if (location) request = request.ilike("location", place);
+        const { data, error: queryError } = await request;
         if (queryError) error = true;
         for (const item of data ?? []) {
           results.push({
@@ -104,13 +113,15 @@ export default async function SearchPage({
 
       const searchOpportunities = async () => {
         if (type !== "all" && type !== "opportunity") return;
-        const { data, error: queryError } = await supabase
+        let request = supabase
           .from("opportunities")
           .select("id,title,slug,description,type,organization,location")
           .eq("status", "PUBLISHED")
-          .or(`title.ilike.%${q}%,description.ilike.%${q}%,organization.ilike.%${q}%,location.ilike.%${q}%`)
+          .or(`title.ilike.%${q}%,description.ilike.%${q}%,organization.ilike.%${q}%,location.ilike.%${q}%${skill ? `,skills.cs.{"${skill}"}` : ""}`)
           .order("closes_at", { ascending: true, nullsFirst: false })
           .limit(12);
+        if (location) request = request.ilike("location", place);
+        const { data, error: queryError } = await request;
         if (queryError) error = true;
         for (const item of data ?? []) {
           results.push({
@@ -127,7 +138,7 @@ export default async function SearchPage({
 
       const searchProfessionals = async () => {
         if (type !== "all" && type !== "professional") return;
-        const { people, error: queryError } = await findPublicProfessionals(supabase, { query: q, limit: 12 });
+        const { people, error: queryError } = await findPublicProfessionals(supabase, { query: q, location, limit: 12 });
         if (queryError) error = true;
         for (const person of people) {
           results.push({
@@ -143,7 +154,7 @@ export default async function SearchPage({
       };
 
       const searchContents = async () => {
-        if (type !== "all" && type !== "content") return;
+        if (location || (type !== "all" && type !== "content")) return;
         const { data, error: queryError } = await supabase
           .from("repository_items")
           .select("id,title,slug,description")
@@ -178,11 +189,11 @@ export default async function SearchPage({
           <span className="eyebrow">Pesquisa transversal</span>
           <h1>Encontre o que procura em todo o MozEmpresas.</h1>
           <p>Uma única pesquisa para descobrir empresas, pessoas, produtos, serviços, oportunidades e conteúdos.</p>
-          <TrackedSearchForm query={q} type={type} />
+          <TrackedSearchForm query={q} type={type} location={location} />
           <div className="global-search-hint"><span>Pesquisa transversal</span><small>Use uma palavra-chave ou necessidade. O sistema procura nas áreas públicas disponíveis.</small></div>
         </section>
 
-        {q.length < 2 ? (
+        {!searching ? (
           <section className="global-search-empty">
             <span className="eyebrow">Comece a pesquisar</span>
             <h2>Pesquise por uma necessidade, empresa ou oferta.</h2>
@@ -199,7 +210,7 @@ export default async function SearchPage({
             <div className="global-search-results-head">
               <div>
                 <span className="eyebrow">Resultados</span>
-                <h2>{results.length} resultado{results.length === 1 ? "" : "s"} para “{q}”</h2>
+                <h2>{results.length} resultado{results.length === 1 ? "" : "s"}{q ? ` para “${q}”` : ""}{location ? ` em ${location}` : ""}</h2>
               </div>
               <Link href="/pesquisa" className="text-link">Nova pesquisa →</Link>
             </div>

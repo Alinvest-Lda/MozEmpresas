@@ -31,7 +31,7 @@ export default async function ProfessionalPage({ params }: { params: Promise<{ i
   const now = new Date().toISOString();
   const { data: opportunities } = terms.length
     ? await supabase.from("opportunities").select("id,title,slug,organization,location").eq("status", "PUBLISHED")
-      .or(terms.flatMap((term) => [`title.ilike.%${term}%`, `description.ilike.%${term}%`, `requirements.ilike.%${term}%`]).join(","))
+      .or(terms.flatMap((term) => [`title.ilike.%${term}%`, `description.ilike.%${term}%`, `requirements.ilike.%${term}%`]).concat(`skills.ov.{${terms.map((term) => `"${term}"`).join(",")}}`).join(","))
       .or(`closes_at.is.null,closes_at.gt.${now}`).order("created_at", { ascending: false }).limit(4)
     : { data: [] };
   const connectHref = "/dashboard/rede?q=" + encodeURIComponent(person.full_name);

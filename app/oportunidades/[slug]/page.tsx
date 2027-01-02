@@ -1,3 +1,4 @@
+import professionals from "@/components/professionals.module.css";
 import Link from"next/link";
 import{notFound}from"next/navigation";
 import{createClient}from"@/lib/supabase/server";
@@ -24,7 +25,7 @@ export async function generateMetadata({params}:{params:Promise<{slug:string}>})
 
 export default async function OpportunityDetail({params,searchParams}:{params:Promise<{slug:string}>;searchParams?:Promise<{application?:string}>}){
  const{slug}=await params;const query=searchParams?await searchParams:{};const supabase=await createClient();const{data:claimsData}=await supabase.auth.getClaims();const userId=claimsData?.claims?.sub||null;
- const{data:item}=await supabase.from("opportunities").select("id,title,slug,type,status,description,organization,location,opens_at,closes_at,requirements,created_at").eq("slug",slug).eq("status","PUBLISHED").maybeSingle();
+ const{data:item}=await supabase.from("opportunities").select("id,title,slug,type,status,description,organization,location,opens_at,closes_at,requirements,skills,created_at").eq("slug",slug).eq("status","PUBLISHED").maybeSingle();
  if(!item||!labels[item.type])notFound();
  const[{data:application},{data:businesses},{data:attachments}]=await Promise.all([
   userId?supabase.from("opportunity_applications").select("status").eq("opportunity_id",item.id).eq("applicant_user_id",userId).maybeSingle():Promise.resolve({data:null}),
@@ -53,7 +54,7 @@ export default async function OpportunityDetail({params,searchParams}:{params:Pr
   </section>
   <div className="opportunity-detail-layout"><article>
    <section className="opportunity-detail-section"><span className="eyebrow">A oportunidade</span><h2>O que está a ser disponibilizado.</h2><p className="opportunity-detail-longtext">{item.description}</p></section>
-   <section className="opportunity-detail-section"><span className="eyebrow">Elegibilidade e condições</span><h2>Quem pode participar.</h2><div className="opportunity-requirements"><p>{item.requirements||"A entidade publicadora não indicou requisitos adicionais. Consulte as instruções oficiais antes de participar."}</p></div></section>
+   <section className="opportunity-detail-section"><span className="eyebrow">Elegibilidade e condições</span><h2>Quem pode participar.</h2><div className="opportunity-requirements"><p>{item.requirements||"A entidade publicadora não indicou requisitos adicionais. Consulte as instruções oficiais antes de participar."}</p></div>{item.skills?.length?<><h3>Competências procuradas</h3><div className={professionals.skills}>{item.skills.map((skill:string)=><Link key={skill} href={"/profissionais?q="+encodeURIComponent(skill)}>{skill}</Link>)}</div></>:null}</section>
    <section className="opportunity-detail-section"><span className="eyebrow">Calendário</span><div className="opportunity-calendar"><div><span>Abertura</span><strong>{dateLabel(item.opens_at)}</strong></div><div><span>Encerramento</span><strong>{dateLabel(item.closes_at)}</strong></div></div></section>
    <section className="opportunity-detail-section"><span className="eyebrow">Documentos</span><h2>Materiais da entidade.</h2>{signedAttachments.length?<div className="publication-attachments">{signedAttachments.map((file:any)=><a className="publication-attachment" href={file.url} target="_blank" rel="noreferrer" key={file.id}>{file.kind==="IMAGE"?"Imagem":"Documento"} · {file.file_name}</a>)}</div>:<p className="opportunity-detail-longtext">Não foram anexados documentos a esta oportunidade.</p>}</section>
   </article><aside className="opportunity-detail-sidebar">

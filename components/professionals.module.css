@@ -1,4 +1,4 @@
-.search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin:0 0 18px}
+.search{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px) auto;gap:10px;margin:0 0 18px}
 .search input{width:100%;min-width:0}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .card{display:flex;gap:14px;align-items:flex-start;padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:16px;min-width:0}
