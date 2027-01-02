@@ -72,7 +72,7 @@ export default async function SavedItemsPage() {
       .saved-item-row>a{min-width:0;flex:1;display:grid;gap:5px}
       .saved-item-row>div{flex:0 0 auto}
       .moz-save-action{margin-top:10px}
-      .moz-save-action p{font-size:14px;color:var(--color-text-muted);margin:7px 0 0}
+      .moz-save-action p{font-size:var(--font-size-sm);color:var(--color-text-muted);margin:7px 0 0}
       @media(max-width:600px){.saved-item-row{align-items:flex-start;flex-direction:column}.saved-item-row>div{align-self:flex-start}}
     `}</style>
   </main>;

@@ -1,5 +1,6 @@
 "use server";
 
+import { parseSkills } from "@/lib/network/skills";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireNormalAccount } from "@/lib/auth/access";
@@ -29,6 +30,7 @@ export async function createListing(formData: FormData) {
   const businessId = text(formData.get("business_id"));
   const categoryId = text(formData.get("category_id")) || null;
   const location = text(formData.get("location")) || null;
+  const skills = parseSkills(text(formData.get("skills")));
   const priceRaw = text(formData.get("price"));
   const price = priceRaw ? number(priceRaw, NaN) : null;
 
@@ -66,6 +68,7 @@ export async function createListing(formData: FormData) {
     status: "DRAFT",
     category_id: categoryId,
     location,
+    skills,
   }).select("id").single();
 
   if (error || !createdListing) redirect("/dashboard/marketplace?publish=error");
@@ -274,6 +277,7 @@ export async function updateListing(_state: { error?: string; success?: string }
   const businessId = text(formData.get("business_id"));
   const categoryId = text(formData.get("category_id")) || null;
   const location = text(formData.get("location")) || null;
+  const skills = parseSkills(text(formData.get("skills")));
   const priceRaw = text(formData.get("price"));
   const price = priceRaw ? number(priceRaw, NaN) : null;
 
@@ -346,7 +350,7 @@ export async function updateListing(_state: { error?: string; success?: string }
   }
 
   const { data: updatedListing, error: listingUpdateError } = await supabase.from("listings").update({
-    title, description, type, business_id: businessId, category_id: categoryId, location, price, currency: "MZN", slug,
+    title, description, type, business_id: businessId, category_id: categoryId, location, skills, price, currency: "MZN", slug,
     updated_at: new Date().toISOString(),
   }).eq("id", listingId).eq("status", existing.status).select("id").maybeSingle();
 

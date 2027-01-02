@@ -44,14 +44,42 @@ test("um profissional escolhe ser público, é encontrado e recebe uma ligação
   await expect(page).toHaveURL(/publish=success/);
   await visitor.goto("/pesquisa?q=Ensaiologia&local=Nampula");
   await visitor.getByRole("link", { name: /Apoio a ensaios/ }).click();
-  await visitor.getByRole("link", { name: "Ensaiologia" }).click();
+  await visitor.getByRole("link", { name: "Ensaiologia", exact: true }).click();
   await visitor.getByRole("link", { name: new RegExp(people.seller.name) }).click();
   await visitor.getByRole("link", { name: /Apoio a ensaios/ }).click();
   await expect(visitor.getByRole("heading", { level: 1, name: "Apoio a ensaios" })).toBeVisible();
   await visitor.goto("/pesquisa?q=Ensaiologia&local=Lichinga");
   await expect(visitor.getByText("Não encontrámos correspondências.")).toBeVisible();
 
+  // The company's offer shows the person, and the opportunity shows both.
+  await page.goto("/dashboard/marketplace?tab=vender");
+  const offer = page.locator("form").filter({ has: page.getByRole("button", { name: "Publicar oferta →" }) });
+  await offer.getByLabel("Título").or(offer.locator('[name="title"]')).first().fill("Gestão de ensaios");
+  await offer.locator('[name="description"]').fill("Serviço de gestão para empresas.");
+  await offer.locator('[name="type"]').selectOption("SERVICE");
+  await offer.locator('[name="business_id"]').selectOption({ label: "Vendas Ensaio, Lda." });
+  await offer.getByLabel(/^Competências envolvidas/).fill("ensaiologia");
+  await offer.getByRole("button", { name: "Publicar oferta →" }).click();
+  await expect(page).toHaveURL(/publish=success/);
+  await visitor.goto("/marketplace?q=Ensaiologia");
+  await visitor.getByRole("link", { name: /Gestão de ensaios/ }).click();
+  await expect(visitor.getByRole("heading", { name: "Com quem pode tratar" })).toBeVisible();
+  await expect(visitor.getByRole("link", { name: new RegExp("^" + people.seller.name) })).toBeVisible();
+  await expectHealthy(visitor);
+  await visitor.getByRole("link", { name: /Apoio a ensaios/ }).click();
+  await expect(visitor.getByRole("heading", { name: "Quem tem estas competências." })).toBeVisible();
+  await expect(visitor.getByRole("link", { name: new RegExp("^" + people.seller.name) })).toBeVisible();
+  await expect(visitor.getByRole("link", { name: /Gestão de ensaios/ })).toBeVisible();
+  await expectHealthy(visitor);
+  await page.goto(visitor.url());
+  await expect(page.getByText("O seu perfil tem 1 de 1: Ensaiologia.")).toBeVisible();
+
   const buyer = await sessionFor(browser, "visitorBuyer", "/dashboard");
+  await buyer.goto("/dashboard/rede");
+  await buyer.getByLabel(/^Competências/).fill("Ensaiologia");
+  await buyer.getByRole("button", { name: "Guardar perfil profissional" }).click();
+  await expect(buyer.getByText("Competências em comum: Ensaiologia")).toBeVisible();
+  await expect(buyer.getByRole("heading", { name: "Para as suas competências" })).toBeVisible();
   await buyer.goto(profile);
   await buyer.getByRole("button", { name: /guardar/i }).click();
   await expect(buyer.getByRole("status")).toBeVisible();
@@ -74,6 +102,10 @@ test("um profissional escolhe ser público, é encontrado e recebe uma ligação
   await page.getByText("Terminar ligação").click();
   await page.getByRole("button", { name: "Confirmar o fim da ligação" }).click();
   await expect(page.getByText("A sua rede ainda está vazia", { exact: false })).toBeVisible();
+
+  await page.goto("/dashboard/rede?tab=history");
+  await expect(page.getByText(/aceite em .* ligação terminada em/)).toBeVisible();
+  await expect(page.getByText("Competências em comum: Ensaiologia")).toHaveCount(0);
 
   // Closing the profile takes effect at once, also for who has the address.
   await page.getByLabel("Visibilidade").selectOption("PRIVATE");

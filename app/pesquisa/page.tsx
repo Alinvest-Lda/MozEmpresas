@@ -92,7 +92,7 @@ export default async function SearchPage({
           .from("listings")
           .select("id,title,description,type,location")
           .eq("status", "PUBLISHED")
-          .or(`title.ilike.%${q}%,description.ilike.%${q}%,location.ilike.%${q}%`)
+          .or(`title.ilike.%${q}%,description.ilike.%${q}%,location.ilike.%${q}%${skill ? `,skills.cs.{"${skill}"}` : ""}`)
           .order("created_at", { ascending: false })
           .limit(12);
         if (location) request = request.ilike("location", place);

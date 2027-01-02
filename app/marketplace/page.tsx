@@ -1,5 +1,9 @@
+import { NavIcon } from "@/components/nav-icon";
 export const dynamic = "force-dynamic";
 
+import professionals from "@/components/professionals.module.css";
+import { parseSkills } from "@/lib/network/skills";
+import { cleanSearchText } from "@/lib/search/text";
 import Link from "next/link";
 import { Fragment } from "react";
 import { redirect } from "next/navigation";
@@ -27,6 +31,7 @@ type Listing = {
   price: number | null;
   currency: string | null;
   location: string | null;
+  skills: string[];
   business_id: string | null;
   image_url?: string | null;
   business_name?: string | null;
@@ -60,7 +65,7 @@ export default async function Marketplace({
     {
       let query = supabase
         .from("listings")
-        .select("id,title,description,type,price,currency,location,business_id", { count: "exact" })
+        .select("id,title,description,type,price,currency,location,skills,business_id", { count: "exact" })
         .eq("status", "PUBLISHED")
         .order("created_at", { ascending: false });
 
@@ -78,6 +83,8 @@ export default async function Marketplace({
           const businessIds = [...new Set((matchingBusinesses ?? []).map((business) => business.id))];
           const searchTerms = [`title.ilike.%${safe}%`, `description.ilike.%${safe}%`];
           if (businessIds.length) searchTerms.push(`business_id.in.(${businessIds.join(",")})`);
+          const [skill] = parseSkills(cleanSearchText(q));
+          if (skill) searchTerms.push(`skills.cs.{"${skill}"}`);
           searchGroups.push(`or(${searchTerms.join(",")})`);
         }
       }
@@ -197,10 +204,11 @@ export default async function Marketplace({
                         <div className="directory-marketplace-name">
                           <h3>{item.title}</h3>
                           {item.business_name && <span>Fornecedor: {item.business_name}</span>}
-                          {item.location && <span>⌖ {item.location}</span>}
+                          {item.location && <span><NavIcon name="pin" /> {item.location}</span>}
                         </div>
                       </div>
                       <p>{item.description || "Consulte os detalhes desta oferta."}</p>
+                      {item.skills?.length ? <div className={professionals.skills}>{item.skills.slice(0, 3).map((skill) => <em key={skill}>{skill}</em>)}</div> : null}
                       <div className="directory-marketplace-footer">
                         <b>{item.price != null ? item.price + " " + (item.currency || "MZN") : "Sob consulta"}</b><span>Ver oferta ↗</span>
                       </div>

@@ -56,7 +56,7 @@ select eco_test.expect('applicant sees own application',(select count(*) from pu
 
 -- Both people may end a connection; nobody else can, and it closes the profile again.
 reset role;
-insert into public.professional_connections(id,requester_id,recipient_id,status) values('e3000000-0000-4000-8000-000000000001','e0000000-0000-4000-8000-000000000002','e0000000-0000-4000-8000-000000000003','ACCEPTED');
+insert into public.professional_connections(id,requester_id,recipient_id,status,responded_at) values('e3000000-0000-4000-8000-000000000001','e0000000-0000-4000-8000-000000000002','e0000000-0000-4000-8000-000000000003','ACCEPTED',now());
 set local role authenticated;
 select eco_test.sign_in('e0000000-0000-4000-8000-000000000006');
 do $t$ begin perform public.end_professional_connection('e3000000-0000-4000-8000-000000000001'); raise exception 'TEST: an outsider ended a connection'; exception when no_data_found then null; end $t$;
@@ -68,6 +68,39 @@ do $t$ begin update public.professional_connections set status='ACCEPTED' where 
   if found then raise exception 'TEST: an ended connection was reopened'; end if; exception when check_violation then null; end $t$;
 select eco_test.expect('people by place',(select count(*) from public.public_professionals(p_location=>'beira') where full_name like 'Pessoa%'),1);
 select eco_test.expect('no people elsewhere',(select count(*) from public.public_professionals(p_location=>'Lichinga') where full_name like 'Pessoa%'),0);
+
+-- Skills connect offers, opportunities and people.
+reset role;
+update public.professional_profiles set skills='{Logística,Compras}' where user_id::text like 'e0000000-%' and visibility<>'WEB';
+update public.opportunities set skills='{logística}' where id='e2000000-0000-4000-8000-000000000002';
+update public.profiles set location='Tete' where id='e0000000-0000-4000-8000-000000000006';
+set local role anon; select eco_test.sign_in(null);
+select eco_test.expect('only web profiles are matched',(select count(*) from public.matching_professionals('{logística}')),0);
+select eco_test.expect('match ignores case',(select count(*) from public.matching_professionals('{100%_ECOLOGIA}') where cardinality(matched_skills)=1),1);
+select eco_test.expect('no skills, no match',(select count(*) from public.matching_professionals('{}')),0);
+select eco_test.expect('people of the supplier',(select count(*) from public.matching_professionals('{}','e1000000-0000-4000-8000-000000000001')),1);
+do $t$ begin perform public.suggest_professionals(); raise exception 'TEST: a visitor got suggestions'; exception when insufficient_privilege then null; end $t$;
+do $t$ begin perform public.professional_connection_history(); raise exception 'TEST: a visitor read history'; exception when insufficient_privilege then null; end $t$;
+set local role authenticated;
+-- 1 owns the opportunity: 2 has the skill it asks for; 3 and 4 are reserved and stay out.
+select eco_test.sign_in('e0000000-0000-4000-8000-000000000001');
+select eco_test.expect('suggests who has the needed skill',(select count(*) from public.suggest_professionals() where full_name='Pessoa 2' and needed_skills='{Logística}'),1);
+select eco_test.expect('reserved profiles are not suggested',(select count(*) from public.suggest_professionals(12) where full_name in ('Pessoa 3','Pessoa 4','Pessoa 5')),0);
+select eco_test.sign_in('e0000000-0000-4000-8000-000000000002');
+select eco_test.expect('same place is a reason',(select count(*) from public.suggest_professionals() where full_name='Pessoa 1' and same_location),1);
+select eco_test.sign_in('e0000000-0000-4000-8000-000000000006');
+select eco_test.expect('nothing in common, no suggestion',(select count(*) from public.suggest_professionals() where full_name like 'Pessoa%'),0);
+-- History belongs to both people of the connection and to nobody else.
+select eco_test.expect('outsider has no history',(select count(*) from public.professional_connection_history()),0);
+select eco_test.sign_in('e0000000-0000-4000-8000-000000000003');
+select eco_test.expect('ended connection is in the history',(select count(*) from public.professional_connection_history() where outcome='ENDED' and not requested_by_me and full_name='Pessoa 2'),1);
+reset role;
+insert into public.professional_connections(requester_id,recipient_id,status) values('e0000000-0000-4000-8000-000000000001','e0000000-0000-4000-8000-000000000002','DECLINED');
+set local role authenticated;
+select eco_test.sign_in('e0000000-0000-4000-8000-000000000001');
+select eco_test.expect('who declined is not suggested again',(select count(*) from public.suggest_professionals() where full_name='Pessoa 2'),0);
+-- The supplier's manager can write the skills of an offer.
+select eco_test.expect('offer skills are writable',has_column_privilege('public.listings','skills','UPDATE')::int,1);
 
 -- Leaving the company removes the association from every result.
 reset role;

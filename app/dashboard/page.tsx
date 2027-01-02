@@ -158,7 +158,7 @@ export default async function Dashboard({ searchParams }: { searchParams?: Promi
 
       <div className="workspace-primary-grid workspace-primary-grid-single">
         <section className="workspace-panel">
-          <div className="workspace-panel-head"><div><span className="dashboard-kicker">Centro de decisão</span><h2>O que merece atenção agora</h2><p>Não são funcionalidades. São sinais para ajudar a decidir o próximo movimento.</p></div></div>
+          <div className="workspace-panel-head"><div><span className="dashboard-kicker">Centro de decisão</span><h2>O que merece atenção agora</h2><p>São sinais da actividade da sua empresa para ajudar a decidir o próximo movimento.</p></div></div>
           <div className="workspace-action-list">
             <Link href={nextAction.href} className="workspace-action-row"><span className="workspace-action-index">{nextAction.label}</span><div><small>PRÓXIMA ACÇÃO</small><strong>{nextAction.title}</strong><p>{nextAction.text}</p></div><b>→</b></Link>
             {actions.map((a,i)=><Link href={a.href} className="workspace-action-row" key={a.title}><span className="workspace-action-index">{String(i+2).padStart(2,"0")}</span><div><small>{a.label.toUpperCase()}</small><strong>{a.title}</strong><p>{a.text}</p></div><b>→</b></Link>)}

@@ -1,5 +1,6 @@
 "use client";
 
+import { NavIcon } from "@/components/nav-icon";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -61,13 +62,13 @@ export function Header({ initialSignedIn = false }: { initialSignedIn?: boolean 
       <div className="container topbar-inner">
         <Link href={signedIn ? panelHref : "/"} className="brand" aria-label="MozEmpresas">Moz<span>Empresas</span></Link>
         <nav className="nav" aria-label={signedIn ? "Navegação do sistema" : "Navegação principal"}>
-          {(!insideApp || !signedIn) && links.map(([href, label]) => {
+          {links.filter(([href]) => !(insideApp && signedIn) || !href.startsWith("/dashboard")).map(([href, label]) => {
             const active = pathname === href || pathname.startsWith(href + "/");
             return <Link key={href} href={href} className={active ? "active" : ""} aria-current={active ? "page" : undefined}>{label}</Link>;
           })}
         </nav>
         <div className="header-actions">
-          <Link href="/pesquisa" className={"header-search-link" + (searchActive ? " active" : "")} aria-label="Pesquisar no MozEmpresas" title="Pesquisar no MozEmpresas">⌕<span>Pesquisar</span></Link>
+          <Link href="/pesquisa" className={"header-search-link" + (searchActive ? " active" : "")} aria-label="Pesquisar no MozEmpresas" title="Pesquisar no MozEmpresas"><NavIcon name="search" /><span>Pesquisar</span></Link>
           {!signedIn ? (
             <><Link className="btn ghost desktop-only" href="/login">Entrar</Link><Link className="btn primary desktop-register" href="/registo">Criar conta</Link></>
           ) : (insideApp ? null : <div className="header-account-actions"><Link className="btn primary header-panel-btn" href={panelHref}>{panelLabel}</Link></div>)}

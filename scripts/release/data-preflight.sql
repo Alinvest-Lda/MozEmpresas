@@ -10,6 +10,10 @@ union all select 'publicidade: pedidos que recebem prazo de 24 horas',count(*) f
 union all select 'publicidade: campanhas sem posição a corrigir',count(*) from public.business_promotions where slot is null and ad_product_id is not null and status in ('PENDING','ACTIVE','PAUSED')
 union all select 'M-Pesa: configuração guardada (0 = por configurar)',count(*) from private.mpesa_gateway_config where configured
 union all select 'pagamentos: compras de créditos por concluir',count(*) from public.credit_purchase_requests where status='PAYMENT_PENDING';
+-- Tables no page uses: whether they hold rows decides if they can be retired.
+select name as "tabela sem uso",case when to_regclass('public.'||name) is null then 'não existe'
+  when (xpath('/row/c/text()',query_to_xml('select exists(select 1 from public.'||quote_ident(name)||') as c',false,true,'')))[1]::text='true' then 'com registos' else 'vazia' end as estado
+from unnest(array['ad_product_target_options','ad_impressions','ad_interest_events','listing_categories','business_role_permissions','partner_document_access_audit','partner_account_members']) name;
 do $preflight$
 declare v_problem text; v_count bigint; v_all text:='';
 begin

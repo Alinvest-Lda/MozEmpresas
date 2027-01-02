@@ -1,3 +1,6 @@
+import { ProfessionalCard } from "@/components/professional-card";
+import professionals from "@/components/professionals.module.css";
+import { findMatchingProfessionals } from "@/lib/network/public-professionals";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -38,7 +41,7 @@ export default async function ListingPage({params}:{params:Promise<{id:string}>}
       ...(memberBusinesses ?? []).filter((business) => !(ownedBusinesses ?? []).some((owned) => owned.id === business.id)),
     ];
   }
-  const {data:item}=await supabase.from("listings").select("id,title,slug,description,type,status,price,currency,location,business_id,created_at").eq("id",id).eq("status","PUBLISHED").maybeSingle();
+  const {data:item}=await supabase.from("listings").select("id,title,slug,description,type,status,price,currency,location,skills,business_id,created_at").eq("id",id).eq("status","PUBLISHED").maybeSingle();
   if(!item) notFound();
   const { data: attachments } = await supabase.from("listing_attachments").select("id,file_name,mime_type,size_bytes,kind,storage_path,created_at").eq("listing_id", id).order("created_at", { ascending: true });
   const signedUrls = await createSignedStorageUrlMap(supabase, "listing-media", (attachments ?? []).map((file) => file.storage_path));
@@ -48,6 +51,14 @@ export default async function ListingPage({params}:{params:Promise<{id:string}>}
   });
   let business=null;
   if(item.business_id){const {data}=await supabase.from("businesses").select("id,name,slug,location,phone,email,website").eq("id",item.business_id).maybeSingle();business=data;}
+  const skills: string[] = item.skills ?? [];
+  const [people, { data: opportunities }] = await Promise.all([
+    business ? findMatchingProfessionals(supabase, skills, business.id, 3) : Promise.resolve([]),
+    skills.length
+      ? supabase.from("opportunities").select("id,title,slug,organization,location").eq("status", "PUBLISHED").overlaps("skills", skills)
+        .or(`closes_at.is.null,closes_at.gt.${new Date().toISOString()}`).order("created_at", { ascending: false }).limit(3)
+      : Promise.resolve({ data: [] as { id: string; title: string; slug: string; organization: string | null; location: string | null }[] }),
+  ]);
   return <main className="page"><TrackPageView entityType="listing" entityId={item.id} source="marketplace_detail"/><div className="container">
     <Link href="/marketplace" className="muted">← Voltar ao marketplace</Link>
     <div className="detail-grid"><article className="card detail-card">
@@ -77,6 +88,9 @@ export default async function ListingPage({params}:{params:Promise<{id:string}>}
         </form> : <Link href={"/login?next="+encodeURIComponent("/marketplace/"+item.id)} className="btn primary full">Entrar para contactar o fornecedor →</Link>}
       </div>
     </aside></div>
+    {skills.length ? <section className="detail-section"><span className="eyebrow">Competências envolvidas</span><h2>O que esta oferta exige</h2><div className={professionals.skills}>{skills.map((skill) => <Link key={skill} href={"/profissionais?q=" + encodeURIComponent(skill)}>{skill}</Link>)}</div></section> : null}
+    {people.length ? <section className="detail-section"><span className="eyebrow">Pessoas do fornecedor</span><h2>Com quem pode tratar</h2><div className={professionals.grid}>{people.map((person) => <ProfessionalCard person={person} key={person.user_id} />)}</div></section> : null}
+    {opportunities?.length ? <section className="detail-section"><span className="eyebrow">Oportunidades</span><h2>Oportunidades nesta área</h2><div className={professionals.links}>{opportunities.map((entry) => <Link href={"/oportunidades/" + entry.slug} key={entry.id}><strong>{entry.title}</strong><small>{[entry.organization, entry.location].filter(Boolean).join(" · ")}</small></Link>)}</div></section> : null}
     <section className="detail-section"><span className="eyebrow">Materiais da oferta</span><h2>Ficheiros disponibilizados</h2>{media.filter((file) => file.kind === "DOCUMENT").length ? <div className="attachment-list">{media.filter((file) => file.kind === "DOCUMENT").map((file) => <a href={file.url} target="_blank" rel="noreferrer" key={file.id}><strong>{file.file_name}</strong><span>{file.mime_type} · {Math.ceil(file.size_bytes / 1024)} KB</span></a>)}</div> : <p className="muted">Não foram disponibilizados documentos para esta oferta.</p>}</section>
     <section className="detail-section"><span className="eyebrow">Sobre a oferta</span><h2>Informação da publicação</h2><div className="meta"><span className="tag">{item.type==="PRODUCT"?"Produto":"Serviço"}</span>{item.location&&<span className="tag">{item.location}</span>}<span className="tag">Publicado em {new Date(item.created_at).toLocaleDateString("pt-MZ")}</span></div></section>
   </div><style>{`

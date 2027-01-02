@@ -1,3 +1,4 @@
+import { NavIcon } from "@/components/nav-icon";
 import Link from "next/link";
 import { Fragment } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -150,7 +151,7 @@ export default async function Empresas({
               <label className="directory-search-field directory-search-keyword">
                 <span>O que procura?</span>
                 <div>
-                  <b aria-hidden="true">⌕</b>
+                  <b aria-hidden="true"><NavIcon name="search" /></b>
                   <input
                     name="q"
                     defaultValue={q}
@@ -162,7 +163,7 @@ export default async function Empresas({
               <label className="directory-search-field">
                 <span>Onde?</span>
                 <div>
-                  <b aria-hidden="true">⌖</b>
+                  <b aria-hidden="true"><NavIcon name="pin" /></b>
                   <input
                     name="location"
                     defaultValue={location}
@@ -174,7 +175,7 @@ export default async function Empresas({
               <label className="directory-search-field directory-search-category">
                 <span>Actividade</span>
                 <div>
-                  <b aria-hidden="true">◈</b>
+                  <b aria-hidden="true"><NavIcon name="list" /></b>
                   <select name="category" defaultValue={category} aria-label="Actividade">
                     <option value="">Todas as actividades</option>
                     {categories.map((item) => (
@@ -262,7 +263,7 @@ export default async function Empresas({
                         <div className="directory-marketplace-name">
                           <h3>{business.name}</h3>
                           {business.specialTags.length ? <div className="meta" aria-label="Classificações empresariais">{business.specialTags.map((tag)=><span className="tag" key={tag}>{publicTagLabels[tag]}</span>)}</div> : null}
-                          {business.location && <span>⌖ {business.location}</span>}
+                          {business.location && <span><NavIcon name="pin" /> {business.location}</span>}
                         </div>
                       </div>
                       <p>{business.description || "Conheça a actividade, os contactos e as ofertas desta empresa."}</p>
@@ -292,7 +293,7 @@ export default async function Empresas({
             <div className="notice">Não foi possível carregar os resultados neste momento. Tente novamente dentro de instantes.</div>
           ) : (
             <div className="directory-empty">
-              <div className="directory-empty-icon">⌕</div>
+              <div className="directory-empty-icon"><NavIcon name="search" /></div>
               <span className="eyebrow">Pesquisa sem resultados</span>
               <h3>Não encontrámos empresas para esta pesquisa.</h3>
               <p>Experimente retirar um termo, escolher outra actividade ou usar uma localização diferente.</p>

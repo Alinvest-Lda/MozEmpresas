@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { FileInput } from "@/components/file-input";
 import styles from "@/components/operations.module.css";
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -46,7 +47,7 @@ export function ImageUploadField({ name, label, defaultValue = "" }: { name: str
     {/* eslint-disable-next-line @next/next/no-img-element -- hosts are chosen by the company */}
     {url ? <img src={url} alt="" /> : null}
     <input type="hidden" name={name} value={url} />
-    <input id={id} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => void upload(event.currentTarget)} />
+    <FileInput immediate id={id} accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => void upload(event.currentTarget)} />
     {busy ? <small role="status">A carregar…</small> : url ? <button type="button" className="text-link" onClick={() => setUrl("")}>Remover imagem</button> : <small>JPG, PNG ou WEBP, até 5 MB.</small>}
     {url && url !== defaultValue && !busy ? <small role="status">Guarde o formulário para aplicar a imagem.</small> : null}
     {error ? <small role="alert" className={styles.error}>{error}</small> : null}

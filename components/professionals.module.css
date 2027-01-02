@@ -1,21 +1,22 @@
 .search{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px) auto;gap:10px;margin:0 0 18px}
 .search input{width:100%;min-width:0}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
 .card{display:flex;gap:14px;align-items:flex-start;padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:16px;min-width:0}
 .card:hover{border-color:var(--color-border-strong)}
 .avatar{width:44px;height:44px;flex:0 0 44px;border-radius:50%;display:grid;place-items:center;background:var(--color-surface-muted);color:var(--color-brand);font-weight:700}
-.body{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere;font-size:14px}
-.body strong{font-size:16px}
-.body small{color:var(--muted);font-size:13px}
+.body{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere;font-size:var(--font-size-sm)}
+.body strong{font-size:var(--text-card)}
+.body small{color:var(--muted);font-size:var(--font-size-sm)}
 .skills{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .skills em,.skills a{font-style:normal;font-size:12px;padding:4px 10px;border-radius:999px;background:var(--color-surface-muted);color:var(--color-text)}
 .skills a:hover{color:var(--color-brand)}
 .invite{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin-top:28px;padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
-.invite p{margin:6px 0 0;color:var(--muted);font-size:14px;max-width:640px}
+.invite p{margin:6px 0 0;color:var(--muted);font-size:var(--font-size-sm);max-width:640px}
 .profile{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;margin-top:18px;align-items:start}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;min-width:0;overflow-wrap:anywhere}
 .panel+.panel{margin-top:16px}
-.panel h2{margin:6px 0 10px;font-size:20px}
+.panel h2{margin:6px 0 10px;font-size:var(--text-card)}
 .head{display:flex;gap:16px;align-items:center}
 .head h1{margin:0 0 4px}
 .head p{margin:0;color:var(--muted)}

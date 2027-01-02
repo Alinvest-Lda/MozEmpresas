@@ -48,13 +48,13 @@ export default async function ManageBusinessPage({ params }: { params: Promise<{
     <main className="dashboard-main business-manage-page">
       <style>{`
         .business-manage-page .dashboard-content{max-width:1440px}
-        .business-manage-breadcrumb{display:flex;align-items:center;gap:10px;margin-bottom:18px;font-size:13px}
+        .business-manage-breadcrumb{display:flex;align-items:center;gap:10px;margin-bottom:18px;font-size:var(--font-size-sm)}
         .business-manage-breadcrumb a{color:var(--color-text-muted);text-decoration:none}
         .business-manage-grid{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:18px;align-items:start}
-        .business-manage-card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:16px;padding:24px}
+        .business-manage-card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:16px;padding:var(--panel-space)}
         .business-manage-card-head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:20px}
         .business-manage-card-head h2{margin:3px 0 5px}
-        .business-manage-card-head p{margin:0;color:var(--color-text-muted);font-size:14px;line-height:1.55}
+        .business-manage-card-head p{margin:0;color:var(--color-text-muted);font-size:var(--font-size-sm);line-height:1.55}
         .business-manage-readiness{display:grid;gap:16px}
         .business-manage-readiness-bar{height:9px;background:var(--color-surface-muted);border-radius:99px;overflow:hidden}
         .business-manage-readiness-bar span{display:block;height:100%;width:var(--readiness);background:var(--brand);border-radius:inherit}
@@ -62,7 +62,7 @@ export default async function ManageBusinessPage({ params }: { params: Promise<{
         .business-manage-readiness-meta strong{color:var(--color-text)}
         .business-manage-signals{display:grid;gap:10px;margin-top:20px}
         .business-manage-signal{padding:13px 14px;border:1px solid var(--color-border);border-radius:10px;background:var(--color-surface-soft)}
-        .business-manage-signal strong{display:block;font-size:13px}
+        .business-manage-signal strong{display:block;font-size:var(--font-size-sm)}
         .business-manage-signal span{display:block;margin-top:3px;color:var(--color-text-muted);font-size:12px;line-height:1.45}
         .business-manage-actions{display:grid;gap:9px;margin-top:18px}
         .business-manage-actions a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border:1px solid var(--color-border);border-radius:10px;color:inherit;text-decoration:none}
