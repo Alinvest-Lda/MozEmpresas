@@ -17,6 +17,7 @@ Substitui o pacote de 20 migrações descrito em `b6-b8t05-integrated-release-ru
 - `20270101110000_notification_email_delivery.sql` cria a fila de avisos por email. Nada é enviado até a entrega ser activada no ecrã (ver abaixo).
 - `20270101120000_second_factor_enforcement.sql` faz a API recusar uma sessão só com password quando a conta tem verificação em dois passos. Altera uma definição do papel `authenticator` (`pgrst.db_pre_request`).
 - `20270101130000_configurable_price_surcharge.sql` permite somar uma taxa, definida no ecrã, aos preços pagos em dinheiro. Começa em 0%.
+- A auditoria compara a cópia com o que o histórico registado deveria ter produzido e lista as diferenças (`DRIFT`); se o ensaio falhar, tenta cada migração em separado para mostrar todos os problemas de uma vez (`FAILS`). Como os registos são públicos, o que só existe em produção aparece apenas pelo nome ou por um código.
 - `20270101140000_converge_reconciled_production.sql` repõe a permissão da equipa de Parcerias para criar contactos, que se perderia se parte do pacote já tivesse sido aplicada à mão.
 - As três Edge Functions de pagamento são publicadas do mesmo commit, porque a assinatura de uma RPC que elas usam muda.
 

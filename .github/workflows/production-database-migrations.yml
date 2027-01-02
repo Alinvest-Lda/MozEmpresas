@@ -154,10 +154,24 @@ jobs:
           PGPASSWORD: rehearsal
           PGDATABASE: rehearsal
         run: bash scripts/release/copy-production-schema.sh "$PRODUCTION_DATABASE_URL"
-      - name: Rehearse the whole release on the copy
+      - name: Report what production has that its recorded history does not explain
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: rehearsal
+          PGDATABASE: rehearsal
         run: |
           set -euo pipefail
-          bash scripts/release/release-migrations.sh apply "$REHEARSAL_URL"
+          psql -q -d postgres -c 'create database untouched template rehearsal' -c 'alter database untouched set search_path=public,extensions'
+          bash scripts/release/report-drift.sh untouched expected
+      - name: Rehearse the whole release on the copy
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: rehearsal
+        run: |
+          set -euo pipefail
+          bash scripts/release/release-migrations.sh apply "$REHEARSAL_URL" || { bash scripts/release/list-release-failures.sh untouched; exit 1; }
           psql "$REHEARSAL_URL" -q -f scripts/ci/verify-production-release-rehearsal.sql
           psql "$REHEARSAL_URL" -q -f scripts/ci/verify-renewals-documents-and-second-factor.sql
 

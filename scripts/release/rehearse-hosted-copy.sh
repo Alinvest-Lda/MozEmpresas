@@ -30,6 +30,11 @@ psql -q -v ON_ERROR_STOP=1 -c "create schema if not exists graphql" -c "create e
 mkdir "$work/bin"; printf '#!/bin/sh\nexec docker exec -i %s pg_dump "$@"\n' "$container" > "$work/bin/pg_dump"; chmod +x "$work/bin/pg_dump"
 export PGPORT="$target_port" PGDATABASE=rehearsal
 PATH="$work/bin:$PATH" bash scripts/release/copy-production-schema.sh "$source_url"
+psql -q -d postgres -c 'create database untouched template rehearsal' -c 'alter database untouched set search_path=public,extensions'
+bash scripts/release/report-drift.sh untouched expected | tee "$work/drift"
+grep -q '^PASS' "$work/drift"; ! grep -q '^DRIFT' "$work/drift"
+bash scripts/release/list-release-failures.sh untouched | tee "$work/failures"
+grep -q '^0 planned' "$work/failures"
 bash scripts/release/release-migrations.sh apply "$target_url"
 psql -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-production-release-rehearsal.sql
 psql -q -v ON_ERROR_STOP=1 -f scripts/ci/verify-renewals-documents-and-second-factor.sql
