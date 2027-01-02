@@ -2,7 +2,7 @@
 
 import { recordConversionEvent } from "@/components/platform-tracking";
 
-export function TrackedSearchForm({ query, type }: { query: string; type: "all" | "business" | "listing" | "opportunity" }) {
+export function TrackedSearchForm({ query, type }: { query: string; type: string }) {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -26,7 +26,7 @@ export function TrackedSearchForm({ query, type }: { query: string; type: "all" 
         <span>O que procura?</span>
         <div className="global-search-input">
           <b aria-hidden="true">⌕</b>
-          <input name="q" defaultValue={query} placeholder="Empresa, produto, serviço, oportunidade..." autoFocus />
+          <input name="q" defaultValue={query} placeholder="Empresa, pessoa, serviço, oportunidade..." autoFocus />
           <kbd>⌘ K</kbd>
         </div>
       </label>
@@ -38,6 +38,8 @@ export function TrackedSearchForm({ query, type }: { query: string; type: "all" 
             <option value="business">Empresas</option>
             <option value="listing">Produtos e serviços</option>
             <option value="opportunity">Oportunidades</option>
+            <option value="professional">Profissionais</option>
+            <option value="content">Conteúdos</option>
           </select>
         </label>
         <button className="btn primary" type="submit">Pesquisar →</button>

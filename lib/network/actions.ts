@@ -11,7 +11,7 @@ const profileSchema=z.object({
   skills:z.string().max(1000).optional(),
   experience:z.string().trim().max(2000).optional(),
   businessId:z.string().uuid().optional().or(z.literal("")),
-  visibility:z.enum(["PUBLIC","NETWORK","PRIVATE"]),
+  visibility:z.enum(["WEB","PUBLIC","NETWORK","PRIVATE"]),
   allowRequests:z.enum(["true","false"]),
 });
 
@@ -41,6 +41,7 @@ export async function saveProfessionalProfile(formData:FormData){
   },{onConflict:"user_id"});
   if(error) redirect("/dashboard/rede?error=profile-save");
   revalidatePath("/dashboard/rede");
+  revalidatePath("/profissionais","layout");
   redirect("/dashboard/rede?saved=1");
 }
 

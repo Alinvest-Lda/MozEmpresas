@@ -19,6 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     {url:base+"/empresas", lastModified:new Date(), changeFrequency:"daily", priority:0.9},
     {url:base+"/marketplace", lastModified:new Date(), changeFrequency:"daily", priority:0.9},
     {url:base+"/oportunidades", lastModified:new Date(), changeFrequency:"daily", priority:0.8},
+    {url:base+"/profissionais", lastModified:new Date(), changeFrequency:"daily", priority:0.7},
     {url:base+"/repositorio", lastModified:new Date(), changeFrequency:"weekly", priority:0.6},
     ...(LEGAL_TEXTS_APPROVED?["/termos","/privacidade"].map(path=>({url:base+path,changeFrequency:"yearly" as const,priority:0.2})):[]),
     ...(resources.data??[]).map(x=>({url:base+"/repositorio/"+x.slug,lastModified:new Date(x.updated_at),changeFrequency:"monthly" as const,priority:0.5})),

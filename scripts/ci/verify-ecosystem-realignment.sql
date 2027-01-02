@@ -1,0 +1,65 @@
+-- Access rules after the partner portal was retired and professionals became discoverable.
+\set ON_ERROR_STOP on
+begin;
+insert into auth.users(id,email) select ('e0000000-0000-4000-8000-00000000000'||n)::uuid,'eco'||n||'@example.test' from generate_series(1,6) n;
+insert into public.profiles(id,full_name,location) select ('e0000000-0000-4000-8000-00000000000'||n)::uuid,'Pessoa '||n,'Beira' from generate_series(1,6) n
+  on conflict(id) do update set full_name=excluded.full_name,location=excluded.location;
+insert into public.businesses(id,owner_id,name,slug,is_public) values('e1000000-0000-4000-8000-000000000001','e0000000-0000-4000-8000-000000000003','Empresa Eco','empresa-eco',true);
+insert into public.business_members(business_id,user_id,role) values('e1000000-0000-4000-8000-000000000001','e0000000-0000-4000-8000-000000000001','operator');
+insert into public.professional_profiles(user_id,headline,skills,visibility,business_id) values
+  ('e0000000-0000-4000-8000-000000000001','Web','{100%_ecologia}','WEB','e1000000-0000-4000-8000-000000000001'),
+  ('e0000000-0000-4000-8000-000000000002','Contas','{}','PUBLIC',null),
+  ('e0000000-0000-4000-8000-000000000003','Ligados','{}','NETWORK',null),
+  ('e0000000-0000-4000-8000-000000000004','Privado','{}','PRIVATE',null),
+  ('e0000000-0000-4000-8000-000000000005','Suspenso','{}','WEB',null);
+update public.profiles set account_status='INACTIVE' where id='e0000000-0000-4000-8000-000000000005';
+insert into public.opportunities(id,owner_id,title,slug,type,status,description) values
+  ('e2000000-0000-4000-8000-000000000001','e0000000-0000-4000-8000-000000000001','Rascunho','eco-rascunho','FUNDING','DRAFT','Descrição de ensaio'),
+  ('e2000000-0000-4000-8000-000000000002','e0000000-0000-4000-8000-000000000001','Publicada','eco-publicada','FUNDING','PUBLISHED','Descrição de ensaio');
+insert into public.opportunity_applications(opportunity_id,applicant_user_id) values('e2000000-0000-4000-8000-000000000002','e0000000-0000-4000-8000-000000000002');
+
+create schema eco_test;
+create function eco_test.sign_in(p_user uuid) returns void language sql as $$
+  select set_config('request.jwt.claim.sub',coalesce(p_user::text,''),true),
+    set_config('request.jwt.claims',case when p_user is null then '{"role":"anon"}' else json_build_object('role','authenticated','sub',p_user)::text end,true); select null::void $$;
+grant usage on schema eco_test to anon,authenticated;
+create function eco_test.expect(p_label text,p_actual bigint,p_expected bigint) returns void language plpgsql as $$
+begin if p_actual is distinct from p_expected then raise exception 'TEST: % (% instead of %)',p_label,p_actual,p_expected; end if; end $$;
+
+-- A visitor finds only who chose the web; wildcards are plain characters.
+set local role anon; select eco_test.sign_in(null);
+select eco_test.expect('visitor sees only web profiles',(select count(*) from public.public_professionals() where full_name like 'Pessoa%'),1);
+select eco_test.expect('visitor searches by skill',(select count(*) from public.public_professionals('100%_eco') where full_name like 'Pessoa%'),1);
+select eco_test.expect('wildcards do not match everything',(select count(*) from public.public_professionals('_____') where full_name like 'Pessoa%'),0);
+select eco_test.expect('company page lists its people',(select count(*) from public.public_professionals(null,'e1000000-0000-4000-8000-000000000001') where business_slug='empresa-eco'),1);
+select eco_test.expect('private profile stays closed by id',(select count(*) from public.public_professionals(null,null,'e0000000-0000-4000-8000-000000000004')),0);
+select eco_test.expect('signed-in-only profile stays closed by id',(select count(*) from public.public_professionals(null,null,'e0000000-0000-4000-8000-000000000002')),0);
+do $t$ begin
+  begin perform 1 from public.professional_profiles limit 1; raise exception 'TEST: visitor read the table'; exception when insufficient_privilege then null; end;
+  begin perform public.search_professional_network_f377(); raise exception 'TEST: visitor used the network'; exception when insufficient_privilege then null; end;
+end $t$;
+select eco_test.expect('visitor sees published only',(select count(*) from public.opportunities where slug like 'eco-%'),1);
+
+-- A signed-in person sees web and signed-in profiles, never private ones.
+reset role; set local role authenticated; select eco_test.sign_in('e0000000-0000-4000-8000-000000000006');
+select eco_test.expect('network search',(select count(*) from public.search_professional_network_f377() where full_name like 'Pessoa%'),2);
+select eco_test.expect('other profiles are reached only through the search',(select count(*) from public.professional_profiles where user_id::text like 'e0000000%'),0);
+select eco_test.expect('others drafts stay hidden',(select count(*) from public.opportunities where slug like 'eco-%'),1);
+select eco_test.expect('others applications stay hidden',(select count(*) from public.opportunity_applications where opportunity_id='e2000000-0000-4000-8000-000000000002'),0);
+insert into public.user_favorites(user_id,entity_type,entity_id,title,href) values('e0000000-0000-4000-8000-000000000006','professional','e0000000-0000-4000-8000-000000000001','Pessoa 1','/profissionais/e0000000-0000-4000-8000-000000000001');
+select eco_test.expect('saved person',(select count(*) from public.user_favorites where entity_type='professional'),1);
+select eco_test.sign_in('e0000000-0000-4000-8000-000000000001');
+select eco_test.expect('saved people are private',(select count(*) from public.user_favorites where entity_type='professional'),0);
+select eco_test.expect('owner sees drafts',(select count(*) from public.opportunities where slug like 'eco-%'),2);
+select eco_test.sign_in('e0000000-0000-4000-8000-000000000002');
+select eco_test.expect('applicant sees own application',(select count(*) from public.opportunity_applications where opportunity_id='e2000000-0000-4000-8000-000000000002'),1);
+
+-- Leaving the company removes the association from every result.
+reset role;
+delete from public.business_members where business_id='e1000000-0000-4000-8000-000000000001' and user_id='e0000000-0000-4000-8000-000000000001';
+select eco_test.expect('former member is not shown',(select count(*) from public.public_professionals(null,'e1000000-0000-4000-8000-000000000001')),0);
+select eco_test.expect('no policy or function names the retired portal',
+  (select count(*) from pg_policies where concat(qual,with_check) ~ 'current_partner_')+
+  (select count(*) from pg_proc where pronamespace='public'::regnamespace and prosrc ~ 'current_partner_(account_id|opportunity_role)'),0);
+do $t$ begin raise notice 'ECOSYSTEM_REALIGNMENT_OK'; end $t$;
+rollback;

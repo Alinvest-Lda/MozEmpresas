@@ -3120,3 +3120,9 @@ body:has(.admin-shell){background:var(--color-canvas)}
 .admin-request-history{margin-top:12px;font-size:14px}
 .commerce-hub .commerce-list-row{flex-wrap:wrap}
 .fold>summary{white-space:nowrap}
+
+/* Between tablet and desktop the links do not fit: always offer the menu there. */
+@media (max-width:1100px){
+  .topbar .nav,.header-actions .desktop-only,.header-actions .desktop-register{display:none}
+  .mobile-menu{display:block}
+}

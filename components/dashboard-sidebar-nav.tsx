@@ -2,32 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { dashboardNavGroups, isDashboardNavActive, type DashboardNavLink } from "@/lib/navigation/dashboard";
 import styles from "@/components/dashboard-sidebar-nav.module.css";
-
-type DashboardNavLink = readonly [href: string, label: string];
-type DashboardNavGroup = { label: string; links: DashboardNavLink[] };
-
-export const dashboardNavGroups: DashboardNavGroup[] = [
-  { label: "Operação", links: [["/dashboard","Visão geral"],["/pesquisa","Pesquisa transversal"],["/dashboard/marketplace","Comprar e vender"],["/dashboard/oportunidades","Oportunidades"],["/dashboard/candidaturas","As minhas candidaturas"],["/dashboard/recomendacoes","Recomendações"],["/dashboard/rede","Rede e relações"],["/dashboard/contactos","Contactos empresariais"],["/dashboard/guardados","Guardados"]] },
-  { label: "Presença", links: [["/dashboard/empresas","Presença da empresa"],["/dashboard/confianca","Verificação e dossiers"],["/dashboard/confianca/recomendacoes","Cartas de recomendação"],["/empresas","Directório"],["/dashboard/publicidade","Publicidade"]] },
-  { label: "Gestão", links: [["/dashboard/acessos","Acessos e equipa"],["/dashboard/servicos","Serviços MozEmpresas"],["/dashboard/monetizacao","Monetização"],["/dashboard/monetizacao/creditos","Créditos"],["/dashboard/financeiro","Gestão financeira"]] },
-  { label: "Conta", links: [["/dashboard/conta","A minha conta"],["/dashboard/notificacoes","Notificações"],["/dashboard/suporte","Suporte"],["/repositorio","Repositório"]] },
-];
-
-const allDashboardNavLinks: DashboardNavLink[] = [];
-for (const group of dashboardNavGroups) {
-  for (const link of group.links) allDashboardNavLinks.push(link);
-}
-
-export function isDashboardNavActive(pathname: string, href: string) {
-  if (href === "/dashboard") return pathname === href;
-  const hasMoreSpecificMatch = allDashboardNavLinks
-    .some(([candidate]) => candidate !== href
-      && candidate.length > href.length
-      && candidate.startsWith(href + "/")
-      && (pathname === candidate || pathname.startsWith(candidate + "/")));
-  return !hasMoreSpecificMatch && (pathname === href || pathname.startsWith(href + "/"));
-}
 
 export function DashboardSidebarNav({ platformAccess, canViewPlatformDashboard = false, canViewPartners = false, canManagePartners = false, canManageCommercial = false, unreadNotifications = 0 }: { platformAccess?: string | null; canViewPlatformDashboard?: boolean; canViewPartners?: boolean; canManagePartners?: boolean; canManageCommercial?: boolean; unreadNotifications?: number }) {
   const pathname = usePathname() || "/dashboard";

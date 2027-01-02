@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/lib/auth/actions";
-import { dashboardNavGroups, isDashboardNavActive } from "@/components/dashboard-sidebar-nav";
+import { dashboardNavGroups, isDashboardNavActive } from "@/lib/navigation/dashboard";
 
 export function DashboardMobileMenu({ platformAccess, canViewPlatformDashboard = false, canViewPartners = false, canManagePartners = false, canManageCommercial = false, unreadNotifications = 0 }: { platformAccess?: string | null; canViewPlatformDashboard?: boolean; canViewPartners?: boolean; canManagePartners?: boolean; canManageCommercial?: boolean; unreadNotifications?: number }) {
   const pathname = usePathname() || "/dashboard";
@@ -61,6 +61,7 @@ export function DashboardMobileMenu({ platformAccess, canViewPlatformDashboard =
                 ["/dashboard/admin/contactos", "Mensagens de contacto"],
                 ["/dashboard/admin/catalogo", "Catálogo e preços"],
                 ["/dashboard/admin/monetizacao", "Monetização"],
+                ["/dashboard/admin/configuracoes/mpesa", "Configuração M-Pesa"],
                 ["/dashboard/admin/parceiros", "Gestão de parceiros"],
                 ["/dashboard/notificacoes", "Notificações"],
                 ["/dashboard/conta", "Conta e segurança"],

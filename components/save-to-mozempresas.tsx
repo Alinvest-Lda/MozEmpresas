@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { recordConversionEvent } from "@/components/platform-tracking";
 
 type SearchEntity = "businesses" | "marketplace" | "opportunities";
-type FavoriteEntity = "business" | "listing" | "opportunity";
+type FavoriteEntity = "business" | "listing" | "opportunity" | "professional";
 
 export function SaveSearchButton({
   entityType,

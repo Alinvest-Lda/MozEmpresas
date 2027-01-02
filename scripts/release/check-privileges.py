@@ -7,6 +7,8 @@ PUBLIC = {
     "read_business_capability_profile_share(text) | anon EXECUTE",
     # Runs before every API request and only removes identity.
     "enforce_second_factor() | anon EXECUTE",
+    # Professionals who chose to be found without an account; no contact details.
+    "public_professionals(text,uuid,uuid,integer) | anon EXECUTE",
     "repository_items | anon SELECT",
     "repository_files | anon SELECT",
 }

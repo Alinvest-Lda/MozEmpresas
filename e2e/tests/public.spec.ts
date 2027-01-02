@@ -7,7 +7,7 @@ test("as páginas públicas abrem sem erros, também no telemóvel", async ({ pa
   page.on("pageerror", (error) => errors.push(`${page.url()} ${error.message}`));
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const path of ["/", "/empresas", "/empresas/vendas-ensaio", "/marketplace", "/oportunidades", "/parceiros", "/publicidade", "/contactos", "/pesquisa?q=ensaio", "/repositorio", "/termos", "/privacidade", "/registo", "/recuperar-password"]) {
+    for (const path of ["/", "/empresas", "/empresas/vendas-ensaio", "/marketplace", "/oportunidades", "/profissionais", "/parceiros", "/publicidade", "/contactos", "/pesquisa?q=ensaio", "/repositorio", "/termos", "/privacidade", "/registo", "/recuperar-password"]) {
       const response = await page.goto(path);
       expect(response?.status(), path).toBe(200);
       await expectHealthy(page);
@@ -27,6 +27,19 @@ test("as páginas públicas abrem sem erros, também no telemóvel", async ({ pa
       await page.waitForTimeout(500);
       expect(errors).toEqual([]);
     }).toPass({ timeout: 10_000 });
+  }
+});
+
+test("o visitante chega a todas as áreas e à entrada em qualquer largura", async ({ page }) => {
+  for (const width of [1280, 1000, 900, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/termos");
+    const menu = page.getByRole("button", { name: "Menu", exact: true });
+    if (await menu.isVisible()) await menu.click();
+    for (const name of ["Empresas", "Produtos e serviços", "Oportunidades", "Profissionais", "Parceiros", "Contactos", "Entrar", "Criar conta"]) {
+      await expect(page.locator("header").getByRole("link", { name, exact: true }).filter({ visible: true }), `${name} a ${width}px`).toHaveCount(1);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width}px`).toBeLessThanOrEqual(1);
   }
 });
 
