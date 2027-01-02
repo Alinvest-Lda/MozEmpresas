@@ -76,4 +76,11 @@ create policy partner_rel_action_history_backoffice_insert
   on public.partner_relationship_action_history for insert to authenticated
   with check ((select public.has_platform_permission('partners.manage')));
 
-commit;
+\n-- These dashboards expose only the rows covered by their explicit permission
+-- guards. SECURITY DEFINER avoids unrelated table RLS/grant boundaries narrowing
+-- the read-only projections; search_path remains pinned in each function.
+alter function public.admin_partner_execution_renewal_dashboard_f362() security definer;
+alter function public.admin_partner_relationship_performance_f364() security definer;
+alter function public.admin_partner_relationship_action_dashboard_f365() security definer;
+
+commit;\n
