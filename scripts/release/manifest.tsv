@@ -120,6 +120,7 @@ file	action	reason
 20261227140000_validate_partner_contract_renewal_status.sql	ONCE	Pode constar com outra versão; nesse caso não se repete.
 20261228090000_f311_validate_service_order_refund_payment_link.sql	ONCE	Pode constar com outra versão; nesse caso não se repete.
 20261228100000_f326_partner_bank_transfer_account_match.sql	APPLY	
+20261228105000_align_functions_before_rewrites.sql	APPLY	
 20261228110000_f405_partner_campaign_refund_idempotent_result.sql	APPLY	
 20261228123000_business_special_tags_foundation.sql	APPLY	
 20261231090000_platform_staff_operations_rbac.sql	APPLY	
