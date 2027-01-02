@@ -22,6 +22,15 @@ anon="$(token anon)"; service="$(token service_role)"
 run() { docker run -d --network host --name "$@" >/dev/null; }
 wait_for() { for _ in $(seq 120); do "${@:2}" >/dev/null 2>&1 && return; sleep 0.5; done; echo "$1 did not start" >&2; docker logs --tail 30 "$prefix-$1" >&2; exit 1; }
 
+# These ports are in the range Linux hands out to outgoing connections, so one of
+# them could already be taken when its service starts. Keep the range for the stack.
+if [[ "$(uname)" == Linux ]]; then
+  reserved="$(cat /proc/sys/net/ipv4/ip_local_reserved_ports)"
+  reserve=(sysctl -qw "net.ipv4.ip_local_reserved_ports=${reserved:+$reserved,}55421-55499")
+  [[ $EUID == 0 ]] || reserve=(sudo -n "${reserve[@]}")
+  "${reserve[@]}" || echo "Could not reserve ports 55421-55499; a start may fail if one is in use." >&2
+fi
+
 run "$prefix-db" -e POSTGRES_PASSWORD=e2e --tmpfs /var/lib/postgresql/data postgres:17 -c port=$PGPORT -c listen_addresses=127.0.0.1 -c fsync=off -c wal_level=logical
 wait_for db psql -c 'select 1'
 
