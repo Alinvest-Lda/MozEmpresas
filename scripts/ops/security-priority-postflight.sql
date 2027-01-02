@@ -30,10 +30,11 @@ begin
     raise exception 'SECURITY_POSTFLIGHT: owner-scoped partner application read policy is missing';
   end if;
 
-  if to_regprocedure('public.respond_to_service_request_quote(uuid,text)') is null
-    or has_function_privilege('anon','public.respond_to_service_request_quote(uuid,text)','EXECUTE')
-    or has_function_privilege('authenticated','public.respond_to_service_request_quote(uuid,text)','EXECUTE')
-    or has_function_privilege('public','public.respond_to_service_request_quote(uuid,text)','EXECUTE') then
+  -- Retired in 20270102110000; where it still exists, no client role may call it.
+  if to_regprocedure('public.respond_to_service_request_quote(uuid,text)') is not null
+    and (has_function_privilege('anon',to_regprocedure('public.respond_to_service_request_quote(uuid,text)'),'EXECUTE')
+    or has_function_privilege('authenticated',to_regprocedure('public.respond_to_service_request_quote(uuid,text)'),'EXECUTE')
+    or has_function_privilege('public',to_regprocedure('public.respond_to_service_request_quote(uuid,text)'),'EXECUTE')) then
     raise exception 'SECURITY_POSTFLIGHT: legacy service quote RPC is still exposed';
   end if;
   if to_regprocedure('public.respond_to_service_request(uuid,text)') is null

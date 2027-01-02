@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { dashboardNavGroups } from "../lib/navigation/dashboard";
 import { isRelationState, readableHistory, relationState } from "../lib/network/relation-states";
 import { parseSkills } from "../lib/network/skills";
+import { connectionHistory, suggestionReason } from "../lib/network/suggestions";
 import { cleanSearchText } from "../lib/search/text";
 
 const sources = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
@@ -38,6 +39,30 @@ describe("skills", () => {
   it("are written alike in profiles and opportunities", () => {
     expect(parseSkills(' logística ,Logística,, gestão  de frota,{"x"}')).toEqual(["Logística", "Gestão de frota", "X"]);
     expect(parseSkills(Array.from({ length: 30 }, (_, i) => "c" + i).join(","))).toHaveLength(20);
+  });
+});
+
+describe("public message to organisations", () => {
+  it("presents collaboration through the team, never a partner that operates alone", () => {
+    for (const path of ["app/page.tsx", "components/footer.tsx", "app/parceiros/page.tsx"]) {
+      expect(readFileSync(path, "utf8"), path).not.toMatch(/\/ parceiro|parceiros? publicam|para parceiros|publicar e posicionar/i);
+    }
+    expect(readFileSync("app/page.tsx", "utf8")).toContain("sem conta própria de parceiro");
+  });
+});
+
+describe("suggestions and history", () => {
+  const person = { user_id: "1", full_name: "A", location: "Beira", headline: null, business_name: null, visibility: "WEB", needed_skills: ["Compras"], shared_skills: ["Logística"], same_business: true, same_location: true };
+  it("gives the most useful reason", () => {
+    expect(suggestionReason(person)).toBe("Tem competências que procura: Compras");
+    expect(suggestionReason({ ...person, needed_skills: [] })).toBe("Competências em comum: Logística");
+    expect(suggestionReason({ ...person, needed_skills: [], shared_skills: [] })).toBe("Trabalha na mesma empresa");
+    expect(suggestionReason({ ...person, needed_skills: [], shared_skills: [], same_business: false })).toBe("Também em Beira");
+  });
+  it("tells how a connection ended", () => {
+    const item = { connection_id: "1", full_name: "A", requested_by_me: true, requested_at: "2027-01-01T10:00:00Z", accepted_at: "2027-01-02T10:00:00Z", closed_at: "2027-01-03T10:00:00Z" };
+    expect(connectionHistory({ ...item, outcome: "ENDED" })).toMatch(/^Pedido enviado em .* · aceite em .* · ligação terminada em /);
+    expect(connectionHistory({ ...item, outcome: "DECLINED", requested_by_me: false, accepted_at: null })).toMatch(/^Pedido recebido em .* · não aceite em /);
   });
 });
 

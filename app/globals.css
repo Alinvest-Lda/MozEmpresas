@@ -3126,3 +3126,4 @@ body:has(.admin-shell){background:var(--color-canvas)}
   .topbar .nav,.header-actions .desktop-only,.header-actions .desktop-register{display:none}
   .mobile-menu{display:block}
 }
+.opportunity-side-card .btn+.btn,.opportunity-side-card .moz-save-action+.btn{margin-top:8px}

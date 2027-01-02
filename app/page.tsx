@@ -137,11 +137,11 @@ export default async function Home() {
         <div className="container">
           <div className="home-v2-partner-stage">
             <div>
-              <span className="eyebrow" style={{color:"var(--palette-c2e9d3)"}}>Para parceiros</span>
-              <h2>Leve a sua comunicação para dentro do mercado empresarial.</h2>
-              <p>Publique notícias, eventos, newsletters e campanhas e combine conteúdo com presença publicitária no MozEmpresas.</p>
+              <span className="eyebrow" style={{color:"var(--palette-c2e9d3)"}}>Para organizações</span>
+              <h2>Chegue ao mercado empresarial com a equipa MozEmpresas.</h2>
+              <p>Colaboração institucional, publicidade e inteligência de mercado. Apresente a sua iniciativa; a equipa avalia, prepara e acompanha a publicação.</p>
             </div>
-            <Link href="/parceiros" className="btn primary">Conhecer soluções</Link>
+            <Link href="/parceiros" className="btn primary">Conhecer a colaboração</Link>
           </div>
         </div>
       </section>
@@ -157,7 +157,7 @@ export default async function Home() {
 
       <section className="home-v2-roles">
         <div className="container">
-          <div className="home-v2-section-head"><div><span className="eyebrow">Duas formas de usar o MozEmpresas</span><h2>O que pretende fazer?</h2><p>Utilizadores e organizações têm objectivos diferentes. A plataforma separa essas experiências.</p></div></div>
+          <div className="home-v2-section-head"><div><span className="eyebrow">Duas formas de usar o MozEmpresas</span><h2>O que pretende fazer?</h2><p>Utilizadores e organizações têm objectivos diferentes. Escolha o caminho que corresponde ao seu.</p></div></div>
           <div className="home-v2-role-grid">
             <article>
               <span className="role-label">UTILIZADOR / EMPRESA</span>
@@ -166,10 +166,10 @@ export default async function Home() {
               <div><Link href="/registo" className="btn primary">Criar conta</Link><Link href="/login" className="text-link">Entrar</Link></div>
             </article>
             <article>
-              <span className="role-label">ORGANIZAÇÃO / PARCEIRO</span>
-              <h3>Quero publicar e chegar ao mercado.</h3>
-              <p>Organizações parceiras publicam oportunidades, contratam exposição e obtêm dados, inteligência, reputação e estudos para apoiar decisões.</p>
-              <div><Link href="/parceiros" className="btn primary">Conhecer para organizações</Link><Link href="/contactos" className="text-link">Falar connosco</Link></div>
+              <span className="role-label">ORGANIZAÇÃO</span>
+              <h3>Quero colaborar ou divulgar.</h3>
+              <p>Proponha iniciativas institucionais, contrate publicidade ou peça estudos de mercado. Tudo é tratado com a equipa MozEmpresas, sem conta própria de parceiro.</p>
+              <div><Link href="/parceiros" className="btn primary">Como colaborar</Link><Link href="/contactos" className="text-link">Falar com a equipa</Link></div>
             </article>
           </div>
         </div>

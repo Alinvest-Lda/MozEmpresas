@@ -34,6 +34,14 @@ export default async function ProfessionalPage({ params }: { params: Promise<{ i
       .or(terms.flatMap((term) => [`title.ilike.%${term}%`, `description.ilike.%${term}%`, `requirements.ilike.%${term}%`]).concat(`skills.ov.{${terms.map((term) => `"${term}"`).join(",")}}`).join(","))
       .or(`closes_at.is.null,closes_at.gt.${now}`).order("created_at", { ascending: false }).limit(4)
     : { data: [] };
+  const { data: company } = person.business_slug
+    ? await supabase.from("businesses").select("id").eq("slug", person.business_slug).maybeSingle() : { data: null };
+  const { data: offers } = company
+    ? await supabase.from("listings").select("id,title,type,location,skills").eq("business_id", company.id).eq("status", "PUBLISHED").order("created_at", { ascending: false }).limit(20)
+    : { data: [] };
+  const personSkills = new Set(person.skills.map((skill) => skill.toLowerCase()));
+  const shared = (skills: string[] | null) => (skills ?? []).filter((skill) => personSkills.has(skill.toLowerCase())).length;
+  const companyOffers = [...(offers ?? [])].sort((a, b) => shared(b.skills) - shared(a.skills)).slice(0, 4);
   const connectHref = "/dashboard/rede?q=" + encodeURIComponent(person.full_name);
   const own = user?.id === person.user_id;
 
@@ -55,6 +63,7 @@ export default async function ProfessionalPage({ params }: { params: Promise<{ i
           <Link className="btn primary full" href={own ? "/dashboard/rede#perfil" : user ? connectHref : "/login?next=" + encodeURIComponent(connectHref)}>{own ? "Gerir o meu perfil" : user ? "Pedir ligação" : "Entrar para pedir ligação"}</Link>
           {own ? null : <FavoriteButton entityType="professional" entityId={person.user_id} title={person.full_name} href={"/profissionais/" + person.user_id} />}</section>
         {person.business_slug ? <section className={styles.panel}><h2>Empresa</h2><p>{person.business_name}</p><Link className="btn full" href={"/empresas/" + person.business_slug}>Ver a empresa</Link></section> : null}
+        {companyOffers.length ? <section className={styles.panel}><h2>Ofertas da empresa</h2><div className={styles.links}>{companyOffers.map((offer) => <Link href={"/marketplace/" + offer.id} key={offer.id}><strong>{offer.title}</strong><small>{[offer.type === "PRODUCT" ? "Produto" : "Serviço", offer.location].filter(Boolean).join(" · ")}</small></Link>)}</div></section> : null}
         {opportunities?.length ? <section className={styles.panel}><h2>Oportunidades relacionadas</h2><div className={styles.links}>{opportunities.map((item) => <Link href={"/oportunidades/" + item.slug} key={item.id}><strong>{item.title}</strong><small>{[item.organization, item.location].filter(Boolean).join(" · ")}</small></Link>)}</div></section> : null}
       </aside>
     </div>

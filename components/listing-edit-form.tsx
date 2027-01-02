@@ -7,7 +7,7 @@ import { listingTransitions } from "@/lib/commerce/state-machine";
 type Business = { id: string; name: string };
 type Listing = {
   id: string; title: string; description: string; type: "PRODUCT"|"SERVICE";
-  price: number|null; location: string|null; business_id: string|null; category_id: string|null;
+  price: number|null; location: string|null; skills: string[]|null; business_id: string|null; category_id: string|null;
   status: string;
 };
 
@@ -39,6 +39,7 @@ export function ListingEditForm({
         <div className="field"><label htmlFor="listing-price">Preço (MZN)</label><input id="listing-price" name="price" type="number" min="0" step="0.01" defaultValue={listing.price ?? ""} placeholder="Sob consulta" /></div>
       </div>
       <div className="field"><label htmlFor="listing-location">Localização</label><input id="listing-location" name="location" defaultValue={listing.location || ""} maxLength={160} placeholder="Maputo, Moçambique" /></div>
+      <div className="field"><label htmlFor="listing-skills">Competências envolvidas</label><input id="listing-skills" name="skills" defaultValue={(listing.skills || []).join(", ")} maxLength={600} placeholder="Ex.: Contabilidade, Logística" /></div>
       <div className="field"><label htmlFor="listing-attachments">Novos anexos</label><AttachmentInput id="listing-attachments" name="attachments" accept="image/jpeg,image/png,image/webp,application/pdf,.doc,.docx,.xls,.xlsx" multiple /><small className="muted">Até 10 ficheiros adicionais, no máximo 10 MB cada.</small></div>
       <div className="field"><label htmlFor="listing-description">Descrição</label><textarea id="listing-description" name="description" rows={8} required maxLength={8000} defaultValue={listing.description} /></div>
 

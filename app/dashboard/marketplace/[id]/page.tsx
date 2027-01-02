@@ -46,7 +46,7 @@ export default async function ManageListingPage({ params, searchParams }: { para
 
   const { data: listing } = await supabase
     .from("listings")
-    .select("id,title,description,type,price,location,business_id,category_id,status")
+    .select("id,title,description,type,price,location,skills,business_id,category_id,status")
     .eq("id", id)
     .maybeSingle();
 

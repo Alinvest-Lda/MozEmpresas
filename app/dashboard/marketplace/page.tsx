@@ -395,6 +395,7 @@ export default async function MarketplaceWorkspace({
                   <label className="wide">Imagens da oferta<AttachmentInput name="attachments" accept="image/jpeg,image/png,image/webp,application/pdf,.doc,.docx,.xls,.xlsx" multiple /><small className="commerce-note">Pode adicionar várias imagens e documentos. Use imagens nítidas e documentos comerciais relevantes.</small></label>
                   <label>Preço em MZN<input name="price" type="number" min="0" step="0.01" placeholder="Deixe vazio para sob consulta" /></label>
                   <label>Localização<input name="location" placeholder="Maputo, Matola..." /></label>
+                  <label className="wide">Competências envolvidas<input name="skills" maxLength={600} placeholder="Ex.: Contabilidade, Logística" /><small className="commerce-note">Opcional. Separe por vírgulas; ligam a oferta a profissionais e a oportunidades.</small></label>
                   <div className="wide"><button className="btn primary" type="submit">Publicar oferta →</button><p className="commerce-note">A publicação fica disponível no marketplace. A negociação e o pagamento são tratados directamente entre as empresas.</p></div>
                 </form>
               ) : <div className="commerce-empty"><strong>Primeiro associe uma empresa à sua conta.</strong><p>Uma oferta comercial precisa de estar ligada a uma empresa que representa.</p><Link href="/dashboard/empresas" className="btn primary">Criar ou associar empresa</Link></div>}

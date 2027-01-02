@@ -141,3 +141,4 @@ file	action	reason
 20270101130000_configurable_price_surcharge.sql	APPLY	
 20270101140000_converge_reconciled_production.sql	APPLY	
 20270102100000_ecosystem_realignment.sql	APPLY	
+20270102110000_cross_module_matching.sql	APPLY	

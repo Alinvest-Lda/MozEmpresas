@@ -1,3 +1,5 @@
+import { ProfessionalCard } from "@/components/professional-card";
+import { findMatchingProfessionals } from "@/lib/network/public-professionals";
 import professionals from "@/components/professionals.module.css";
 import Link from"next/link";
 import{notFound}from"next/navigation";
@@ -32,6 +34,13 @@ export default async function OpportunityDetail({params,searchParams}:{params:Pr
   userId?supabase.from("businesses").select("id,name").eq("owner_id",userId).order("name"):Promise.resolve({data:[]}),
   supabase.from("publication_attachments").select("id,file_name,mime_type,storage_path,kind").eq("resource_type","OPPORTUNITY").eq("resource_id",item.id).order("created_at")
  ]);
+ const skills:string[]=item.skills??[];
+ const[people,{data:offers},{data:mine}]=await Promise.all([
+  skills.length?findMatchingProfessionals(supabase,skills,null,4):Promise.resolve([]),
+  skills.length?supabase.from("listings").select("id,title,type,location,businesses(name)").eq("status","PUBLISHED").overlaps("skills",skills).order("created_at",{ascending:false}).limit(4):Promise.resolve({data:[] as any[]}),
+  userId&&skills.length?supabase.from("professional_profiles").select("skills").eq("user_id",userId).maybeSingle():Promise.resolve({data:null})
+ ]);
+ const own=new Set(((mine?.skills??[]) as string[]).map(skill=>skill.toLowerCase()));const fits=skills.filter(skill=>own.has(skill.toLowerCase()));
  const signedUrls=await createSignedStorageUrlMap(supabase,"publication-media",(attachments??[]).map((file:any)=>file.storage_path));
  const signedAttachments=(attachments??[]).flatMap((file:any)=>{const url=signedUrls.get(file.storage_path);return url?[{...file,url}]:[]});
  const now=Date.now();const opensAt=item.opens_at?new Date(item.opens_at):null;const deadline=item.closes_at?new Date(item.closes_at):null;const notOpenYet=Boolean(opensAt&&opensAt.getTime()>now);const isClosed=Boolean(deadline&&deadline.getTime()<now);
@@ -54,7 +63,9 @@ export default async function OpportunityDetail({params,searchParams}:{params:Pr
   </section>
   <div className="opportunity-detail-layout"><article>
    <section className="opportunity-detail-section"><span className="eyebrow">A oportunidade</span><h2>O que está a ser disponibilizado.</h2><p className="opportunity-detail-longtext">{item.description}</p></section>
-   <section className="opportunity-detail-section"><span className="eyebrow">Elegibilidade e condições</span><h2>Quem pode participar.</h2><div className="opportunity-requirements"><p>{item.requirements||"A entidade publicadora não indicou requisitos adicionais. Consulte as instruções oficiais antes de participar."}</p></div>{item.skills?.length?<><h3>Competências procuradas</h3><div className={professionals.skills}>{item.skills.map((skill:string)=><Link key={skill} href={"/profissionais?q="+encodeURIComponent(skill)}>{skill}</Link>)}</div></>:null}</section>
+   <section className="opportunity-detail-section"><span className="eyebrow">Elegibilidade e condições</span><h2>Quem pode participar.</h2><div className="opportunity-requirements"><p>{item.requirements||"A entidade publicadora não indicou requisitos adicionais. Consulte as instruções oficiais antes de participar."}</p></div>{item.skills?.length?<><h3>Competências procuradas</h3><div className={professionals.skills}>{item.skills.map((skill:string)=><Link key={skill} href={"/profissionais?q="+encodeURIComponent(skill)}>{skill}</Link>)}</div>{userId?<p className="muted">{fits.length?`O seu perfil tem ${fits.length} de ${skills.length}: ${fits.join(", ")}.`:"O seu perfil ainda não indica nenhuma destas competências."} {fits.length<skills.length?<Link href="/dashboard/rede#perfil">Actualizar o perfil</Link>:null}</p>:null}</>:null}</section>
+   {people.length?<section className="opportunity-detail-section"><span className="eyebrow">Profissionais</span><h2>Quem tem estas competências.</h2><div className={professionals.pair}>{people.map(person=><ProfessionalCard person={person} key={person.user_id}/>)}</div></section>:null}
+   {offers?.length?<section className="opportunity-detail-section"><span className="eyebrow">Empresas</span><h2>Ofertas que podem apoiar a participação.</h2><div className={professionals.links}>{offers.map((offer:any)=><Link href={"/marketplace/"+offer.id} key={offer.id}><strong>{offer.title}</strong><small>{[offer.businesses?.name,offer.type==="PRODUCT"?"Produto":"Serviço",offer.location].filter(Boolean).join(" · ")}</small></Link>)}</div></section>:null}
    <section className="opportunity-detail-section"><span className="eyebrow">Calendário</span><div className="opportunity-calendar"><div><span>Abertura</span><strong>{dateLabel(item.opens_at)}</strong></div><div><span>Encerramento</span><strong>{dateLabel(item.closes_at)}</strong></div></div></section>
    <section className="opportunity-detail-section"><span className="eyebrow">Documentos</span><h2>Materiais da entidade.</h2>{signedAttachments.length?<div className="publication-attachments">{signedAttachments.map((file:any)=><a className="publication-attachment" href={file.url} target="_blank" rel="noreferrer" key={file.id}>{file.kind==="IMAGE"?"Imagem":"Documento"} · {file.file_name}</a>)}</div>:<p className="opportunity-detail-longtext">Não foram anexados documentos a esta oportunidade.</p>}</section>
   </article><aside className="opportunity-detail-sidebar">

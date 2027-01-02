@@ -5,6 +5,16 @@ export type PublicProfessional = {
   skills: string[]; experience_summary: string | null; business_name: string | null; business_slug: string | null;
 };
 
+/** Published profiles that share skills with an offer or opportunity, or that belong to a company. */
+export async function findMatchingProfessionals(
+  supabase: Awaited<ReturnType<typeof createClient>>, skills: string[], businessId?: string | null, limit = 4,
+) {
+  const { data } = await supabase.rpc("matching_professionals", { p_skills: skills, p_business_id: businessId ?? null, p_limit: limit });
+  // Matched skills first, so that the card shows why the person is here.
+  return ((data ?? []) as (PublicProfessional & { matched_skills: string[] })[])
+    .map((person) => ({ ...person, skills: [...new Set([...person.matched_skills, ...person.skills])] }));
+}
+
 /** People who chose to be found without an account. Never includes contact details. */
 export async function findPublicProfessionals(
   supabase: Awaited<ReturnType<typeof createClient>>,
